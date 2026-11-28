@@ -501,7 +501,7 @@ export function EuropeanAccessibilityActClient({
             name: "EUR-Lex national transposition measures",
             url: data.directive.transpositionTrackerUrl,
             description:
-              "Counts of national instruments communicated to the Commission by each Member State. EUR-Lex updates this collection as Member States notify measures. EUR-Lex was unreachable on 14 November 2026, so that day's count was read from the EU Publications Office (Cellar) database, which holds the same records EUR-Lex displays.",
+              "Counts of national instruments communicated to the Commission by each Member State. EUR-Lex updates this collection as Member States notify measures. The 28 November 2026 count was read from the EU Publications Office (Cellar) database, which holds the same records EUR-Lex displays.",
           },
         ]}
         sampleSize={`${data.transposition.memberStatesReporting} Member States, ${data.transposition.totalMeasures} communicated measures`}

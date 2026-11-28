@@ -31,6 +31,9 @@
 // violations); Ontario reporting row no longer says the public sector is due in 2026; AODA penalty
 // text separates administrative penalties from offence fines; Colorado HB21-1110 covers public
 // entities only; Hawaii comment period has closed with no final rule; deadlines sorted by date.
+// Re-reviewed November 28, 2026: NFB v. DOJ extension granted (Dkt 18); Massachusetts penalty rewritten
+// from ch. 272 sec. 98 and ch. 151B secs. 5 and 9 (no treble damages); Israel from section 19NA (NIS
+// 50,000, 2005 base); Missouri SB 907, Utah SB 68 and Georgia HB 1470 added from their enacted texts.
 // Re-reviewed November 14, 2026: Norway row no longer claims the EAA applies via the EEA (Directive
 // 2019/882 is not yet incorporated into the EEA Agreement); Texas penalty rewritten from Hum. Res.
 // Code 121.004 and 121.0041; Unruh penalty from Civ. Code 52(a); Colorado statutory fine is a fixed
@@ -102,7 +105,7 @@ export const accessibilityLaws: AccessibilityLaw[] = [
     status: "active",
     keyDate: "2027-04-26",
     keyDateLabel: "Extended compliance deadline for entities serving 50,000+ people",
-    recentUpdate: "DOJ final rule (April 2024) formally requires WCAG 2.1 AA for state/local government websites. On April 20, 2026 a DOJ Interim Final Rule extended the compliance deadlines by one year: April 26, 2027 for entities serving 50,000+ people and April 26, 2028 for smaller entities and special districts. The National Federation of the Blind is challenging the extension in federal court (D. Md. No. 1:26-cv-02007) and moved for summary judgment on September 28, 2026; the government moved for more time to respond on November 12, 2026, and there was no ruling as of November 14, 2026. DOJ's Unified Agenda also lists a proposed rule to reconsider parts of the 2024 rule, with its date to be determined.",
+    recentUpdate: "DOJ final rule (April 2024) formally requires WCAG 2.1 AA for state/local government websites. On April 20, 2026 a DOJ Interim Final Rule extended the compliance deadlines by one year: April 26, 2027 for entities serving 50,000+ people and April 26, 2028 for smaller entities and special districts. The National Federation of the Blind is challenging the extension in federal court (D. Md. No. 1:26-cv-02007) and moved for summary judgment on September 28, 2026; the government moved for more time to respond on November 12, 2026, the court granted that motion on November 13, 2026 (Dkt 18), and there was no ruling as of November 28, 2026. DOJ's Unified Agenda also lists a proposed rule to reconsider parts of the 2024 rule, with its date to be determined.",
     sourceUrl: "https://www.ada.gov/resources/2024-03-08-web-rule/",
   },
   {
@@ -165,7 +168,7 @@ export const accessibilityLaws: AccessibilityLaw[] = [
       currency: "USD",
     },
     status: "active",
-    recentUpdate: "HHS extended the first web and mobile-app compliance deadline under its Section 504 rule to May 11, 2027 for recipients with 15 or more employees (May 10, 2028 for smaller recipients) via a May 2026 interim final rule that the NFB is challenging in the same D. Md. case (summary judgment motion filed September 28, 2026). Increasingly used in education and healthcare accessibility complaints alongside ADA claims.",
+    recentUpdate: "HHS extended the first web and mobile-app compliance deadline under its Section 504 rule to May 11, 2027 for recipients with 15 or more employees (May 10, 2028 for smaller recipients) via a May 2026 interim final rule that the NFB is challenging in the same D. Md. case (summary judgment motion filed September 28, 2026; the court granted the government more time to respond on November 13, 2026, and there is no ruling). Increasingly used in education and healthcare accessibility complaints alongside ADA claims.",
     sourceUrl: "https://www.hhs.gov/civil-rights/for-individuals/section-504/",
   },
   {
@@ -318,20 +321,85 @@ export const accessibilityLaws: AccessibilityLaw[] = [
     jurisdiction: "Massachusetts",
     region: "us-state",
     lawName: "Massachusetts Anti-Discrimination Law",
-    citation: "M.G.L. ch. 272, \u00A7 98",
+    citation: "M.G.L. ch. 272, \u00A7\u00A7 92A, 98; ch. 151B, \u00A7\u00A7 5, 9",
     yearEnacted: 1946,
     effectiveDate: "1946-01-01",
     appliesTo: ["private", "government"],
     wcagVersion: "Unspecified (ADA standards applied)",
     enforcement: ["private-lawsuit", "complaints"],
     penalties: {
-      description: "Treble damages available. Attorney fees recoverable.",
-      maxFine: "Treble damages",
+      description: "A criminal fine of up to $2,500 or up to one year in prison, plus liability for the damages listed in ch. 151B \u00A7 5 (ch. 272 \u00A7 98). The Massachusetts Commission Against Discrimination can assess civil penalties of up to $10,000, or up to $25,000 and $50,000 for repeat respondents (ch. 151B \u00A7 5), and a court can award actual and punitive damages plus attorney fees (ch. 151B \u00A7 9).",
+      maxFine: "$2,500 fine; MCAD civil penalty up to $50,000 (repeat)",
+      maxFineNumeric: 50000,
+      currency: "USD",
+    },
+    status: "active",
+    recentUpdate: "Complaints can be filed with the Massachusetts Commission Against Discrimination under ch. 151B \u00A7 5 or taken to court under \u00A7 9. The statutes set no web technical standard.",
+  },
+  {
+    id: "missouri-sb907",
+    jurisdiction: "Missouri",
+    region: "us-state",
+    lawName: "Missouri Act Against Abusive Website or Web Content Access Litigation",
+    citation: "RSMo \u00A7 537.1250 (2026 SB 907, 1154 and 1272)",
+    yearEnacted: 2026,
+    effectiveDate: "2026-08-28",
+    appliesTo: ["private", "government"],
+    wcagVersion: "None (sets no technical standard)",
+    enforcement: ["private-lawsuit", "government"],
+    penalties: {
+      description: "A Missouri resident sued over website access, or the Attorney General for a class of residents, can ask a state court to decide whether the suit is abusive litigation. If it is, the court may award attorney fees and costs and punitive damages or sanctions of up to three times the fees. Substantial good-faith steps to correct a noticed violation within ninety days create a rebuttable presumption that a later suit is abusive.",
+      maxFine: "Fees plus up to 3x fees (against abusive plaintiffs)",
       maxFineNumeric: 0,
       currency: "USD",
     },
     status: "active",
-    recentUpdate: "Active state attorney general enforcement of digital accessibility requirements.",
+    recentUpdate: "Applies to litigation pending on August 28, 2026. It does not change the federal ADA duty. If the US Department of Justice issues Title III web accessibility standards, the Attorney General notifies the revisor of statutes and the section then expires for registered entities and governments.",
+    sourceUrl: "https://documents.house.mo.gov/billtracking/bills261/hlrbillspdf/5627H.09T.pdf",
+  },
+  {
+    id: "utah-sb68",
+    jurisdiction: "Utah",
+    region: "us-state",
+    lawName: "Utah Disability Litigation Amendments (Abusive Website Access Litigation)",
+    citation: "Utah Code \u00A7\u00A7 78B-3-1301, 78B-3-1302 (2026 S.B. 68)",
+    yearEnacted: 2026,
+    effectiveDate: "2026-05-06",
+    appliesTo: ["private"],
+    wcagVersion: "None (sets no technical standard)",
+    enforcement: ["private-lawsuit", "government"],
+    penalties: {
+      description: "A Utah resident sued over website access can ask a court to declare the suit abusive when its primary purpose is to obtain payment rather than to fix the violation. The court may award attorney fees, punitive damages and sanctions, with punitive damages and sanctions capped at three times the fee award. A good-faith attempt to cure within 30 days, or a cure within 90 days, of written notice creates a rebuttable presumption that the suit is abusive.",
+      maxFine: "Fees plus up to 3x fees (against abusive plaintiffs)",
+      maxFineNumeric: 0,
+      currency: "USD",
+    },
+    status: "active",
+    keyDate: "2031-07-01",
+    keyDateLabel: "Part repealed unless renewed",
+    recentUpdate: "Signed March 23, 2026 and in effect since May 6, 2026. The part is scheduled for repeal on July 1, 2031. It does not change the federal ADA duty.",
+    sourceUrl: "https://le.utah.gov/Session/2026/bills/enrolled/SB0068.pdf",
+  },
+  {
+    id: "georgia-hb1470",
+    jurisdiction: "Georgia",
+    region: "us-state",
+    lawName: "Georgia abusive website access litigation law",
+    citation: "O.C.G.A. \u00A7 51-1-58 (2026 HB 1470, Act 458)",
+    yearEnacted: 2026,
+    effectiveDate: "2026-07-01",
+    appliesTo: ["private"],
+    wcagVersion: "None (sets no technical standard)",
+    enforcement: ["private-lawsuit"],
+    penalties: {
+      description: "When an ADA website suit against a Georgia person or entity is lost on the merits, involuntarily dismissed or dismissed for lack of standing, the defendant can recover from the claimant and the claimant's attorney the greater of actual damages or $10,000 in statutory damages, plus fees, and treble damages if the claimant was warned in writing before judgment and did not dismiss. Claims must be brought within two years.",
+      maxFine: "$10,000 statutory damages, trebled after warning (against unsuccessful plaintiffs)",
+      maxFineNumeric: 0,
+      currency: "USD",
+    },
+    status: "active",
+    recentUpdate: "Signed May 11, 2026 (Act 458); effective July 1, 2026 for causes of action accruing on or after that date. The enacted text is the House substitute, not the bill as first introduced. It does not change the federal ADA duty.",
+    sourceUrl: "https://www.legis.ga.gov/legislation/73723",
   },
   {
     id: "pennsylvania",
@@ -580,9 +648,9 @@ export const accessibilityLaws: AccessibilityLaw[] = [
     wcagVersion: "2.0 AA",
     enforcement: ["regulatory", "private-lawsuit"],
     penalties: {
-      description: "Mandatory for all websites. Fines and lawsuits for non-compliance.",
-      maxFine: "ILS 75,000",
-      maxFineNumeric: 20000,
+      description: "Courts may award compensation of up to NIS 50,000 per violation without proof of damage (section 19NA(b) of the Equal Rights for Persons with Disabilities Law, 1998). The amount is index-linked to the consumer price index from a February 2005 base, so the current figure is higher.",
+      maxFine: "NIS 50,000 court compensation (2005 base, index-linked)",
+      maxFineNumeric: 13500,
       currency: "ILS",
     },
     status: "active",
@@ -632,7 +700,7 @@ export const enforcementTrends: EnforcementTrend[] = lawsuitsByYear.map((d) => (
 }))
 
 // ===== UPCOMING DEADLINES =====
-// Reviewed November 14, 2026. Keep the list sorted by date. The original April 24, 2026 ADA Title II deadline was extended
+// Reviewed November 28, 2026. Keep the list sorted by date. The original April 24, 2026 ADA Title II deadline was extended
 // before it took effect by the DOJ Interim Final Rule of April 20, 2026. That rule took effect
 // on publication and its comment period closed June 22, 2026 (Federal Register 2026-07663); no
 // final rule has issued, so every date below still rests on the interim rule.
@@ -689,7 +757,7 @@ export const upcomingDeadlines: UpcomingDeadline[] = [
 
 // ===== PENALTY COMPARISON (for chart, normalized to USD) =====
 // Statutory maximum fines or civil penalties per violation, at approximate exchange rates
-// (EUR 1 = USD 1.10, CAD 1 = USD 0.74, ILS 1 = USD 0.27). Checked November 14, 2026 against 28 CFR 85.5 (ADA Title
+// (EUR 1 = USD 1.10, CAD 1 = USD 0.74, ILS 1 = USD 0.27). Checked November 28, 2026 against 28 CFR 85.5 (ADA Title
 // III; no 2026 inflation increase, FR 2026-14236), 47 CFR 1.80 (CVAA, 47 U.S.C. 503(b)(2)(F)),
 // BFSG section 37(2) and RDL 1/2013 arts 83 and 96 (Spain, unchanged by Ley 4/2026).
 // Jurisdictions with no fixed maximum (UK Equality Act, Australian DDA) and ADA Title II,
@@ -701,7 +769,7 @@ export const penaltyComparisonData = [
   { jurisdiction: "US (CVAA)", maxPenaltyUSD: 144329, label: "$144,329 per violation or day", color: "#f97316" },
   { jurisdiction: "EU (Germany)", maxPenaltyUSD: 110000, label: "\u20AC100,000", color: "#6366f1" },
   { jurisdiction: "Canada (AODA)", maxPenaltyUSD: 74000, label: "$100K CAD/day (offences, major penalties)", color: "#ec4899" },
-  { jurisdiction: "Israel", maxPenaltyUSD: 20000, label: "ILS 75,000", color: "#14b8a6" },
+  { jurisdiction: "Israel", maxPenaltyUSD: 13500, label: "NIS 50,000 court compensation (2005 base)", color: "#14b8a6" },
 ]
 
 // ===== WCAG VERSION GROUPING =====

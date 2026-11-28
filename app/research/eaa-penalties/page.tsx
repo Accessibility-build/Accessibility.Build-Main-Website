@@ -15,7 +15,7 @@ import penalties from "@/lib/data/eaa-penalties.json"
 
 const pageUrl = "https://accessibility.build/research/eaa-penalties"
 const pageTitle = "EAA Fines and Penalties by Country"
-const checkedLabel = "14 November 2026"
+const checkedLabel = "28 November 2026"
 
 type Status = "verified" | "partial" | "not_verified"
 
@@ -124,7 +124,7 @@ const faqs = [
   {
     question: "Has anyone been fined under the EAA?",
     answer:
-      "Not a business, as far as we found. As of 14 November 2026 we found no fine issued by a national regulator under an EAA transposition law. That means none was found, not that none exists. The only EAA-related fine we found was imposed on a state: on 19 March 2026 the Court of Justice of the EU ordered Bulgaria to pay a lump sum of EUR 1,500,000 for failing to transpose the Directive on time (Case C-646/24, Commission v Bulgaria). The Member State pays that sum to the European Commission; it is not a fine on a company. A French court did order Carrefour France to pay two associations EUR 10,000 in provisional damages and EUR 3,000 in costs, but those are not regulatory fines.",
+      "Not a business, as far as we found. As of 28 November 2026 we found no fine issued by a national regulator under an EAA transposition law. That means none was found, not that none exists. The only EAA-related fine we found was imposed on a state: on 19 March 2026 the Court of Justice of the EU ordered Bulgaria to pay a lump sum of EUR 1,500,000 for failing to transpose the Directive on time (Case C-646/24, Commission v Bulgaria). The Member State pays that sum to the European Commission; it is not a fine on a company. A French court did order Carrefour France to pay two associations EUR 10,000 in provisional damages and EUR 3,000 in costs, but those are not regulatory fines.",
   },
   {
     question: "Why do sites give different fine amounts for the same country?",
@@ -171,7 +171,7 @@ const ledger = [
     place: "Netherlands",
     body: "ACM, the consumer and market regulator",
     kind: "Regulator findings, no fine",
-    text: "ACM reported that 61% of the largest Dutch online stores are not digitally accessible, and that companies that do not improve risk enforcement action. Dutch broadcaster NOS reported on 22 June 2026 that ACM had visited ten large webshops and planned a new test about three months later. That window has passed, and no retest result or sanction had been published as of 14 November 2026.",
+    text: "ACM reported that 61% of the largest Dutch online stores are not digitally accessible, and that companies that do not improve risk enforcement action. Dutch broadcaster NOS reported on 22 June 2026 that ACM had visited ten large webshops and planned a new test about three months later. That window has passed, and no retest result or sanction had been published as of 28 November 2026.",
     href: "https://www.acm.nl/en/publications/acm-majority-large-online-stores-are-not-accessible-customers-disabilities",
     source: "ACM publication",
   },
@@ -198,7 +198,7 @@ const ledger = [
     place: "Lithuania and Slovenia",
     body: "European Commission",
     kind: "Infringement cases closed",
-    text: "The cases against Lithuania and Slovenia were closed. As of 14 November 2026, 13 cases remain open: Belgium, Bulgaria, Croatia, Cyprus, Czechia, Finland, France, Germany, Latvia, the Netherlands, Poland, Slovakia and Sweden.",
+    text: "The cases against Lithuania and Slovenia were closed. As of 28 November 2026, 13 cases remain open: Belgium, Bulgaria, Croatia, Cyprus, Czechia, Finland, France, Germany, Latvia, the Netherlands, Poland, Slovakia and Sweden.",
     href: "https://ec.europa.eu/implementing-eu-law/search-infringement-decisions/",
     source: "Commission infringement decisions register",
   },
@@ -477,7 +477,7 @@ export default function EaaPenaltiesPage() {
             <ul className="mt-4 list-disc space-y-2 pl-5 leading-7 text-slate-700 dark:text-slate-300">
               <li>
                 Figures come from legal texts we downloaded or opened on or around 31 October 2026.
-                The Croatian amendment and the Estonian act were read on {checkedLabel}. Each
+                The Croatian amendment and the Estonian act were read on 14 November 2026. Each
                 quotation was checked word for word against the downloaded text. Vendor pages were
                 never used as evidence.
               </li>

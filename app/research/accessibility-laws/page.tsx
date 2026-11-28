@@ -14,7 +14,7 @@ const lawCounts = `${lawsSummary.totalLawsTracked} accessibility laws across ${l
 export const metadata: Metadata = {
   title: "Accessibility Laws by Jurisdiction: Global Tracker",
   description:
-    clampDescription(`Track ${lawCounts} worldwide. Compare WCAG requirements, penalties, and enforcement timelines. Covers the extended ADA Title II deadlines, European Accessibility Act, Section 508, and more. Reviewed November 14, 2026.`),
+    clampDescription(`Track ${lawCounts} worldwide. Compare WCAG requirements, penalties, and enforcement timelines. Covers the extended ADA Title II deadlines, European Accessibility Act, Section 508, and more. Reviewed November 28, 2026.`),
   keywords: [
     "accessibility laws",
     "ada compliance",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     images: [{ url: "/api/og?title=Accessibility%20Laws%20by%20Jurisdiction&section=Research", width: 1200, height: 630, alt: "Accessibility Laws by Jurisdiction" }],
     title: "Accessibility Laws by Jurisdiction: Global Tracker",
     description:
-      `Track ${lawCounts} worldwide. Compare WCAG requirements, penalties, and enforcement timelines. Covers the extended ADA Title II deadlines, European Accessibility Act, Section 508, and more. Reviewed November 14, 2026.`,
+      `Track ${lawCounts} worldwide. Compare WCAG requirements, penalties, and enforcement timelines. Covers the extended ADA Title II deadlines, European Accessibility Act, Section 508, and more. Reviewed November 28, 2026.`,
     url: "https://accessibility.build/research/accessibility-laws",
     type: "article",
   },
@@ -77,7 +77,7 @@ export default function AccessibilityLawsPage() {
           logo: "https://accessibility.build/android-chrome-512x512.png",
         }}
         datePublished="2026-03-15"
-        dateModified={getRouteDate("/research/accessibility-laws") ?? "2026-11-14"}
+        dateModified={getRouteDate("/research/accessibility-laws") ?? "2026-11-28"}
         image="https://accessibility.build/og-image.png"
         url="https://accessibility.build/research/accessibility-laws"
         wordCount={4000}
@@ -96,7 +96,7 @@ export default function AccessibilityLawsPage() {
         description={`Structured dataset of ${lawCounts} worldwide, including WCAG requirements, penalties, enforcement mechanisms, and compliance deadlines.`}
         url="https://accessibility.build/research/accessibility-laws"
         datePublished="2026-03-15"
-        dateModified={getRouteDate("/research/accessibility-laws") ?? "2026-11-14"}
+        dateModified={getRouteDate("/research/accessibility-laws") ?? "2026-11-28"}
         creator={{ name: "Accessibility.build", url: "https://accessibility.build" }}
         temporalCoverage="1959/2026"
         keywords={[
@@ -137,7 +137,7 @@ export default function AccessibilityLawsPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
           <div className="max-w-4xl">
             <p className="text-blue-300 font-semibold text-sm tracking-wider uppercase mb-4">
-              Research Report &bull; Updated November 14, 2026 &bull; {lawsSummary.totalJurisdictions} Jurisdictions
+              Research Report &bull; Updated November 28, 2026 &bull; {lawsSummary.totalJurisdictions} Jurisdictions
             </p>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
               Accessibility Laws{" "}
@@ -188,8 +188,9 @@ export default function AccessibilityLawsPage() {
               people was extended from April 24, 2026 to April 26, 2027 by a DOJ Interim Final
               Rule issued April 20, 2026. The National Federation of the Blind is challenging the
               extension in federal court and moved for summary judgment on September 28, 2026; the
-              government asked for more time to respond on November 12, 2026, and there is no ruling
-              yet, so remediation should continue. Checked November 14, 2026.
+              government asked for more time to respond on November 12, 2026, which the court granted on
+              November 13, 2026. There is no ruling yet, so remediation should continue. Checked
+              November 28, 2026.
             </p>
           </div>
         </div>
@@ -246,7 +247,7 @@ export default function AccessibilityLawsPage() {
                 websites. The European Accessibility Act references EN 301 549, which aligns with
                 WCAG 2.1 AA. ETSI published EN 301 549 v4.1.1, which incorporates WCAG 2.2, on
                 September 2, 2026; once it is cited in the EU Official Journal (not yet cited as of
-                November 14, 2026; Ireland&apos;s National Disability Authority expects December 16,
+                November 28, 2026; Ireland&apos;s National Disability Authority expects December 16,
                 2026) it becomes the first edition that gives a presumption of conformity under the
                 EAA. The UK already uses WCAG 2.2 AA as its public sector benchmark, while US
                 Section 508 still incorporates WCAG 2.0 AA.
@@ -270,7 +271,7 @@ export default function AccessibilityLawsPage() {
                 and $236,451 for a subsequent one, the current inflation-adjusted amounts. Private
                 lawsuits can add attorney fees and, under some state laws, damages. In the EU,
                 member states set their own penalties for EAA non-compliance, so maximum fines range
-                widely from one country to the next. As of November 14, 2026 no regulator has
+                widely from one country to the next. As of November 28, 2026 no regulator has
                 publicly confirmed an EAA fine on a business; the only EAA fine so far is the EUR
                 1.5 million lump sum the EU Court of Justice ordered Bulgaria to pay on March 19,
                 2026 for transposing the directive late.
@@ -399,7 +400,7 @@ export default function AccessibilityLawsPage() {
               description="Digital accessibility statutes, the WCAG version each names, who they apply to, enforcement routes, penalties and key dates, across US federal, US state, EU, UK, Canadian and Asia-Pacific jurisdictions."
               pageUrl="https://accessibility.build/research/accessibility-laws"
               datePublished="2026-08-27"
-              dateModified={getRouteDate("/research/accessibility-laws") ?? "2026-11-14"}
+              dateModified={getRouteDate("/research/accessibility-laws") ?? "2026-11-28"}
               temporalCoverage="1990/2028"
               attribution="primary legislation and regulators"
               withSchema={false}

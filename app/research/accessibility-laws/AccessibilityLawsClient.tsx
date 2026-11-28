@@ -222,7 +222,7 @@ export function AccessibilityLawsClient() {
     doc.setFontSize(10)
     doc.setTextColor(100)
     doc.text("Comprehensive legal landscape analysis | accessibility.build", 14, 30)
-    doc.text("Last Updated: November 14, 2026", 14, 36)
+    doc.text("Last Updated: November 28, 2026", 14, 36)
 
     // Table 1: Federal Laws
     doc.setTextColor(0)
@@ -938,7 +938,7 @@ export function AccessibilityLawsClient() {
             "Pending legislation may not pass as proposed",
             "International penalty amounts are converted to USD at approximate rates",
           ]}
-          lastUpdated="November 14, 2026"
+          lastUpdated="November 28, 2026"
         />
       </section>
 
