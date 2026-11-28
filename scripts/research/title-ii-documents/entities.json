@@ -1,0 +1,3020 @@
+[
+ {
+  "type": "state",
+  "name": "Alabama",
+  "state": "Alabama",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://alabama.gov/",
+  "domains": [
+   "alabama.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Alaska",
+  "state": "Alaska",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://alaska.gov/",
+  "domains": [
+   "alaska.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "state",
+  "name": "Arizona",
+  "state": "Arizona",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://az.gov/",
+  "domains": [
+   "az.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "state",
+  "name": "Arkansas",
+  "state": "Arkansas",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://arkansas.gov/",
+  "domains": [
+   "arkansas.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "California",
+  "state": "California",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://ca.gov/",
+  "domains": [
+   "ca.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Colorado",
+  "state": "Colorado",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://colorado.gov/",
+  "domains": [
+   "colorado.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Connecticut",
+  "state": "Connecticut",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://portal.ct.gov/",
+  "domains": [
+   "ct.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Delaware",
+  "state": "Delaware",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://delaware.gov/",
+  "domains": [
+   "delaware.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Florida",
+  "state": "Florida",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://myflorida.com/",
+  "domains": [
+   "myflorida.com",
+   "myflorida.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Georgia",
+  "state": "Georgia",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://georgia.gov/",
+  "domains": [
+   "georgia.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Hawaii",
+  "state": "Hawaii",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://portal.ehawaii.gov/",
+  "domains": [
+   "hawaii.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Idaho",
+  "state": "Idaho",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://idaho.gov/",
+  "domains": [
+   "idaho.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Illinois",
+  "state": "Illinois",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://illinois.gov/",
+  "domains": [
+   "illinois.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Indiana",
+  "state": "Indiana",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://in.gov/",
+  "domains": [
+   "in.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "state",
+  "name": "Iowa",
+  "state": "Iowa",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://iowa.gov/",
+  "domains": [
+   "iowa.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Kansas",
+  "state": "Kansas",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://kansas.gov/",
+  "domains": [
+   "kansas.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Kentucky",
+  "state": "Kentucky",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://kentucky.gov/",
+  "domains": [
+   "kentucky.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "state",
+  "name": "Louisiana",
+  "state": "Louisiana",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://louisiana.gov/",
+  "domains": [
+   "louisiana.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "state",
+  "name": "Maine",
+  "state": "Maine",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://maine.gov/",
+  "domains": [
+   "maine.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Maryland",
+  "state": "Maryland",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://maryland.gov/",
+  "domains": [
+   "maryland.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Massachusetts",
+  "state": "Massachusetts",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://mass.gov/",
+  "domains": [
+   "mass.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "state",
+  "name": "Michigan",
+  "state": "Michigan",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://michigan.gov/",
+  "domains": [
+   "michigan.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "state",
+  "name": "Minnesota",
+  "state": "Minnesota",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://mn.gov/",
+  "domains": [
+   "mn.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Mississippi",
+  "state": "Mississippi",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://ms.gov/",
+  "domains": [
+   "ms.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Missouri",
+  "state": "Missouri",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://mo.gov/",
+  "domains": [
+   "mo.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "state",
+  "name": "Montana",
+  "state": "Montana",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://mt.gov/",
+  "domains": [
+   "mt.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Nebraska",
+  "state": "Nebraska",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://nebraska.gov/",
+  "domains": [
+   "nebraska.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "state",
+  "name": "Nevada",
+  "state": "Nevada",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://nv.gov/",
+  "domains": [
+   "nv.gov"
+  ],
+  "homepageCheck": "robots-disallowed"
+ },
+ {
+  "type": "state",
+  "name": "New Hampshire",
+  "state": "New Hampshire",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://nh.gov/",
+  "domains": [
+   "nh.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "state",
+  "name": "New Jersey",
+  "state": "New Jersey",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://nj.gov/",
+  "domains": [
+   "nj.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "New Mexico",
+  "state": "New Mexico",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://newmexico.gov/",
+  "domains": [
+   "newmexico.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "state",
+  "name": "New York",
+  "state": "New York",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://ny.gov/",
+  "domains": [
+   "ny.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "North Carolina",
+  "state": "North Carolina",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://nc.gov/",
+  "domains": [
+   "nc.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "North Dakota",
+  "state": "North Dakota",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://nd.gov/",
+  "domains": [
+   "nd.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Ohio",
+  "state": "Ohio",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://ohio.gov/",
+  "domains": [
+   "ohio.gov"
+  ],
+  "homepageCheck": "robots-disallowed"
+ },
+ {
+  "type": "state",
+  "name": "Oklahoma",
+  "state": "Oklahoma",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://oklahoma.gov/",
+  "domains": [
+   "oklahoma.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Oregon",
+  "state": "Oregon",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://oregon.gov/",
+  "domains": [
+   "oregon.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Pennsylvania",
+  "state": "Pennsylvania",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://pa.gov/",
+  "domains": [
+   "pa.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Rhode Island",
+  "state": "Rhode Island",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://ri.gov/",
+  "domains": [
+   "ri.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "South Carolina",
+  "state": "South Carolina",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://sc.gov/",
+  "domains": [
+   "sc.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "state",
+  "name": "South Dakota",
+  "state": "South Dakota",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://sd.gov/",
+  "domains": [
+   "sd.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Tennessee",
+  "state": "Tennessee",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://tn.gov/",
+  "domains": [
+   "tn.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Texas",
+  "state": "Texas",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://texas.gov/",
+  "domains": [
+   "texas.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Utah",
+  "state": "Utah",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://utah.gov/",
+  "domains": [
+   "utah.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Vermont",
+  "state": "Vermont",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://vermont.gov/",
+  "domains": [
+   "vermont.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Virginia",
+  "state": "Virginia",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://virginia.gov/",
+  "domains": [
+   "virginia.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "state",
+  "name": "Washington",
+  "state": "Washington",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://wa.gov/",
+  "domains": [
+   "wa.gov"
+  ],
+  "homepageCheck": "robots-disallowed"
+ },
+ {
+  "type": "state",
+  "name": "West Virginia",
+  "state": "West Virginia",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://wv.gov/",
+  "domains": [
+   "wv.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "state",
+  "name": "Wisconsin",
+  "state": "Wisconsin",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://wisconsin.gov/",
+  "domains": [
+   "wisconsin.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "state",
+  "name": "Wyoming",
+  "state": "Wyoming",
+  "pop2020": null,
+  "geoid": null,
+  "homepage": "https://wyo.gov/",
+  "domains": [
+   "wyo.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "city",
+  "name": "New York city",
+  "state": "New York",
+  "pop2020": 8805594,
+  "geoid": "3651000",
+  "homepage": "https://www.nyc.gov/",
+  "domains": [
+   "nyc.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Los Angeles city",
+  "state": "California",
+  "pop2020": 3899449,
+  "geoid": "0644000",
+  "homepage": "https://lacity.gov/",
+  "domains": [
+   "lacity.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Chicago city",
+  "state": "Illinois",
+  "pop2020": 2748331,
+  "geoid": "1714000",
+  "homepage": "https://www.choosechicago.com/",
+  "domains": [
+   "chicago.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Houston city",
+  "state": "Texas",
+  "pop2020": 2300351,
+  "geoid": "4835000",
+  "homepage": "https://www.houstontx.gov/",
+  "domains": [
+   "houstontx.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Phoenix city",
+  "state": "Arizona",
+  "pop2020": 1608415,
+  "geoid": "0455000",
+  "homepage": "https://www.phoenix.gov",
+  "domains": [
+   "phoenix.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Philadelphia city",
+  "state": "Pennsylvania",
+  "pop2020": 1603794,
+  "geoid": "4260000",
+  "homepage": "https://phila.gov/",
+  "domains": [
+   "phila.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "San Antonio city",
+  "state": "Texas",
+  "pop2020": 1434322,
+  "geoid": "4865000",
+  "homepage": "https://www.sa.gov/",
+  "domains": [
+   "sa.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "San Diego city",
+  "state": "California",
+  "pop2020": 1384429,
+  "geoid": "0666000",
+  "homepage": "https://www.sandiego.gov/",
+  "domains": [
+   "sandiego.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Dallas city",
+  "state": "Texas",
+  "pop2020": 1304345,
+  "geoid": "4819000",
+  "homepage": "https://dallascityhall.com",
+  "domains": [
+   "dallascityhall.com"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "San Jose city",
+  "state": "California",
+  "pop2020": 1013419,
+  "geoid": "0668000",
+  "homepage": "https://www.sanjoseca.gov/",
+  "domains": [
+   "sanjoseca.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Austin city",
+  "state": "Texas",
+  "pop2020": 961899,
+  "geoid": "4805000",
+  "homepage": "https://austintexas.gov",
+  "domains": [
+   "austintexas.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Jacksonville city",
+  "state": "Florida",
+  "pop2020": 949618,
+  "geoid": "1235000",
+  "homepage": "https://www.jacksonville.gov/",
+  "domains": [
+   "jacksonville.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Fort Worth city",
+  "state": "Texas",
+  "pop2020": 918923,
+  "geoid": "4827000",
+  "homepage": "https://www.fortworthtexas.gov/",
+  "domains": [
+   "fortworthtexas.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Columbus city",
+  "state": "Ohio",
+  "pop2020": 906022,
+  "geoid": "3918000",
+  "homepage": "https://www.columbus.gov/",
+  "domains": [
+   "columbus.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Indianapolis city (balance)",
+  "state": "Indiana",
+  "pop2020": 887644,
+  "geoid": "1836003",
+  "homepage": "https://www.indy.gov",
+  "domains": [
+   "indy.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "San Francisco city",
+  "state": "California",
+  "pop2020": 878392,
+  "geoid": "0667000",
+  "homepage": "https://www.sf.gov/",
+  "domains": [
+   "sf.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Charlotte city",
+  "state": "North Carolina",
+  "pop2020": 874687,
+  "geoid": "3712000",
+  "homepage": "https://www.charlottenc.gov/",
+  "domains": [
+   "charlottenc.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Seattle city",
+  "state": "Washington",
+  "pop2020": 737020,
+  "geoid": "5363000",
+  "homepage": "https://seattle.gov",
+  "domains": [
+   "seattle.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Denver city",
+  "state": "Colorado",
+  "pop2020": 715513,
+  "geoid": "0820000",
+  "homepage": "https://www.denvergov.org",
+  "domains": [
+   "denvergov.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Washington city",
+  "state": "District of Columbia",
+  "pop2020": 689545,
+  "geoid": "1150000",
+  "homepage": "https://dc.gov/",
+  "domains": [
+   "dc.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Nashville-Davidson metropolitan government (balance)",
+  "state": "Tennessee",
+  "pop2020": 689451,
+  "geoid": "4752006",
+  "homepage": "https://www.nashville.gov/",
+  "domains": [
+   "nashville.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Oklahoma City city",
+  "state": "Oklahoma",
+  "pop2020": 681069,
+  "geoid": "4055000",
+  "homepage": "https://www.okc.gov/",
+  "domains": [
+   "okc.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "El Paso city",
+  "state": "Texas",
+  "pop2020": 678959,
+  "geoid": "4824000",
+  "homepage": "https://www.elpasotexas.gov/",
+  "domains": [
+   "elpasotexas.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Boston city",
+  "state": "Massachusetts",
+  "pop2020": 678622,
+  "geoid": "2507000",
+  "homepage": "https://www.boston.gov/",
+  "domains": [
+   "boston.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Portland city",
+  "state": "Oregon",
+  "pop2020": 652522,
+  "geoid": "4159000",
+  "homepage": "https://www.portland.gov/",
+  "domains": [
+   "portland.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Las Vegas city",
+  "state": "Nevada",
+  "pop2020": 645822,
+  "geoid": "3240000",
+  "homepage": "https://www.lasvegasnevada.gov",
+  "domains": [
+   "lasvegasnevada.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Detroit city",
+  "state": "Michigan",
+  "pop2020": 639471,
+  "geoid": "2622000",
+  "homepage": "https://detroitmi.gov",
+  "domains": [
+   "detroitmi.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Louisville/Jefferson County metro government (balance)",
+  "state": "Kentucky",
+  "pop2020": 631890,
+  "geoid": "2148006",
+  "homepage": "https://louisvilleky.gov/",
+  "domains": [
+   "louisvilleky.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Memphis city",
+  "state": "Tennessee",
+  "pop2020": 628546,
+  "geoid": "4748000",
+  "homepage": "https://www.memphistn.gov/",
+  "domains": [
+   "memphistn.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Baltimore city",
+  "state": "Maryland",
+  "pop2020": 585720,
+  "geoid": "2404000",
+  "homepage": "https://www.baltimorecity.gov/",
+  "domains": [
+   "baltimorecity.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Milwaukee city",
+  "state": "Wisconsin",
+  "pop2020": 577897,
+  "geoid": "5553000",
+  "homepage": "https://city.milwaukee.gov/",
+  "domains": [
+   "milwaukee.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Albuquerque city",
+  "state": "New Mexico",
+  "pop2020": 564549,
+  "geoid": "3502000",
+  "homepage": "https://www.cabq.gov/",
+  "domains": [
+   "cabq.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Tucson city",
+  "state": "Arizona",
+  "pop2020": 542649,
+  "geoid": "0477000",
+  "homepage": "http://www.tucsonaz.gov/",
+  "domains": [
+   "tucsonaz.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Fresno city",
+  "state": "California",
+  "pop2020": 542235,
+  "geoid": "0627000",
+  "homepage": "https://www.fresno.gov/",
+  "domains": [
+   "fresno.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Sacramento city",
+  "state": "California",
+  "pop2020": 524908,
+  "geoid": "0664000",
+  "homepage": "https://www.cityofsacramento.gov/",
+  "domains": [
+   "cityofsacramento.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Kansas City city",
+  "state": "Missouri",
+  "pop2020": 507984,
+  "geoid": "2938000",
+  "homepage": "https://www.kcmo.gov/",
+  "domains": [
+   "kcmo.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Mesa city",
+  "state": "Arizona",
+  "pop2020": 504374,
+  "geoid": "0446000",
+  "homepage": "https://www.mesaaz.gov/",
+  "domains": [
+   "mesaaz.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Atlanta city",
+  "state": "Georgia",
+  "pop2020": 498792,
+  "geoid": "1304000",
+  "homepage": "https://discoveratlanta.com/",
+  "domains": [
+   "atlantaga.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Omaha city",
+  "state": "Nebraska",
+  "pop2020": 491875,
+  "geoid": "3137000",
+  "homepage": "https://www.cityofomaha.org/",
+  "domains": [
+   "cityofomaha.org"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Colorado Springs city",
+  "state": "Colorado",
+  "pop2020": 480378,
+  "geoid": "0816000",
+  "homepage": "https://coloradosprings.gov/",
+  "domains": [
+   "coloradosprings.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Raleigh city",
+  "state": "North Carolina",
+  "pop2020": 467911,
+  "geoid": "3755000",
+  "homepage": "https://raleighnc.gov/",
+  "domains": [
+   "raleighnc.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Long Beach city",
+  "state": "California",
+  "pop2020": 466766,
+  "geoid": "0643000",
+  "homepage": "https://www.longbeach.gov/",
+  "domains": [
+   "longbeach.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Virginia Beach city",
+  "state": "Virginia",
+  "pop2020": 459444,
+  "geoid": "5182000",
+  "homepage": "https://virginiabeach.gov/",
+  "domains": [
+   "virginiabeach.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Miami city",
+  "state": "Florida",
+  "pop2020": 442244,
+  "geoid": "1245000",
+  "homepage": "https://www.miami.gov/",
+  "domains": [
+   "miami.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Oakland city",
+  "state": "California",
+  "pop2020": 440679,
+  "geoid": "0653000",
+  "homepage": "https://www.oaklandca.gov/",
+  "domains": [
+   "oaklandca.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Minneapolis city",
+  "state": "Minnesota",
+  "pop2020": 429983,
+  "geoid": "2743000",
+  "homepage": "https://www.minneapolismn.gov/",
+  "domains": [
+   "minneapolismn.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Tulsa city",
+  "state": "Oklahoma",
+  "pop2020": 413143,
+  "geoid": "4075000",
+  "homepage": "https://www.cityoftulsa.org/",
+  "domains": [
+   "cityoftulsa.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Bakersfield city",
+  "state": "California",
+  "pop2020": 404368,
+  "geoid": "0603526",
+  "homepage": "https://www.visitbakersfield.com/",
+  "domains": [
+   "bakersfieldcity.us"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Wichita city",
+  "state": "Kansas",
+  "pop2020": 397572,
+  "geoid": "2079000",
+  "homepage": "https://www.wichita.gov/",
+  "domains": [
+   "wichita.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Arlington city",
+  "state": "Texas",
+  "pop2020": 394377,
+  "geoid": "4804000",
+  "homepage": "http://www.arlingtontx.gov/",
+  "domains": [
+   "arlingtontx.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Aurora city",
+  "state": "Colorado",
+  "pop2020": 386333,
+  "geoid": "0804000",
+  "homepage": "https://www.auroragov.org",
+  "domains": [
+   "auroragov.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Tampa city",
+  "state": "Florida",
+  "pop2020": 385288,
+  "geoid": "1271000",
+  "homepage": "https://www.tampa.gov/",
+  "domains": [
+   "tampa.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "New Orleans city",
+  "state": "Louisiana",
+  "pop2020": 384130,
+  "geoid": "2255000",
+  "homepage": "https://nola.gov/",
+  "domains": [
+   "nola.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Cleveland city",
+  "state": "Ohio",
+  "pop2020": 372626,
+  "geoid": "3916000",
+  "homepage": "https://www.clevelandohio.gov/",
+  "domains": [
+   "clevelandohio.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Anaheim city",
+  "state": "California",
+  "pop2020": 346810,
+  "geoid": "0602000",
+  "homepage": "https://www.anaheim.net/",
+  "domains": [
+   "anaheim.net"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Lexington-Fayette urban county",
+  "state": "Kentucky",
+  "pop2020": 322566,
+  "geoid": "2146027",
+  "homepage": "https://www.lexingtonky.gov/",
+  "domains": [
+   "lexingtonky.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Stockton city",
+  "state": "California",
+  "pop2020": 320802,
+  "geoid": "0675000",
+  "homepage": "https://www.stocktonca.gov/",
+  "domains": [
+   "stocktonca.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "city",
+  "name": "Corpus Christi city",
+  "state": "Texas",
+  "pop2020": 318066,
+  "geoid": "4817000",
+  "homepage": "http://www.cctexas.com/",
+  "domains": [
+   "cctexas.com",
+   "corpuschristitx.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Henderson city",
+  "state": "Nevada",
+  "pop2020": 316893,
+  "geoid": "3231900",
+  "homepage": "https://www.cityofhenderson.com",
+  "domains": [
+   "cityofhenderson.com"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Riverside city",
+  "state": "California",
+  "pop2020": 315478,
+  "geoid": "0662000",
+  "homepage": "https://riversideca.gov/",
+  "domains": [
+   "riversideca.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Newark city",
+  "state": "New Jersey",
+  "pop2020": 311553,
+  "geoid": "3451000",
+  "homepage": "https://www.newarknj.gov/",
+  "domains": [
+   "newarknj.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "St. Paul city",
+  "state": "Minnesota",
+  "pop2020": 311483,
+  "geoid": "2758000",
+  "homepage": "https://www.stpaul.gov/",
+  "domains": [
+   "stpaul.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Santa Ana city",
+  "state": "California",
+  "pop2020": 310534,
+  "geoid": "0669000",
+  "homepage": "https://www.santa-ana.org/",
+  "domains": [
+   "santa-ana.org",
+   "santa-ana.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Cincinnati city",
+  "state": "Ohio",
+  "pop2020": 309561,
+  "geoid": "3915000",
+  "homepage": "https://www.visitcincy.com/",
+  "domains": [
+   "cincinnati-oh.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Orlando city",
+  "state": "Florida",
+  "pop2020": 307785,
+  "geoid": "1253000",
+  "homepage": "https://www.orlando.gov/",
+  "domains": [
+   "orlando.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Irvine city",
+  "state": "California",
+  "pop2020": 307682,
+  "geoid": "0636770",
+  "homepage": "https://www.cityofirvine.org/",
+  "domains": [
+   "cityofirvine.org",
+   "cityofirvine.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Pittsburgh city",
+  "state": "Pennsylvania",
+  "pop2020": 302960,
+  "geoid": "4261000",
+  "homepage": "https://pittsburghpa.gov/",
+  "domains": [
+   "pittsburghpa.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "St. Louis city",
+  "state": "Missouri",
+  "pop2020": 301371,
+  "geoid": "2965000",
+  "homepage": "https://greaterstlinc.com/",
+  "domains": [
+   "stlouis-mo.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Greensboro city",
+  "state": "North Carolina",
+  "pop2020": 299190,
+  "geoid": "3728000",
+  "homepage": "https://greensboro-nc.gov",
+  "domains": [
+   "greensboro-nc.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Jersey City city",
+  "state": "New Jersey",
+  "pop2020": 292749,
+  "geoid": "3436000",
+  "homepage": "https://www.jerseycitynj.gov/",
+  "domains": [
+   "jerseycitynj.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Lincoln city",
+  "state": "Nebraska",
+  "pop2020": 291333,
+  "geoid": "3128000",
+  "homepage": "https://www.lincoln.ne.gov/Home",
+  "domains": [
+   "ne.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Anchorage municipality",
+  "state": "Alaska",
+  "pop2020": 291246,
+  "geoid": "0203000",
+  "homepage": "https://www.muni.org",
+  "domains": [
+   "muni.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Plano city",
+  "state": "Texas",
+  "pop2020": 285464,
+  "geoid": "4858016",
+  "homepage": "http://www.plano.gov",
+  "domains": [
+   "plano.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Durham city",
+  "state": "North Carolina",
+  "pop2020": 283827,
+  "geoid": "3719000",
+  "homepage": "https://www.durhamnc.gov/",
+  "domains": [
+   "durhamnc.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Buffalo city",
+  "state": "New York",
+  "pop2020": 278286,
+  "geoid": "3611000",
+  "homepage": "https://www.buffalony.gov/",
+  "domains": [
+   "buffalony.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Chandler city",
+  "state": "Arizona",
+  "pop2020": 276103,
+  "geoid": "0412000",
+  "homepage": "http://www.chandleraz.gov",
+  "domains": [
+   "chandleraz.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Chula Vista city",
+  "state": "California",
+  "pop2020": 275494,
+  "geoid": "0613392",
+  "homepage": "https://www.chulavistaca.gov/",
+  "domains": [
+   "chulavistaca.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Madison city",
+  "state": "Wisconsin",
+  "pop2020": 274667,
+  "geoid": "5548000",
+  "homepage": "https://www.cityofmadison.com/",
+  "domains": [
+   "cityofmadison.com"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Toledo city",
+  "state": "Ohio",
+  "pop2020": 270877,
+  "geoid": "3977000",
+  "homepage": "https://toledo.oh.gov/",
+  "domains": [
+   "oh.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Gilbert town",
+  "state": "Arizona",
+  "pop2020": 267882,
+  "geoid": "0427400",
+  "homepage": "http://www.gilbertaz.gov",
+  "domains": [
+   "gilbertaz.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Reno city",
+  "state": "Nevada",
+  "pop2020": 264146,
+  "geoid": "3260600",
+  "homepage": "https://www.reno.gov/",
+  "domains": [
+   "reno.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Fort Wayne city",
+  "state": "Indiana",
+  "pop2020": 263914,
+  "geoid": "1825000",
+  "homepage": "https://www.cityoffortwayne.org",
+  "domains": [
+   "cityoffortwayne.org"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "North Las Vegas city",
+  "state": "Nevada",
+  "pop2020": 259472,
+  "geoid": "3251800",
+  "homepage": "https://www.cityofnorthlasvegas.com",
+  "domains": [
+   "cityofnorthlasvegas.com"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "St. Petersburg city",
+  "state": "Florida",
+  "pop2020": 258344,
+  "geoid": "1263000",
+  "homepage": "https://www.stpete.org/",
+  "domains": [
+   "stpete.org"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Lubbock city",
+  "state": "Texas",
+  "pop2020": 257206,
+  "geoid": "4845000",
+  "homepage": "http://www.ci.lubbock.tx.us/",
+  "domains": [
+   "ci.lubbock.tx.us",
+   "mylubbock.us"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Irving city",
+  "state": "Texas",
+  "pop2020": 256781,
+  "geoid": "4837000",
+  "homepage": "https://www.irvingtexas.com/",
+  "domains": [
+   "cityofirving.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Laredo city",
+  "state": "Texas",
+  "pop2020": 255211,
+  "geoid": "4841464",
+  "homepage": "https://visitlaredo.com/about-laredo/",
+  "domains": [
+   "cityoflaredo.com"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Winston-Salem city",
+  "state": "North Carolina",
+  "pop2020": 249567,
+  "geoid": "3775000",
+  "homepage": "http://www.cityofws.org/",
+  "domains": [
+   "cityofws.org"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Chesapeake city",
+  "state": "Virginia",
+  "pop2020": 249302,
+  "geoid": "5116000",
+  "homepage": "https://www.cityofchesapeake.net/",
+  "domains": [
+   "cityofchesapeake.net"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Glendale city",
+  "state": "Arizona",
+  "pop2020": 248399,
+  "geoid": "0427820",
+  "homepage": "https://www.glendaleaz.com/",
+  "domains": [
+   "glendaleaz.com",
+   "glendaleaz.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Garland city",
+  "state": "Texas",
+  "pop2020": 246191,
+  "geoid": "4829000",
+  "homepage": "https://www.garlandtx.gov/",
+  "domains": [
+   "garlandtx.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "city",
+  "name": "Scottsdale city",
+  "state": "Arizona",
+  "pop2020": 241334,
+  "geoid": "0465000",
+  "homepage": "https://www.scottsdaleaz.gov/",
+  "domains": [
+   "scottsdaleaz.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Norfolk city",
+  "state": "Virginia",
+  "pop2020": 238029,
+  "geoid": "5157000",
+  "homepage": "https://www.norfolk.gov/",
+  "domains": [
+   "norfolk.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Boise City city",
+  "state": "Idaho",
+  "pop2020": 235717,
+  "geoid": "1608830",
+  "homepage": "http://www.cityofboise.org/",
+  "domains": [
+   "cityofboise.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Santa Clarita city",
+  "state": "California",
+  "pop2020": 232809,
+  "geoid": "0669088",
+  "homepage": "http://www.santa-clarita.com",
+  "domains": [
+   "santa-clarita.com",
+   "santaclarita.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Fremont city",
+  "state": "California",
+  "pop2020": 230497,
+  "geoid": "0626000",
+  "homepage": "http://www.ci.fremont.ca.us",
+  "domains": [
+   "ci.fremont.ca.us"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Spokane city",
+  "state": "Washington",
+  "pop2020": 228973,
+  "geoid": "5367000",
+  "homepage": "http://www.spokanecity.org/",
+  "domains": [
+   "spokanecity.org"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Baton Rouge city",
+  "state": "Louisiana",
+  "pop2020": 226926,
+  "geoid": "2205000",
+  "homepage": "https://www.brla.gov/",
+  "domains": [
+   "brla.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "city",
+  "name": "Richmond city",
+  "state": "Virginia",
+  "pop2020": 226525,
+  "geoid": "5167000",
+  "homepage": "https://www.rva.gov/",
+  "domains": [
+   "rva.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "city",
+  "name": "Hialeah city",
+  "state": "Florida",
+  "pop2020": 223122,
+  "geoid": "1230000",
+  "homepage": "http://www.hialeahfl.gov",
+  "domains": [
+   "hialeahfl.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Los Angeles County",
+  "state": "California",
+  "pop2020": 10017401,
+  "geoid": "06037",
+  "homepage": "https://lacounty.gov",
+  "domains": [
+   "lacounty.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Cook County",
+  "state": "Illinois",
+  "pop2020": 5278969,
+  "geoid": "17031",
+  "homepage": "https://www.cookcountyil.gov/",
+  "domains": [
+   "cookcountyil.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Harris County",
+  "state": "Texas",
+  "pop2020": 4731433,
+  "geoid": "48201",
+  "homepage": "https://harriscountytx.gov",
+  "domains": [
+   "harriscountytx.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Maricopa County",
+  "state": "Arizona",
+  "pop2020": 4425315,
+  "geoid": "04013",
+  "homepage": "https://maricopa.gov",
+  "domains": [
+   "maricopa.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "San Diego County",
+  "state": "California",
+  "pop2020": 3298647,
+  "geoid": "06073",
+  "homepage": "https://www.sandiegocounty.gov/",
+  "domains": [
+   "sandiegocounty.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "county",
+  "name": "Orange County",
+  "state": "California",
+  "pop2020": 3187256,
+  "geoid": "06059",
+  "homepage": "https://ocgov.com/",
+  "domains": [
+   "ocgov.com"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Miami-Dade County",
+  "state": "Florida",
+  "pop2020": 2701751,
+  "geoid": "12086",
+  "homepage": "https://www.miamidade.gov/",
+  "domains": [
+   "miamidade.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Dallas County",
+  "state": "Texas",
+  "pop2020": 2611995,
+  "geoid": "48113",
+  "homepage": "https://www.dallascounty.org/",
+  "domains": [
+   "dallascounty.org"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "county",
+  "name": "Riverside County",
+  "state": "California",
+  "pop2020": 2419967,
+  "geoid": "06065",
+  "homepage": "https://rivco.gov/",
+  "domains": [
+   "rivco.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "King County",
+  "state": "Washington",
+  "pop2020": 2269666,
+  "geoid": "53033",
+  "homepage": "https://kingcounty.gov",
+  "domains": [
+   "kingcounty.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Clark County",
+  "state": "Nevada",
+  "pop2020": 2266452,
+  "geoid": "32003",
+  "homepage": "https://clarkcountynv.gov",
+  "domains": [
+   "clarkcountynv.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "San Bernardino County",
+  "state": "California",
+  "pop2020": 2181664,
+  "geoid": "06071",
+  "homepage": "https://main.sbcounty.gov/",
+  "domains": [
+   "sbcounty.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "county",
+  "name": "Tarrant County",
+  "state": "Texas",
+  "pop2020": 2110999,
+  "geoid": "48439",
+  "homepage": "https://www.tarrantcountytx.gov/",
+  "domains": [
+   "tarrantcountytx.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Bexar County",
+  "state": "Texas",
+  "pop2020": 2009323,
+  "geoid": "48029",
+  "homepage": "https://www.bexar.org/",
+  "domains": [
+   "bexar.org"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Broward County",
+  "state": "Florida",
+  "pop2020": 1944404,
+  "geoid": "12011",
+  "homepage": "https://www.broward.org/",
+  "domains": [
+   "broward.org"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Santa Clara County",
+  "state": "California",
+  "pop2020": 1936278,
+  "geoid": "06085",
+  "homepage": "https://www.santaclaracounty.gov/",
+  "domains": [
+   "santaclaracounty.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Wayne County",
+  "state": "Michigan",
+  "pop2020": 1793896,
+  "geoid": "26163",
+  "homepage": "http://waynecountymi.gov",
+  "domains": [
+   "waynecountymi.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Alameda County",
+  "state": "California",
+  "pop2020": 1682296,
+  "geoid": "06001",
+  "homepage": "https://www.acgov.org/",
+  "domains": [
+   "acgov.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Sacramento County",
+  "state": "California",
+  "pop2020": 1585030,
+  "geoid": "06067",
+  "homepage": "https://www.saccounty.gov/",
+  "domains": [
+   "saccounty.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Suffolk County",
+  "state": "New York",
+  "pop2020": 1525913,
+  "geoid": "36103",
+  "homepage": "https://suffolkcountyny.gov/",
+  "domains": [
+   "suffolkcountyny.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Palm Beach County",
+  "state": "Florida",
+  "pop2020": 1492202,
+  "geoid": "12099",
+  "homepage": "https://discover.pbc.gov/",
+  "domains": [
+   "pbc.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Hillsborough County",
+  "state": "Florida",
+  "pop2020": 1459774,
+  "geoid": "12057",
+  "homepage": "https://hcfl.gov/",
+  "domains": [
+   "hcfl.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Orange County",
+  "state": "Florida",
+  "pop2020": 1429910,
+  "geoid": "12095",
+  "homepage": "https://www.orangecountyfl.net/",
+  "domains": [
+   "orangecountyfl.net"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Nassau County",
+  "state": "New York",
+  "pop2020": 1395805,
+  "geoid": "36059",
+  "homepage": "http://www.nassaucountyny.gov",
+  "domains": [
+   "nassaucountyny.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Franklin County",
+  "state": "Ohio",
+  "pop2020": 1323819,
+  "geoid": "39049",
+  "homepage": "https://www.franklincountyohio.gov",
+  "domains": [
+   "franklincountyohio.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Travis County",
+  "state": "Texas",
+  "pop2020": 1290151,
+  "geoid": "48453",
+  "homepage": "http://traviscountytx.gov",
+  "domains": [
+   "traviscountytx.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Hennepin County",
+  "state": "Minnesota",
+  "pop2020": 1281561,
+  "geoid": "27053",
+  "homepage": "http://www.hennepin.us",
+  "domains": [
+   "hennepin.us",
+   "hennepincounty.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Oakland County",
+  "state": "Michigan",
+  "pop2020": 1274371,
+  "geoid": "26125",
+  "homepage": "http://www.oakgov.com",
+  "domains": [
+   "oakgov.com",
+   "oaklandcountymi.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Cuyahoga County",
+  "state": "Ohio",
+  "pop2020": 1264775,
+  "geoid": "39035",
+  "homepage": "https://www.cuyahogacounty.gov/",
+  "domains": [
+   "cuyahogacounty.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "county",
+  "name": "Allegheny County",
+  "state": "Pennsylvania",
+  "pop2020": 1250583,
+  "geoid": "42003",
+  "homepage": "https://www.alleghenycounty.us/Home",
+  "domains": [
+   "alleghenycounty.us"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Salt Lake County",
+  "state": "Utah",
+  "pop2020": 1185234,
+  "geoid": "49035",
+  "homepage": "https://www.saltlakecounty.gov/",
+  "domains": [
+   "saltlakecounty.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Fairfax County",
+  "state": "Virginia",
+  "pop2020": 1150292,
+  "geoid": "51059",
+  "homepage": "https://www.fairfaxcounty.gov/",
+  "domains": [
+   "fairfaxcounty.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Wake County",
+  "state": "North Carolina",
+  "pop2020": 1129352,
+  "geoid": "37183",
+  "homepage": "https://www.wake.gov/",
+  "domains": [
+   "wake.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Mecklenburg County",
+  "state": "North Carolina",
+  "pop2020": 1115535,
+  "geoid": "37119",
+  "homepage": "http://www.charmeck.nc.us",
+  "domains": [
+   "nc.us"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "county",
+  "name": "Fulton County",
+  "state": "Georgia",
+  "pop2020": 1066546,
+  "geoid": "13121",
+  "homepage": "http://www.fultoncountyga.gov",
+  "domains": [
+   "fultoncountyga.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Collin County",
+  "state": "Texas",
+  "pop2020": 1066331,
+  "geoid": "48085",
+  "homepage": "https://www.collincountytx.gov/",
+  "domains": [
+   "collincountytx.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Montgomery County",
+  "state": "Maryland",
+  "pop2020": 1062077,
+  "geoid": "24031",
+  "homepage": "https://www.montgomerycountymd.gov/",
+  "domains": [
+   "montgomerycountymd.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Pima County",
+  "state": "Arizona",
+  "pop2020": 1043441,
+  "geoid": "04019",
+  "homepage": "https://www.pima.gov/",
+  "domains": [
+   "pima.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Honolulu County",
+  "state": "Hawaii",
+  "pop2020": 1016494,
+  "geoid": "15003",
+  "homepage": "https://www.honolulu.gov/",
+  "domains": [
+   "honolulu.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Fresno County",
+  "state": "California",
+  "pop2020": 1008649,
+  "geoid": "06019",
+  "homepage": "https://www.fresnocountyca.gov/",
+  "domains": [
+   "fresnocountyca.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "St. Louis County",
+  "state": "Missouri",
+  "pop2020": 1004501,
+  "geoid": "29189",
+  "homepage": "https://stlouiscountymo.gov/",
+  "domains": [
+   "stlouiscountymo.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Westchester County",
+  "state": "New York",
+  "pop2020": 1004465,
+  "geoid": "36119",
+  "homepage": "https://www.westchestergov.com/",
+  "domains": [
+   "westchestergov.com",
+   "westchestercountyny.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Prince George's County",
+  "state": "Maryland",
+  "pop2020": 967211,
+  "geoid": "24033",
+  "homepage": "https://www.princegeorgescountymd.gov/",
+  "domains": [
+   "princegeorgescountymd.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Pinellas County",
+  "state": "Florida",
+  "pop2020": 959111,
+  "geoid": "12103",
+  "homepage": "https://pinellas.gov/",
+  "domains": [
+   "pinellas.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Gwinnett County",
+  "state": "Georgia",
+  "pop2020": 957290,
+  "geoid": "13135",
+  "homepage": "http://www.gwinnettcounty.com",
+  "domains": [
+   "gwinnettcounty.com"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Bergen County",
+  "state": "New Jersey",
+  "pop2020": 955721,
+  "geoid": "34003",
+  "homepage": "https://bergencountynj.gov",
+  "domains": [
+   "bergencountynj.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Erie County",
+  "state": "New York",
+  "pop2020": 954208,
+  "geoid": "36029",
+  "homepage": "https://erie.gov",
+  "domains": [
+   "erie.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "county",
+  "name": "DuPage County",
+  "state": "Illinois",
+  "pop2020": 933031,
+  "geoid": "17043",
+  "homepage": "https://www.dupagecounty.gov/",
+  "domains": [
+   "dupagecounty.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Shelby County",
+  "state": "Tennessee",
+  "pop2020": 930015,
+  "geoid": "47157",
+  "homepage": "http://www.shelbycountytn.gov",
+  "domains": [
+   "shelbycountytn.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Pierce County",
+  "state": "Washington",
+  "pop2020": 921162,
+  "geoid": "53053",
+  "homepage": "https://piercecountywa.gov",
+  "domains": [
+   "piercecountywa.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Kern County",
+  "state": "California",
+  "pop2020": 909233,
+  "geoid": "06029",
+  "homepage": "https://www.kerncounty.com/",
+  "domains": [
+   "kerncounty.com"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Denton County",
+  "state": "Texas",
+  "pop2020": 906485,
+  "geoid": "48121",
+  "homepage": "https://www.dentoncounty.gov/",
+  "domains": [
+   "dentoncounty.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Macomb County",
+  "state": "Michigan",
+  "pop2020": 881233,
+  "geoid": "26099",
+  "homepage": "http://macombcountymi.gov",
+  "domains": [
+   "macombcountymi.gov"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "county",
+  "name": "Hidalgo County",
+  "state": "Texas",
+  "pop2020": 870790,
+  "geoid": "48215",
+  "homepage": "https://www.hidalgocounty.us/",
+  "domains": [
+   "hidalgocounty.us"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "El Paso County",
+  "state": "Texas",
+  "pop2020": 865710,
+  "geoid": "48141",
+  "homepage": "https://www.epcounty.com/",
+  "domains": [
+   "epcounty.com"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Middlesex County",
+  "state": "New Jersey",
+  "pop2020": 863201,
+  "geoid": "34023",
+  "homepage": "http://www.co.middlesex.nj.us/",
+  "domains": [
+   "co.middlesex.nj.us",
+   "middlesexcountynj.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Essex County",
+  "state": "New Jersey",
+  "pop2020": 862769,
+  "geoid": "34013",
+  "homepage": "http://www.essex-countynj.org/",
+  "domains": [
+   "essex-countynj.org"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Montgomery County",
+  "state": "Pennsylvania",
+  "pop2020": 856413,
+  "geoid": "42091",
+  "homepage": "https://www.montgomerycountypa.gov/",
+  "domains": [
+   "montgomerycountypa.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Baltimore County",
+  "state": "Maryland",
+  "pop2020": 854524,
+  "geoid": "24005",
+  "homepage": "https://www.baltimorecountymd.gov/",
+  "domains": [
+   "baltimorecountymd.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Ventura County",
+  "state": "California",
+  "pop2020": 844363,
+  "geoid": "06111",
+  "homepage": "https://venturacounty.gov/",
+  "domains": [
+   "venturacounty.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Hamilton County",
+  "state": "Ohio",
+  "pop2020": 830636,
+  "geoid": "39061",
+  "homepage": "https://www.hamiltoncountyohio.gov/",
+  "domains": [
+   "hamiltoncountyohio.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Snohomish County",
+  "state": "Washington",
+  "pop2020": 827955,
+  "geoid": "53061",
+  "homepage": "https://snohomishcountywa.gov",
+  "domains": [
+   "snohomishcountywa.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Fort Bend County",
+  "state": "Texas",
+  "pop2020": 822989,
+  "geoid": "48157",
+  "homepage": "https://www.fortbendcountytx.gov/",
+  "domains": [
+   "fortbendcountytx.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Multnomah County",
+  "state": "Oregon",
+  "pop2020": 815398,
+  "geoid": "41051",
+  "homepage": "http://www.co.multnomah.or.us",
+  "domains": [
+   "co.multnomah.or.us"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "county",
+  "name": "Oklahoma County",
+  "state": "Oklahoma",
+  "pop2020": 796563,
+  "geoid": "40109",
+  "homepage": "https://www.oklahomacounty.org",
+  "domains": [
+   "oklahomacounty.org"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "county",
+  "name": "San Joaquin County",
+  "state": "California",
+  "pop2020": 779232,
+  "geoid": "06077",
+  "homepage": "https://sjgov.org",
+  "domains": [
+   "sjgov.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Cobb County",
+  "state": "Georgia",
+  "pop2020": 766086,
+  "geoid": "13067",
+  "homepage": "http://www.cobbcounty.org",
+  "domains": [
+   "cobbcounty.org",
+   "cobbcounty.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "San Mateo County",
+  "state": "California",
+  "pop2020": 764659,
+  "geoid": "06081",
+  "homepage": "https://smcgov.org",
+  "domains": [
+   "smcgov.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "DeKalb County",
+  "state": "Georgia",
+  "pop2020": 764532,
+  "geoid": "13089",
+  "homepage": "https://www.dekalbcountyga.gov/",
+  "domains": [
+   "dekalbcountyga.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Lee County",
+  "state": "Florida",
+  "pop2020": 760822,
+  "geoid": "12071",
+  "homepage": "https://www.leegov.com/",
+  "domains": [
+   "leegov.com",
+   "leefl.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Monroe County",
+  "state": "New York",
+  "pop2020": 759348,
+  "geoid": "36055",
+  "homepage": "http://www.monroecounty.gov",
+  "domains": [
+   "monroecounty.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "El Paso County",
+  "state": "Colorado",
+  "pop2020": 731781,
+  "geoid": "08041",
+  "homepage": "http://www.elpasoco.com",
+  "domains": [
+   "elpasoco.com"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Norfolk County",
+  "state": "Massachusetts",
+  "pop2020": 726010,
+  "geoid": "25021",
+  "homepage": "https://www.norfolkcounty.org/",
+  "domains": [
+   "norfolkcounty.org"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Polk County",
+  "state": "Florida",
+  "pop2020": 725036,
+  "geoid": "12105",
+  "homepage": "http://www.polk-county.net",
+  "domains": [
+   "polk-county.net",
+   "polkfl.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Hudson County",
+  "state": "New Jersey",
+  "pop2020": 724855,
+  "geoid": "34017",
+  "homepage": "https://www.hudsoncountynj.org/",
+  "domains": [
+   "hudsoncountynj.org"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "county",
+  "name": "Jackson County",
+  "state": "Missouri",
+  "pop2020": 717214,
+  "geoid": "29095",
+  "homepage": "http://www.jacksongov.org",
+  "domains": [
+   "jacksongov.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Lake County",
+  "state": "Illinois",
+  "pop2020": 714412,
+  "geoid": "17097",
+  "homepage": "https://www.lakecountyil.gov/",
+  "domains": [
+   "lakecountyil.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Will County",
+  "state": "Illinois",
+  "pop2020": 697353,
+  "geoid": "17197",
+  "homepage": "https://www.willcountyillinois.com/",
+  "domains": [
+   "willcountyillinois.com",
+   "willcounty.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Bernalillo County",
+  "state": "New Mexico",
+  "pop2020": 676446,
+  "geoid": "35001",
+  "homepage": "https://www.bernco.gov/",
+  "domains": [
+   "bernco.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Jefferson County",
+  "state": "Alabama",
+  "pop2020": 674311,
+  "geoid": "01073",
+  "homepage": "http://jeffconline.jccal.org",
+  "domains": [
+   "jccal.org"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "county",
+  "name": "Tulsa County",
+  "state": "Oklahoma",
+  "pop2020": 669260,
+  "geoid": "40143",
+  "homepage": "http://www.tulsacounty.org",
+  "domains": [
+   "tulsacounty.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Utah County",
+  "state": "Utah",
+  "pop2020": 659397,
+  "geoid": "49049",
+  "homepage": "http://www.utahcounty.gov",
+  "domains": [
+   "utahcounty.gov"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Kent County",
+  "state": "Michigan",
+  "pop2020": 657980,
+  "geoid": "26081",
+  "homepage": "https://www.accesskent.com/",
+  "domains": [
+   "accesskent.com",
+   "kentcountymi.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Arapahoe County",
+  "state": "Colorado",
+  "pop2020": 655077,
+  "geoid": "08005",
+  "homepage": "http://www.co.arapahoe.co.us",
+  "domains": [
+   "co.arapahoe.co.us"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Bucks County",
+  "state": "Pennsylvania",
+  "pop2020": 646515,
+  "geoid": "42017",
+  "homepage": "http://www.buckscounty.org",
+  "domains": [
+   "buckscounty.org",
+   "buckscounty.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Monmouth County",
+  "state": "New Jersey",
+  "pop2020": 643522,
+  "geoid": "34025",
+  "homepage": "https://www.co.monmouth.nj.us/",
+  "domains": [
+   "co.monmouth.nj.us"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Ocean County",
+  "state": "New Jersey",
+  "pop2020": 637300,
+  "geoid": "34029",
+  "homepage": "https://www.co.ocean.nj.us/",
+  "domains": [
+   "co.ocean.nj.us"
+  ],
+  "homepageCheck": "error"
+ },
+ {
+  "type": "county",
+  "name": "Montgomery County",
+  "state": "Texas",
+  "pop2020": 620567,
+  "geoid": "48339",
+  "homepage": "https://www.mctx.org/",
+  "domains": [
+   "mctx.org"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Johnson County",
+  "state": "Kansas",
+  "pop2020": 609860,
+  "geoid": "20091",
+  "homepage": "http://www.jocogov.org",
+  "domains": [
+   "jocogov.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Williamson County",
+  "state": "Texas",
+  "pop2020": 609057,
+  "geoid": "48491",
+  "homepage": "https://www.wilcotx.gov/",
+  "domains": [
+   "wilcotx.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Brevard County",
+  "state": "Florida",
+  "pop2020": 606607,
+  "geoid": "12009",
+  "homepage": "http://www.brevardcounty.us",
+  "domains": [
+   "brevardcounty.us",
+   "brevardfl.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Washington County",
+  "state": "Oregon",
+  "pop2020": 600372,
+  "geoid": "41067",
+  "homepage": "https://www.washingtoncountyor.gov",
+  "domains": [
+   "washingtoncountyor.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Anne Arundel County",
+  "state": "Maryland",
+  "pop2020": 592643,
+  "geoid": "24003",
+  "homepage": "https://www.aacounty.org/",
+  "domains": [
+   "aacounty.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "Douglas County",
+  "state": "Nebraska",
+  "pop2020": 584526,
+  "geoid": "31055",
+  "homepage": "https://www.douglascounty-ne.gov/",
+  "domains": [
+   "douglascounty-ne.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Jefferson County",
+  "state": "Colorado",
+  "pop2020": 582944,
+  "geoid": "08059",
+  "homepage": "http://www.jeffco.us",
+  "domains": [
+   "jeffco.us"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Bristol County",
+  "state": "Massachusetts",
+  "pop2020": 579298,
+  "geoid": "25005",
+  "homepage": "https://countyofbristol.net",
+  "domains": [
+   "countyofbristol.net"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Delaware County",
+  "state": "Pennsylvania",
+  "pop2020": 576970,
+  "geoid": "42045",
+  "homepage": "http://www.co.delaware.pa.us",
+  "domains": [
+   "co.delaware.pa.us"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Union County",
+  "state": "New Jersey",
+  "pop2020": 575360,
+  "geoid": "34039",
+  "homepage": "https://ucnj.org/",
+  "domains": [
+   "ucnj.org"
+  ],
+  "homepageCheck": "ok"
+ },
+ {
+  "type": "county",
+  "name": "New Castle County",
+  "state": "Delaware",
+  "pop2020": 570721,
+  "geoid": "10003",
+  "homepage": "https://www.newcastlede.gov",
+  "domains": [
+   "newcastlede.gov"
+  ],
+  "homepageCheck": "blocked-or-error"
+ },
+ {
+  "type": "county",
+  "name": "Pasco County",
+  "state": "Florida",
+  "pop2020": 561890,
+  "geoid": "12101",
+  "homepage": "http://www.pascocountyfl.net",
+  "domains": [
+   "pascocountyfl.net"
+  ],
+  "homepageCheck": "blocked-or-error"
+ }
+]

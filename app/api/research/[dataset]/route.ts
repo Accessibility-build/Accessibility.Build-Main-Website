@@ -20,6 +20,7 @@ import byTechnology from "@/lib/data/accessibility-by-technology.json"
 import agentReadiness from "@/lib/data/agent-readiness-2026.json"
 import statements from "@/lib/data/accessibility-statements-2026.json"
 import screenReaderSurvey from "@/lib/data/screen-reader-survey-2026.json"
+import govPdfs from "@/lib/data/government-pdf-accessibility-2026.json"
 import { WEBAIM_LICENCE } from "@/lib/data/webaim-licence"
 
 // Machine-readable access to every research dataset on the site.
@@ -220,6 +221,32 @@ function build(): Record<string, Dataset> {
         questions: screenReaderSurvey.questions,
         publishedProseFigures: screenReaderSurvey.publishedProseFigures,
         survey10OnlyProblematicItems: screenReaderSurvey.survey10OnlyProblematicItems,
+      },
+    },
+    "government-pdfs": {
+      name: "Accessibility of PDFs on US state and local government websites, 2026",
+      page: "https://accessibility.build/research/government-pdf-accessibility-2026",
+      lastUpdated: govPdfs.measuredOn,
+      tables: {
+        governments: govPdfs.governmentsIncluded.map(({ domains, ...g }) => ({ ...g, domains: domains.join(" ") })) as Row[],
+        byYear: govPdfs.byYear as Row[],
+        byProducer: govPdfs.byProducer as Row[],
+        uaFailures: govPdfs.topUaFailures as Row[],
+        excluded: govPdfs.governmentsExcluded.map(({ domains, ...g }) => ({ ...g, domains: domains.join(" ") })) as Row[],
+      },
+      extra: {
+        method: {
+          crawls: govPdfs.crawls,
+          perGovernmentSample: govPdfs.perGovernmentSample,
+          minEligible: govPdfs.minEligible,
+          verapdfVersion: govPdfs.verapdfVersion,
+          archive: govPdfs.archive,
+          crosscheck: govPdfs.crosscheck,
+          scripts: "https://github.com/Accessibility-build/Accessibility.Build-Main-Website/tree/main/scripts/research/title-ii-documents",
+        },
+        overall: govPdfs.overall,
+        byType: govPdfs.byType,
+        forms: govPdfs.forms,
       },
     },
     "accessibility-statements": {

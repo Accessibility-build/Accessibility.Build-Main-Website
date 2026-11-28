@@ -148,3 +148,27 @@ export function HundredGridIllustration({ className }: { className?: string }) {
     </svg>
   )
 }
+
+/** Ten government documents, two of them passing every basic check. */
+export function DocumentRowIllustration({ className }: { className?: string }) {
+  const docs = Array.from({ length: 10 }, (_, index) => index)
+  return (
+    <svg viewBox="0 0 320 160" fill="none" className={className} {...hidden}>
+      {docs.map((index) => {
+        const x = 22 + (index % 5) * 58
+        const y = 14 + Math.floor(index / 5) * 70
+        const pass = index < 2
+        const page = `M${x} ${y}h30l12 12v46h-42z`
+        return (
+          <g key={index}>
+            <path d={page} className={pass ? "fill-primary stroke-primary" : "stroke-muted-foreground"} strokeWidth="1.5" strokeLinejoin="round" />
+            <path d={`M${x + 30} ${y}v12h12`} className={pass ? "stroke-primary-foreground" : "stroke-muted-foreground"} strokeWidth="1.5" />
+            {[24, 33, 42, 51].map((dy) => (
+              <rect key={dy} x={x + 7} y={y + dy} width={dy === 51 ? 16 : 28} height="3" className={pass ? "fill-primary-foreground/70" : "fill-muted-foreground/40"} />
+            ))}
+          </g>
+        )
+      })}
+    </svg>
+  )
+}

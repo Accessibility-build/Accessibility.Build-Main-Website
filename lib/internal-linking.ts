@@ -30,6 +30,14 @@ const INTERNAL_LINKS: InternalLink[] = [
     priority: 9
   },
   {
+    url: '/research/government-pdf-accessibility-2026',
+    title: 'How Accessible Are US Government PDFs?',
+    description: 'PDFs from US states, large cities and counties checked for tags, language, title and readable text ahead of the ADA Title II deadline',
+    type: 'resource',
+    keywords: ['pdf', 'title ii', 'government', 'state', 'local', 'city', 'county', 'documents', 'tagged pdf', 'pdf/ua', 'study', 'ada'],
+    priority: 9
+  },
+  {
     url: '/research/fortune-100-accessibility-2026',
     title: 'How Accessible Are Fortune 100 Homepages?',
     description: 'axe-core plus manual checks of all 100 Fortune 100 homepages: keyboard traps, alt text, reflow, overlays',

@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react"
 import {
   AgentTreeIllustration,
   BenchmarkGridIllustration,
+  DocumentRowIllustration,
   HubHeroIllustration,
   HundredGridIllustration,
   StatementIllustration,
@@ -15,6 +16,7 @@ import { createMetadata } from "@/lib/metadata"
 import agentReadiness from "@/lib/data/agent-readiness-2026.json"
 import statementsStudy from "@/lib/data/accessibility-statements-2026.json"
 import fortune100 from "@/lib/data/fortune-100-homepages-2026.json"
+import govPdfs from "@/lib/data/government-pdf-accessibility-2026.json"
 import { lawsSummary } from "@/lib/data/accessibility-laws"
 
 export const metadata: Metadata = {
@@ -43,6 +45,13 @@ interface Report {
 }
 
 const originalReports: (Report & { Illustration: typeof AgentTreeIllustration })[] = [
+  {
+    title: "How Accessible Are US Government PDFs?",
+    description: `${govPdfs.overall.documents.toLocaleString("en-US")} PDFs from ${govPdfs.governments.included} US state, city and county governments, checked for tags, language, title and readable text ahead of the April 2027 ADA Title II deadline.`,
+    href: "/research/government-pdf-accessibility-2026",
+    stat: { label: "Pass all four basic checks", value: `${govPdfs.overall.allFour}%` },
+    Illustration: DocumentRowIllustration,
+  },
   {
     title: "Can an AI Agent Use Your Website?",
     description:
