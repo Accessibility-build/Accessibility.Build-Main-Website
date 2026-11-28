@@ -60,7 +60,7 @@ export const publicMetrics: Record<string, PublicMetricEvidence> = {
   ownership: {
     id: "ownership",
     label: "Ownership",
-    value: "Founder-owned",
+    value: "Founder-led partnership firm",
     sourceName: "Accessibility.build business information",
     sourceUrl: "https://accessibility.build/trust",
     verifiedAt,

@@ -33,13 +33,13 @@ export const metadata = createMetadata({
 const trustAreas = [
   {
     icon: UserRound,
-    title: "Named owner",
-    text: `${company.legalOperator} owns the business and remains accountable for scope, communication, delivery quality, and published claims.`,
+    title: "Named founder",
+    text: `${company.legalOperator} founded and leads the firm and remains accountable for scope, communication, delivery quality, and published claims.`,
   },
   {
     icon: BadgeIndianRupee,
     title: "GST-registered",
-    text: `Regular GST registration ${company.gstin}, effective ${company.gstRegistrationDate}. Applicable tax details are included on valid invoices.`,
+    text: company.taxStatus,
   },
   {
     icon: Accessibility,
@@ -121,21 +121,21 @@ export default function TrustPage() {
             </div>
             <div className="border-t pt-4">
               <dt className="text-sm text-muted-foreground">Tax status</dt>
-              <dd className="mt-1 font-semibold">{company.gstRegistrationType} GST registration</dd>
+              <dd className="mt-1 font-semibold">GST-registered in India</dd>
             </div>
             <div className="border-t pt-4">
-              <dt className="text-sm text-muted-foreground">GSTIN</dt>
-              <dd className="mt-1 font-semibold">{company.gstin}</dd>
+              <dt className="text-sm text-muted-foreground">MSME (Udyam) registration</dt>
+              <dd className="mt-1 font-semibold">{company.udyamNumber} ({company.udyamCategory})</dd>
             </div>
             <div className="border-t pt-4 sm:col-span-2">
-              <dt className="text-sm text-muted-foreground">Registered principal place of business</dt>
+              <dt className="text-sm text-muted-foreground">Registered office</dt>
               <dd className="mt-1 font-semibold">{registeredBusinessAddress}</dd>
             </div>
           </dl>
         </div>
         <p className="mt-8 max-w-3xl text-sm leading-6 text-muted-foreground">
-          These registration particulars are taken from the Government of India GST REG-06 certificate issued on {company.gstRegistrationDate}. Registration details can also be checked through the official GST taxpayer search.
-          {" "}<a className="font-medium text-foreground underline" href="https://services.gst.gov.in/services/searchtp" target="_blank" rel="noopener noreferrer">Open GST search <ExternalLink className="inline h-3.5 w-3.5" aria-hidden="true" /></a>
+          These particulars are taken from the Government of India Udyam Registration Certificate dated {company.udyamRegistrationDate}. The registration can be checked on the official Udyam portal.
+          {" "}<a className="font-medium text-foreground underline" href="https://udyamregistration.gov.in/Udyam_Verify.aspx" target="_blank" rel="noopener noreferrer">Verify Udyam registration <ExternalLink className="inline h-3.5 w-3.5" aria-hidden="true" /></a>
         </p>
       </section>
 

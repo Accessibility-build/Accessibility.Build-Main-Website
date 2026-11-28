@@ -2,7 +2,7 @@ import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import Link from "next/link"
 import { Database, Eye, LockKeyhole, ShieldCheck } from "lucide-react"
 import { createMetadata } from "@/lib/metadata"
-import { company, privacyLastUpdated, registeredBusinessAddress } from "@/lib/company"
+import { company, privacyLastUpdated, registeredBusinessAddress, businessLocation } from "@/lib/company"
 
 export const metadata = createMetadata({
   title: "Privacy Policy | Accessibility.build",
@@ -68,7 +68,7 @@ export default function PrivacyPage() {
         <div className="prose prose-lg mt-10 max-w-none dark:prose-invert">
           <h2>1. Who is responsible for your information</h2>
           <p>
-            Accessibility.build is owned and operated by <strong>{company.legalName}</strong> as a GST-registered sole proprietorship. Khushwant Parihar is the business operator responsible for the processing described in this policy.
+            Accessibility.build is operated by <strong>{company.legalName}</strong>, a GST-registered Indian partnership firm (Udyam registration {company.udyamNumber}). Founder Khushwant Parihar is responsible for the processing described in this policy.
           </p>
           <p>
             Privacy enquiries and rights requests can be sent to <a href={`mailto:${company.privacyEmail}`}>{company.privacyEmail}</a>.
@@ -200,7 +200,8 @@ export default function PrivacyPage() {
             <strong>{company.brandName}</strong><br />
             Legal name: {company.legalName}<br />
             {registeredBusinessAddress}<br />
-            GSTIN: {company.gstin}<br />
+            Udyam registration: {company.udyamNumber}<br />
+            Main office: {businessLocation}<br />
             Email: <a href={`mailto:${company.privacyEmail}`}>{company.privacyEmail}</a>
           </address>
         </div>

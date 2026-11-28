@@ -102,13 +102,13 @@ export default function AboutPage() {
         <div className="container-wide grid gap-12 py-16 lg:grid-cols-[1.25fr_0.75fr] lg:items-end lg:py-24">
           <div>
             <p className="mb-5 text-sm font-semibold uppercase text-teal-300">
-              Founder-owned accessibility practice
+              Independent accessibility practice
             </p>
-            <h1 className="max-w-4xl break-words text-4xl font-semibold leading-tight [overflow-wrap:anywhere] sm:text-6xl lg:text-7xl">
+            <h1 className="max-w-4xl whitespace-nowrap text-[clamp(1.75rem,8.5vw,3.75rem)] font-semibold leading-tight">
               Accessibility.build
             </h1>
             <p className="mt-6 max-w-3xl text-xl leading-8 text-slate-300">
-              An independent accessibility consultancy and technology platform owned and operated by Khushwant Parihar in Bengaluru, India.
+              An independent accessibility consultancy and technology platform from Accessibility Build, a partnership firm with its main office in Bengaluru and its registered office in Rajasthan, India.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Button asChild size="lg" className="w-full sm:w-auto">
@@ -124,22 +124,26 @@ export default function AboutPage() {
 
           <dl className="grid gap-5 border-l border-slate-700 pl-6 text-sm">
             <div>
-              <dt className="text-slate-400">Owner and operator</dt>
-              <dd className="mt-1 text-lg font-medium">{company.legalOperator}</dd>
-            </div>
-            <div>
               <dt className="text-slate-400">Established</dt>
               <dd className="mt-1 text-lg font-medium">{company.foundedYear}</dd>
             </div>
             <div>
-              <dt className="text-slate-400">Business location</dt>
+              <dt className="text-slate-400">Main office</dt>
               <dd className="mt-1 flex items-center gap-2 text-lg font-medium">
                 <MapPin className="h-4 w-4" aria-hidden="true" /> {businessLocation}
               </dd>
             </div>
             <div>
+              <dt className="text-slate-400">Registered office</dt>
+              <dd className="mt-1 text-lg font-medium">{company.registeredOffice.district}, {company.registeredOffice.region}</dd>
+            </div>
+            <div>
               <dt className="text-slate-400">Tax status</dt>
               <dd className="mt-1 text-lg font-medium">GST-registered in India</dd>
+            </div>
+            <div>
+              <dt className="text-slate-400">MSME registration</dt>
+              <dd className="mt-1 text-lg font-medium">Udyam micro enterprise</dd>
             </div>
           </dl>
         </div>

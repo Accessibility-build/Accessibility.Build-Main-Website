@@ -46,7 +46,7 @@ export default function EditorialPolicyPage() {
         <div className="prose prose-lg mt-10 max-w-none dark:prose-invert">
           <h2>Ownership and responsibility</h2>
           <p>
-            Accessibility.build is founder-owned. {company.legalOperator} is responsible for the editorial standards on this page and for ensuring that published bylines identify the accountable author. Contributor and specialist-reviewer roles are credited separately when applicable.
+            Accessibility.build is founder-led. {company.legalOperator} is responsible for the editorial standards on this page and for ensuring that published bylines identify the accountable author. Contributor and specialist-reviewer roles are credited separately when applicable.
           </p>
 
           <h2>Research and sourcing</h2>

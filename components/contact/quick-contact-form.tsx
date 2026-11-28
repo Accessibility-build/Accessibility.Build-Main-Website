@@ -94,9 +94,9 @@ export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
 
   const validate = (v: typeof values) => {
     const next: Partial<Record<FieldName | "url", string>> = {}
-    if (!v.name.trim()) next.name = "Enter your name so I know who I am replying to."
+    if (!v.name.trim()) next.name = "Enter your name so we know who we are replying to."
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim()))
-      next.email = "Enter an email address I can reply to."
+      next.email = "Enter an email address we can reply to."
     if (v.message.trim().length < 10)
       next.message = "Add a sentence or two about what you need."
     if (v.pageUrl.trim()) {
@@ -158,10 +158,10 @@ export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
           <CheckCircle2 className="h-8 w-8 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
         </span>
         <h3 className="mt-5 text-2xl font-semibold text-slate-950 dark:text-white">
-          Thanks, that reached me.
+          Thanks, that reached us.
         </h3>
         <p className="mx-auto mt-3 max-w-sm leading-7 text-muted-foreground">
-          You will get a reply from me, {company.legalOperator}, {company.responseTime.toLowerCase()}. If it is urgent, email{" "}
+          You will get a reply from the {company.brandName} team {company.responseTime.toLowerCase()}. If it is urgent, email{" "}
           <a href={`mailto:${company.email}`} className="font-medium text-foreground underline">
             {company.email}
           </a>
@@ -292,7 +292,7 @@ export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
 
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="contact-message">
-            How can I help? <span className="text-red-600 dark:text-red-400">*</span>
+            How can we help? <span className="text-red-600 dark:text-red-400">*</span>
           </Label>
           <Textarea
             id="contact-message"
@@ -311,7 +311,7 @@ export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
             </p>
           ) : (
             <p id="message-hint" className="text-sm text-muted-foreground">
-              No need to write a brief. I will ask if I need more.
+              No need to write a brief. We will ask if we need more.
             </p>
           )}
         </div>
@@ -364,11 +364,11 @@ export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
           role="alert"
           className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200"
         >
-          That did not send, and the fault is probably mine. Please email{" "}
+          That did not send, and the fault is probably ours. Please email{" "}
           <a href={`mailto:${company.email}`} className="font-medium underline">
             {company.email}
           </a>{" "}
-          instead and I will pick it up.
+          instead and we will pick it up.
         </p>
       )}
 

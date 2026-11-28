@@ -348,7 +348,7 @@ export default function AccessibilityPage() {
                   This statement was prepared on July 13, 2026 and last reviewed on {statementLastReviewed}. The September 2026 review added the compliance status in the prescribed wording, the list of non-accessible content, and the description of how the service meets the accessibility requirements, so that the statement satisfies the same checks the site&apos;s own accessibility statement checker applies. The statement is reviewed after material website or service changes and when reported barriers show that it is incomplete or inaccurate.
                 </p>
                 <p className="mt-4 leading-7 text-muted-foreground">
-                  Accessibility.build is owned and operated by {company.legalOperator} in {businessLocation}. See the <Link className="font-medium text-foreground underline" href="/trust">Trust Centre</Link>, <Link className="font-medium text-foreground underline" href="/privacy">Privacy Policy</Link>, and <Link className="font-medium text-foreground underline" href="/corrections-policy">Corrections Policy</Link> for related accountability information.
+                  Accessibility.build is operated by {company.legalName}, a partnership firm led by {company.legalOperator}, with its main office in {businessLocation}. See the <Link className="font-medium text-foreground underline" href="/trust">Trust Centre</Link>, <Link className="font-medium text-foreground underline" href="/privacy">Privacy Policy</Link>, and <Link className="font-medium text-foreground underline" href="/corrections-policy">Corrections Policy</Link> for related accountability information.
                 </p>
               </div>
             </div>

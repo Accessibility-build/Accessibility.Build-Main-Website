@@ -186,7 +186,7 @@ const structuredData = {
       alternateName: "Accessibility Build",
       url: "https://accessibility.build",
       description:
-        "A founder-owned accessibility consultancy and platform operated by Khushwant Parihar, providing WCAG testing, remediation support, training, tools, and implementation guidance.",
+        "A founder-led accessibility consultancy and platform, led by Khushwant Parihar, providing WCAG testing, remediation support, training, tools, and implementation guidance.",
       logo: {
         "@type": "ImageObject",
         url: "https://accessibility.build/android-chrome-512x512.png",
@@ -220,11 +220,10 @@ const structuredData = {
       },
       foundingDate: String(company.foundedYear),
       areaServed: "Worldwide",
-      taxID: company.gstin,
       identifier: {
         "@type": "PropertyValue",
-        propertyID: "GSTIN",
-        value: company.gstin,
+        propertyID: "Udyam Registration Number",
+        value: company.udyamNumber,
       },
       address: {
         "@type": "PostalAddress",

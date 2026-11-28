@@ -5,6 +5,7 @@ import {
   BarChart3,
   BookOpenCheck,
   CalendarDays,
+  Check,
   Code2,
   FileCheck2,
   FileSpreadsheet,
@@ -626,28 +627,46 @@ export default async function HomeClientPage() {
         </div>
       </section>
 
-      <section className="relative isolate overflow-hidden border-t border-slate-800 bg-slate-950 text-white" aria-labelledby="project-cta-heading">
-        <Image
-          src="/images/home/accessibility-cta-background.webp"
-          alt=""
-          fill
-          sizes="100vw"
-          className="-z-20 object-cover object-[58%_center] lg:object-center"
-        />
-        <div className="absolute inset-0 -z-10 bg-slate-950/25" aria-hidden="true" />
+      <section className="relative isolate overflow-clip border-t border-slate-800 bg-slate-950 text-white" aria-labelledby="project-cta-heading">
+        {/* Decorative backdrop: a fading dot grid, a soft teal glow and
+            concentric focus-ring outlines (a nod to visible focus, WCAG 2.4.7). */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute inset-0 bg-[radial-gradient(rgb(148_163_184/0.18)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_left,black,transparent_75%)]" />
+          <div className="absolute -right-32 top-1/2 h-[28rem] w-[28rem] -translate-y-1/2 rounded-full bg-teal-400/10 blur-3xl" />
+          <div className="absolute right-[-9rem] top-1/2 hidden -translate-y-1/2 lg:block">
+            {[0, 1, 2, 3].map((ring) => (
+              <span
+                key={ring}
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[2.5rem] border border-teal-300"
+                style={{ width: `${14 + ring * 7}rem`, height: `${7 + ring * 7}rem`, opacity: 0.32 - ring * 0.07 }}
+              />
+            ))}
+          </div>
+        </div>
         <div className="container-wide relative grid gap-8 py-16 lg:grid-cols-12 lg:items-center lg:py-20">
           <div className="lg:col-span-8">
-            <p className="text-sm font-semibold uppercase text-teal-300">A clear place to begin</p>
+            <p className="text-sm font-semibold uppercase text-teal-300">Start a project</p>
             <h2 id="project-cta-heading" className="mt-3 max-w-3xl text-3xl font-semibold sm:text-4xl">
-              Start with a defined accessibility problem
+              Tell us what needs to be accessible, and by when
             </h2>
-            <p className="mt-4 max-w-2xl leading-7 text-slate-300">
-              Share the product, workflows, deadline, and evidence you need. You will receive a scoped recommendation, not an open-ended hourly estimate.
+            <p className="mt-4 max-w-2xl leading-7 text-slate-200">
+              Share the product, the user journeys that matter most, your deadline, and the standard you are measured against. You get a fixed scope and price, not an open-ended hourly estimate.
             </p>
+            <ul className="mt-6 flex flex-col gap-x-6 gap-y-2 text-sm text-slate-100 sm:flex-row sm:flex-wrap">
+              {["Reply within two business days", "Fixed scope and price", "No sales sequence"].map((point) => (
+                <li key={point} className="flex items-center gap-2">
+                  <Check className="h-4 w-4 shrink-0 text-teal-300" aria-hidden="true" />
+                  {point}
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="lg:col-span-4 lg:justify-self-end">
+          <div className="flex flex-col gap-3 sm:flex-row lg:col-span-4 lg:flex-col lg:items-end lg:justify-self-end">
             <Button asChild size="lg" className="bg-white text-slate-950 hover:bg-teal-300 hover:text-slate-950">
-              <Link href="/contact">Contact Khushwant <ArrowRight className="ml-2 h-4 w-4" /></Link>
+              <Link href="/contact">Get a scoped proposal <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /></Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="border-white/60 bg-transparent text-white hover:bg-white/10 hover:text-white">
+              <Link href="/sample-audit-report">See a sample report</Link>
             </Button>
           </div>
         </div>

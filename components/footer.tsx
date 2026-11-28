@@ -124,8 +124,8 @@ const legalLinks: FooterLink[] = [
 ]
 
 const trustSignals = [
-  { icon: BadgeCheck, value: "Founder-owned", label: "Named delivery accountability" },
-  { icon: FileCheck2, value: "GST-registered", label: "Indian sole proprietorship" },
+  { icon: BadgeCheck, value: "Founder-led", label: "Named delivery accountability" },
+  { icon: FileCheck2, value: "GST-registered", label: "Udyam-registered partnership firm" },
   { icon: ScanSearch, value: "Human-reviewed", label: "Manual and automated testing" },
   { icon: BookOpenCheck, value: "WCAG 2.2", label: "Standards-aligned methodology" },
 ]
@@ -280,7 +280,7 @@ export function Footer() {
           <div className="min-w-0 border-l-2 border-teal-400 pl-4">
             <p className="font-semibold text-white">&copy; {currentYear} Accessibility.build. All rights reserved.</p>
             <p className="mt-1 max-w-3xl">
-              Owned and operated by {company.legalOperator}, a GST-registered Indian {company.businessType.toLowerCase()}. GSTIN {company.gstin}.
+              Operated by {company.legalName}, a GST-registered Indian {company.businessType.toLowerCase()}. MSME registration {company.udyamNumber}.
             </p>
           </div>
 

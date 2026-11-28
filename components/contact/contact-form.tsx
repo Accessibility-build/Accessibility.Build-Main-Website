@@ -52,7 +52,7 @@ export function ContactForm({ requestedService, requestedPackage, requestedTopic
               </span>
               <span className="mt-1 block text-sm leading-6 text-muted-foreground">
                 Open the detailed brief to share scope, standard, timeline, and procurement
-                requirements up front. Useful for a quote, but never required to reach me.
+                requirements up front. Useful for a quote, but never required to reach us.
               </span>
             </span>
           </span>

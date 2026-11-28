@@ -95,7 +95,7 @@ export async function buildLlmsResponse({ full }: { full: boolean }): Promise<Re
     "## About the entity",
     "",
     `- Operator: ${company.legalOperator}, founder and accessibility consultant (${certifications}).`,
-    `- Legal form: ${company.businessType.toLowerCase()} registered for GST in ${company.registeredOffice.region}, India (GSTIN ${company.gstin}); operating from ${businessLocation}; registered office in ${registeredBusinessLocation}. Founded ${company.foundedYear}.`,
+    `- Legal form: ${company.businessType.toLowerCase()} named ${company.legalName}, GST-registered in India and registered as an MSME micro enterprise (Udyam ${company.udyamNumber}); main office in ${businessLocation}; registered office in ${registeredBusinessLocation}. Founded ${company.foundedYear}.`,
     `- Contact: ${company.email} (${company.responseTime.toLowerCase()}).`,
     `- Profiles: [Founder page](${baseUrl}/authors/khushwant-parihar), [LinkedIn](${company.linkedin}), [Founder on LinkedIn](${company.founderLinkedin}), [GitHub](${company.organizationGithub}), [Personal site](${company.founderWebsite}).`,
     `- Trust and procurement: [Trust Centre](${baseUrl}/trust), [Methodology](${baseUrl}/methodology), [Sample audit report](${baseUrl}/sample-audit-report), [Subprocessors](${baseUrl}/subprocessors).`,

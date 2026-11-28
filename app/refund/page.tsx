@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import Link from "next/link"
-import { company, legalLastUpdated, registeredBusinessAddress } from "@/lib/company"
+import { company, legalLastUpdated, registeredBusinessAddress, businessLocation } from "@/lib/company"
 
 export const metadata: Metadata = {
   title: "Cancellation & Refund Policy | Accessibility.build",
@@ -119,7 +119,7 @@ export default function RefundPage() {
             <h2 className="text-2xl font-bold mb-4">1. Overview</h2>
             
             <p>
-              This Cancellation and Refund Policy governs purchases and professional services provided by Accessibility.build ("we", "us", or "our"), operated by {company.legalName} as a sole proprietorship. Applicable mandatory rights under Indian law are not excluded by this policy. Relevant legislation may include:
+              This Cancellation and Refund Policy governs purchases and professional services provided by Accessibility.build ("we", "us", or "our"), operated by {company.legalName}, a partnership firm. Applicable mandatory rights under Indian law are not excluded by this policy. Relevant legislation may include:
             </p>
             <ul>
               <li>The Consumer Protection Act, 2019</li>
@@ -491,7 +491,8 @@ export default function RefundPage() {
                       {company.brandName}<br />
                       Legal name: {company.legalName}<br />
                       {registeredBusinessAddress}<br />
-                      GSTIN: {company.gstin}
+                      Udyam registration: {company.udyamNumber}<br />
+                      Main office: {businessLocation}
                     </p>
                   </div>
                 </div>

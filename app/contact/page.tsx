@@ -10,7 +10,7 @@ export const metadata = createMetadata({
   title: "Contact Accessibility.build",
   path: "/contact",
   description:
-    "Get in touch about an accessibility audit, remediation, training, or a question about a tool. Messages go straight to Khushwant Parihar and get a reply within two business days.",
+    "Get in touch about an accessibility audit, remediation, training, or a question about a tool. Messages are read by a person and get a reply within two business days.",
   keywords: [
     "contact Accessibility.build",
     "accessibility audit enquiry",
@@ -50,7 +50,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
               Contact
             </p>
             <h1 className="mt-3 text-4xl font-semibold leading-tight text-slate-950 dark:text-white sm:text-5xl">
-              Tell me what you are trying to make accessible.
+              Tell us what you are trying to make accessible.
             </h1>
             <p className="mt-5 text-lg leading-8 text-muted-foreground">
               Whether you need a full audit, a second opinion on one stubborn
@@ -67,11 +67,11 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                     You are writing to a person, not a queue
                   </p>
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                    {company.brandName} is deliberately founder-led.{" "}
+                    Every message is read and answered by the{" "}
                     <Link href="/about" className="underline hover:no-underline">
-                      {company.legalOperator}
-                    </Link>{" "}
-                    reads and answers these himself.
+                      {company.brandName} team
+                    </Link>
+                    , not an automated system.
                   </p>
                 </div>
               </li>
@@ -117,7 +117,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
               <p className="flex items-start gap-2 text-sm leading-6 text-muted-foreground">
                 <Accessibility className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
-                  Hit a barrier on this site? That is a bug and I want it. Tell me
+                  Hit a barrier on this site? That is a bug and we want it. Tell us
                   the page and what blocked you, and it goes to the top of the
                   list.
                 </span>
@@ -133,7 +133,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                 Send a message
               </h2>
               <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                Three fields. That is genuinely all I need to reply.
+                Three fields. That is genuinely all we need to reply.
               </p>
               <div className="mt-7">
                 <ContactForm
@@ -144,7 +144,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
               </div>
             </div>
             <p className="mt-4 px-1 text-xs leading-6 text-muted-foreground">
-              Submissions are processed through Formspree so I can reply to you,
+              Submissions are processed through Formspree so we can reply to you,
               and are not used for anything else. See the{" "}
               <Link href="/privacy" className="font-medium text-foreground underline">
                 privacy policy

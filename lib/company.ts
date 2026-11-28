@@ -1,16 +1,18 @@
 export const company = {
   brandName: "Accessibility.build",
   legalOperator: "Khushwant Parihar",
-  legalName: "KHUSHWANT PARIHAR",
-  businessType: "Sole proprietorship",
-  businessDescription: "Founder-owned independent accessibility practice",
+  legalName: "ACCESSIBILITY BUILD",
+  businessType: "Partnership firm",
+  businessDescription: "Founder-led independent accessibility practice",
   ownershipStatement:
-    "Accessibility.build is owned and operated by Khushwant Parihar as an Indian sole proprietorship registered for GST in Rajasthan.",
-  taxStatus:
-    "Regular GST registration 08FGIPP1206G1ZH, effective 10 April 2026. Applicable tax details are included on valid invoices.",
-  gstin: "08FGIPP1206G1ZH",
-  gstRegistrationType: "Regular",
-  gstRegistrationDate: "10 April 2026",
+    "Accessibility.build is operated by Accessibility Build, an Indian partnership firm registered as a micro enterprise under Udyam (MSME). Its registered office is in Rajasthan and its main office is in Bengaluru. Founder Khushwant Parihar leads the practice.",
+  taxStatus: "GST-registered in India. Applicable tax details are included on valid invoices.",
+  // MSME (Udyam) registration, from the Government of India certificate
+  // dated 28 November 2026. Verifiable at udyamregistration.gov.in.
+  udyamNumber: "UDYAM-RJ-41-0020390",
+  udyamCategory: "Micro enterprise",
+  udyamRegistrationDate: "28 November 2026",
+  firmEstablishedDate: "1 October 2026",
   foundedYear: 2023,
   email: "contact@accessibility.build",
   accessibilityEmail: "contact@accessibility.build",
@@ -24,9 +26,9 @@ export const company = {
     countryCode: "IN",
   },
   registeredOffice: {
-    addressLine1: "318, School Ke Paas",
-    addressLine2: "Chavandia Road",
-    locality: "Chanwadiya Kalan",
+    addressLine1: "318, Near Bus Stand",
+    addressLine2: "Chawandiya Kalan",
+    locality: "Jaitaran",
     district: "Beawar",
     region: "Rajasthan",
     postalCode: "306305",
@@ -43,9 +45,9 @@ export const company = {
   organizationGithub: "https://github.com/accessibility-build",
 } as const
 
-export const legalLastUpdated = "July 12, 2026"
+export const legalLastUpdated = "November 28, 2026"
 // The privacy policy moved ahead of the terms when the free scan started storing results.
-export const privacyLastUpdated = "October 28, 2026"
+export const privacyLastUpdated = "November 28, 2026"
 export const subprocessorsLastUpdated = "October 28, 2026"
 
 // Founder credentials. Single source of truth for the author profile, the

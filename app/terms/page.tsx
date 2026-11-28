@@ -1,7 +1,7 @@
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import Link from "next/link"
 import { createMetadata } from "@/lib/metadata"
-import { company, legalLastUpdated, registeredBusinessAddress } from "@/lib/company"
+import { company, legalLastUpdated, registeredBusinessAddress, businessLocation } from "@/lib/company"
 
 export const metadata = createMetadata({
   title: "Terms of Service | Accessibility.build",
@@ -26,7 +26,7 @@ export default function TermsPage() {
         <div className="prose prose-lg mt-10 max-w-none dark:prose-invert">
           <h2>1. Business identity</h2>
           <p>
-            Accessibility.build is a founder-owned accessibility practice and technology platform operated by <strong>{company.legalName}</strong> as a sole proprietorship. The business holds regular GST registration {company.gstin}. In these terms, “Accessibility.build”, “we”, “us”, and “our” refer to that business operation.
+            Accessibility.build is an independent, founder-led accessibility practice and technology platform operated by <strong>{company.legalName}</strong>, a GST-registered Indian partnership firm registered as a micro enterprise under Udyam ({company.udyamNumber}). In these terms, “Accessibility.build”, “we”, “us”, and “our” refer to that business operation.
           </p>
 
           <h2>2. Acceptance and eligibility</h2>
@@ -117,7 +117,8 @@ export default function TermsPage() {
             <strong>{company.brandName}</strong><br />
             Legal name: {company.legalName}<br />
             {registeredBusinessAddress}<br />
-            GSTIN: {company.gstin}<br />
+            Udyam registration: {company.udyamNumber}<br />
+            Main office: {businessLocation}<br />
             Email: <a href={`mailto:${company.email}`}>{company.email}</a>
           </address>
         </div>
