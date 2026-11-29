@@ -172,3 +172,67 @@ export function DocumentRowIllustration({ className }: { className?: string }) {
     </svg>
   )
 }
+
+/** Six differently shaped gauges: national reports that each measure accessibility their own way. */
+export function MixedGaugesIllustration({ className }: { className?: string }) {
+  const kinds = ["bar", "ring", "dots", "bar", "steps", "ring"] as const
+  return (
+    <svg viewBox="0 0 320 160" fill="none" className={className} {...hidden}>
+      {kinds.map((kind, index) => {
+        const x = 18 + index * 49
+        const y = 30
+        return (
+          <g key={index}>
+            <rect x={x} y={y} width="40" height="100" rx="6" className="stroke-muted-foreground" strokeWidth="1.2" />
+            {kind === "bar" ? <rect x={x + 12} y={y + 30 + index * 6} width="16" height={60 - index * 6} className="fill-primary" /> : null}
+            {kind === "ring" ? (
+              <>
+                <circle cx={x + 20} cy={y + 50} r="13" className="stroke-muted-foreground/50" strokeWidth="5" />
+                <path d={`M${x + 20} ${y + 37}a13 13 0 0 1 ${index === 1 ? 13 : 9} ${index === 1 ? 13 : 4}`} className="stroke-primary" strokeWidth="5" />
+              </>
+            ) : null}
+            {kind === "dots"
+              ? [0, 1, 2, 3, 4, 5].map((d) => (
+                  <circle key={d} cx={x + 13 + (d % 2) * 14} cy={y + 24 + Math.floor(d / 2) * 24} r="5" className={d < 2 ? "fill-primary" : "stroke-muted-foreground"} strokeWidth="1.2" />
+                ))
+              : null}
+            {kind === "steps" ? [0, 1, 2].map((d) => <rect key={d} x={x + 7 + d * 9} y={y + 70 - d * 18} width="8" height={18 + d * 18} className={d === 0 ? "fill-primary" : "stroke-muted-foreground"} strokeWidth="1.2" />) : null}
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+/** A price line over a row of pages, some checked: regulated financial sites tested. */
+export function MarketLineIllustration({ className }: { className?: string }) {
+  const pts = [10, 26, 18, 34, 30, 46, 40, 58, 52, 66]
+  const path = pts.map((v, i) => `${i === 0 ? "M" : "L"}${24 + i * 30} ${100 - v}`).join(" ")
+  return (
+    <svg viewBox="0 0 320 160" fill="none" className={className} {...hidden}>
+      <path d="M20 110h284" className="stroke-muted-foreground/60" strokeWidth="1.2" />
+      <path d={path} className="stroke-primary" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+        <rect key={i} x={26 + i * 36} y="122" width="26" height="18" rx="3" className={i < 2 ? "fill-primary" : "stroke-muted-foreground"} strokeWidth="1.2" />
+      ))}
+    </svg>
+  )
+}
+
+/** Shop tiles with a focus ring hidden behind a sticky bar: WCAG 2.2 checks on retail sites. */
+export function ShopFocusIllustration({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 320 160" fill="none" className={className} {...hidden}>
+      <rect x="24" y="16" width="272" height="128" rx="8" className="stroke-muted-foreground" strokeWidth="1.2" />
+      <rect x="24" y="16" width="272" height="22" rx="8" className="fill-muted-foreground/30" />
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i}>
+          <rect x={40 + i * 64} y="50" width="48" height="44" rx="4" className="stroke-muted-foreground" strokeWidth="1.2" />
+          <rect x={40 + i * 64} y="100" width={i === 1 ? 30 : 40} height="5" className="fill-muted-foreground/40" />
+        </g>
+      ))}
+      <rect x="100" y="46" width="56" height="52" rx="6" className="stroke-primary" strokeWidth="2.5" strokeDasharray="5 3" />
+      <rect x="24" y="118" width="272" height="26" rx="0" className="fill-primary" />
+    </svg>
+  )
+}

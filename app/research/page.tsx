@@ -9,6 +9,9 @@ import {
   DocumentRowIllustration,
   HubHeroIllustration,
   HundredGridIllustration,
+  MarketLineIllustration,
+  MixedGaugesIllustration,
+  ShopFocusIllustration,
   StatementIllustration,
 } from "@/components/research/hub-illustrations"
 import { getRouteDate } from "@/lib/site-routes"
@@ -17,6 +20,9 @@ import agentReadiness from "@/lib/data/agent-readiness-2026.json"
 import statementsStudy from "@/lib/data/accessibility-statements-2026.json"
 import fortune100 from "@/lib/data/fortune-100-homepages-2026.json"
 import govPdfs from "@/lib/data/government-pdf-accessibility-2026.json"
+import wad from "@/lib/data/wad-monitoring-2022-2024.json"
+import sebi from "@/lib/data/sebi-digital-accessibility-2026.json"
+import euRetail from "@/lib/data/wcag-2-2-eu-retail-2026.json"
 import { lawsSummary } from "@/lib/data/accessibility-laws"
 
 export const metadata: Metadata = {
@@ -51,6 +57,27 @@ const originalReports: (Report & { Illustration: typeof AgentTreeIllustration })
     href: "/research/government-pdf-accessibility-2026",
     stat: { label: "Pass all four basic checks", value: `${govPdfs.overall.allFour}%` },
     Illustration: DocumentRowIllustration,
+  },
+  {
+    title: "Are Europe's Online Shops Ready for WCAG 2.2?",
+    description: `${euRetail.overall.measurable} of the most-visited online shops in Germany, France, the Netherlands, Ireland and Spain, tested on the WCAG 2.2 criteria that EN 301 549 V4.1.1 brings to the European Accessibility Act.`,
+    href: "/research/wcag-2-2-eu-retail-2026",
+    stat: { label: "Fail a new WCAG 2.2 criterion", value: `${euRetail.anyNewCriterion.share}%` },
+    Illustration: ShopFocusIllustration,
+  },
+  {
+    title: "Are India's Brokers and Fund Houses Ready for SEBI's Deadline?",
+    description: `The public pages of ${sebi.overall.organisations} SEBI-regulated mutual funds, brokers and market institutions, tested two months before the 31 January 2027 accessibility audit and remediation deadline.`,
+    href: "/research/sebi-digital-accessibility-2026",
+    stat: { label: "Home pages failing WCAG 2.1 checks", value: `${sebi.overall.homeAnyFailure21}%` },
+    Illustration: MarketLineIllustration,
+  },
+  {
+    title: "What Europe's Public-Sector Accessibility Reports Say",
+    description: `Every national monitoring report under the EU Web Accessibility Directive for 2022 to 2024, read in its own language: ${wad.reportsFound} countries, ${Object.keys(wad.metricCounts).length} incompatible ways of scoring, and the failures they share.`,
+    href: "/research/wad-monitoring-2022-2024",
+    stat: { label: "Found no fully conformant site in depth", value: `${wad.zeroFullyConformant.length} countries` },
+    Illustration: MixedGaugesIllustration,
   },
   {
     title: "Can an AI Agent Use Your Website?",

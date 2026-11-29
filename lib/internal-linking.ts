@@ -38,6 +38,30 @@ const INTERNAL_LINKS: InternalLink[] = [
     priority: 9
   },
   {
+    url: '/research/sebi-digital-accessibility-2026',
+    title: "Are India's Brokers and Fund Houses Ready for SEBI's Deadline?",
+    description: 'Automated WCAG, keyboard and login checks on 106 SEBI-regulated mutual funds, brokers and market institutions before the January 2027 deadline',
+    type: 'resource',
+    keywords: ['sebi', 'india', 'rpwd', 'mutual fund', 'broker', 'kyc', 'financial services', 'is 17802', 'gigw', 'study', 'wcag 2.1'],
+    priority: 9
+  },
+  {
+    url: '/research/wcag-2-2-eu-retail-2026',
+    title: "Are Europe's Online Shops Ready for WCAG 2.2?",
+    description: 'EU online retailers tested on target size, focus not obscured and accessible authentication, the WCAG 2.2 criteria EN 301 549 V4.1.1 adds',
+    type: 'resource',
+    keywords: ['wcag 2.2', 'eaa', 'european accessibility act', 'ecommerce', 'online shop', 'retail', 'target size', 'focus not obscured', 'en 301 549', 'study'],
+    priority: 9
+  },
+  {
+    url: '/research/wad-monitoring-2022-2024',
+    title: "What Europe's Public-Sector Accessibility Reports Say",
+    description: 'Every 2022 to 2024 monitoring report under the EU Web Accessibility Directive compiled: sample sizes, headline results, statements and common failures',
+    type: 'resource',
+    keywords: ['web accessibility directive', 'wad', 'eu', 'europe', 'public sector', 'monitoring', 'en 301 549', 'accessibility statement', 'government', 'member states'],
+    priority: 9
+  },
+  {
     url: '/research/fortune-100-accessibility-2026',
     title: 'How Accessible Are Fortune 100 Homepages?',
     description: 'axe-core plus manual checks of all 100 Fortune 100 homepages: keyboard traps, alt text, reflow, overlays',

@@ -21,6 +21,9 @@ import agentReadiness from "@/lib/data/agent-readiness-2026.json"
 import statements from "@/lib/data/accessibility-statements-2026.json"
 import screenReaderSurvey from "@/lib/data/screen-reader-survey-2026.json"
 import govPdfs from "@/lib/data/government-pdf-accessibility-2026.json"
+import wad from "@/lib/data/wad-monitoring-2022-2024.json"
+import sebi from "@/lib/data/sebi-digital-accessibility-2026.json"
+import euRetail from "@/lib/data/wcag-2-2-eu-retail-2026.json"
 import { WEBAIM_LICENCE } from "@/lib/data/webaim-licence"
 
 // Machine-readable access to every research dataset on the site.
@@ -50,6 +53,19 @@ interface Dataset {
   extra?: Record<string, unknown>
   /** Overrides the default CC BY 4.0 licence for third-party data with its own terms. */
   licence?: string
+}
+
+// site-scan summaries hold nested objects; flatten them for CSV rows.
+type ScanSummary = Record<string, unknown>
+function siteScanOverall(s: ScanSummary) {
+  const { notMeasurable, overlayVendors, topHomeRules, ...rest } = s
+  return { ...rest, notMeasurable, overlayVendors }
+}
+function siteScanGroups(groups: Record<string, ScanSummary>, anyNew?: Record<string, { share: number | null }>): Row[] {
+  return Object.entries(groups).map(([group, s]) => {
+    const { notMeasurable, overlayVendors, topHomeRules, ...rest } = s
+    return { group, ...rest, ...(anyNew ? { anyNewCriterionShare: anyNew[group]?.share ?? null } : {}) }
+  })
 }
 
 function build(): Record<string, Dataset> {
@@ -247,6 +263,65 @@ function build(): Record<string, Dataset> {
         overall: govPdfs.overall,
         byType: govPdfs.byType,
         forms: govPdfs.forms,
+      },
+    },
+    "sebi-accessibility": {
+      name: "Accessibility of SEBI-regulated entities' websites, November 2026",
+      page: "https://accessibility.build/research/sebi-digital-accessibility-2026",
+      lastUpdated: sebi.measuredOn,
+      tables: {
+        byGroup: siteScanGroups(sebi.byGroup),
+        topRules: sebi.overall.topHomeRules as Row[],
+        circulars: sebi.circulars as Row[],
+        tested: sebi.tested as Row[],
+      },
+      extra: { overall: siteScanOverall(sebi.overall), byRole: sebi.byRole, frame: sebi.frame, axeVersion: sebi.axeVersion, scanner: "https://github.com/Accessibility-build/Accessibility.Build-Main-Website/tree/main/scripts/research/site-scan" },
+    },
+    "eu-retail-wcag22": {
+      name: "WCAG 2.2 checks on EU online retailers, November 2026",
+      page: "https://accessibility.build/research/wcag-2-2-eu-retail-2026",
+      lastUpdated: euRetail.measuredOn,
+      tables: {
+        byGroup: siteScanGroups(euRetail.byGroup, euRetail.anyNewByGroup),
+        topRules: euRetail.overall.topHomeRules as Row[],
+        tested: [
+          ...euRetail.tested.map((t) => ({ name: t.name, market: t.group, status: t.measurable ? "measured" : "not measurable" })),
+          ...euRetail.skipped.map((t) => ({ name: t.name, market: t.market, status: "skipped: blocked automated browser" })),
+        ] as Row[],
+      },
+      extra: { overall: siteScanOverall(euRetail.overall), anyNewCriterion: euRetail.anyNewCriterion, byRole: euRetail.byRole, frame: euRetail.frame, axeVersion: euRetail.axeVersion, scanner: "https://github.com/Accessibility-build/Accessibility.Build-Main-Website/tree/main/scripts/research/site-scan" },
+    },
+    "wad-monitoring": {
+      name: "Web Accessibility Directive national monitoring reports, 2022 to 2024",
+      page: "https://accessibility.build/research/wad-monitoring-2022-2024",
+      lastUpdated: wad.compiledOn,
+      tables: {
+        countries: wad.countries.map((c) => ({
+          country: c.country,
+          code: c.code,
+          status: c.status,
+          monitoringBody: c.body,
+          reportUrl: c.reportUrl,
+          simplifiedChecks: c.simplified,
+          simplifiedCountBasis: c.simplifiedHow,
+          inDepthWebsites: c.inDepth,
+          inDepthCountBasis: c.inDepthHow,
+          inDepthApps: c.apps,
+          appsCountBasis: c.appsHow,
+          en301549Version: c.en301549,
+          headlineMeasure: c.metricLabel,
+          noFullyConformantInDepthSite: c.zeroFullyConformantInDepth,
+          headline: c.lead,
+          topFailures: c.topFailures.join(" "),
+        })) as Row[],
+        statements: wad.statements as Row[],
+        failures: wad.failureTally as Row[],
+      },
+      extra: {
+        totals: wad.totals,
+        missing: wad.missing,
+        commissionIndex: wad.commissionIndexUrl,
+        extraction: "https://github.com/Accessibility-build/Accessibility.Build-Main-Website/tree/main/scripts/research/wad-monitoring",
       },
     },
     "accessibility-statements": {

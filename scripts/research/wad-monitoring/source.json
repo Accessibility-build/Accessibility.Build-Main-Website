@@ -1,0 +1,2756 @@
+{
+  "title": "Web Accessibility Directive (EU) 2016/2102: national monitoring reports, 2022 to 2024 reporting period",
+  "compiledOn": "2026-11-29",
+  "commissionIndexUrl": "https://digital-strategy.ec.europa.eu/en/news/web-accessibility-directive-monitoring-reports-2022-2024",
+  "commissionIndexNotes": "Commission page 'Web Accessibility Directive - Monitoring reports 2022-2024' (news item dated 13 February 2025, last update 22 October 2026). Lists 25 EU Member States plus Norway. Spain and Romania are not listed. Iceland and Liechtenstein are not listed. Most links are to Commission-hosted copies (ec.europa.eu/newsroom/dae/redirection/document/<id>); English versions marked * are machine translations. The library URL in the brief (/en/library/web-accessibility-directive-monitoring-reports) now shows the first-round 2020-2021 list.",
+  "firstRound2020to2021": {
+    "exists": true,
+    "url": "https://digital-strategy.ec.europa.eu/en/library/web-accessibility-directive-monitoring-reports-2020-2021",
+    "notes": "First-round reports are listed for all 27 Member States plus the UK (EU member during the transition period) and Åland separately. Spain's first report: 'Informe sobre el resultado del seguimiento. Periodo 2020-2021', December 2021 (opened). Romania's 2020-2021 report is on adr.gov.ro."
+  },
+  "commissionSynthesis": {
+    "existsForSecondRound": false,
+    "notes": "No Commission synthesis or review of the 2022-2024 reports was found. The Commission's web accessibility policy page (checked 29 Nov 2026) lists only the 2022 review: Evaluation SWD(2022) 410 final and executive summary SWD(2022) 411 final (7 December 2022), which drew on the first-round 2020-2021 reports, a 2021 public consultation and a supporting study covering 2018-2021.",
+    "firstReview": {
+      "documents": [
+        "SWD(2022) 410 final",
+        "SWD(2022) 411 final"
+      ],
+      "date": "2022-12-07",
+      "urls": [
+        "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=SWD:2022:410:FIN",
+        "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=SWD:2022:411:FIN"
+      ],
+      "supportingStudy": "https://digital-strategy.ec.europa.eu/en/library/study-supporting-review-web-accessibility-directive"
+    },
+    "confidence": "medium"
+  },
+  "crossCountry": {
+    "countriesWithReport": 27,
+    "notes": [
+      "27 national submissions covering 2022-2024 were found: 26 on the Commission page (25 EU Member States, Finland including Åland, plus Norway) and Spain from its national portal. Romania has only three annual reports (partial). Iceland and Liechtenstein: none found.",
+      "Cyprus monitored only in 2024; Latvia's expert monitoring covers 2024 only; Poland did no monitoring in 2023; Norway ran only an automated pilot of 255 sites; France reports no simplified-method results.",
+      "No country reports one overall conformance percentage for the whole period that is comparable with another country. Nine reports present a percentage headline of some kind (BE, CZ, FR, LT, LU, MT, NO, PT, SK), but the definitions differ: share of sites in a category (BE, LT, CZ), average share of criteria or points passed (LU, SK, FR self-declared, MT composite including statement, NO self-reported), and average non-conformance rate (PT). Several others give per-category splits without a single figure (AT, DK, PL, SE).",
+      "Reports stating that no in-depth monitored website was fully conformant include AT, BE, BG, DE, DK, FI, LV and PL. Hungary found 4 of 73 in-depth website checks fully conformant; Denmark found 38% of simplified-checked sites fully compliant by its score bands.",
+      "1.4.3 Contrast (Minimum), 1.3.1 Info and Relationships, 4.1.2 Name, Role, Value, 1.1.1 Non-text Content and 2.4.4 Link Purpose dominate the most-common-failure lists."
+    ],
+    "derivedTotals": {
+      "caveat": "Coordinator arithmetic, not stated in any report. Sums yearly counts where no total was stated. Counts are checks, not unique sites (several countries re-check the same sites). France excluded from in-depth (its figures are self-declared online procedures, not audits). Norway pilot included in simplified.",
+      "simplifiedWebsiteChecks": 223762,
+      "simplifiedExcludingPoland": 32247,
+      "polandSimplified": 191515,
+      "inDepthWebsiteChecksExcludingFrance": 2183,
+      "inDepthAppChecks": 1400
+    }
+  },
+  "countries": [
+    {
+      "country": "Belgium",
+      "countryCode": "BE",
+      "status": "found",
+      "reportTitle": "Rapport 2024 (Rapports périodiques relatifs à l'accessibilité des sites internet et des applications mobiles), période de contrôle 2022-2023-2024",
+      "reportTitleEn": "2024 periodic report on the accessibility of websites and mobile applications, monitoring period 2022-2024",
+      "publishingBody": "Service Public Fédéral Stratégie et Appui (SPF BOSA), via the Belgian Web Accessibility Office (BWAO); data from 6 monitoring bodies (BOSA, Flemish Community, Fédération Wallonie-Bruxelles/ETNIC, Equal Brussels, Agence du Numérique, German-speaking Community)",
+      "reportUrl": "https://accessibility.belgium.be/fr/articles/rapports-periodiques/rapport-2024",
+      "nativeSourceUrl": "https://accessibility.belgium.be/fr/articles/rapports-periodiques/rapport-2024 (also NL and DE versions; Commission machine translation EN: https://ec.europa.eu/newsroom/dae/redirection/document/114313)",
+      "language": "French (also Dutch and German versions on the same site)",
+      "publicationDate": null,
+      "monitoringPeriod": "2022-2024",
+      "websitesSimplified": {
+        "2022": 529,
+        "2023": 612,
+        "2024": 622,
+        "total": 1763,
+        "note": "1,763 simplified audits covering 1,420 distinct sites (301 audited twice, 21 three times); 532,630 pages scanned"
+      },
+      "websitesInDepth": {
+        "2022": 38,
+        "2023": 61,
+        "2024": 34,
+        "total": 133,
+        "note": "133 audits of 126 distinct sites (7 audited twice)"
+      },
+      "mobileAppsInDepth": {
+        "2022": 4,
+        "2023": 22,
+        "2024": 14,
+        "total": 40,
+        "note": "40 audits of 36 distinct apps; report says app count is below the Directive minimum because too few public apps exist in Belgium"
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": null,
+        "wcagVersion": "WCAG 2.1 (referenced for the BOSA Accessibility Check simplified tests)",
+        "notes": "Report cites EN 301 549 without stating a version number. Simplified method: automated tests via BOSA Accessibility Checker Server plus 2 manual tests (keyboard navigation, focus visibility on home page). In-depth audits by a contractor, manual, browsers and screen readers, tools such as Axe."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "Audits simplifiés : 1.763 [...] 28% des sites audités sont partiellement conformes",
+          "quoteEnglish": "Simplified audits: 1,763 [...] 28% of audited sites are partially compliant",
+          "locator": "Section 1 'Résumé du rapport', Chiffres clés"
+        },
+        {
+          "quoteOriginal": "Audits approfondis sites : 56% des audits de sites sont partiellement conformes.",
+          "quoteEnglish": "In-depth website audits: 56% of site audits are partially compliant.",
+          "locator": "Section 3.2.1; table 'Chiffres 3' shows 0 fully compliant of 133 (59 non-compliant, 74 partially)"
+        },
+        {
+          "quoteOriginal": "Le pourcentage de sites non conformes est passé de 76 % en 2021 à 72 % dans la nouvelle période.",
+          "quoteEnglish": "The share of non-compliant sites fell from 76% in 2021 to 72% in the new period.",
+          "locator": "Section 3.2.3, point 5 (simplified audits)"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": true,
+        "value": "72% of sites non-compliant (simplified audits); 28% partially compliant",
+        "definition": "Belgian 3-level framework (Annex 2): non-compliant if no or non-compliant accessibility statement and/or more than 50% accessibility errors; partially compliant if compliant up-to-date statement and under 50% errors (the maximum reachable with simplified audits); fully compliant if compliant statement and no errors. In-depth: 0 of 133 site audits and 0 of 40 app audits fully compliant; 56% of site audits and 45% of app audits partially compliant."
+      },
+      "accessibilityStatements": {
+        "value": "50% of simplified-audited sites; in-depth sites: 57% complete statement, 21% incomplete, 22% none; apps: 50% complete statement",
+        "definition": "Share of audited sites/apps with an accessibility statement",
+        "locator": "Section 3.2.1 'Déclarations d'accessibilité'; trend in 3.2.3 point 6 (7.6% in 2020, 18% in 2021, 50% in new period)"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "The 2024 report page contains no section on complaints, enforcement procedure use or feedback numbers.",
+        "numbers": null,
+        "locator": "Not found in report (checked FR page and Commission EN translation)"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.3.1",
+          "name": "Info and Relationships (EN 301 549 9.1.3.1)",
+          "note": "Ranked 1st of top 5 in simplified audits: 86% of sites, 699,873 errors"
+        },
+        {
+          "sc": "1.4.3",
+          "name": "Contrast (Minimum) (9.1.4.3)",
+          "note": "Ranked 2nd: 85% of sites, 4.7 million errors"
+        },
+        {
+          "sc": "4.1.2",
+          "name": "Name, Role, Value (9.4.1.2)",
+          "note": "Ranked 3rd: 84% of sites, 1.6 million errors. 4th 2.4.1 Bypass Blocks 70%, 5th 1.1.1 Non-text Content 69%"
+        }
+      ],
+      "caveats": [
+        "Compliance classes mix accessibility statement status with error rates, so 'partially compliant' is not a pure technical measure.",
+        "Simplified audits mostly automated; 'partially compliant' is the best possible outcome under that method.",
+        "Counts are audits, not distinct sites; some sites audited more than once.",
+        "Mobile app sample below Directive minimum (40 vs 18 per year minimum x3 = 54).",
+        "Error counts rose 12% but number of pages scanned rose 58%, so totals are not directly comparable to the previous period."
+      ],
+      "firstRoundReport": "Compares with previous period: simplified audits 145 (2020), 572 (2021); in-depth sites 31 previously vs 126 distinct now; non-compliant share 76% (2021) vs 72%; statements 7.6% (2020), 18% (2021), 50% now.",
+      "confidence": "high",
+      "sourceLocator": "FR web page sections 1, 2.2.1, 2.3, 3.1.1, 3.1.2, 3.2.1, 3.2.2, 3.2.3, Annex 2"
+    },
+    {
+      "country": "Bulgaria",
+      "countryCode": "BG",
+      "status": "found",
+      "reportTitle": "Доклад за резултатите от наблюдението и проверките на достъпността на уебсайтовете и мобилните приложения на организациите от обществения сектор, извършени в периода 2022 - 2024 година в Р България",
+      "reportTitleEn": "Report on the results of monitoring and checks of the accessibility of websites and mobile applications of public sector bodies carried out in 2022-2024 in the Republic of Bulgaria",
+      "publishingBody": "Министерство на електронното управление (Ministry of e-Government, MEU)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/112588",
+      "nativeSourceUrl": "https://egov.government.bg/wps/portal/ministry-meu/home/web-accessibility/monitoring",
+      "language": "Bulgarian",
+      "publicationDate": "December 2024 (cover: 'София, декември 2024 г.')",
+      "monitoringPeriod": "2022-2024 (second, third and fourth monitoring periods)",
+      "websitesSimplified": {
+        "2022": 218,
+        "2023": 273,
+        "2024": 272,
+        "total": 763
+      },
+      "websitesInDepth": {
+        "2022": 21,
+        "2023": 24,
+        "2024": 0,
+        "total": 45,
+        "note": "Planned 2024 in-depth checks of websites and apps did not take place because the procurement of an external contractor was terminated (footnote 5, p. 4)"
+      },
+      "mobileAppsInDepth": {
+        "2022": 0,
+        "2023": 13,
+        "2024": 0,
+        "total": 13,
+        "note": "No app checks in 2022 due to creation of the Ministry and late transfer of powers (footnote 4, p. 4)"
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 V3.2.1 (2021-03) (BDS EN 301549:2021)",
+        "wcagVersion": "WCAG 2.1 AA",
+        "notes": "In-depth checks covered 49 success criteria (30 A, 19 AA; live captions excluded). Tools: WAVE, axe, contrast checkers, HTML validator; plus user testing by people with disabilities. Simplified results also record Tingtun Checker and Google Lighthouse scores."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "От проверените 45 сайта по метода на задълбоченото наблюдение нито един не покрива изискванията за съответствие със стандарта.",
+          "quoteEnglish": "Of the 45 sites checked with the in-depth method, not one meets the requirements for conformance with the standard.",
+          "locator": "Section 3.1.2 b), p. 16 (PDF page 16, footer 'Стр. 16 от 31')"
+        },
+        {
+          "quoteOriginal": "От проверените мобилни приложения, 4 мобилни приложения покриват изцяло изискванията за съответствие със стандарта",
+          "quoteEnglish": "Of the mobile applications checked, 4 mobile applications fully meet the requirements for conformance with the standard",
+          "locator": "Section 3.1.3, p. 20 (4 of 13 apps)"
+        },
+        {
+          "quoteOriginal": "в почти всички проверени страници (98.8% от началните страници) са открити грешки (провали по критериите на WCAG).",
+          "quoteEnglish": "errors (WCAG failures) were found on almost all checked pages (98.8% of home pages).",
+          "locator": "Section 3.1.1 b), p. 12 (WAVE results, simplified method)"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No single overall percentage. Report states 0 of 45 in-depth websites conformant, 4 of 13 apps fully conformant, 98.8% of simplified-checked home pages with WAVE-detected errors, and per-criterion failure rates."
+      },
+      "accessibilityStatements": {
+        "value": "about 20%",
+        "definition": "Share of monitored (simplified) websites with a published accessibility statement prepared per the model (Implementing Decision 2018/1523) and containing the mandatory elements",
+        "locator": "Section 3.1.1 a), p. 12"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Two-stage procedure: notification to the body, then complaint to the Minister of e-Government, who can issue binding instructions. No complaints were received by the Ministry during the reporting period.",
+        "numbers": {
+          "complaintsToMinistry": 0
+        },
+        "locator": "Section 4, pp. 22-23"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.4.3",
+          "name": "Contrast (Minimum) (EN 9.1.4.3)",
+          "note": "Ranked 1st in simplified monitoring, 80% of monitored sites (Table 1, p. 12)"
+        },
+        {
+          "sc": "1.1.1",
+          "name": "Non-text Content (9.1.1.1)",
+          "note": "Ranked 2nd, 78%"
+        },
+        {
+          "sc": "2.4.4",
+          "name": "Link Purpose (In Context) (9.2.4.4)",
+          "note": "Ranked 3rd, 70%; then 2.4.6 46%, 1.3.1 39%, 3.1.1 26%. Apps: 1.1.1 69.23%, 1.4.3 61.54%, 4.1.2 53.85% of apps"
+        }
+      ],
+      "caveats": [
+        "No in-depth website or app monitoring in 2024 (procurement terminated) and no app monitoring in 2022; only 13 apps in total.",
+        "Simplified method uses automated tools verified manually; percentages refer to simplified sample.",
+        "Accessibility statement figure is approximate ('около 20%')."
+      ],
+      "firstRoundReport": "First-round report exists (2020-2021, linked on Commission 2020-2021 page). This report does not give a quantitative comparison with 2020-2021.",
+      "confidence": "high",
+      "sourceLocator": "pp. 1, 3-6 (sections 1, 2.1-2.3), p. 12 (3.1.1), p. 16 (3.1.2), pp. 20-22 (3.1.3), pp. 22-23 (section 4); page numbers from printed footers"
+    },
+    {
+      "country": "Czechia",
+      "countryCode": "CZ",
+      "status": "found",
+      "reportTitle": "Zpráva České republiky o výsledku monitorování přístupnosti internetových stránek a mobilních aplikací 2022–2024",
+      "reportTitleEn": "Report of the Czech Republic on the outcome of the monitoring of the accessibility of websites and mobile applications of public sector bodies, 2022-2024",
+      "publishingBody": "Digitální a informační agentura (Digital and Information Agency, DIA); Ministry of the Interior was responsible until 31 March 2023",
+      "reportUrl": "https://www.dia.gov.cz/media/2139/download/Zpr%C3%A1va%20%C4%8Cesk%C3%A9%20republiky%20o%20v%C3%BDsledku%20monitorov%C3%A1n%C3%AD%20p%C5%99%C3%ADstupnosti%202022%E2%80%932024.pdf?v=1",
+      "nativeSourceUrl": "https://www.dia.gov.cz/cs/nase-cinnosti/na-cem-pracujeme/pristupnost-internetovych-stranek-a-mobilnich-aplikaci/povinne-zverejnovane-informace/zprava-ceske-republiky-o-vysledku-monitorovani-pristupnosti-internetovych-stranek-a-mobilnich-aplikaci-2022-2024 (Commission CZ link https://ec.europa.eu/newsroom/dae/redirection/document/113537 returned 404 'Not Found' on 2026-11-29; Commission EN machine translation: https://ec.europa.eu/newsroom/dae/redirection/document/112923; DIA also hosts an English version /media/2140/)",
+      "language": "Czech",
+      "publicationDate": null,
+      "monitoringPeriod": "2022-2024",
+      "websitesSimplified": {
+        "2022": 315,
+        "2023": 421,
+        "2024": 437,
+        "total": null,
+        "note": "Per-year counts only; sum 1,173 not stated"
+      },
+      "websitesInDepth": {
+        "2022": 26,
+        "2023": 30,
+        "2024": 31,
+        "total": null,
+        "note": "Per-year counts only; sum 87 not stated"
+      },
+      "mobileAppsInDepth": {
+        "2022": 19,
+        "2023": 19,
+        "2024": 19,
+        "total": null,
+        "note": "Apps assessed only by in-depth method. App tables list repeated checks of the same apps (e.g. 'V OBRAZE' 5 or 7 checks per year, MUNIPOLIS several), so 19 appears to count checks, not distinct apps."
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": null,
+        "wcagVersion": "WCAG 2.1 (results table described as WCAG 2.1 criteria)",
+        "notes": "EN 301 549 version not stated. Tools: Accessibility Insights, axe, WAVE, Lighthouse, Colour Contrast Analyser, axe PDF checker, NVDA, keyboard and form testing, usability tests mainly with visually impaired testers."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "WCAG 1.4.3 (Kontrast textu a pozadí): Tento standard je porušen 715krát, což je nejvyšší počet z celkového přehledu.",
+          "quoteEnglish": "WCAG 1.4.3 (text and background contrast): this standard was violated 715 times, the highest count in the overview.",
+          "locator": "Section 4.1.2.1, PDF p. 29 of Czech original (printed p. 28)"
+        },
+        {
+          "quoteOriginal": "V roce 2022 bylo pouze 25,8 % subjektů, které splnily požadavky přístupnosti podle prohlášení o přístupnosti.",
+          "quoteEnglish": "In 2022 only 25.8% of entities met the accessibility requirements according to the accessibility statement.",
+          "locator": "Section 4.1.2.2, Table 18 'Shoda s prohlášením o přístupnosti', PDF p. 32 (Czech original)"
+        },
+        {
+          "quoteOriginal": "Rok 2024 přinesl výrazné zlepšení, kdy 56,6 % subjektů splnilo přístupnostní požadavky.",
+          "quoteEnglish": "2024 brought a marked improvement, with 56.6% of entities meeting the accessibility requirements.",
+          "locator": "Section 4.1.2.2, PDF p. 32 (2023: 15.7%)"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": true,
+        "value": "25.8% (2022), 15.7% (2023), 56.6% (2024)",
+        "definition": "Per-year share of audited entities rated 'Ano' (yes) for 'Shoda s prohlášením o přístupnosti' (consistency with the accessibility statement): 93 of 360, 74 of 470, 276 of 487 checks. The report describes it as entities that 'met the accessibility requirements according to the accessibility statement'; it appears to measure whether the site matched its own accessibility statement, not full WCAG conformance. Also a severity distribution: entities with 0 errors were 50 (2022), 31 (2023), 56 (2024) of 360/470/487 checks (counts only)."
+      },
+      "accessibilityStatements": {
+        "value": {
+          "2022": "93 yes / 266 no / 1 not rated",
+          "2023": "74 / 395 / 1",
+          "2024": "276 / 210 / 1"
+        },
+        "definition": "Consistency with the accessibility statement per check (Table 18); presence of a statement as such is not reported separately",
+        "locator": "Section 4.1.2.2, Table 18, PDF pp. 32-33"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "DIA carries out inspections under the Inspection Code and Act 99/2019; protocols with findings and recommendations, corrective-action deadline of six months; feedback via pristupnost@dia.gov.cz and data mailbox. No numbers of complaints, inspections leading to sanctions, or fines are given.",
+        "numbers": null,
+        "locator": "Section 5, PDF pp. 32-33 (EN translation), equivalent in Czech original"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.4.3",
+          "name": "Contrast (Minimum)",
+          "note": "Ranked 1st: 715 non-conformities over 2022-2024 (194, 260, 261)"
+        },
+        {
+          "sc": "4.1.2",
+          "name": "Name, Role, Value",
+          "note": "Ranked 2nd: 673 (97, 272, 304)"
+        },
+        {
+          "sc": "1.3.1",
+          "name": "Info and Relationships",
+          "note": "Ranked 3rd: 586 (174, 186, 226); next 2.4.4 Link Purpose 581, 1.1.1 280"
+        }
+      ],
+      "caveats": [
+        "Counts are numbers of non-conformities across websites and apps combined, not number of sites failing.",
+        "Responsibility moved from the Ministry of the Interior to DIA on 1 April 2023.",
+        "The headline percentages refer to consistency with the accessibility statement, a measure unique to this report; meaning is somewhat ambiguous.",
+        "Some criterion names in the report are mislabelled (e.g. 2.4.1 called 'Zaměřitelný kurzor', 1.4.5 described as 'more than one way'), so read SC numbers with care.",
+        "Commission's Czech link (113537) was dead; original fetched from DIA website instead."
+      ],
+      "firstRoundReport": "A 2020-2021 Czech report exists on the same DIA page. This report does not compare with it.",
+      "confidence": "medium",
+      "sourceLocator": "Czech original PDF (39 pages): section 1 summary, 2.2.1-2.2.3 Tables 10-14 (printed pp. 12-15), 4.1.1 Table 16 (printed pp. 24-25), 4.1.2.1 (PDF p. 29), 4.1.2.2 Tables 17-18 (PDF pp. 31-33), section 5; cross-checked with Commission EN machine translation doc 112923",
+      "coordinatorNote": "Commission link to the Czech original (document 113537) returned HTTP 404 on 29 Nov 2026."
+    },
+    {
+      "country": "Denmark",
+      "countryCode": "DK",
+      "status": "found",
+      "reportTitle": "Tilgængelighed af myndigheders og offentligretlige organers websteder og mobilapplikationer. EU-rapport 2022-2024",
+      "reportTitleEn": "Accessibility of public authorities' and bodies governed by public law websites and mobile applications. EU report 2022-2024",
+      "publishingBody": "Digitaliseringsstyrelsen (Danish Agency for Digital Government)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/113538",
+      "nativeSourceUrl": "https://digst.dk/digital-service/webtilgaengelighed/resultater/rapport-til-eu-kommissionen/",
+      "language": "Danish",
+      "publicationDate": "February 2025 (cover: 'Februar 2025')",
+      "monitoringPeriod": "1 January 2022 to 22 December 2024",
+      "websitesSimplified": {
+        "2022": 193,
+        "2023": 254,
+        "2024": 263,
+        "total": 710,
+        "note": "Table 2.2. Figures in parentheses are 'pure' simplified checks (173/231/240) because simplified checks that fed in-depth checks are counted in the sample but reported as in-depth. Chapter 3 results are based on 644 websites."
+      },
+      "websitesInDepth": {
+        "2022": 20,
+        "2023": 23,
+        "2024": 23,
+        "total": 66
+      },
+      "mobileAppsInDepth": {
+        "2022": 12,
+        "2023": 12,
+        "2024": "6 (+6 started December 2024, expected Q1 2025)",
+        "total": 30,
+        "note": "Summary says 30 app monitorings; 6 further apps outstanding at time of report due to supplier procurement."
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 v3.2.1",
+        "wcagVersion": "WCAG 2.1 (referenced; 4.1.1 Parsing dropped from automated test after the 21 Sept 2023 WCAG 2.1 update)",
+        "notes": "Methodology annex (Bilag 1) is not in the PDF. Until 2024 in-depth monitoring was not against the full EN 301 549 requirement set; from 2025 the agency says it will use the full requirements of EN 301 549 v3.2.1 Annex A. Compliance categories derived from a 0 to 500 point score (partially compliant band 376 to 475)."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "De forenklede monitoreringer indikerer, at 38 pct. af de monitorerede websteder ligger i overholdelseskategorien ”overholder fuld ud”",
+          "quoteEnglish": "The simplified monitorings indicate that 38 per cent of monitored websites fall in the compliance category 'fully compliant'",
+          "locator": "Section 1 summary, p.4"
+        },
+        {
+          "quoteOriginal": "De dybdegående monitoreringer viser, at 82 pct. overholder standarden delvist, mens de resterende 18 pct. ikke overholder standarden.",
+          "quoteEnglish": "The in-depth monitorings show that 82 per cent partially comply with the standard, while the remaining 18 per cent do not comply.",
+          "locator": "Section 1 summary, p.4"
+        },
+        {
+          "quoteOriginal": "14 pct. overholder standarden fuldt ud, at 83 pct. overholder standarden delvist, mens de resterende 3 pct. ikke overholder standarden.",
+          "quoteEnglish": "(Mobile apps) 14 per cent fully comply, 83 per cent partially comply, and the remaining 3 per cent do not comply.",
+          "locator": "Section 1 summary, p.4"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No single overall figure. Results given as three-way split (fully / partially / not compliant) separately for simplified web (38/54/8 per cent of 644 sites), in-depth web (0/82/18 per cent of 66; body text p.12 says 81/19) and in-depth apps (14/83/3 per cent). Categories based on a 0 to 500 point score."
+      },
+      "accessibilityStatements": {
+        "value": "On average 66 per cent of monitored websites and apps had one or more errors in the formal requirements of the accessibility statement; 35 supervision cases where no statement had been created in the WAS-Tool",
+        "definition": "Share of monitorings where an order (påbud) was issued over statement formal requirements: 69% (2022), 67% (2023), 62% (2024)",
+        "locator": "Section 5.3.1, Table 5.1, pp.28-29"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Enforcement up to 2024 focused on accessibility statements; 755 orders (påbud) issued 2022-2024, all concerning statements, plus 351 recommendations on fixing accessibility problems. Agency says it will use sanctions more from 2025. No count of citizen complaints given.",
+        "numbers": {
+          "ordersTotal": 755,
+          "ordersSimplified": 676,
+          "ordersInDepth": 63,
+          "ordersApps": 16,
+          "ordersByYear": {
+            "2022": 239,
+            "2023": 285,
+            "2024": 231
+          },
+          "ordersMissingStatementUpdate": 254,
+          "ordersMissingTelephoneFeedback": 123,
+          "ordersMissingWrittenFeedback": 29,
+          "recommendations": 351
+        },
+        "locator": "Sections 1, 5.3.1, 5.3.2, Diagram 14, pp.4, 28-30"
+      },
+      "commonFailures": [
+        {
+          "sc": "4.1.2",
+          "name": "Name, Role, Value",
+          "note": "Simplified: 34.2% average share of failed pages (ranked 1st); in-depth: 91.6% (2nd)"
+        },
+        {
+          "sc": "1.4.3",
+          "name": "Contrast (Minimum)",
+          "note": "Simplified: 33.1% (2nd)"
+        },
+        {
+          "sc": "2.4.4",
+          "name": "Link Purpose (In Context)",
+          "note": "Simplified: 21.7% (3rd). In-depth top 3 is 1.3.1 Info and Relationships 94.4%, 4.1.2 91.6%, 2.4.3 Focus Order 79.3% (Diagram 8, p.18)"
+        }
+      ],
+      "caveats": [
+        "In-depth sites are selected risk-based (from simplified results or stakeholder input), which the agency says partly explains their lower results.",
+        "Internal inconsistency: summary gives in-depth web 82% partially / 18% not compliant, body text p.12 gives 81% / 19% (54 and 12 of 66 sites).",
+        "6 of the required mobile apps were not yet monitored when the report was written (expected Q1 2025).",
+        "Simplified checks overlapping with in-depth checks are counted in the simplified sample size but reported as in-depth.",
+        "4.1.1 Parsing removed from automated testing late 2023."
+      ],
+      "firstRoundReport": "Yes. Section 4.5 compares 2020-2021, 2022, 2023 and 2024; in-depth web 'fully compliant' was 0% in all periods; 'not compliant' fell from 30% (2022) to 13% (2023, 2024).",
+      "confidence": "high",
+      "sourceLocator": "PDF pages = printed 'Side' numbers. pp.4-6 (summary, Tables 2.1-2.2), pp.9-12 (results), pp.16-19 (failures), pp.24-25 (trend), pp.26-30 (enforcement)."
+    },
+    {
+      "country": "Germany",
+      "countryCode": "DE",
+      "status": "found",
+      "reportTitle": "Bericht der Bundesrepublik Deutschland an die Europäische Kommission über die periodische Überwachung der Einhaltung der Barrierefreiheitsanforderungen von Websites und mobilen Anwendungen öffentlicher Stellen gemäß Artikel 8 der Richtlinie (EU) 2016/2102 (2. Berichtszeitraum 1. Januar 2022 - 22. Dezember 2024)",
+      "reportTitleEn": "Report of the Federal Republic of Germany to the European Commission on the periodic monitoring of compliance of public sector websites and mobile applications with accessibility requirements under Article 8 of Directive (EU) 2016/2102 (2nd reporting period, 1 January 2022 to 22 December 2024)",
+      "publishingBody": "Überwachungsstelle des Bundes für Barrierefreiheit von Informationstechnik (BFIT-Bund) at Deutsche Rentenversicherung Knappschaft-Bahn-See, supervised by the Federal Ministry of Labour and Social Affairs (BMAS); covers federal and Länder monitoring",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/113788",
+      "nativeSourceUrl": "https://www.bfit-bund.de/",
+      "language": "German",
+      "publicationDate": "March 2025 (cover: 'März 2025')",
+      "monitoringPeriod": "1 January 2022 to 22 December 2024",
+      "websitesSimplified": {
+        "total": 6917
+      },
+      "websitesInDepth": {
+        "total": 322
+      },
+      "mobileAppsInDepth": {
+        "total": 269
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 V3.2.1 (harmonised since 12 Feb 2022); 2021 report used V2.1.2",
+        "wcagVersion": "WCAG 2.1 (20 WCAG 2.1 success criteria among the at least 25 requirements in the simplified method)",
+        "notes": "Bund and Länder agreed a minimum of 25 requirements for the simplified method (beyond the legal minimum). Ratings: passed, not passed, not applicable, substantially passed (counted as passed), not tested. In 2021 'not applicable' was counted as passed; 2024 report changes this, so raw comparisons with 2021 need the adjusted dataset."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "dass kein Webauftritt und keine mobile Anwendung die vollständige Barrierefreiheit nach allen zu prüfenden Anforderungen erreicht hat.",
+          "quoteEnglish": "that no website and no mobile application achieved full accessibility against all requirements tested.",
+          "locator": "Section 1.1.3, printed p.3"
+        },
+        {
+          "quoteOriginal": "Die Fortschritte hinsichtlich der digitalen Angebote öffentlicher Stellen fallen im vorliegenden Berichtszeitraum gegenüber dem Berichtszeitraum 2020/2021 gering aus.",
+          "quoteEnglish": "Progress in public bodies' digital services in this reporting period is small compared with the 2020/2021 period.",
+          "locator": "Section 1.1.3, printed p.4"
+        },
+        {
+          "quoteOriginal": "Insgesamt hat sich der Anteil von Webauftritten mit einer Erklärung zur Barrierefreiheit von 36,13 % ... bis auf 47,75 % im Jahr 2024 erhöht.",
+          "quoteEnglish": "Overall the share of websites with an accessibility statement rose from 36.13% (2020/2021) to 47.75% in 2024.",
+          "locator": "Section 1.2.2, printed p.6"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": "0% fully accessible (no website or app fully conformant)",
+        "definition": "Report states no website or app met all tested requirements; otherwise results are pass rates per requirement and per WCAG principle (e.g. robustness principle 35.89% in 2020/2021 to 50.35% in 2024 for websites). No single overall score."
+      },
+      "accessibilityStatements": {
+        "value": "Statement present on 42.52% (2022), 44.97% (2023), 47.75% (2024) of checked websites (36.13% in 2020/2021); statement rated 'passed' (all requirements of Implementing Decision (EU) 2018/1523 met) 1.88%, 10.74%, 13.42%",
+        "definition": "Share of checked websites with a statement present / formally correct statement",
+        "locator": "Section 3.6, Table 32, printed p.62"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Enforcement procedures (Art. 9) across Bund and all Länder, recording period 1 May 2021 to 31 August 2024 (differs from reporting period): 297 applications received, 171 admissible, 126 inadmissible; 155 admissible procedures on websites, 13 on mobile apps; 52 on missing or non-functional feedback mechanism or missing/deficient statement; 4 on disproportionate burden claims; 135 admissible procedures closed (4 withdrawn, 100 resolved by remediation or agreement, 31 other).",
+        "numbers": {
+          "applicationsReceived": 297,
+          "admissible": 171,
+          "inadmissible": 126,
+          "websiteProcedures": 155,
+          "appProcedures": 13,
+          "feedbackMechanismOrStatementProcedures": 52,
+          "disproportionateBurdenProcedures": 4,
+          "closed": 135,
+          "withdrawn": 4,
+          "resolvedByRemediationOrAgreement": 100,
+          "otherEndings": 31
+        },
+        "locator": "Section 4, Table 41, printed pp.75-80"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.3.1",
+          "name": "Info and Relationships (EN 9.1.3.1)",
+          "note": "Simplified method 2022-2024, 10.75% passed. Ranked after EN 9.6 'WCAG conformance requirements' (0.42% passed) and EN 12.1.2 accessible documentation (2.24%), which are not single WCAG SCs."
+        },
+        {
+          "sc": "4.1.2",
+          "name": "Name, Role, Value (EN 9.4.1.2)",
+          "note": "Simplified, 19.08% passed"
+        },
+        {
+          "sc": "1.4.3",
+          "name": "Contrast (Minimum) (EN 9.1.4.3)",
+          "note": "Simplified, 22.31% passed. In-depth web top WCAG SCs: 1.1.1 (11.29% passed), 1.3.1 (11.60%), 1.2.5 audio description (20.00%) (Table 39, printed p.70)."
+        }
+      ],
+      "caveats": [
+        "Enforcement data cover 1 May 2021 to 31 August 2024, not the reporting period.",
+        "Treatment of 'not applicable' changed versus the 2021 report (then counted as passed), affecting comparability; an adjusted 2021 dataset is provided.",
+        "Simplified method checks at least 25 requirements (more than the legal minimum), so results are not directly comparable with other member states.",
+        "Report proposes extending the reporting deadline, since 23 December is one day after the monitoring period ends (Section 5.8).",
+        "Full measurement data are in separate downloadable spreadsheets, not in the PDF."
+      ],
+      "firstRoundReport": "Yes. Refers throughout to 'Bericht 2021' (23 December 2021) and compares 2020/2021 with 2022, 2023, 2024 (e.g. statements 36.13% to 47.75%; robustness 35.89% to 50.35%).",
+      "confidence": "high",
+      "sourceLocator": "Printed 'Seite n von 98' (PDF page = printed + 12). Summary pp.1-6; method pp.8-16; statements p.62 (Table 32); frequent failures pp.68-70 (Tables 38-39); enforcement pp.75-80 (Table 41)."
+    },
+    {
+      "country": "Estonia",
+      "countryCode": "EE",
+      "status": "found",
+      "reportTitle": "Eesti avaliku sektori digiligipääsetavus 2022. - 2024. aastal",
+      "reportTitleEn": "Digital accessibility of the Estonian public sector in 2022 to 2024",
+      "publishingBody": "Tarbijakaitse ja Tehnilise Järelevalve Amet (TTJA, Consumer Protection and Technical Regulatory Authority)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/112582",
+      "nativeSourceUrl": "https://ttja.ee/eraklient/tarbija-oigused/kaubandus-teenused/digiligipaasetavuse-nouded",
+      "language": "Estonian",
+      "publicationDate": "2025-01-31 (cover: '31. jaanuar 2025')",
+      "monitoringPeriod": "2022 to 2024",
+      "websitesSimplified": {
+        "2022": 102,
+        "2023": 116,
+        "2024": 116,
+        "total": 334,
+        "note": "Total derived by summing Table 1; summary states 381 websites monitored in all (simplified plus in-depth), covering 235 unique websites."
+      },
+      "websitesInDepth": {
+        "2022": 15,
+        "2023": 16,
+        "2024": 16,
+        "total": 47
+      },
+      "mobileAppsInDepth": {
+        "2022": 7,
+        "2023": 8,
+        "2024": 8,
+        "total": 23,
+        "note": "23 app monitorings covering 15 unique apps; Android and iOS versions counted separately."
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 V3.2.1 (2021-03)",
+        "wcagVersion": "WCAG 2.1",
+        "notes": "Simplified monitoring used Siteimprove in 2022 and the open-source Salvia tool (from Southern Finland AVI) from 2023, testing via ACT rules; in-depth monitoring by Trinidad Wiseman OÜ against EN 301 549 chapter 9 / 11 requirements."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "Põhjaliku seire mittevastavuste keskmine tulemus on kolme aasta jooksul oluliselt langenud 18,9%lt 12,44%le",
+          "quoteEnglish": "The average non-conformance result of in-depth monitoring fell significantly over three years from 18.9% to 12.44%",
+          "locator": "Section 3.2.1, p.31"
+        },
+        {
+          "quoteOriginal": "Veebi keskmine ligipääsetavuse skoor 77% 79% 78%",
+          "quoteEnglish": "Average website accessibility score (simplified monitoring): 77% (2022), 79% (2023), 78% (2024)",
+          "locator": "Table 16, Section 3.1, p.27 (table row, not a sentence)"
+        },
+        {
+          "quoteOriginal": "Mobiilirakenduste seires ... kolme aasta jooksul on tulemused paranenud, keskmine mittevastavuste protsent on vähenenud 5,08%.",
+          "quoteEnglish": "In mobile app monitoring ... results improved over three years, the average non-conformance percentage decreased by 5.08%.",
+          "locator": "Summary, p.4 (app averages 12.00% in 2022, 8.22% in 2023, 6.92% in 2024, Table 23 p.39)"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No single overall compliance figure. Simplified: average automated accessibility score per site (77/79/78%; 2022 not comparable due to tool change). In-depth: average 'non-conforming requirements percentage' = non-conforming requirements as share of all applicable requirements across tested pages (18.9% 2022, 16.43% 2023, 12.44% 2024). Apps same metric (12.00%, 8.22%, 6.92%)."
+      },
+      "accessibilityStatements": {
+        "value": null,
+        "definition": "No count or share of sites with an accessibility statement is given; statements mentioned only as follow-up and guidance topics.",
+        "locator": "pp.45, 48"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "2022: case on inaccessible census web app plus three warning letters (president.ee, broneering.politsei.ee, Bürokratt chatbot). 2023: six tip-based supervisory proceedings opened, no precepts issued. 2024: follow-up of the six proceedings, none new, no precepts issued.",
+        "numbers": {
+          "tipBasedProceedings2023": 6,
+          "newProceedings2024": 0,
+          "preceptsIssued2023": 0,
+          "preceptsIssued2024": 0,
+          "warningLetters2022": 3
+        },
+        "locator": "Section 4, pp.44-45"
+      },
+      "commonFailures": [
+        {
+          "sc": "2.4.4",
+          "name": "Link Purpose (In Context)",
+          "note": "Simplified: requirement 9.2.4.4 most frequent non-conformance in 52/76/47 domains (2022/2023/2024); 66% of the 2023 sample"
+        },
+        {
+          "sc": "1.4.3",
+          "name": "Contrast (Minimum)",
+          "note": "Simplified: 13/20/32 domains; 28% of 2024 sample"
+        },
+        {
+          "sc": "4.1.1",
+          "name": "Parsing",
+          "note": "Simplified: 6/11/16 domains (Table 19, p.30). In-depth Table 22 lists 18 requirements failing on at least 35 of 47 sites, unranked (incl. 1.1.1, 1.3.1, 1.4.1, 1.4.3, 1.4.10, 1.4.11, 1.4.12, 2.1.1, 2.4.1)."
+        }
+      ],
+      "caveats": [
+        "Simplified results for 2022 not comparable with 2023-2024 because tool changed from Siteimprove to Salvia.",
+        "Summary says in-depth non-conformance fell by 6.49%, body (p.31) says 6.46%; arithmetic 18.9 minus 12.44 gives 6.46 percentage points.",
+        "In-depth figures measure share of non-conforming requirements, not conformance of whole sites; the authority chose to focus on non-conformance statistics."
+      ],
+      "firstRoundReport": "Mentions 2021 testing (sites eesti.ee and haigekassa.ee and two apps retested from 2021) but no direct comparison of headline figures with 2020-2021 report.",
+      "confidence": "high",
+      "sourceLocator": "PDF page = printed page number. p.4 summary; pp.7-8 sample tables 1-3; pp.27-31 simplified results (Tables 16-19); pp.31-36 in-depth web (Tables 20-22); pp.37-42 apps; pp.44-45 enforcement."
+    },
+    {
+      "country": "Ireland",
+      "countryCode": "IE",
+      "status": "found",
+      "reportTitle": "Ireland's Annual Monitoring Report 2024, EU Web Accessibility Directive (plus companion: Summary of Ireland's Monitoring 2022-2024, EU Web Accessibility Directive)",
+      "reportTitleEn": "Ireland's Annual Monitoring Report 2024, EU Web Accessibility Directive",
+      "publishingBody": "National Disability Authority (NDA)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/114323",
+      "nativeSourceUrl": "https://nda.ie/uploads/publications/Summary-of-Irelands-Monitoring-2022-2024-EU-Web-Accessibility-Directive-NDA.pdf",
+      "language": "en",
+      "publicationDate": "December 2024 (both documents)",
+      "monitoringPeriod": "2022 to 2024; the Commission-linked document covers the 2024 monitoring year and is the third of three annual reports that together form the 2022-2024 report",
+      "websitesSimplified": {
+        "2022": 230,
+        "2023": 231,
+        "2024": 232,
+        "note": "Number of Simplified Reviews per year; cohorts overlap (Local Authority, higher education and transport sites repeated), so no unique-site total is stated"
+      },
+      "websitesInDepth": {
+        "2022": 21,
+        "2023": 21,
+        "2024": 23,
+        "note": "12 websites were reviewed twice over the period"
+      },
+      "mobileAppsInDepth": {
+        "2022": 10,
+        "2023": 10,
+        "2024": 8
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 v3.2.1",
+        "wcagVersion": "WCAG 2.1 AA",
+        "notes": "Simplified Reviews are fully automated (axe-core rules), weekly, up to 400 pages and PDFs per site, covering up to 57% of WCAG 2.1 AA (Summary p9)."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "an increase in the percentage of web pages with no errors from 22.8% in October 2023 to 58.9% in October 2024",
+          "quoteEnglish": "same (English original)",
+          "locator": "Summary 2022-2024, Executive Summary p5"
+        },
+        {
+          "quoteOriginal": "The average Accessibility Score ... improved from 31.3% in 2023 to 46.1% in 2024.",
+          "quoteEnglish": "same (English original); score is calculated from number of automated errors weighted by user impact",
+          "locator": "Summary 2022-2024, p5"
+        },
+        {
+          "quoteOriginal": "A majority of websites (66.7%) and 100% of mobile apps monitored did not contain an Accessibility Statement in line with the requirements",
+          "quoteEnglish": "same (English original)",
+          "locator": "Annual Report 2024, Executive Summary p7 to p8"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No overall compliance rate. Simplified Review metrics: share of pages with no automated errors (58.9% Oct 2024), average errors per site (4,200 Oct 2024), average Accessibility Score (46.1% in 2024, impact-weighted automated score). Per-review percentage compliance with WCAG 2.1 SC is given for in-depth reviews (best 2024: TFI Driver Check Android app, 89%)."
+      },
+      "accessibilityStatements": {
+        "value": "66.7% of websites and 100% of mobile apps monitored did not contain a compliant accessibility statement (2024)",
+        "definition": "Appears in the in-depth review highlights of the 2024 annual report; it does not say explicitly whether the base is in-depth websites only",
+        "locator": "Annual Report 2024 p7 to p8"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Complaints run via the Equal Status Act 2000 and Disability Act 2005 (S.I. 358/2020 Reg. 7(4)(c)). NDA has no mechanism to collect complaint data. The Office of the Ombudsman reported no complaints specific to the Directive in 2024; the WRC decisions database has no cases under the Directive. NDA doubts this reflects users' experience.",
+        "numbers": {
+          "ombudsmanComplaints2024": 0,
+          "wrcCases": 0
+        },
+        "locator": "Annual Report 2024, Enforcement p10"
+      },
+      "commonFailures": [
+        {
+          "sc": "4.1.2",
+          "name": "Name, Role, Value",
+          "note": "In-depth reviews: top issue in 2023 (30% of errors) and 2024 (45%)"
+        },
+        {
+          "sc": "1.3.1",
+          "name": "Info and Relationships",
+          "note": "In-depth: 2nd in 2022 (16%) and 2024 (12%)"
+        },
+        {
+          "sc": "1.4.3",
+          "name": "Contrast (Minimum)",
+          "note": "In-depth: 1st in 2022 (34%), 2nd 2023 (28%), 3rd 2024 (9%). In Simplified Reviews, inaccessible PDFs were the most common issue on 137 sites (2023) and 139 of 232 sites (2024)."
+        }
+      ],
+      "caveats": [
+        "Ireland reports annually; the Commission links the 2024 annual report. The three-year figures come from NDA's separate summary document, which NDA says goes beyond its reporting obligations.",
+        "Simplified Review trends use October 2023 and October 2024 snapshots only; the 2022 snapshot (March 2023) was excluded as too late.",
+        "Cohorts of sites differ year to year, so trends are not on a fixed panel.",
+        "Summary says the share of sites with an Accessibility Score of 90%+ rose to 16% 'a total of 17 websites', which does not match the 232-site base; the base for that table is unclear.",
+        "Average errors per site baseline is dated November 2023 in one place and October 2023 in another."
+      ],
+      "firstRoundReport": "Summary says methodology is explained in the 2021 monitoring report and stayed largely consistent; no quantitative comparison with 2020-2021.",
+      "confidence": "high",
+      "sourceLocator": "Annual Report 2024 (PDF pages = printed): Executive Summary p6 to p10. Summary 2022-2024: p5 to p6, p9 to p14"
+    },
+    {
+      "country": "Greece",
+      "countryCode": "EL",
+      "status": "found",
+      "reportTitle": "Σύγκριση και Αξιολόγηση των Ευρημάτων από τις Περιόδους Παρακολούθησης της Ψηφιακής Προσβασιμότητας (2022-2024), plus the three annual reports 'Έκθεση Παρακολούθησης της Ψηφιακής Προσβασιμότητας Ιστοτόπων & Εφαρμογών για φορητές συσκευές των Δημόσιων Φορέων & Οργανισμών στην Ελλάδα' (2nd, 3rd and 4th monitoring periods)",
+      "reportTitleEn": "Comparison and evaluation of findings from the digital accessibility monitoring periods (2022-2024), bundled with the annual monitoring reports for the 2nd, 3rd and 4th monitoring periods",
+      "publishingBody": "Ministry of Digital Governance, General Secretariat for Information Systems and Digital Governance (Directorate of Digital Strategy, Digital Accessibility and Social Affairs Department)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/129606",
+      "nativeSourceUrl": null,
+      "language": "el (comparison summary and each annual summary also given in English)",
+      "publicationDate": null,
+      "monitoringPeriod": "2nd period 23 Dec 2021 to 22 Dec 2022; 3rd period 23 Dec 2022 to 22 Dec 2023; 4th period 23 Dec 2023 to 22 Dec 2024",
+      "websitesSimplified": {
+        "2022": 347,
+        "2023": 396,
+        "2024": 390,
+        "note": "Per-period counts; no three-year total stated"
+      },
+      "websitesInDepth": {
+        "2022": 24,
+        "2023": 31,
+        "2024": 29,
+        "note": "Plus 31 PDF files in-depth in 2023 and 31 in 2024 (comparison summary says 31 then 29 PDF checks)"
+      },
+      "mobileAppsInDepth": {
+        "2022": 33,
+        "2023": 16,
+        "2024": 16
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 v3.2.1 (2021-03)",
+        "wcagVersion": "WCAG 2.1 AA (50 criteria)",
+        "notes": "Semi-automated tools include AccessMonitor, Accessibility Insights and PAC 2024 for PDFs (4th report, p168). Report text repeatedly calls the Directive '2012/2016' (sic)."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "σχεδόν το 90% των ιστοτόπων δεν διαθέτει Δήλωση Προσβασιμότητας, παρεκκλίνοντας από τις απαιτήσεις του ν. 4727/2020",
+          "quoteEnglish": "almost 90% of websites lack an accessibility statement, contrary to the requirements of Law 4727/2020",
+          "locator": "4th period report, summary p152 (printed p3)"
+        },
+        {
+          "quoteOriginal": "τα πέντε εξ αυτών ευθύνονται για περίπου το 85% των παραβιάσεων",
+          "quoteEnglish": "five [of the 50 criteria checked] account for about 85% of recorded violations [1.1.1, 1.3.1, 1.4.3, 2.4.4, 4.1.2]",
+          "locator": "4th period report, summary p152"
+        },
+        {
+          "quoteOriginal": "Καταγράφηκαν 17.717 παραβιάσεις των κριτηρίων προσβασιμότητας",
+          "quoteEnglish": "17,717 violations of accessibility criteria were recorded [29 in-depth websites, 2024]",
+          "locator": "4th period report, section 3.4.2.7, p222 (printed p73)"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No compliance rate. Results are shares of violations by principle, guideline and success criterion, plus violation counts."
+      },
+      "accessibilityStatements": {
+        "value": "2024: 380 of 419 websites (90.69%) had no statement or a non-compliant one; 39 (9.31%) met requirements, of which 20 needed updating",
+        "definition": "All sampled websites (simplified and in-depth) checked for a statement on the homepage, reachable site-wide, accessible format and up to date",
+        "locator": "4th period report, section 3.4.3, p223 to p224 (printed p74 to p75)"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Anyone can submit observations or requests to the public body, which must reply within 30 days; submissions and replies are copied to the General Secretariat. If unsatisfied, users can turn to bodies such as the Greek Ombudsman. No counts of feedback or complaints given.",
+        "numbers": null,
+        "locator": "4th period report, section 4, p236 (printed p87)"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.3.1",
+          "name": "Info and Relationships",
+          "note": "2024 simplified: first listed; in-depth websites 23.62% of failures"
+        },
+        {
+          "sc": "1.4.3",
+          "name": "Contrast (Minimum)",
+          "note": "2024 in-depth websites 27.84% (top); apps 35.10% (top)"
+        },
+        {
+          "sc": "4.1.2",
+          "name": "Name, Role, Value",
+          "note": "2024 simplified third; in-depth 12.05%. In 2022 the top simplified criterion was 2.4.4 (31.61%), in 2023 4.1.1 Parsing (31.28%)."
+        }
+      ],
+      "caveats": [
+        "Submission bundles a short comparison note with three full annual reports; no single consolidated dataset for 2022 to 2024.",
+        "Percentages are shares of violations (automated plus manual checks, with 'errors' and 'warnings' reported separately), not shares of sites.",
+        "Sample sizes changed (apps 33 to 16) and PDF checks were added from 2023, limiting trend comparison.",
+        "Comparison summary labels the periods 2021-2022, 2022-2023 and 2023-2024 and gives 31 then 29 PDF checks, while the annual reports say 31 PDFs in both 2023 and 2024.",
+        "4th report notes 58.62% of the 29 in-depth sites used an accessibility overlay widget.",
+        "Listed late by the Commission (document id 129606, after other countries)."
+      ],
+      "firstRoundReport": "No comparison with the 2020 to 2021 first-period report; the comparison note covers only the three annual reports.",
+      "confidence": "medium",
+      "sourceLocator": "PDF pages via pdftotext form feeds (printed page numbers restart per annual report). Comparison note p1 to p6; 2nd period summary p11 to p12; 3rd period summary p61 to p64; 4th period summary p151 to p153, sections 3.4.1.7 (p200), 3.4.2.7 (p222), 3.4.3 (p223 to p224), 3.4.5.1 (p235), 4 (p236)"
+    },
+    {
+      "country": "Spain",
+      "countryCode": "ES",
+      "status": "found",
+      "reportTitle": "Informe sobre el resultado del seguimiento. Periodo 2022-2024",
+      "reportTitleEn": "Report on the outcome of the monitoring. Period 2022-2024",
+      "publishingBody": "Ministerio para la Transformación Digital y de la Función Pública, Secretaría General de Administración Digital (Observatorio de Accesibilidad Web)",
+      "reportUrl": "https://administracionelectronica.gob.es/content/dam/pae/pae-home/documentos/estrategias/pae-accesibilidad/pae-observatorio-de-accesibilidad/informes-seguimiento/Informe_sobre_el_resultado_del_seguimiento_v2_0.pdf",
+      "nativeSourceUrl": "https://administracionelectronica.gob.es/estrategias/accesibilidad/informes-resultados-seguimiento-comision-europea/2024-informes-resultados-seguimiento-comisi-n-europea",
+      "language": "Spanish",
+      "publicationDate": "March 2025 (cover: 'Marzo 2025')",
+      "monitoringPeriod": "2022-2024; simplified monitoring in June 2022, July 2023 and December 2024",
+      "websitesSimplified": {
+        "2022": 1065,
+        "2023": 1510,
+        "2024": 1500
+      },
+      "websitesInDepth": {
+        "2022": 64,
+        "2023": 62,
+        "2024": 63
+      },
+      "mobileAppsInDepth": {
+        "2022": 54,
+        "2023": 55,
+        "2024": 55
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "UNE-EN 301549:2022 (Spanish translation of EN 301 549 V3.2.1 (2021-03))",
+        "wcagVersion": "WCAG 2.1",
+        "notes": "Simplified method uses the OAW crawler (Rastreador OAW) with automatable checks mapped to WCAG 2.1 SC. In-depth monitoring of websites and apps is done by the monitoring body reviewing accessibility review reports prepared by the obliged bodies themselves."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "En este contexto, se recoge en este documento el segundo informe sobre el resultado del seguimiento para el periodo 2022-2024 de España.",
+          "quoteEnglish": "This document contains Spain's second report on the outcome of monitoring for the 2022-2024 period.",
+          "locator": "p.4, section 1"
+        },
+        {
+          "quoteOriginal": "TOTAL 1183 / 1627 / 1618",
+          "quoteEnglish": "Total websites or apps analysed: 1,183 in 2022, 1,627 in 2023, 1,618 in 2024 (Table 1).",
+          "locator": "p.7, section 2.2.1, Tabla 1"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "The report itself contains no conformance results. Section 3 only links to separate annual global and measurement reports (simplified, in-depth web, in-depth apps for 2022, 2023, 2024) where compliance results are published. Those linked reports were not opened in this pass."
+      },
+      "accessibilityStatements": {
+        "value": null,
+        "definition": null,
+        "locator": null
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Describes the complaint procedure (Real Decreto 1112/2018 art. 13: complaint after no answer within 20 working days; reply within two months) and communication mechanisms (arts. 10 to 12). Accessibility units send an annual complaints report to the monitoring body. No counts given in the report.",
+        "numbers": null,
+        "locator": "p.20-22, sections 4.1 and 4.2"
+      },
+      "commonFailures": [],
+      "caveats": [
+        "Not listed on the Commission's 2022-2024 page as of its 22 October 2026 update; found on the Spanish government portal, which states it was submitted to the Commission.",
+        "The PDF delegates all results to separately linked annual reports; no compliance figures appear in the document itself.",
+        "In-depth monitoring is based on self-prepared accessibility review reports by obliged bodies, reviewed by the monitoring body, not independent testing.",
+        "Section 2 text still says 'este primer periodo de seguimiento' (this first monitoring period), apparently carried over from the 2020-2021 template."
+      ],
+      "firstRoundReport": "Spain's 2020-2021 report exists (Informe sobre el resultado del seguimiento. Periodo 2020-2021, December 2021). The 2022-2024 report does not compare with it.",
+      "confidence": "medium",
+      "sourceLocator": "PDF 23 pages: p.1 cover; p.4 summary; p.6 dates; p.7-10 sample tables 1-9; p.11-13 standards; p.14-19 results links; p.20-22 enforcement",
+      "coordinatorNote": "Not listed on the Commission 2022-2024 page (checked 29 Nov 2026). The national portal says the report was submitted to the Commission. The report delegates all results to separate annual reports; the 2024 global simplified report short link cited in the report (administracionelectronica.gob.es/PAe/accesibilidad/2024SimplificadoGlobal) returned a \"page not found\" on 29 Nov 2026, so no headline figure is recorded."
+    },
+    {
+      "country": "France",
+      "countryCode": "FR",
+      "status": "found",
+      "reportTitle": "Rapport portant sur les résultats de la conformité aux exigences d'accessibilité des sites internet et des applications mobiles des organismes du secteur public en France conformément aux dispositions de la directive 2016/2102 article 8",
+      "reportTitleEn": "Report on the results of compliance with the accessibility requirements of public sector websites and mobile applications in France under Article 8 of Directive 2016/2102",
+      "publishingBody": "Délégation interministérielle à l'accessibilité (consolidating data from DINUM and Arcom)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/113780",
+      "nativeSourceUrl": null,
+      "language": "French",
+      "publicationDate": null,
+      "monitoringPeriod": "2022 to 2024 (DINUM annual periods Nov 2021-Oct 2022, Nov 2022-Oct 2023, Nov 2023-Oct 2024; Arcom controls July 2024)",
+      "websitesSimplified": {
+        "value": null,
+        "note": "No simplified-method count is reported. Report states the required simplified sample would be 2055 sites and says the next report will clarify the simplified sample once controls are automated. Arcom manually checked declarative obligations (compliance mention, statement, audit, multi-year plan) on 583 public websites in July 2024; this is not described as the simplified method."
+      },
+      "websitesInDepth": {
+        "2022": 126,
+        "2023": 141,
+        "2024": "194 (DINUM) + 77 (Arcom)",
+        "note": "DINUM 'in-depth' figures are online procedures from the 'Vos démarches essentielles' observatory (210/211/219 procedures, of which 60%/67%/82% had an RGAA audit) whose self-declared RGAA conformance rates were collected; the 2024 table gives 195 (219 x 82%) versus 194 in the text. Arcom collected detailed audit reports for 77 sites."
+      },
+      "mobileAppsInDepth": null,
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": null,
+        "wcagVersion": null,
+        "notes": "National method RGAA (106 criteria, 255 tests) mapped to EN 301 549 as referenced by Implementing Decision (EU) 2018/2048; RGAA version and WCAG version for the current period not stated. Report says no objective measurement tool for mobile apps exists, so no app monitoring results."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "le taux de conformité est en progression continue depuis octobre 2021, avec un taux moyen de conformité RGAA atteignant à présent 59%.",
+          "quoteEnglish": "the conformance rate has risen continuously since October 2021, with the average RGAA conformance rate now reaching 59%.",
+          "locator": "Section 6.1, p.16 (averages 40% in 2021-22, 49% in 2022-23, 59% in 2023-24, tables pp.9-11)"
+        },
+        {
+          "quoteOriginal": "La quasi-totalité des entités assujetties ... ne s'est pas pleinement conformée à ses obligations légales.",
+          "quoteEnglish": "Almost all bodies subject to the law ... have not fully complied with their legal obligations.",
+          "locator": "Section 6.2.1, p.17 (Arcom, 583 sites)"
+        },
+        {
+          "quoteOriginal": "la mention de conformité est absente pour 353 sites (60,54%) ... la déclaration d'accessibilité est absente pour 326 sites (55,91%)",
+          "quoteEnglish": "the compliance mention is missing on 353 sites (60.54%) ... the accessibility statement is missing on 326 sites (55.91%)",
+          "locator": "Section 6.2.3 conclusion bullets, p.39"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": true,
+        "value": "59% (2023-2024; 49% 2022-2023; 40% 2021-2022)",
+        "definition": "Average RGAA conformance rate ('taux moyen de conformité RGAA') as self-reported in the accessibility statements of essential online procedures in the DINUM observatory that had an audit; the report does not define the rate further (under RGAA it is normally the share of applicable criteria met). It is not a share of fully conformant sites. Of 583 Arcom-checked sites, only 1 displayed a 'fully compliant' mention."
+      },
+      "accessibilityStatements": {
+        "value": "Arcom sample (583 sites, July 2024): statement present 258, absent 325 (text p.39 says 326, 55.91%). DINUM observatory: share of procedures displaying a statement 74% (2021-22), 84% (2022-23), 88% (2023-24).",
+        "definition": "Presence of an accessibility statement (déclaration d'accessibilité)",
+        "locator": "Table p.17; p.39; tables pp.9-11"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Arcom designated competent supervisory authority only from 2024. In 2024 it handled complaints (saisines) by intervening with 22 entities, exclusively through awareness and reminder-of-law letters (11 companies, 6 communes, 1 department council, 2 State, 2 other public). Dedicated complaint form launched December 2024. Arcom also wrote to 133 administrations for awareness.",
+        "numbers": {
+          "arcomInterventions2024": 22,
+          "awarenessLetters": 133,
+          "sitesWithoutComplianceMention": 353,
+          "sitesWithoutMultiYearPlan": 496,
+          "sitesWithoutAudit": 382
+        },
+        "locator": "Sections 3.2, 4.2.1, pp.6, 12-13"
+      },
+      "commonFailures": [
+        {
+          "sc": "4.1.2 / 2.5.3 (RGAA 7.1)",
+          "name": "Scripts compatible with assistive technologies",
+          "note": "Ranked 1st, 54 non-conformities among 77 sites with detailed audits; report maps to EN 9.2.5.3 Label in Name and 9.4.1.2 Name, Role, Value"
+        },
+        {
+          "sc": "RGAA 13.3 (mapped to 1.1.1, 1.3.1, 1.3.2, 2.4.1, 2.4.3, 3.1.1, 4.1.2)",
+          "name": "Downloadable office documents have an accessible version",
+          "note": "Ranked 2nd, 51"
+        },
+        {
+          "sc": "1.3.1 (RGAA 8.9)",
+          "name": "Tags not used only for presentation",
+          "note": "Ranked 3rd, 49; then 1.4.3 contrast (RGAA 3.2) 48 and 2.4.4/1.1.1 link purpose (RGAA 6.1) 47"
+        }
+      ],
+      "caveats": [
+        "The 'in-depth' DINUM data are self-declared RGAA conformance rates taken from statements of essential online procedures, not audits performed by the monitoring body for this report.",
+        "No simplified-method results and no mobile app results reported.",
+        "Arcom only became competent authority in 2024, so enforcement data cover 2024 only.",
+        "Internal inconsistencies: statement absent 325 in table vs 326 in text; annual plan absent 495 in table vs 496 in text; 2024 in-depth count 195 in table vs 194 in text.",
+        "Sample about one third renewed each year, so annual averages are not a fixed panel."
+      ],
+      "firstRoundReport": "Refers to the 'premier rapport' in conclusions (clarification of roles since first report); DINUM trend starts October 2021. No explicit numeric comparison with the 2020-2021 report.",
+      "confidence": "medium",
+      "sourceLocator": "PDF page = printed page number. pp.5-7 (method, sample), pp.8-11 (DINUM tables), pp.12-14 (Arcom), p.16 (6.1), p.17 (Arcom table), pp.36-39 (audit failures, conclusions)."
+    },
+    {
+      "country": "Croatia",
+      "countryCode": "HR",
+      "status": "found",
+      "reportTitle": "II. Izvješće Republike Hrvatske o usklađenosti mrežnih stranica i mobilnih aplikacija tijela javnog sektora sa zahtjevima pristupačnosti za razdoblje od 23. prosinca 2021. do 22. prosinca 2024.",
+      "reportTitleEn": "Second report of the Republic of Croatia on the compliance of public sector websites and mobile applications with accessibility requirements, 23 December 2021 to 22 December 2024",
+      "publishingBody": "Ministarstvo pravosuđa, uprave i digitalne transformacije (MPUDT) submitted it; monitoring carried out by the Ured povjerenice za informiranje (Information Commissioner)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/112599",
+      "nativeSourceUrl": "https://rdd.gov.hr/izdvojeno/digitalna-pristupacnost/aktivnosti-u-provedbi-zakona/1726 (first-round page listed by Commission; second-round national URL not verified)",
+      "language": "Croatian",
+      "publicationDate": "December 2024 (cover 'Zagreb, prosinac 2024.'; Commission registration stamp Ares(2025)153865, 09/01/2025)",
+      "monitoringPeriod": "23 December 2021 to 22 December 2024",
+      "websitesSimplified": {
+        "total": 158,
+        "note": "Single sample for the whole period (minimum calculated 155, increased to 158); home pages only, 87 requirements each. No per-year split given."
+      },
+      "websitesInDepth": {
+        "total": 18,
+        "note": "Up to 8 page types per site, 87 requirements"
+      },
+      "mobileAppsInDepth": {
+        "total": 10,
+        "note": "8 Android, 2 iOS; 102 requirements"
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "Inconsistent in report: text says EN 301 549 'v. 1.1.2'; correlation table heading says 'EN 301 549 v2.1.2 (2018-08)'",
+        "wcagVersion": null,
+        "notes": "No WCAG version stated explicitly. Manual testing by two external testers with disabilities (NVDA, TalkBack, W3C Markup Validator), no automated validators."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "najveća prosječna pristupačnost u djelatnosti zdravstva (74%) i socijalne zaštite (64%), dok su najniže srednje vrijednosti zabilježene u području odgoja, obrazovanja, znanosti i sporta (28%)",
+          "quoteEnglish": "the highest average accessibility is in health (74%) and social protection (64%), the lowest averages in education, science and sport (28%)",
+          "locator": "Section 1 Sažetak, printed p. 3 (PDF p. 6); repeated section 3.1.1"
+        },
+        {
+          "quoteOriginal": "Utvrđeno je kako postotak zadovoljenja svih praćenih zahtjeva svih mrežnih stranica ne prelazi 50%, (najviši je 47,22%)",
+          "quoteEnglish": "The percentage of all monitored requirements met across all websites does not exceed 50% (highest is 47.22%)",
+          "locator": "Section 1 Sažetak, printed p. 3 (in-depth monitoring); report notes almost 50% of requirements were not applicable"
+        },
+        {
+          "quoteOriginal": "nisku razinu pristupačnosti ostvarile su aplikacije Moj Zagreb Grada Zagreba (38%), MUP – Sigurnost i povjerenje 3 (33%) i e-Karton [...] (15%)",
+          "quoteEnglish": "low accessibility levels were recorded for the apps Moj Zagreb (38%), MUP Sigurnost i povjerenje 3 (33%) and e-Karton (15%)",
+          "locator": "Section 1 Sažetak, printed p. 3; highest app m-knjižnica 64%"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No national overall figure. Results given as per-body 'postotak usklađenosti' (compliance percentage) and averages by sector, region and government level (e.g. regions 63% to 74%, levels 64% to 71% in simplified monitoring). In-depth per-site compliance ranges 51% to 87% (Table 3.6). Method of computing the percentage not clearly defined in the parts read."
+      },
+      "accessibilityStatements": {
+        "value": "81.50% (2022 survey, 520 of 638 responding bodies); 86.19% (2024 survey, 518 of 601)",
+        "definition": "Self-reported in voluntary questionnaires to public bodies, not measured on the monitored sample",
+        "locator": "Section 3.2 Dodatni sadržaj, printed pp. 44-45"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Section 4 describes awareness letters, an info phone line and e-mail addresses, and that the Commissioner's address is listed in all accessibility statements for escalation. No numbers of complaints, feedback or enforcement actions are given.",
+        "numbers": null,
+        "locator": "Section 4, printed pp. 46-47"
+      },
+      "commonFailures": [],
+      "caveats": [
+        "Report gives no explicit ranking of most common failures; only per-requirement Yes/No/N/A tables (Tables 3.5, 3.7, 3.9). Top failures could be derived from the tables but are not stated.",
+        "EN 301 549 version stated inconsistently (v1.1.2 in text, v2.1.2 2018-08 in table), although V3.2.1 applied from 2022; much of the methodology text (population at 31 Dec 2020, StatCounter accessed 21.12.2021) appears carried over from the first report.",
+        "Manual testing by two testers; report itself warns results may differ from the first report because stricter assessment was agreed for some criteria.",
+        "Nearly 50% of requirements were not applicable to the monitored websites, which affects percentages.",
+        "One sample for the whole three-year period, not annual monitoring."
+      ],
+      "firstRoundReport": "First report exists (2020-2021, Commission page). This report mentions the first report only to warn that results may differ due to stricter assessment; no quantitative comparison.",
+      "confidence": "medium",
+      "sourceLocator": "PDF pp. 1-7 (cover, Sažetak), printed pp. 4-9 (2.1-2.3), printed p. 16 (method caveat), printed pp. 18, 32-34 (3.1.1, 3.1.2, Table 3.6), printed pp. 44-47 (3.2, section 4)"
+    },
+    {
+      "country": "Italy",
+      "countryCode": "IT",
+      "status": "found",
+      "reportTitle": "Relazione alla Commissione Europea, articolo 8, paragrafo 4, della direttiva (UE) 2016/2102",
+      "reportTitleEn": "Report to the European Commission under Article 8(4) of Directive (EU) 2016/2102",
+      "publishingBody": "AGID, Agenzia per l'Italia Digitale (Presidenza del Consiglio dei Ministri)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/112191",
+      "nativeSourceUrl": "https://www.agid.gov.it/it/design-servizi/accessibilita",
+      "language": "it",
+      "publicationDate": null,
+      "monitoringPeriod": "January 2022 to December 2024",
+      "websitesSimplified": {
+        "total": 5047,
+        "2022": 1351,
+        "2023": 1848,
+        "2024": 1848
+      },
+      "websitesInDepth": {
+        "total": 304,
+        "2022": 82,
+        "2023": 103,
+        "2024": 119,
+        "note": "Section 2.3 gives 304 (82+103+119); section 3.4 f) and the table of contents give 303 and 102 sites for 2023."
+      },
+      "mobileAppsInDepth": {
+        "total": 192,
+        "android": 99,
+        "ios": 93,
+        "2022": 62,
+        "2023": 62,
+        "2024": 68,
+        "note": "Table of contents headings say Android 100 and iOS 92."
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 v2.1.2 (2018-08)",
+        "wcagVersion": "WCAG 2.1",
+        "notes": "Correlation matrices reference EN 301 549 v2.1.2 (p36 to p38). Simplified monitoring is fully automated with the Mauve++ PNRR 1.4.2 tool, which from 2023 crawled all pages of each sampled site."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "per i siti web si segnala il criterio \"1.1.1 Contenuti non testuali\" per il semplificato e il criterio \"9.1.3.1 Informazioni e correlazioni\" per l'approfondito",
+          "quoteEnglish": "for websites, criterion 1.1.1 Non-text content stands out for simplified monitoring and 9.1.3.1 Info and relationships for in-depth",
+          "locator": "Section 2.7, p11 to p12"
+        },
+        {
+          "quoteOriginal": "\"2.4.7 Focus visibile (Livello AA)\": 39,75%",
+          "quoteEnglish": "2.4.7 Focus visible (Level AA): 39.75% [share of all simplified-monitoring failures, 2022 to 2024]",
+          "locator": "Section 4.1.1.1.1, p41"
+        },
+        {
+          "quoteOriginal": "Numero di pagine e PDF esaminati nel triennio: 681.937",
+          "quoteEnglish": "Number of pages and PDFs examined over the three years: 681,937 [with 90,909,247 failures counted]",
+          "locator": "Section 4.1.1.5.1, p55"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No overall compliance rate. Results are reported as each success criterion's share of all detected failures, plus counts of pages examined and failures."
+      },
+      "accessibilityStatements": {
+        "value": "65,681 statements filed through AGID's official form since 2020 (62,984 websites, 2,697 mobile apps) by 12,894 bodies",
+        "definition": "Cumulative count of accessibility statements compiled with the AGID online tool since 2020, not a share of monitored sites",
+        "locator": "Section 6.3, p69"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Feedback mechanism goes to the public body; if no reply or an unsatisfactory reply within 30 days the user can go to the Difensore civico per il digitale (Digital Ombudsman), which can order corrective measures. No numbers of feedback requests or complaints are given.",
+        "numbers": null,
+        "locator": "Section 2.8 p12; Section 5 p65"
+      },
+      "commonFailures": [
+        {
+          "sc": "2.4.7",
+          "name": "Focus Visible",
+          "note": "Ranked 1st in simplified monitoring 2022 to 2024 total, 39.75% of failures"
+        },
+        {
+          "sc": "1.4.1",
+          "name": "Use of Color",
+          "note": "Ranked 2nd, 20.86% of failures"
+        },
+        {
+          "sc": "1.4.3",
+          "name": "Contrast (Minimum)",
+          "note": "Ranked 3rd, 16.57% of failures. For apps the top failure is 11.4.1.2.1 Name, Role, Value (WCAG 4.1.2), 26.88%."
+        }
+      ],
+      "caveats": [
+        "The executive summary (section 2.7) names 1.1.1 as the most frequent simplified failure, but the detailed ranking (section 4.1.1.1) puts 2.4.7 first and 1.1.1 fourth.",
+        "In-depth website results (section 4.1.1.2) are listed with EN 301 549 clause 10 (non-web documents) numbers, identical to the PDF section totals, while the PDF section's per-year lists use clause 9 (web) numbers: the two sections appear mislabelled.",
+        "Internal count inconsistencies: in-depth sites 304 vs 303; apps 99/93 vs 100/92; disability-federation simplified sites total 402 but yearly figures 447+160+20 sum to 627.",
+        "Simplified method changed: from 2023 Mauve++ crawled entire sites, so pages examined rose from 25,583 (2022) to 366,096 (2024), making year-on-year and first-round comparison weak; the report itself notes the automation surfaced far more Focus Visible failures.",
+        "Percentages are shares of failures, not shares of sites failing."
+      ],
+      "firstRoundReport": "Yes. Section 4.1.1 b) compares trends of the most-violated criteria against the 2021 monitoring; 447 simplified, 80 in-depth sites and 50 apps were also in the previous sample (p35).",
+      "confidence": "medium",
+      "sourceLocator": "PDF pages = printed page numbers. Sections 2 (p8 to p12), 3.1 (p17), 3.4 f) (p35), 3.5 (p36 to p40), 4.1 (p41 to p63), 5 (p65), 6.3 (p69)"
+    },
+    {
+      "country": "Cyprus",
+      "countryCode": "CY",
+      "status": "partial",
+      "reportTitle": "Έκθεση παρακολούθησης της προσβασιμότητας ιστοτόπων και εφαρμογών για φορητές συσκευές των οργανισμών του δημόσιου τομέα (Έκθεση Κύπρου)",
+      "reportTitleEn": "Monitoring report on the accessibility of websites and mobile applications of public sector bodies (Cyprus report)",
+      "publishingBody": "Τμήμα Υπηρεσιών Πληροφορικής (Department of Information Technology Services, DITS), Deputy Ministry of Research, Innovation and Digital Policy, acting for the Monitoring Committee",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/119861",
+      "nativeSourceUrl": "https://www.gov.cy/dmrid-dits/ (report said to be published on DITS website; exact URL not verified)",
+      "language": "Greek (contains a short English executive summary, section 2)",
+      "publicationDate": null,
+      "monitoringPeriod": "Only the 4th monitoring period (2024): activities April to September 2024, continued to April 2025. Monitoring and reporting for the 2nd (2022) and 3rd (2023) periods were suspended.",
+      "websitesSimplified": {
+        "total": 111,
+        "note": "453 web pages; all in the 4th period (2024)"
+      },
+      "websitesInDepth": {
+        "total": 20,
+        "note": "275 web pages; plus 22 PDF files checked with PAC"
+      },
+      "mobileAppsInDepth": {
+        "total": 24,
+        "note": "12 Android, 12 iOS; 198 screens; total sample of 177 including PDFs"
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 v3.2.1 (2021-03)",
+        "wcagVersion": null,
+        "notes": "No WCAG version stated for the methodology; mobile app findings are mapped to WCAG 2.2 success criteria (e.g. 2.5.8 Target Size (Minimum)), which is not part of EN 301 549 v3.2.1. Tools named include Accessibility Scanner (Android), Xcode Accessibility Inspector (iOS), PAC for PDFs."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "ελέγχθηκαν συνολικά 111 Ιστότοποι και 453 ιστοσελίδες. Μετά την ανάλυση διαπιστώθηκαν 8.983 παραβιάσεις (violations)",
+          "quoteEnglish": "a total of 111 websites and 453 web pages were checked. Analysis found 8,983 violations",
+          "locator": "Section 4.1.1, p. 21 (printed 'ΣΕΛ. 21 ΑΠΟ 50'); also 12,292 issues needing manual review"
+        },
+        {
+          "quoteOriginal": "ελέγχθηκαν συνολικά 20 Ιστότοποι και 275 ιστοσελίδες. Μετά την ανάλυση διαπιστώθηκαν 4.494 παραβιάσεις (violations)",
+          "quoteEnglish": "a total of 20 websites and 275 web pages were checked. Analysis found 4,494 violations",
+          "locator": "Section 4.1.2, p. 32"
+        },
+        {
+          "quoteOriginal": "Ελέγχθηκαν συνολικά 24 εφαρμογές, καλύπτοντας 198 οθόνες/προβολές. Η ανάλυση ανέδειξε 2.055 ζητήματα προσβασιμότητας.",
+          "quoteEnglish": "A total of 24 apps covering 198 screens/views were checked. The analysis found 2,055 accessibility issues.",
+          "locator": "Section 4.1.5, p. 43"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No compliance rate. Results are counts of violations and their distribution by principle and success criterion (e.g. simplified: 54.51% of violations under Perceivable)."
+      },
+      "accessibilityStatements": {
+        "value": null,
+        "definition": "Qualitative only: most state websites have a statement but they need immediate updating; local authority and public-law body websites as a rule have none; apps also lack statements.",
+        "locator": "Section 4.1.3, p. 42"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Describes the legal procedure (Law 50(I)/2019 arts 5 and 11): request to the body with 30-day reply, then objection to the Minister of Finance, and complaint to the Commissioner for Administration and Human Rights. No numbers of requests, complaints or enforcement actions are given.",
+        "numbers": null,
+        "locator": "Section 5, pp. 47-48"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.1.1",
+          "name": "Non-text Content (EN 9.1.1.1)",
+          "note": "Simplified monitoring, ranked by share of violations: 2,553 (28.42%)"
+        },
+        {
+          "sc": "4.1.2",
+          "name": "Name, Role, Value (9.4.1.2)",
+          "note": "1,293 (14.39%); a combined 2.4.4 + 4.1.2 category has 1,256 (13.98%)"
+        },
+        {
+          "sc": "1.3.1",
+          "name": "Info and Relationships (9.1.3.1)",
+          "note": "1,246 (13.88%); next 1.4.3 Contrast (Minimum) 1,096 (12.20%). Apps: 2.5.8 Target Size 56.46% of Accessibility Scanner issues, 1.4.3 contrast 30.99%"
+        }
+      ],
+      "caveats": [
+        "Cyprus suspended monitoring and reporting for the 2nd and 3rd monitoring periods (2022 and 2023); the report covers only the 2024 period (with work continuing to April 2025).",
+        "Results are violation counts (largely tool-based), not per-site conformance, so not comparable to countries reporting compliance rates.",
+        "App findings reference WCAG 2.2 criteria although the stated standard is EN 301 549 v3.2.1.",
+        "Report appeared on the Commission page later than most (document id 119861), consistent with work running to April 2025."
+      ],
+      "firstRoundReport": "First-round report exists (2020-2021, linked on Commission page). This report does not compare with it.",
+      "confidence": "high",
+      "sourceLocator": "Original Greek PDF pp. 2-5 (sections 1, 2), p. 8 (3.1, suspension), pp. 11-13 (3.2), pp. 21-22, 31-33 (4.1.1, 4.1.2), pp. 42-46 (4.1.3-4.1.5), pp. 47-48 (section 5); printed 'ΣΕΛ. X ΑΠΟ 50' numbering"
+    },
+    {
+      "country": "Latvia",
+      "countryCode": "LV",
+      "status": "partial",
+      "reportTitle": "Ziņojums par Latvijas publiskā sektora tīmekļvietņu un mobilo lietotņu piekļūstamību (2022. - 2024. periods)",
+      "reportTitleEn": "Report on the accessibility of Latvian public sector websites and mobile apps (2022 to 2024 period)",
+      "publishingBody": "VARAM, Viedās administrācijas un reģionālās attīstības ministrija (Ministry of Smart Administration and Regional Development)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/119863",
+      "nativeSourceUrl": "https://www.varam.gov.lv/lv/zinojums-par-pieklustamibu",
+      "language": "lv",
+      "publicationDate": "2025 (cover: 'Rīgā, 2025. gads'); sources cited as accessed 23 and 28 August 2025, so finalised after the December 2024 deadline",
+      "monitoringPeriod": "2022 to 2024 (detailed results are for 2024, with 2023 comparison for in-depth)",
+      "websitesSimplified": {
+        "2024": 132,
+        "note": "Expert simplified review in 2024 only; 2022 and 2023 simplified data were institutions' self-assessments. 134 self-assessment statements also analysed. No 2022 or 2023 counts given."
+      },
+      "websitesInDepth": {
+        "2024": 17,
+        "note": "8 of them re-evaluated from previous period; 2022 and 2023 counts not stated"
+      },
+      "mobileAppsInDepth": {
+        "2024": 8,
+        "note": "Report says only two apps were in the 2023 in-depth review (p43)"
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "LVS EN 301549:2022 (footnote p12); glossary cites LVS EN 301549:2021",
+        "wcagVersion": "WCAG 2.1 AA (50 criteria)",
+        "notes": "Simplified method: VARAM guidelines based on W3C Easy Checks, 11 aspects. Additional automated axe-core 4.10 scan of 13 WCAG criteria on 719 sites (51,693 pages). User tests with blind and deaf testers."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "2024. gadā neviena no 132 pārbaudītajām tīmekļvietnēm nebija pilnībā atbilstoša visiem 11 VARAM vadlīnijās noteiktiem kritērijiem",
+          "quoteEnglish": "In 2024 none of the 132 websites checked fully met all 11 criteria of the VARAM guidelines",
+          "locator": "Section 4.1, p46"
+        },
+        {
+          "quoteOriginal": "neviena no pārbaudītajām tīmekļvietnēm un mobilajām lietotnēm 2024. gadā nebija pilnībā atbilstoša piekļūstamības prasībām",
+          "quoteEnglish": "none of the websites and mobile apps examined in 2024 fully met the accessibility requirements",
+          "locator": "Section 7.3, p68"
+        },
+        {
+          "quoteOriginal": "4.1.2. Nosaukums, loma, vērtība – neatbilstības 96 % tīmekļvietņu",
+          "quoteEnglish": "4.1.2 Name, Role, Value: failures on 96% of websites [automated scan]",
+          "locator": "Section 5.1, p54"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No overall rate. States 0 fully conformant sites/apps across all methods in 2024; reports per-criterion failure shares and median failures per page (simplified 2 to 3, in-depth 5 to 7, automated 2)."
+      },
+      "accessibilityStatements": {
+        "value": null,
+        "definition": "Automated test is described as detecting accessibility statements on homepages, but no count or share is reported; self-assessment analysis used 134 statements and notes not all 132 sampled sites had one",
+        "locator": "p14, p23"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Enforcement via the Ombudsman (Tiesībsargs), Administrative Procedure Law, Law on Submissions and Freedom of Information Law; statements must link to the Ombudsman. No complaint or enforcement numbers given.",
+        "numbers": null,
+        "locator": "Section 8.2.1, p71 to p72"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.1.1",
+          "name": "Non-text Content",
+          "note": "In-depth 2024: 100% of websites non-conformant (also 1.3.1, 2.1.1, 2.4.3, 4.1.2 at 100%); simplified: 90% lacked image alt text"
+        },
+        {
+          "sc": "1.3.1",
+          "name": "Info and Relationships",
+          "note": "In-depth: no website or app conformant (p69)"
+        },
+        {
+          "sc": "4.1.2",
+          "name": "Name, Role, Value",
+          "note": "In-depth: no website or app conformant; automated: failing on 96% of sites. Report lists five priority criteria unranked: 1.3.1, 4.1.2, 1.1.1, 2.1.1/2.4.3, 1.4.3 (p72)."
+        }
+      ],
+      "caveats": [
+        "Most data cover 2024 only; 2022 and 2023 simplified results were institutions' self-assessments, which the report found consistently more optimistic than expert checks.",
+        "Report appears to have been finalised in late 2025 (August 2025 access dates), well after the 23 December 2024 deadline; Commission listing added it later.",
+        "Automated scan count inconsistent: 719 sites (section 5.1) vs 250 sites (section 7.3).",
+        "In-depth 2024 methodology was stricter than 2023 (more pages per site: 14 vs 10), so some year-on-year increases reflect method."
+      ],
+      "firstRoundReport": "No reference to the 2020 to 2021 report found; comparisons are only 2023 vs 2024.",
+      "confidence": "medium",
+      "sourceLocator": "PDF pages = printed. Ievads p11 to p13; sections 1.1 to 1.3 (p13 to p27); 2.1 (p28 to p34); 4 (p46 to p52); 5 (p52 to p54); 7 (p62 to p69); 8 (p69 to p72)"
+    },
+    {
+      "country": "Lithuania",
+      "countryCode": "LT",
+      "status": "found",
+      "reportTitle": "Lietuvos viešojo sektoriaus institucijų interneto svetainių ir mobiliųjų programų prieinamumo stebėsenos ataskaita",
+      "reportTitleEn": "Monitoring report on the accessibility of websites and mobile applications of Lithuanian public sector bodies",
+      "publishingBody": "VSSA, Valstybės skaitmeninių sprendimų agentūra (State Digital Solutions Agency)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/115017",
+      "nativeSourceUrl": null,
+      "language": "lt",
+      "publicationDate": "2024 (cover: '2024 Vilnius'); Commission registration stamp Ares(2025)152019 dated 09/01/2025",
+      "monitoringPeriod": "2022 to 2024: 14 Jul to 14 Dec 2022; 14 Apr to 13 Dec 2023; 4 Apr to 2 Dec 2024",
+      "websitesSimplified": {
+        "2022": 131,
+        "2023": 161,
+        "2024": 162,
+        "note": "Total not stated; yearly figures sum to 454"
+      },
+      "websitesInDepth": {
+        "2022": 17,
+        "2023": 17,
+        "2024": 18,
+        "note": "E-service portals; total not stated (sum 52)"
+      },
+      "mobileAppsInDepth": {
+        "2022": 20,
+        "2023": 20,
+        "2024": 20,
+        "note": "iOS and Android versions counted separately; total not stated (sum 60)"
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 V3.2.1 (2021-03)",
+        "wcagVersion": "WCAG 2.1 (2024 simplified results described against WCAG 2.2)",
+        "notes": "Table 8 is headed EN 301 549 V3.1.2 although the text says V3.2.1. Simplified method checks a subset of WCAG 2.1 SC on 3 page templates with ARC Toolkit, WAVE, CCA (Silktide added 2024), plus manual checks. Testers with disabilities took part."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "27,6 % vertintų svetainių atitiko ITTPR 2.2 sėkmės kriterijus ... 57 % svetainių iš dalies atitiko ... 15,3 % svetainių neatitiko",
+          "quoteEnglish": "27.6% of assessed sites met the WCAG 2.2 success criteria [checked]; 57% partially met them; 15.3% did not meet them [2024 simplified, after first stage]",
+          "locator": "Section 3.1.1, p30"
+        },
+        {
+          "quoteOriginal": "svetainių, visiškai atitinkančių tikrintus prieinamumo kriterijus, procentas išaugo nuo 27,6% iki 56,2%",
+          "quoteEnglish": "the share of sites fully meeting the checked criteria rose from 27.6% to 56.2% [2024, after second-stage re-check]",
+          "locator": "Section 3.1.1, p33"
+        },
+        {
+          "quoteOriginal": "Atitinka reikalavimus po abiejų vertinimo etapų 38 61 91",
+          "quoteEnglish": "Simplified sites meeting requirements after both stages: 38 (2022), 61 (2023), 91 (2024) [of 131, 161, 162]; in-depth portals 6, 1, 0; apps 6, 4, 0",
+          "locator": "Tables 14 to 17, p50 to p51"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": true,
+        "value": "27.6% (2024, first stage); 56.2% after re-check",
+        "definition": "Share of simplified-method websites conforming to 100% of the checked WCAG criteria ('Atitinka'). 2024 introduced a three-way scale: conforms (100% of checked criteria), partially (50% or more), does not conform (under 50%). Only for 2024; 2022 and 2023 used two categories."
+      },
+      "accessibilityStatements": {
+        "value": null,
+        "definition": "Statement requirements are described but no count or share of sites with a statement is given",
+        "locator": "Section 4, p53 to p54"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Complaints can go to the public body or to VSSA as the authorised institution. Report says VSSA 'has not received many complaints' from users; no number given.",
+        "numbers": null,
+        "locator": "Section 4, p54 to p55"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.4.3",
+          "name": "Contrast (Minimum)",
+          "note": "Contrast errors make up about a third of shortcomings across all periods (p49)"
+        },
+        {
+          "sc": "1.1.1",
+          "name": "Non-text Content",
+          "note": "Named as frequent in simplified monitoring (missing image alt text); not numerically ranked"
+        },
+        {
+          "sc": "2.1.1 / 2.4.4 / 2.4.7",
+          "name": "Keyboard; Link Purpose (In Context); Focus Visible",
+          "note": "Named together as frequent operability failures (p48); unranked. For apps: contrast 1.4.3 and missing accessible names for screen readers."
+        }
+      ],
+      "caveats": [
+        "Report itself says exact comparison across 2022 to 2024 is not possible because the methodology changed slightly (p49).",
+        "The p30 chart legend order conflicts with the text (chart pairs 57.1% with 'does not conform'); the text says 57% partially and 15.3% not conformant. The p33 text says partial share fell from 57% to 29% while the chart shows 29%, 56.2%, 14.8% with mixed labels.",
+        "Results include a second stage after bodies fixed issues, so 'after both stages' figures reflect remediation, not initial state.",
+        "Conformance is to the checked subset of criteria only; the report stresses a simplified check cannot prove full conformance.",
+        "Section 2.2.1 gives totals of 148, 178 and 180 websites analysed per year (simplified plus in-depth)."
+      ],
+      "firstRoundReport": "Mentions the first period (2020 to 2021) method and notes the simplified method now assesses 3 page templates instead of 1 (p53). Sample includes sites monitored in the prior period (Table 7, p11).",
+      "confidence": "medium",
+      "sourceLocator": "PDF page numbers (pdftotext form feeds). Sections 2.1 (p4), 2.2 (p5 to p12), 2.3 (p12 to p15), 3.1.1 (p21 to p33), 3.2 (p46 to p53), 4 (p53 to p55)"
+    },
+    {
+      "country": "Luxembourg",
+      "countryCode": "LU",
+      "status": "found",
+      "reportTitle": "Contrôle de l'accessibilité des sites Internet et applications mobiles du secteur public au Luxembourg. Période de contrôle 2022-2024. Rapport",
+      "reportTitleEn": "Monitoring of the accessibility of public sector websites and mobile applications in Luxembourg. Monitoring period 2022-2024. Report",
+      "publishingBody": "Service information et presse (SIP) du gouvernement luxembourgeois, division Open data et accès à l'information",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/112178",
+      "nativeSourceUrl": "https://accessibilite.public.lu/en/news/2025-01-15-rapport2024.html (seen in search results only, not opened)",
+      "language": "French",
+      "publicationDate": "2025-01-15 (cover: 'Luxembourg, le 15 janvier 2025')",
+      "monitoringPeriod": "2022-2024 (audits from 21 March 2022 to 19 December 2024)",
+      "websitesSimplified": {
+        "2022": 87,
+        "2023": 93,
+        "2024": 93,
+        "total": 273
+      },
+      "websitesInDepth": {
+        "2022": 17,
+        "2023": 15,
+        "2024": 16,
+        "total": 48
+      },
+      "mobileAppsInDepth": {
+        "2022": 6,
+        "2023": 6,
+        "2024": 7,
+        "total": 19,
+        "note": "iOS/Android split 3/3, 3/3, 4/3; total 19 is the sum of the stated yearly counts"
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 v3.2.1",
+        "wcagVersion": null,
+        "notes": "Audits used national reference frameworks derived from the French RGAA: RGAA for websites in 2022 and 2023, RAWeb (136 criteria, RGAA plus 30 non-WCAG EN criteria) from 2024, RAAM (107 criteria) for apps. WCAG version not stated explicitly; levels A and AA are referenced."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "La première campagne, en effet, affichait une moyenne de 44%, qui s'établira l'année suivante à 48%, puis 54% en 2023 et enfin 61% en 2024.",
+          "quoteEnglish": "The first campaign showed an average of 44%, which rose the following year to 48%, then 54% in 2023 and finally 61% in 2024.",
+          "locator": "Section 1 Résumé du rapport, page 2 (in-depth website audits, average conformance score)"
+        },
+        {
+          "quoteOriginal": "la moyenne, qui était de 44% en 2021, a fait un bond à 49% l'année suivante, avant de chuter à 43 puis 37% en 2024",
+          "quoteEnglish": "the average, which was 44% in 2021, jumped to 49% the following year, before falling to 43% and then 37% in 2024",
+          "locator": "Section 1, page 2 (mobile apps, in-depth)"
+        },
+        {
+          "quoteOriginal": "Sites totalement conformes: 0 (2022), 0 (2023), 1 (2024)",
+          "quoteEnglish": "Fully conformant websites: 0 in 2022, 0 in 2023, 1 in 2024 (in-depth audits)",
+          "locator": "Tableau 11, page 12 (table values, not a sentence)"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": true,
+        "value": "61% (2024 in-depth website mean score); 48% (2022), 54% (2023); apps 49%, 43%, 37%",
+        "definition": "Mean per-site conformance score using RGAA formula C/(C+NC): share of applicable criteria that are conformant on the page sample (a criterion failing on one page counts as failing for the whole sample). Reported per year and per method, not as one figure for the whole period. Sites under 50% are 'non-conformes', 50 to 99% 'partiellement conformes', 100% 'totalement conformes'."
+      },
+      "accessibilityStatements": {
+        "value": "431 website statements and 30 app statements (for 15 apps) out of 979 inventoried websites and apps; 44% have a statement; 61% of the 446 statements invoke disproportionate burden (2024)",
+        "definition": "Statements the SIP was officially informed of at time of finalising the report, against the national inventory of 979 websites and apps",
+        "locator": "Section 3.2, page 23"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "SIP runs a complaint form (since 26 June 2020) and mediates between the citizen and the public body. 20 complaints handled in 2022-2024; in 8 cases an accessible solution was offered. The Ombudsman reported no accessibility complaints. Top complaint theme: inaccessible PDF documents (7).",
+        "numbers": {
+          "complaints2022to2024": 20,
+          "resolvedWithAccessibleSolution": 8,
+          "byLevel": {
+            "State": 13,
+            "Communes": 2,
+            "Other": 5
+          },
+          "byTheme": {
+            "Inaccessible PDF": 7,
+            "Web page issues": 6,
+            "App issues": 5,
+            "CAPTCHA": 1,
+            "Language": 1
+          }
+        },
+        "locator": "Section 4, pages 25 to 26, Tableaux 9 to 11"
+      },
+      "commonFailures": [
+        {
+          "sc": "4.1.2",
+          "name": "RGAA/RAWeb 7.1 Script incompatible with assistive technologies",
+          "note": "Ranked 1 (joint) in in-depth website audits 2022-2024, 3.3% of all failures. Report ranks RGAA criteria, not WCAG SC; WCAG mapping from the report's annex correspondence table (p.36, EN 9.4.1.2 Name, Role, Value)."
+        },
+        {
+          "sc": "1.3.1",
+          "name": "RGAA/RAWeb 8.9 Tags misused for presentation",
+          "note": "Ranked 1 (joint), 3.3%. Mapping to EN 9.1.3.1 Info and Relationships per annex p.34."
+        },
+        {
+          "sc": "1.3.1",
+          "name": "RGAA/RAWeb 9.3 Badly structured list",
+          "note": "Ranked 3, 3.2%. Mapping to EN 9.1.3.1 per annex p.34. For simplified audits the top 3 are 8.7 missing change of language (WCAG 3.1.2), 7.3 script not keyboard/mouse operable, 3.2 insufficient text contrast (WCAG 1.4.3) (Tableau 7, p.22)."
+        }
+      ],
+      "caveats": [
+        "Scores are per-criterion conformance rates (RGAA method), not a share of fully conformant sites.",
+        "Framework changed from RGAA (106 criteria) to RAWeb (136 criteria) in 2024; report estimates the new criteria's real influence at 6%.",
+        "App sample is small (6 to 7 per year), report warns of volatility.",
+        "Simplified audits use 53 criteria on 3 pages per site; results grouped into five score bands."
+      ],
+      "firstRoundReport": "Yes. Report calls itself the second report and compares with 2020-2021: in-depth average 44% in the first campaign; simplified results 'comparables à ceux de la période 2020-2021' on average (p.20); mean simplified score by level 60% to 66% State, 42% to 48% communes, 48% to 49% other (p.21).",
+      "confidence": "high",
+      "sourceLocator": "pp.1-4 (sample), p.8-9 (standard), pp.11-16 (in-depth web and app results, Tableaux 11 and 14), pp.19-23 (simplified, statements), pp.25-26 (complaints), pp.34-36 (EN to RAWeb correspondence). Page numbers are the printed 'Page X/51' footers, which match PDF pages."
+    },
+    {
+      "country": "Hungary",
+      "countryCode": "HU",
+      "status": "found",
+      "reportTitle": "3 éves jelentés az Európai Bizottság részére a web akadálymentességi jogszabályokban meghatározott kötelezettségek teljesítéséről és az elvégzett ellenőrzések eredményeiről",
+      "reportTitleEn": "Three-year report to the European Commission on fulfilment of web accessibility obligations and results of the checks carried out",
+      "publishingBody": "KIFÜ, Kormányzati Informatikai Fejlesztési Ügynökség (Governmental Agency for IT Development)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/113536",
+      "nativeSourceUrl": null,
+      "language": "hu",
+      "publicationDate": "2024-11-25 (date the report was prepared, ref. MBF-P/736/2024)",
+      "monitoringPeriod": "2022-01-01 to 2024-10-31 (three monitoring periods: 2022, 2023, 2024 to 31 October)",
+      "websitesSimplified": {
+        "total": 1002,
+        "2022": 273,
+        "2023": 366,
+        "2024": 363,
+        "note": "Counts of checks, including follow-up re-checks of the same sites"
+      },
+      "websitesInDepth": {
+        "total": 73,
+        "2022": 25,
+        "2023": 25,
+        "2024": 23,
+        "note": "51 new checks and 22 follow-up checks (p28)"
+      },
+      "mobileAppsInDepth": {
+        "total": 48,
+        "2022": 16,
+        "2023": 16,
+        "2024": 16,
+        "note": "Android and iOS versions counted as separate apps"
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "MSZ EN 301 549 (version not stated in report)",
+        "wcagVersion": null,
+        "notes": "All checks, including simplified ones, are manual; no automated tests and no user testing (p8)."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "Az elmúlt három évben lefolytatott 73 db honlap részletes ellenőrzés közül 4 db, a vizsgált 48 db mobilalkalmazás közül 2 db felelt meg teljes mértékben",
+          "quoteEnglish": "Of the 73 in-depth website checks in the past three years, 4, and of 48 mobile apps examined, 2, fully met the requirements",
+          "locator": "Section 1, p4"
+        },
+        {
+          "quoteOriginal": "mindösszesen csak 316 ellenőrzésnél, azaz az ellenőrzések 28 %-ánál talált a KIFÜ akadálymentesítési nyilatkozatot",
+          "quoteEnglish": "KIFÜ found an accessibility statement in only 316 checks, i.e. 28% of checks",
+          "locator": "Section 1, p5"
+        },
+        {
+          "quoteOriginal": "a vizsgált honlapok többségénél 12-19 db között alakult a feltárt akadálymentességi hiányosságok száma",
+          "quoteEnglish": "for most websites examined [simplified method], the number of accessibility shortcomings found was between 12 and 19",
+          "locator": "Section 5.1, p21"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No single percentage stated. Report gives counts: 4 of 73 in-depth website checks and 2 of 48 app checks fully conformant (6 certificates of conformity issued)."
+      },
+      "accessibilityStatements": {
+        "value": "316 of 1,123 checks (28%) had a statement; simplified 290/1002 (28.9%), in-depth 20/73 (27.4%), apps 6/48 (12.5%)",
+        "definition": "Share of checks (all types, 2022 to 2024) where an accessibility statement was found",
+        "locator": "Section 1, p5"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Users notify the body via the feedback procedure (30-day reply); if no or unsatisfactory reply they can report to KIFÜ for the enforcement procedure. KIFÜ received no reports in 2022 to 2024 and ran no enforcement procedures.",
+        "numbers": {
+          "enforcementReports": 0,
+          "enforcementProcedures": 0
+        },
+        "locator": "Section 6, p42 to p43"
+      },
+      "commonFailures": [],
+      "caveats": [
+        "No list of most common failing criteria; results are reported as error-count distributions per site.",
+        "Counts are checks, not unique sites: they include follow-up re-checks (e.g. 30% of in-depth checks were follow-ups).",
+        "2024 monitoring period ended 31 October 2024.",
+        "Of sites re-checked after the first check, most showed only small decreases or stagnation in error counts (p21)."
+      ],
+      "firstRoundReport": "Yes. States the first-period (2020 to 2021) report was completed and sent to the Commission in December 2021 (p3). No quantitative comparison with it.",
+      "confidence": "high",
+      "sourceLocator": "PDF pages = printed page numbers. Section 1 (p3 to p5), 4 (p7 to p8), 5.1 (p20 to p22), 5.2 (p28), 5.4 (p38, p42), 6 (p42 to p43)"
+    },
+    {
+      "country": "Malta",
+      "countryCode": "MT",
+      "status": "found",
+      "reportTitle": "Report on the outcome of the monitoring and use of the enforcement procedure as per Directive (EU) 2016/2102 and CID (EU) 2018/1524. Malta Report",
+      "reportTitleEn": "Report on the outcome of the monitoring and use of the enforcement procedure as per Directive (EU) 2016/2102 and CID (EU) 2018/1524. Malta Report",
+      "publishingBody": "Malta Communications Authority (MCA)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/112592",
+      "nativeSourceUrl": "https://www.mca.org.mt/wad-2022-2024 (seen in search results, not opened)",
+      "language": "English",
+      "publicationDate": "2024-12-16 (cover date)",
+      "monitoringPeriod": "2022-2024",
+      "websitesSimplified": {
+        "2022": 86,
+        "2023": 85,
+        "2024": 85,
+        "total": 256
+      },
+      "websitesInDepth": {
+        "2022": 14,
+        "2023": 14,
+        "2024": 14,
+        "total": 42
+      },
+      "mobileAppsInDepth": {
+        "2022": 7,
+        "2023": 7,
+        "2024": 7,
+        "total": 21
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": null,
+        "wcagVersion": null,
+        "notes": "Report refers to 'the EN 301 549 standard' and WCAG criteria without stating version numbers. Simplified monitoring mainly automated via Siteimprove Accessibility Checker; accessibility statements checked manually. Its frequent-failure table includes 4.1.1 Parsing and 2.4.9 Link Purpose (Link Only), which is a WCAG AAA criterion."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "The average accessibility score for the simplified website monitoring method for this monitoring period is 72%",
+          "quoteEnglish": "(English original)",
+          "locator": "Section 3.1.4 Scoring Outcomes, p.43"
+        },
+        {
+          "quoteOriginal": "the average accessibility score for the In-Depth website monitoring method is of 50%. The average accessibility score for In-Depth mobile applications is 60%.",
+          "quoteEnglish": "(English original)",
+          "locator": "Section 3.1.4, p.43"
+        },
+        {
+          "quoteOriginal": "the majority (56%) of public sector body websites assessed did not have an accessibility statement.",
+          "quoteEnglish": "(English original)",
+          "locator": "Section 3.1.1.III, p.37"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": true,
+        "value": "72% simplified websites; 50% in-depth websites; 60% in-depth apps (period averages)",
+        "definition": "Average of a composite MCA accessibility score per site: up to 80% for WCAG conformity (Siteimprove weighting of errors and warnings for simplified) plus up to 20% for accessibility statement compliance. From 2024 the in-depth score is 65% WCAG, 20% statement, 15% subjective user-experience rating by testers with disabilities, with ad hoc manual adjustments. Not a share of conformant sites."
+      },
+      "accessibilityStatements": {
+        "value": "Simplified: 56% no statement found, 37% non-compliant statement, 7% fully compliant. In-depth: 50% no statement, 47% non-compliant, 3% compliant. Apps: none featured an accessibility statement.",
+        "definition": "Manual checks of statement presence and content against WAD model; simplified table excludes websites assessed in Q3 and Q4 2024",
+        "locator": "Tables 3.1.2 (p.37) and 3.1.4 (p.40); section 3.1.3.II (p.42)"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Complaints accepted by email, telephone and an online form; CRPD forwards complaints under an MoU. Enforcement under SL 418.03 allows publishing names of non-compliant bodies and fines up to EUR 20,000. Follow-up meetings and formal legal letters for in-depth sites scoring below 50% after six months. No complaint counts or sanctions numbers are given. No body has invoked disproportionate burden.",
+        "numbers": {
+          "complaints": null,
+          "maxFineEUR": 20000,
+          "disproportionateBurdenClaims": 0
+        },
+        "locator": "Sections 3.2.4 to 3.2.5 (pp.46-47), 4.1 to 4.2 (pp.48-51)"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.4.3",
+          "name": "Contrast (Minimum)",
+          "note": "Ranked 1 in both simplified (94% of websites non-compliant, errors and warnings) and in-depth (39.26% of all errors)."
+        },
+        {
+          "sc": "4.1.2",
+          "name": "Name, Role, Value",
+          "note": "Ranked 2 in simplified (87% of websites); ranked 3 in in-depth (12.38% of errors)."
+        },
+        {
+          "sc": "2.4.4",
+          "name": "Link Purpose (In Context)",
+          "note": "Ranked 3 in simplified (86% of websites). In-depth rank 2 is 2.4.7 Focus Visible (24.32% of errors)."
+        }
+      ],
+      "caveats": [
+        "Scores are composite MCA scores including statement compliance and, from 2024, a subjective user-experience component; not comparable with other countries' conformance rates.",
+        "Report notes in-depth average declined versus the previous period partly because of the 2024 scoring revision and a new shared hosting platform.",
+        "Simplified failure percentages include Siteimprove warnings (best practice), not only errors.",
+        "Simplified statement table excludes Q3 and Q4 2024 websites due to time constraints.",
+        "Section heading on p.37 still reads 'Accessibility Statement Testing Outcomes- to update', suggesting a drafting remnant."
+      ],
+      "firstRoundReport": "Mentions the previous (first) monitoring period and states the in-depth average score declined compared to it (p.43), without giving the earlier figure.",
+      "confidence": "high",
+      "sourceLocator": "pp.5-6 summary, p.11 sample, p.15 tools, pp.35-43 outcomes and scores, pp.46-51 enforcement. PDF page numbers (form-feed count)."
+    },
+    {
+      "country": "Netherlands",
+      "countryCode": "NL",
+      "status": "found",
+      "reportTitle": "Rapportage Europa 2024 Digitoegankelijk (file name: Monitor digitale toegankelijkheid 2024 Nederland)",
+      "reportTitleEn": "Europe Report 2024, DigiToegankelijk (Digital accessibility monitor 2024, Netherlands)",
+      "publishingBody": "Logius and the Ministry of the Interior and Kingdom Relations (BZK); research carried out by Stichting Accessibility (part of Bartiméus) with Abra, Cardan, Eye-Able, HAN and Swink",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/133918",
+      "nativeSourceUrl": null,
+      "language": "Dutch",
+      "publicationDate": "2025-01-31 (colophon: '31 januari 2025, Utrecht')",
+      "monitoringPeriod": "Reporting period January 2022 to December 2024; the testing itself took place November to December 2024",
+      "websitesSimplified": 615,
+      "websitesInDepth": 41,
+      "mobileAppsInDepth": {
+        "total": 24,
+        "android": 12,
+        "ios": 12
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": null,
+        "wcagVersion": "WCAG 2.1 level AA (50 success criteria)",
+        "notes": "Report cites 'EN 301 549 / WCAG 2.1 AA' without the EN version number. Simplified: automated tool on homepage plus up to 49 further pages, 28 automatically testable SC. In-depth: manual WCAG-EM on 1 to 15 pages. Annexes: 1 = Jaarmonitor Digitale Toegankelijkheid 2024 (doc 133920), 2 = Article 8(5) information (doc 133917), 3 = Word version of main report (doc 133919)."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "De belangrijkste conclusie is dat het overgrote deel van de websites en de mobiele applicaties ... op dit moment niet volledig voldoen aan alle toegankelijkheidseisen.",
+          "quoteEnglish": "The main conclusion is that the vast majority of the websites and mobile apps examined currently do not fully meet all accessibility requirements.",
+          "locator": "Samenvatting, p.7"
+        },
+        {
+          "quoteOriginal": "5.2% van de automatisch onderzochte websites heeft geen enkele fout.",
+          "quoteEnglish": "5.2% of the automatically tested websites have no errors at all.",
+          "locator": "Samenvatting, p.7 (results section p.25 gives 32 of 615 = 5%)"
+        },
+        {
+          "quoteOriginal": "Geen van de 24 onderzochte mobiele applicaties voldeed volledig aan de standaard.",
+          "quoteEnglish": "None of the 24 mobile apps examined fully met the standard.",
+          "locator": "Samenvatting, p.8"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No single compliance percentage. Report gives share of simplified-sample sites with zero automated errors (5% / 5.2%), average number of failed SC per site (simplified 2.0; in-depth 8.5, 9.6 or 10 depending on section), apps meeting about 72% of measured SC. Separately the foreword says 49% of websites and apps in the national dashboard meet the Dutch legal obligation (statement status A, B or C), which is a statement-based status, not a test result."
+      },
+      "accessibilityStatements": {
+        "value": "6,457 statements in the register (Sept 2024) of 8,882 identified government websites and apps, about 73%. Status in the full list: A 6.5%, B 28.2%, C 9.7%, D 31.0%, E (no statement) 24.7%. Foreword: 7,077 statements in dashboard at end 2024; 49% of websites and apps meet the legal obligation (status A, B or C).",
+        "definition": "Central register of accessibility statements with Dutch compliance statuses A (fully compliant) to E (no statement)",
+        "locator": "p.6 (foreword), p.7 (summary), p.17 (Figuur 4), p.19 (Tabel 1)"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "The 'Feedback van de eindgebruiker' chapter describes consultation with disability organisations on sample selection; no complaint, feedback or enforcement counts are given. Netherlands uses a decentralised approach where public bodies must prove compliance via statements.",
+        "numbers": null,
+        "locator": "Chapter 'Feedback van de eindgebruiker', p.36; Voorwoord p.5"
+      },
+      "commonFailures": [
+        {
+          "sc": "4.1.2",
+          "name": "Name, Role, Value",
+          "note": "Simplified: most frequent failure, 445 of 615 sites (Tabel 4, p.29). In-depth: 21 of 41 sites fail (20 passed or not applicable)."
+        },
+        {
+          "sc": "1.3.1",
+          "name": "Info and Relationships",
+          "note": "Simplified: 429 of 615 sites. In-depth: 29 of 41 fail (12 pass)."
+        },
+        {
+          "sc": "1.4.3",
+          "name": "Contrast (Minimum)",
+          "note": "Simplified: 382 of 615 sites. In-depth ranking by fail count differs: 1.1.1 Non-text Content (30 of 41 fail), 1.3.1 (29), 1.4.10 Reflow (27) (Tabel 6, pp.31-32, derived from pass counts)."
+        }
+      ],
+      "caveats": [
+        "Testing done only in November and December 2024, a single snapshot, not three annual cycles.",
+        "Internal inconsistencies: average failed SC in in-depth sample is 8.5 (summary p.8, '2021: 14.2'), 9.6 (results p.30, '2019: 12.4') and about 10 (conclusions p.38, '2021: 14, 2019: 12'); apps fail between 5 and 18 SC (pp.8, 38) or between 6 and 25 SC (p.33); zero-error share 5.2% (p.7) vs 5% (p.25).",
+        "Different automated tool than in 2021; report says comparison with 2021 is difficult.",
+        "Summary says 650 websites tested, but 615 plus 41 is 656; in-depth sample referred to once as 42 websites (p.36).",
+        "Simplified percentages per SC relate to automated checks on up to 50 pages, not full conformance."
+      ],
+      "firstRoundReport": "Yes. Compares with the 2021 monitor: zero-error sites 6.4% (28 of 435) in 2021 vs 5% in 2024; average failed SC in simplified 4.5 (2021) vs 2.0 (2024); 'Vergeleken met 2021 is er geen toename in het percentage websites dat volledig voldoet' (p.37).",
+      "confidence": "medium",
+      "sourceLocator": "pp.2, 5-9, 17-20, 25-33, 36-38 of main report (PDF page = form-feed count); annex 2 (2 pages)"
+    },
+    {
+      "country": "Austria",
+      "countryCode": "AT",
+      "status": "found",
+      "reportTitle": "Bericht zu Österreichs Digitaler Barrierefreiheit 2024",
+      "reportTitleEn": "Report on Austria's Digital Accessibility 2024 (second monitoring report)",
+      "publishingBody": "Österreichische Forschungsförderungsgesellschaft (FFG), on behalf of the federal government; results from ten monitoring bodies (FFG for the federal level plus one body per Land)",
+      "reportUrl": "https://monitoringbericht2024.digitalbarrierefrei.at/de/",
+      "nativeSourceUrl": "https://monitoringbericht2024.digitalbarrierefrei.at/de/",
+      "language": "German (Commission-linked machine translation into English at /en/home; easy-to-read version at /de/leichte-sprache)",
+      "publicationDate": null,
+      "monitoringPeriod": "2022, 2023, 2024 (2nd, 3rd and 4th monitoring periods, each 1 January to 22 December); checks carried out 7 Feb 2022 to 13 Oct 2022, 24 Jan 2023 to 11 Oct 2023, 1 Feb 2024 to 16 Sep 2024",
+      "websitesSimplified": {
+        "2022": 253,
+        "2023": 341,
+        "2024": 343,
+        "total": null,
+        "note": "Report gives per-year counts only; arithmetic sum 937 is not stated in the report. Simplified checks are almost fully automated, 13 WCAG criteria checked."
+      },
+      "websitesInDepth": {
+        "2022": 23,
+        "2023": 23,
+        "2024": 23,
+        "total": null,
+        "note": "Arithmetic sum 69 not stated in the report. Subpages checked: about 460, 400, 390."
+      },
+      "mobileAppsInDepth": {
+        "2022": 17,
+        "2023": 15,
+        "2024": 15,
+        "total": null,
+        "note": "Arithmetic sum 47 not stated in the report."
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 V3.2.1 (2021-03)",
+        "wcagVersion": "WCAG 2.1 AA",
+        "notes": "In-depth website checks covered 92 criteria (Table A.1 of EN 301 549), of which 49 WCAG criteria used for the WCAG conformance status. Simplified checks used QualWeb Core among tools, 13 WCAG criteria."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "Der Anteil der Websites, die weniger als 50 % der WCAG-Kriterien erfüllen, ist von 39 % im Jahr 2022 auf 9 % im Jahr 2024 zurückgegangen.",
+          "quoteEnglish": "The share of websites meeting fewer than 50% of WCAG criteria fell from 39% in 2022 to 9% in 2024.",
+          "locator": "/de/zusammenfassung, section 'Zentrale Ergebnisse' (in-depth website checks)"
+        },
+        {
+          "quoteOriginal": "Vollständig vereinbar (100 % der WCAG-Kriterien erfüllt): 0 % (keine gecheckte Website)",
+          "quoteEnglish": "Fully compliant (100% of WCAG criteria met): 0% (no website checked)",
+          "locator": "/de/ergebnisse/eingehende-checks-websites, stated for each of 2022, 2023 and 2024; table on /de/ergebnisse/entwicklung shows 0% for 2020/2021 to 2024"
+        },
+        {
+          "quoteOriginal": "2020/2021 waren im Mittel 25 Kriterien nicht erfüllt, 2022 durchschnittlich 24 Kriterien. [...] 2024 waren im Mittel 20 Kriterien nicht erfüllt.",
+          "quoteEnglish": "In 2020/2021 on average 25 criteria were not met, in 2022 24 on average [...] in 2024 on average 20 criteria were not met.",
+          "locator": "/de/ergebnisse/entwicklung (in-depth website checks, 49 WCAG criteria)"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No single overall compliance figure. In-depth websites are classed by WCAG conformance status: fully compliant (100% WCAG criteria met) 0% in all years; partially compliant (at least 50% met) 61% / 87% / 91%; not compliant (under 50% met) 39% / 13% / 9% for 2022 / 2023 / 2024. 'Not applicable' counted as 'met'. Apps: share below 50% was 6% in 2022 and 13% in 2024."
+      },
+      "accessibilityStatements": {
+        "value": {
+          "2022": "55%",
+          "2023": "51%",
+          "2024": "57%"
+        },
+        "definition": "Share of monitored websites and apps that have an accessibility statement. Of statements: 96% / 98% / 97% give a feedback contact; 44% / 56% / 40% claim disproportionate burden. Self-declared status 2022: 7% fully, 66% partially, 2% not compliant, 25% not stated.",
+        "locator": "/de/ergebnisse/barrierefreiheitserklaerungen"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Federal complaints body (FFG) received 27 complaints in 2022, 15 in 2023 and 22 in January to October 2024; 6 complaints forwarded to the Behindertenanwaltschaft over 2022 to 2024. Länder: Kärnten 1 (2022), 3 (2023), 5 (to June 2024); Niederösterreich 3 since 2022; Tirol 3; Wien 1 (conciliation, positive result); none in Burgenland, Oberösterreich, Salzburg, Steiermark, Vorarlberg.",
+        "numbers": {
+          "federal2022": 27,
+          "federal2023": 15,
+          "federal2024JanOct": 22,
+          "forwardedToDisabilityOmbudsman2022to2024": 6
+        },
+        "locator": "/de/service-fuer-endnutzer-innen/darstellung-der-eingegangenen-meldungen"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.3.1",
+          "name": "Info and Relationships",
+          "note": "One of 4 criteria among the most frequently failed in every monitoring period (listed unranked on /de/ergebnisse/qualitative-auswertungen)"
+        },
+        {
+          "sc": "1.1.1",
+          "name": "Non-text Content",
+          "note": "Same list of 4 recurring criteria; others: 4.1.2 Name, Role, Value and 1.4.3 Contrast (Minimum). Summary lists 9 most-failed criteria 2022 to 2024: 1.1.1, 1.3.1, 1.4.3, 1.4.11, 2.1.1, 2.4.3, 2.4.7, 4.1.2, 4.1.3"
+        },
+        {
+          "sc": "4.1.2",
+          "name": "Name, Role, Value",
+          "note": "Same recurring list; order as listed, not a ranking"
+        }
+      ],
+      "caveats": [
+        "Report is a multi-page website, not a PDF; figures are rounded.",
+        "Per-year samples; simplified checks increased from 253 (2022) to 341 and 343.",
+        "'Not applicable' ratings were counted as 'met' in conformance calculations.",
+        "Simplified checks are automated and test only 13 WCAG criteria."
+      ],
+      "firstRoundReport": "First report published end of 2021 (monitoringbericht 2021 on digitalbarrierefrei.at). This report compares with 2020/2021: WCAG conformance status of in-depth websites 2020/2021 was 0% fully, 49% partially, 51% not compliant; mean failed WCAG criteria 25.",
+      "confidence": "high",
+      "sourceLocator": "/de/zusammenfassung; /de/eckdaten-grundlagen/allgemeine-angaben; /de/ergebnisse/eingehende-checks-websites; /de/ergebnisse/entwicklung; /de/ergebnisse/barrierefreiheitserklaerungen; /de/ergebnisse/qualitative-auswertungen; /de/service-fuer-endnutzer-innen/darstellung-der-eingegangenen-meldungen"
+    },
+    {
+      "country": "Poland",
+      "countryCode": "PL",
+      "status": "found",
+      "reportTitle": "Dostępność cyfrowa podmiotów publicznych: wyniki monitoringu stron internetowych i aplikacji mobilnych za lata 2022-2024",
+      "reportTitleEn": "Digital accessibility of public entities: results of monitoring websites and mobile applications for 2022-2024",
+      "publishingBody": "Minister responsible for digitisation (Chancellery of the Prime Minister, then Ministry of Digital Affairs / Ministerstwo Cyfryzacji)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/112628",
+      "nativeSourceUrl": null,
+      "language": "Polish",
+      "publicationDate": "Not stated in text; Commission registration stamp 'Ref. Ares(2025)154217 - 09/01/2025' on cover",
+      "monitoringPeriod": "1 January 2022 to 11 December 2024",
+      "websitesSimplified": {
+        "2022": 93467,
+        "2023": 0,
+        "2024": 98048,
+        "total": 191515,
+        "note": "Results used for only 66,042 (2022) and 22,788 (2024) sites. No simplified monitoring in 2023 because of a failure of the dedicated tool."
+      },
+      "websitesInDepth": {
+        "2022": 100,
+        "2023": 0,
+        "2024": 100,
+        "total": 200,
+        "note": "No in-depth audits in 2023 (reorganisation, staff departures, insufficient time)."
+      },
+      "mobileAppsInDepth": {
+        "2022": 44,
+        "2023": 0,
+        "2024": 45,
+        "total": 89,
+        "note": "2022: 45 selected, 44 actually tested. Total by OS: iOS 44, Android 45."
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 V3.2.1:2021",
+        "wcagVersion": null,
+        "notes": "Tests are against the criteria in the annex to the Polish Digital Accessibility Act (ustawa o dostępności cyfrowej); WCAG version not explicitly stated. Simplified monitoring used 30 automated tests, several of them outside the legal requirements (e.g. HTML validation, new window opening)."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "żadna z monitorowanych stron internetowych i żadna z aplikacji mobilnych nie była w pełni zgodna z przepisami ustawy o dostępności cyfrowej",
+          "quoteEnglish": "none of the monitored websites and none of the mobile apps was fully compliant with the Digital Accessibility Act",
+          "locator": "Streszczenie, p.6"
+        },
+        {
+          "quoteOriginal": "173 z badanych stron zostało uznanych za częściowo zgodne z ustawą a 27 za niezgodne z tą ustawą.",
+          "quoteEnglish": "173 of the websites examined were deemed partially compliant with the Act and 27 non-compliant.",
+          "locator": "Streszczenie, p.6"
+        },
+        {
+          "quoteOriginal": "63 z badanych aplikacji zostało uznanych za częściowo zgodne z ustawą a 26 za niezgodne z tą ustawą.",
+          "quoteEnglish": "63 of the apps examined were deemed partially compliant with the Act and 26 non-compliant.",
+          "locator": "Streszczenie, p.6"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No percentage headline; counts of fully, partially and non-compliant sites/apps: 0 fully compliant of 200 websites and 89 apps. By year: websites 98 partial + 2 non (2022), 75 partial + 25 non (2024); apps 26 + 18 (2022), 37 + 8 (2024). Simplified results are given as '% of identified errors' per automated test, not per site."
+      },
+      "accessibilityStatements": {
+        "value": "In-depth websites 2022: 70 of 100 had a statement, 5 correct. 2024: 89 of 100 had a statement, 1 correct. Apps 2022: 36 of 44 had a statement; 2024: 15 of 45, 2 compliant (4.44% of apps).",
+        "definition": "Presence and legal compliance of accessibility statements in the in-depth samples",
+        "locator": "Section 'Dodatkowe działania powiązane z monitoringiem', pp.58 to 62"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Ministry surveyed public bodies on requests and complaints under art. 18 of the Act. For 2022: 1,707 bodies responded; 34 received 57 requests (49 granted); 6 received 7 complaints (2 justified, 1 partly, 4 unjustified). For 2023: 13,316 bodies responded; 157 requests in 102 bodies, 7 complaints in 7 bodies. Report concludes few users know their rights.",
+        "numbers": {
+          "2022": {
+            "respondingBodies": 1707,
+            "requests": 57,
+            "requestsGranted": 49,
+            "complaints": 7
+          },
+          "2023": {
+            "respondingBodies": 13316,
+            "requests": 157,
+            "complaints": 7
+          },
+          "2024": null
+        },
+        "locator": "Section 'Żądania i skargi na brak zapewnienia dostępności cyfrowej', pp.64 to 68"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.3.1",
+          "name": "Info and Relationships",
+          "note": "2024 in-depth ranked list: 97 of 100 sites (p.37). 2022: 99% of sites (p.28)."
+        },
+        {
+          "sc": "2.4.2",
+          "name": "Page Titled",
+          "note": "2024 in-depth: 90 of 100 sites."
+        },
+        {
+          "sc": "2.4.4",
+          "name": "Link Purpose (In Context)",
+          "note": "2024 in-depth: 87 of 100 sites. The 2022 'most common errors' list is not SC-based (HTML validation 100, contrast 4.5:1 94, heading order 82, p.31)."
+        }
+      ],
+      "caveats": [
+        "No simplified or in-depth monitoring in 2023, so the period covers two monitoring years, not three.",
+        "Simplified 'monitoring' count of 191,515 sums two whole-register runs; usable results were for 88,830 sites in total.",
+        "Simplified table reports share of identified errors per automated test, several tests are outside WCAG/legal requirements.",
+        "2024 statement section text repeats the 2022 sentence ('jedynie 5 spełniała') while the 2024 table shows 1 compliant of 89 (p.62).",
+        "Report states 5% of 2022 sites had a correct statement vs 20% in the 2021 study."
+      ],
+      "firstRoundReport": "Refers to the previous monitoring: statements correct for 20% of sites in 2021 vs 5% in 2022 (p.58); no app fully compliant 'tak jak w poprzednim monitoringu' (as in the previous monitoring) (p.48).",
+      "confidence": "high",
+      "sourceLocator": "pp.6, 8, 11-13, 23-28, 31, 34, 37-38, 41, 48, 58-62, 64-68 (PDF page numbers by form-feed count)"
+    },
+    {
+      "country": "Portugal",
+      "countryCode": "PT",
+      "status": "found",
+      "reportTitle": "Relatório de Monitorização do Período 2022/24. Análise aos Requisitos de Acessibilidade dos Sítios Web e das Aplicações Móveis parte do DL n.º 83/2018",
+      "reportTitleEn": "Monitoring Report for the 2022/24 Period. Analysis of the accessibility requirements of websites and mobile applications under Decree-Law 83/2018",
+      "publishingBody": "Agência para a Modernização Administrativa, I.P. (AMA), with the Faculdade de Ciências da Universidade de Lisboa",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/112180",
+      "nativeSourceUrl": null,
+      "language": "Portuguese",
+      "publicationDate": "December 2024 (cover: 'DEZEMBRO 2024')",
+      "monitoringPeriod": "Second period 2022-2024; monitoring activities ran February to December 2024",
+      "websitesSimplified": 657,
+      "websitesInDepth": 54,
+      "mobileAppsInDepth": {
+        "total": 33,
+        "note": "16 apps in both iOS and Android versions (32) plus one Android-only app"
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": null,
+        "wcagVersion": "WCAG 2.1 AA",
+        "notes": "In-depth evaluation against WCAG 2.1 AA success criteria as in EN 301 549 (version number not stated), using the Accessibility Insights procedure, which covers WCAG 2.2. Simplified monitoring uses the AccessMonitor automated validator on 13 EN clauses, on the home page plus all linked same-domain pages (40,215 pages, average 61 per site). In-depth: 424 pages, average 8 per site."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "Da observação do gráfico podemos perceber que o nível de acessibilidade dos sítios web não evoluiu ao longo deste período.",
+          "quoteEnglish": "From the chart we can see that the accessibility level of websites did not improve over this period.",
+          "locator": "Sumário Executivo, Comparação com o período anterior, PDF p.11 (printed p.10)"
+        },
+        {
+          "quoteOriginal": "se compararmos a média da taxa de não conformidade de todas as cláusulas ... o valor ficou exatamente no mesmo valor, 43%.",
+          "quoteEnglish": "if we compare the average non-conformance rate across all clauses, the value stayed exactly the same, 43%.",
+          "locator": "Sumário Executivo, PDF p.11 (websites, clauses evaluated in both periods)"
+        },
+        {
+          "quoteOriginal": "A taxa média de não conformidade de todas as cláusulas avaliadas foi de 22% para as aplicações iOS e de 24% para as aplicações Android",
+          "quoteEnglish": "The average non-conformance rate across all evaluated clauses was 22% for iOS apps and 24% for Android apps",
+          "locator": "Sumário Executivo, Aplicações móveis, PDF p.7"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": true,
+        "value": "Average non-conformance rate: websites 57% (simplified) and 44% (in-depth); apps 33% (in-depth) (Tabelas 17 and 19, PDF p.56). Like-for-like comparison with first period: websites 43% both periods, apps 25% both periods.",
+        "definition": "Mean share of non-conformant EN 301 549 clauses across sites, averaged per accessibility principle (the 'Média' row is the mean of the four principle rates). It is a non-conformance rate, not a share of conformant sites. No count of fully conformant sites or apps is given."
+      },
+      "accessibilityStatements": {
+        "value": null,
+        "definition": "Accessibility statement pages are included in the in-depth page sample, but no statement presence or compliance figures are reported",
+        "locator": "PDF p.16 (page sample list)"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "The report contains no section on the enforcement procedure, complaints or end-user feedback numbers.",
+        "numbers": null,
+        "locator": "Table of contents, PDF pp.2-3"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.3.1",
+          "name": "Info and Relationships (EN 9.1.3.1)",
+          "note": "98% of websites in simplified monitoring (85% of pages); 100% of in-depth websites."
+        },
+        {
+          "sc": "4.1.2",
+          "name": "Name, Role, Value (EN 9.4.1.2)",
+          "note": "93% of websites in simplified; 100% of in-depth websites."
+        },
+        {
+          "sc": "2.4.4",
+          "name": "Link Purpose (In Context) (EN 9.2.4.4)",
+          "note": "91% of websites in simplified (joint with 2.4.1 Bypass Blocks, 91%); 96% in-depth. In-depth also 100% failure for 1.1.1 Non-text Content and 1.4.3 Contrast (Minimum). Ranking as listed by the report for simplified (PDF p.27)."
+        }
+      ],
+      "caveats": [
+        "All monitoring for the three-year period was carried out in 2024 (February to December), a single snapshot.",
+        "Simplified monitoring tests only 13 clauses with an automated tool; report says this exaggerates Perceivable non-conformance.",
+        "Report attributes part of the rise in 1.3.1 failures to more tests in the evaluation tool.",
+        "Internal inconsistencies: apps average non-conformance 33% in Tabela 19 vs 22% iOS and 24% Android in Tabela 18; executive-summary text on functional performance statements does not match Tabela 20; the apps comparison text says 'taxa de conformidade a subir' where non-conformance is meant (PDF p.12); Tabela 6 labels 1.4.3 as level A.",
+        "No accessibility statement or complaints data."
+      ],
+      "firstRoundReport": "Yes. Compares clause by clause with the first period: website average non-conformance 46.5% to 45% by principle, 43% unchanged across all clauses; apps 27% to 33.5% by principle, 25% unchanged across all clauses; Robust principle for apps rose from 44% to 73% non-conformance (PDF pp.11-12, Tabelas 9, 12, 16).",
+      "confidence": "high",
+      "sourceLocator": "PDF pp.5-16 (summary, sample, method), 26-37 (results), 41, 49-50, 56 (annex tables). Printed AMA footer page numbers are PDF page minus 1."
+    },
+    {
+      "country": "Romania",
+      "countryCode": "RO",
+      "status": "partial",
+      "reportTitle": "Raportul ROMÂNIEI privind rezultatul monitorizării accesibilității site-urilor web și aplicațiilor mobile ale organismelor din sectorul public pentru perioada de monitorizare 2022 / 2023 / 2024 (three annual reports)",
+      "reportTitleEn": "Romania's report on the outcome of monitoring the accessibility of public sector websites and mobile applications for the monitoring period 2022 / 2023 / 2024",
+      "publishingBody": "Autoritatea pentru Digitalizarea României (ADR), Serviciul Societatea Informațională",
+      "reportUrl": "https://cdn.prod.website-files.com/68f2a2ddb7cf02d41bca216b/690ba36f853fa0d35232a0bd_Raport-ROMANIA-monitorizare-accesibilitate-2024.pdf",
+      "nativeSourceUrl": "https://www.adr.gov.ro/accesibilitate-site-uri-web/",
+      "language": "Romanian",
+      "publicationDate": null,
+      "monitoringPeriod": "Annual: 1 Jan to 22 Dec 2022, 2023, 2024",
+      "websitesSimplified": {
+        "2022": 455,
+        "2023": 675,
+        "2024": 843,
+        "note": "Minimum required: 455 (2022), 675 (2023), 678 (2024). No period total stated."
+      },
+      "websitesInDepth": 0,
+      "mobileAppsInDepth": {
+        "2022": null,
+        "2023": 25,
+        "2024": 0,
+        "note": "2023 report says 25 apps (all Android) were checked by an exclusively manual method under a section titled in-depth app monitoring, while the same report says the in-depth method could not be used. 2022 report body gives no app results. 2024: no app monitoring."
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": null,
+        "wcagVersion": "WCAG 2.1 (simplified method based on WCAG 2.1 rules; 2024 tool AChecker+ WCAG 2.1 AA module)",
+        "notes": "Automated tools plus manual checks. 2024 used AChecker+ desktop and mobile modules; 2022-2023 used other tools (WAVE, Accessibility Insights, accessScan, EXPERTE). Rating bands from the tool: 0-49 inaccessible, 50-89 partially accessible, 90-100 accessible. EN 301 549 version not stated."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "În modul de verificare desktop, 113 site-uri au obținut calificativul „accesibil”, 703 site-uri au obținut calificativul „parțial accesibil”, iar 27 de site-uri au obținut calificativul „inaccesibil”.",
+          "quoteEnglish": "In desktop mode, 113 sites were rated 'accessible', 703 'partially accessible' and 27 'inaccessible' (2024, of 843). Mobile mode: 102, 714, 27.",
+          "locator": "2024 report, section 3 (Rezultatele monitorizării)"
+        },
+        {
+          "quoteOriginal": "În perioada 1 ianuarie-22 decembrie 2023 s-au monitorizat 675 de site-uri web ... Inaccesibil-53 Parțial accesibil-487 Accesibil-135",
+          "quoteEnglish": "In 2023, 675 public sector websites were monitored: inaccessible 53, partially accessible 487, accessible 135.",
+          "locator": "2024 report, section 3.2"
+        },
+        {
+          "quoteOriginal": "În perioada 1 ianuarie-22 decembrie 2022 s-au monitorizat 455 de site-uri web ... Inaccesibil-31 Parțial accesibil-343 Accesibil- 81",
+          "quoteEnglish": "In 2022, 455 websites were monitored: inaccessible 31, partially accessible 343, accessible 81.",
+          "locator": "2024 report, section 3.2"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No percentage. Results are counts of sites per automated tool rating band (accessible / partially accessible / inaccessible). 'Accessible' is a tool score of 90-100, not WCAG conformance."
+      },
+      "accessibilityStatements": {
+        "value": null,
+        "definition": "Not reported; statement control requires accredited Type A inspection bodies, of which none exist",
+        "locator": "2024 report, section 2.2"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "ADR provides an email address (monitorizare.accesibilitateweb@adr.gov.ro) for reports of non-compliance and other observations. No complaint counts or enforcement actions reported. In-depth monitoring and statement control could not be performed because OUG 112/2018 requires Type A inspection bodies accredited by RENAR and none are accredited.",
+        "numbers": null,
+        "locator": "2024 report, sections 2.2 and 4"
+      },
+      "commonFailures": [
+        {
+          "sc": "2.4.7",
+          "name": "Limited focus visibility (focalizare/vizibilitate limitată)",
+          "note": "Listed first of 7 frequent issues in 2023 and 2024 reports; SC mapping is ours, report gives no WCAG numbers and says the tool does not map checks to requirements"
+        },
+        {
+          "sc": "1.4.3",
+          "name": "Low text contrast",
+          "note": "Listed second; SC mapping is ours"
+        },
+        {
+          "sc": "1.3.1 / 3.3.2",
+          "name": "Input fields not correctly associated with labels",
+          "note": "Listed third; SC mapping is ours. Then: images without text alternative (1.1.1), data table headers not coded (1.3.1), missing semantics"
+        }
+      ],
+      "caveats": [
+        "Not on the Commission's 2022-2024 list (page updated 22 October 2026). Romania published three separate annual reports rather than one consolidated 2022-2024 report; it is unclear which, if any, was submitted to the Commission.",
+        "Simplified monitoring only, using automated tools; tools changed in 2024 so the desktop/mobile split is not comparable with 2022-2023.",
+        "No in-depth monitoring because no RENAR-accredited Type A inspection bodies exist.",
+        "Report states it could not produce the correspondence table required by Implementing Decision 2018/1524 Art. 9(1)(b), as the tool does not map checks to WCAG criteria.",
+        "PDFs carry no publication date; 2024 PDF metadata shows creation 21 July 2025 (likely a re-export for the new ADR site)."
+      ],
+      "firstRoundReport": "Yes, a 2020-2021 report exists on the same ADR page (Raport-ROMANIA-monitorizare-accesibilitate-2020-2021.pdf). The annual reports do not compare with it.",
+      "confidence": "medium",
+      "sourceLocator": "2024 report: sections 2.2, 2.4, 2.5 (tables 3-5), 3, 3.1, 3.2, 4. 2023 report: sections 2.2, 3.1, 3.2 (apps). 2022 report: sections 2.4, 2.5, 3.1. Short PDFs without printed page numbers, so section numbers used. Other reports: https://cdn.prod.website-files.com/68f2a2ddb7cf02d41bca216b/690ba36e70edbf8ca91b778a_Raport-ROMANIA-monitorizare-accesibilitate-2022.pdf ; https://cdn.prod.website-files.com/68f2a2ddb7cf02d41bca216b/690ba36e68ea60ffca7e5a3b_Raport-ROMANIA-monitorizare-accesibilitate-2023.pdf",
+      "coordinatorNote": "Not listed on the Commission 2022-2024 page (checked 29 Nov 2026). Data taken from three annual national reports on adr.gov.ro, not a consolidated three-year report."
+    },
+    {
+      "country": "Slovenia",
+      "countryCode": "SI",
+      "status": "found",
+      "reportTitle": "Poročilo o dostopnosti spletišč in mobilnih aplikacij v obdobju 2022-2024",
+      "reportTitleEn": "Report on the accessibility of websites and mobile applications in the period 2022-2024",
+      "publishingBody": "Inšpektorat Republike Slovenije za informacijsko družbo (IRSID), Ministry of Digital Transformation",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/112194",
+      "nativeSourceUrl": null,
+      "language": "Slovenian",
+      "publicationDate": "2025-01-13 (dated and electronically signed 13 January 2025; document no. 010-10/2024-3151-3)",
+      "monitoringPeriod": "2022-2024, three monitoring periods: 4 May to 15 Dec 2022, 23 Jan to 3 Oct 2023, 4 Mar to 17 Jul 2024",
+      "websitesSimplified": {
+        "2022": 118,
+        "2023": 137,
+        "2024": 139,
+        "total": 394,
+        "note": "In 2022, 3 of the 118 cases were stopped as the bodies were not obliged, so 115 valid; report states total 394"
+      },
+      "websitesInDepth": {
+        "2022": 16,
+        "2023": 17,
+        "2024": 17,
+        "total": 50,
+        "note": "Plus 16 in-depth website checks carried over from the first reporting period backlog"
+      },
+      "mobileAppsInDepth": {
+        "2022": 8,
+        "2023": 8,
+        "2024": 8,
+        "total": 24,
+        "note": "Plus 4 app checks carried over from the first period backlog"
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "SIST EN 301 549 V3.2.1",
+        "wcagVersion": "WCAG 2.1 (level AA)",
+        "notes": "In-depth: all 137 website clauses and 162 app clauses of EN 301 549 V3.2.1 tested (p.18, p.22). Simplified method stops after the first three different issues on the home page (p.15)."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "V drugem obdobju poročanja, je bilo pri 394 nadzorih ugotovljenih 982 nepravilnosti, kar pomeni povprečno 2,49 odkritih nepravilnosti pri posameznem zavezancu.",
+          "quoteEnglish": "In the second reporting period, 982 non-conformities were found in 394 inspections, an average of 2.49 per body.",
+          "locator": "p.25, section 3.5.1"
+        },
+        {
+          "quoteOriginal": "Inšpektorat je v drugem obdobju poročanja pri 50 opravljenih nadzorih po poglobljeni metodi za spremljanje spletišč ugotovil 518 nepravilnosti.",
+          "quoteEnglish": "In 50 in-depth website inspections in the second reporting period the Inspectorate found 518 non-conformities.",
+          "locator": "p.18, section 3.2"
+        },
+        {
+          "quoteOriginal": "...pri 24 opravljenih nadzorih po poglobljeni metodi za spremljanje mobilnih aplikacij ugotovil 134 nepravilnosti.",
+          "quoteEnglish": "...found 134 non-conformities in 24 in-depth mobile app inspections.",
+          "locator": "p.22, section 3.3"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No conformance percentage. Results are counts of non-conformities and averages per body (simplified: 2.03, 2.74, 2.68 per body in 2022, 2023, 2024; in-depth websites: 9.63, 10.88, 10.53; apps: 6.25, 5.63, 4.88). Simplified checks are capped at 3 issues per site, so averages are bounded."
+      },
+      "accessibilityStatements": {
+        "value": "Of 465 bodies checked over 2022-2024: 110 compliant statement, 192 partly compliant, 163 no statement. 2024: 50 of 164 (30.49%) compliant, 69 (42.07%) partly compliant, 45 (27.44%) none. 2022: 75 of 139 (53.96%) had no statement.",
+        "definition": "Statement checked against 7 conditions; partly compliant = at least 1 of 7 conditions breached",
+        "locator": "p.24 section 3.4; p.26 section 3.5.4"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Enforcement through inspection (ex officio, work plan); inspectors can also run misdemeanour proceedings. Bodies must answer user notices within 8 days. Public bodies have not yet sent the Inspectorate any qualitative or quantitative data on feedback received through the feedback mechanism. No counts of complaints or sanctions given.",
+        "numbers": "468 inspections in the period (plus 20 backlog inspections); no complaint or fine counts",
+        "locator": "p.7-8 section 2.2; p.27 section 4"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.1.1 / 2.4.4 / 4.1.2",
+          "name": "Link containing an image with missing or inappropriate alt text (error N4; EN 9.1.1.1, 9.2.4.4, 9.4.1.2)",
+          "note": "Most frequent in both simplified and in-depth website checks; report lists N4, N18, N19, N26 for simplified without ranking order beyond 'most frequent'"
+        },
+        {
+          "sc": "2.2.2",
+          "name": "No mechanism to pause moving/rotating content (N18; EN 9.2.2.2)",
+          "note": "Simplified method, listed among most frequent"
+        },
+        {
+          "sc": "2.4.1",
+          "name": "No way to bypass repeated blocks (N19; EN 9.2.4.1)",
+          "note": "Simplified method, listed among most frequent; 2.4.7 focus not visible (N26) also listed. In-depth websites: N4, N24 (heading structure, 1.3.1/2.4.6), N31 (pointer-only operation, 2.1.1), N39 (scanned document, EN clause 10). Apps: M6 (button name, 11.1.1.1.1), M10 (orientation lock, 11.1.3.4), M11 (text contrast, 11.1.4.3)"
+        }
+      ],
+      "caveats": [
+        "Simplified checks stop after three different issues on the home page because of staff shortages, so issue counts are capped and are not a full conformance measure.",
+        "Report states in-depth results are not comparable between the first and second periods, because first-period in-depth checks were carried out in 2022 and 2023.",
+        "Inspectorate notes its growing expertise raised detection counts over time, which affects year-on-year comparison.",
+        "Report also notes rising use of accessibility overlays and states they cannot ensure compliance with SIST EN 301 549 V3.2.1."
+      ],
+      "firstRoundReport": "Yes. Compares with first period: 308 non-conformities in 116 simplified inspections (average 2.65) versus 2.49 in the second period; concludes accessibility improved (p.25). Statements were not checked in simplified checks in the first period (p.26).",
+      "confidence": "high",
+      "sourceLocator": "PDF pages via form-feed count: p.1 title/date; p.7-8 section 2.2 sample; p.10 standard; p.15-18 section 3.1; p.18-21 section 3.2; p.22-23 section 3.3; p.23-26 sections 3.4-3.5; p.27 section 4"
+    },
+    {
+      "country": "Slovakia",
+      "countryCode": "SK",
+      "status": "found",
+      "reportTitle": "Správa Slovenskej republiky o výsledku monitorovania prístupnosti webových sídel a mobilných aplikácií za monitorovacie obdobie 2022 – 2024",
+      "reportTitleEn": "Report of the Slovak Republic on the outcome of monitoring the accessibility of websites and mobile applications for the monitoring period 2022-2024",
+      "publishingBody": "Ministerstvo investícií, regionálneho rozvoja a informatizácie Slovenskej republiky (MIRRI SR)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/112635",
+      "nativeSourceUrl": "https://www.mirri.gov.sk/sekcie/informatizacia/governance-a-standardy/standardy-isvs/pristupnost-webovych-sidel/sprava-o-vysledku-monitorovania-pristupnosti-webovych-sidel-a-mobilnych-aplikacii/",
+      "language": "Slovak",
+      "publicationDate": null,
+      "monitoringPeriod": "2022-2024 (three annual monitoring periods, 1 January to 22 December each year); document no. 093052/2024",
+      "websitesSimplified": {
+        "2022": 196,
+        "2023": 240,
+        "2024": 237,
+        "total": null,
+        "note": "Required sample 183 (2022) and 237 (2023, 2024); 2022 and 2023 include 13 and 3 extra sites; 2024 report covers only the required sample. Report gives no period total; per-year sum would be 673."
+      },
+      "websitesInDepth": {
+        "2022": 19,
+        "2023": 22,
+        "2024": 22
+      },
+      "mobileAppsInDepth": {
+        "2022": 12,
+        "2023": 12,
+        "2024": 12,
+        "note": "6 Android and 6 iOS each year; required sample 11"
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "STN EN 301 549 (EN 301 549 V3.2.1); full EN 301 549 requirements assessed in in-depth monitoring from 2024 under methodology v5",
+        "wcagVersion": "WCAG 2.1 A and AA",
+        "notes": "Both simplified and in-depth monitoring done mainly by manual verification. Rating = points achieved over points possible across applied success criteria (methodology v4, from 1 Jan 2022). 4.1.1 treated as always passed from 2024."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "Priemerný zjednodušený rating prístupnosti webových sídel verejnej správy bol na úrovni 51%, čo ... predstavuje „veľmi závažný nesúlad“.",
+          "quoteEnglish": "The average simplified accessibility rating of public administration websites was 51%, which represents 'very serious non-compliance'.",
+          "locator": "p.82, section 7.3 (2024)"
+        },
+        {
+          "quoteOriginal": "Priemerný hĺbkový rating prístupnosti webových sídel verejnej správy bol na úrovni 50%, čo predstavuje „veľmi výrazne narušenú prístupnosť“.",
+          "quoteEnglish": "The average in-depth accessibility rating of public administration websites was 50%, representing 'very significantly impaired accessibility'.",
+          "locator": "p.83, section 7.3 (2024); 2022: 42%, 2023: 42% (p.68, p.74)"
+        },
+        {
+          "quoteOriginal": "Priemerný hĺbkový rating prístupnosti mobilných aplikácií, bol na úrovni 44%...",
+          "quoteEnglish": "The average in-depth accessibility rating of mobile apps was 44%...",
+          "locator": "p.83 (2024); 2022: 43%, 2023: 42%"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": true,
+        "value": "Simplified websites 43% (2022), 47% (2023), 51% (2024); in-depth websites 42%, 42%, 50%; in-depth apps 43%, 42%, 44%",
+        "definition": "Average accessibility rating per method and year: share of points achieved out of points possible across applied WCAG 2.1 A/AA success criteria (weighted by segment). Not a share of fully conformant sites. Bands: 96-100 full accessibility; 70 or less very significantly impaired."
+      },
+      "accessibilityStatements": {
+        "value": "Formal compliance with the model statement, simplified websites: 48 of 196 (2022), 101 of 240 (2023), 156 of 237 (2024) compliant; non-compliant 134, 123, 72. Substantive accuracy (compared with test findings), simplified websites 2024: 2 of 237 accurate, 161 partly, 74 not. Apps 2024: 0 of 12 compliant formally, 12 of 12 substantively non-compliant.",
+        "definition": "Two checks: formal compliance with model statement (Implementing Decision 2018/1523) and substantive accuracy versus monitoring findings",
+        "locator": "p.93-99, section 7.5, tables 17-22"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "MIRRI SR can impose fines under section 29(1) of the ITVS Act. Enforcement triggered by user complaints about municipal websites; ministry does not know whether users first used the feedback mechanism. Final decisions: 2023 one (fine EUR 2,300), 2024 two (fine EUR 1,500 and one waiver of fine). A further EUR 3,000 fine in November 2024 was under appeal.",
+        "numbers": "Final decisions: 0 (2022), 1 (2023), 2 (2024); fines EUR 2,300 and EUR 1,500; one waiver; one EUR 3,000 fine not final",
+        "locator": "p.36-39, section 4, table 5"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.1.1",
+          "name": "Non-text content",
+          "note": "Listed (in SC order, unranked) among criteria failed on more than half of websites in each of 2022, 2023, 2024"
+        },
+        {
+          "sc": "1.3.1",
+          "name": "Info and relationships",
+          "note": "Failed on more than half of websites every year; unranked list"
+        },
+        {
+          "sc": "1.4.3",
+          "name": "Contrast (minimum)",
+          "note": "Failed on more than half of websites every year; unranked list of about 15 to 20 SC per year, also incl. 1.4.1, 1.4.5, 1.4.11, 1.4.13, 2.1.1, 2.4.1, 2.4.2, 2.4.4, 3.1.2, 4.1.2. Report highlights 1.4.5 (scanned documents) as hardest to fix (p.102)"
+        }
+      ],
+      "caveats": [
+        "Ratings are not comparable with the 2020-2021 report because the calculation method changed (methodology v1-v3 versus v4).",
+        "2024 figures cover only the Directive-mandated sample; extra sites monitored in 2024 were not processed in time.",
+        "2024 list shows 1.4.12 both among most-failed and most-passed criteria on p.83-84, an apparent inconsistency in the report.",
+        "Publication date not stated in the text; report notes it was due to the Commission by 22 December 2024."
+      ],
+      "firstRoundReport": "Yes; 2020-2021 report submitted on time and published on MIRRI site. Report explicitly says ratings are not comparable with it (p.8).",
+      "confidence": "high",
+      "sourceLocator": "Printed 'Strana n z 197' equals PDF page n: p.6-8 introduction; p.15-17 sections 1.5-1.6; p.36-39 section 4; p.49, 54, 60 sample sizes; p.68-70, 73-75, 82-85 results; p.93-99 statements; p.101-103 conclusions"
+    },
+    {
+      "country": "Finland (including Åland)",
+      "countryCode": "FI",
+      "status": "found",
+      "reportTitle": "Raportti julkisen sektorin elinten verkkosivustojen ja mobiilisovellusten saavutettavuudesta 2022–2024",
+      "reportTitleEn": "Report on the accessibility of public sector bodies' websites and mobile applications 2022-2024",
+      "publishingBody": "Etelä-Suomen aluehallintovirasto (Regional State Administrative Agency for Southern Finland), Accessibility Monitoring Unit; ref. ESAVI/46299/2024",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/114321",
+      "nativeSourceUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/112606 (Swedish version, 'Finland_Rapport_20222024_sv')",
+      "language": "Finnish (Swedish version also published)",
+      "publicationDate": "2024-12-18 (cover date)",
+      "monitoringPeriod": "Monitoring periods 2022, 2023 and 2024",
+      "websitesSimplified": {
+        "2022": 185,
+        "2023": 240,
+        "2024": 243,
+        "total": 668
+      },
+      "websitesInDepth": {
+        "2022": 20,
+        "2023": 22,
+        "2024": 22,
+        "total": 64
+      },
+      "mobileAppsInDepth": {
+        "2022": 12,
+        "2023": 12,
+        "2024": 12,
+        "total": 36
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 v3.2.1 (2021-03)",
+        "wcagVersion": "WCAG 2.1 A and AA",
+        "notes": "Simplified monitoring with the Salvia tool built on the QualWeb engine (University of Lisbon), ACT rules mapped to WCAG 2.1. In-depth monitoring is expert work with automated and manual tests; external experts helped with apps in 2022-2023."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "668 tarkastuksessa vain 6 %:ssa sivustoista ei löytynyt yhtään saavutettavuuspuutetta",
+          "quoteEnglish": "in 668 checks, only 6% of websites had no accessibility deficiency found at all",
+          "locator": "Section 5.1.1, printed p.39 (Table 5.A, p.40)"
+        },
+        {
+          "quoteOriginal": "Suoritetun tarkastuksen perusteella kaikki verkkosivustot sisälsivät poikkeamia EN-301549-standardissa asetettuihin saavutettavuusvaatimuksiin.",
+          "quoteEnglish": "Based on the inspections, all websites contained deviations from the accessibility requirements of EN 301 549.",
+          "locator": "Section 5.2, printed p.47 (same statement for all apps, Section 5.3, p.52)"
+        },
+        {
+          "quoteOriginal": "Saavutettavuusseloste puuttui valvontajaksoilla 11–17 % verkkosivustoista",
+          "quoteEnglish": "An accessibility statement was missing from 11 to 17% of websites in the monitoring periods",
+          "locator": "Section 5.1.1, printed p.46, Table 5.E p.47"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No overall compliance percentage. Simplified: distribution of sites by number of distinct error types found by automated tests (0 error types: 6% overall; 5%/6%/7% by year) and per-test pass rates. In-depth: qualitative; all 64 sites and 36 apps had deviations, i.e. none fully conformant."
+      },
+      "accessibilityStatements": {
+        "value": "Statement missing: 32 (17%) in 2022, 39 (16%) in 2023, 27 (11%) in 2024; hard to find: 23 (12%), 18 (8%), 25 (10%); older than 1.5 years: 128 (53%) in 2024",
+        "definition": "Share of simplified-monitoring websites (N=185/240/243) with no statement / statement hard to find / statement dated more than 1.5 years ago (only checked 2024)",
+        "locator": "Table 5.E, printed p.47"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Complaints: 25 registered and 31 resolved in 2022, 17 and 22 in 2023, 32 and 34 in 2024 (summary: 87 complaints handled). No accessibility clarification requests received. 22 services taken into order consideration; 13 closed without order; 8 orders to fix deficiencies (0 in 2022, 2 in 2023, 6 in 2024), one concerning an app. Supervision moves to Traficom from 1 January 2025.",
+        "numbers": {
+          "complaintsRegistered": {
+            "2022": 25,
+            "2023": 17,
+            "2024": 32
+          },
+          "complaintsResolved": {
+            "2022": 31,
+            "2023": 22,
+            "2024": 34,
+            "total": 87
+          },
+          "clarificationRequests": 0,
+          "orderConsiderations": 22,
+          "closedWithoutOrder": 13,
+          "orders": {
+            "2022": 0,
+            "2023": 2,
+            "2024": 6,
+            "total": 8
+          }
+        },
+        "locator": "Summary printed p.4; Sections 8.1, 9, 10.1, printed pp.61, 64, 66"
+      },
+      "commonFailures": [
+        {
+          "sc": "4.1.2",
+          "name": "Name, Role, Value (interactive elements)",
+          "note": "In-depth websites: 'most common entry' in inspection reports (5.2.1.1). Report names the issue, not the SC number; mapping is ours."
+        },
+        {
+          "sc": "1.3.2",
+          "name": "Programmatic reading order (Meaningful Sequence)",
+          "note": "Second listed (5.2.1.2); SC number not stated in report, mapping is ours (focus order 2.4.3 also implicated by text on dynamic content)."
+        },
+        {
+          "sc": "1.4.3 / 1.4.11",
+          "name": "Insufficient contrast (text and UI components)",
+          "note": "Third listed (5.2.1.3). Simplified monitoring: images lacking or with poor text alternatives on 67% (2022) and 74% (2023) of sites (Table 5.D). Apps: device orientation (EN 11.1.3.4, i.e. 1.3.4) listed first."
+        }
+      ],
+      "caveats": [
+        "Åland: from 2023 ESAVI also monitors Åland; Åland checks (4 websites simplified in 2023, 1 website in-depth in 2024) are included in Finnish totals and not reported separately; 2022 sample based on mainland population only. Åland provincial government handled one complaint and issued no orders (report says periods 2021-2023).",
+        "Complaint registration practice changed in 2022, affecting comparability with earlier years.",
+        "Some simplified-monitoring tests were dropped in 2024; Table 5.A excludes them for comparability.",
+        "Not all checks in the first two periods were completed within the period, but all were completed within the three-year reporting period."
+      ],
+      "firstRoundReport": "Sample distribution tables include 2020-2021 (e.g. 129 services in 2020-2021, 897 in 2020-2024), but headline results are not compared with the first report.",
+      "confidence": "high",
+      "sourceLocator": "Printed page numbers 'n (85)' (PDF page = printed + 1). Summary p.3-4; Table 3.A p.8; Section 5.1 pp.39-47; 5.2 pp.47-51; 5.3 pp.52-55; Section 6 (Åland) pp.56-57; Sections 8-10 pp.60-67."
+    },
+    {
+      "country": "Sweden",
+      "countryCode": "SE",
+      "status": "found",
+      "reportTitle": "Övervakning av digital offentlig service i Sverige 2022–2024",
+      "reportTitleEn": "Monitoring of digital public services in Sweden 2022-2024",
+      "publishingBody": "Myndigheten för digital förvaltning (Digg, Agency for Digital Government)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/112579",
+      "nativeSourceUrl": null,
+      "language": "Swedish",
+      "publicationDate": "2025-01-28 (cover date; diarienummer 2024-4027)",
+      "monitoringPeriod": "1 January 2022 to 22 December 2024",
+      "websitesSimplified": {
+        "2022": 289,
+        "2023": 399,
+        "2024": 393,
+        "total": 1081
+      },
+      "websitesInDepth": {
+        "2022": 10,
+        "2023": 10,
+        "2024": 10,
+        "total": 30
+      },
+      "mobileAppsInDepth": {
+        "2022": 2,
+        "2023": 7,
+        "2024": 6,
+        "total": 15
+      },
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 V3.2.1 (2021-03) from 2022 (first period used V2.1.2)",
+        "wcagVersion": "WCAG 2.1 AA (via EN 301 549)",
+        "notes": "Simplified: automated testing with a Digg-modified version of Spain's OAW tool, 1 to 22 pages per site; score 0 to 100 (share of check groups passed, higher is better). In-depth: manual, weighted score 0 to 500 (lower is better), only WCAG-related requirements counted; bands 0-9 good, 10-79 hard to use, 80+ very hard or impossible."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "Figur 5 ovan visar att mätetalen för 2 procent av webbplatserna hamnade på nivån God tillgänglighet (grön)...",
+          "quoteEnglish": "Figure 5 shows that the scores of 2 percent of websites fell in the Good accessibility (green) band...",
+          "locator": "p.28, section 4.2.1"
+        },
+        {
+          "quoteOriginal": "För 66 procent av webbplatserna hamnade mätetalen på nivån Mycket svår eller omöjlig att använda för många personer (röd).",
+          "quoteEnglish": "For 66 percent of websites, scores fell in the band 'very hard or impossible to use for many people' (red).",
+          "locator": "p.28, section 4.2.1 (32 percent in the yellow band)"
+        },
+        {
+          "quoteOriginal": "När det gäller appar visar resultaten att inga appar har god tillgänglighet.",
+          "quoteEnglish": "As for apps, the results show that no apps have good accessibility.",
+          "locator": "p.2, Sammanfattning"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": false,
+        "value": null,
+        "definition": "No single conformance percentage. In-depth websites are reported as shares in score bands (2% good, 32% hard to use, 66% very hard or impossible, 2022-2024). Simplified results are an average 0-100 score shown only in charts (roughly 75 to 80) without stated values. Re-checked sites: 63% improved, 8% unchanged, 29% worse (p.27)."
+      },
+      "accessibilityStatements": {
+        "value": null,
+        "definition": "Qualitative only: many websites and apps lack accessibility statements; statements of public websites often fail content and placement requirements",
+        "locator": "p.2 summary; p.31 section 4.2.2"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Digg receives public reports via a form; most are not about accessibility defects but about access to services (e.g. e-ID login). Enforcement: injunctions, injunctions with fines, and court applications for fines; fines are not directed at state agencies by practice. In 2024 Digg changed approach to escalate fewer cases to injunctions.",
+        "numbers": "Reports to Digg: 81 (2022), 115 (2023), 146 (2024). Injunction decisions 2022/2023/2024: 4/8/12 (29 total 2020-2024); injunctions with fine: 0/3/2 (5 total); applications for fine to court: 0/0/2 (2 total).",
+        "locator": "p.14-15 section 2.5 tables 2-3; p.38 section 5 table 13"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.1.1",
+          "name": "Non-text content (text alternatives)",
+          "note": "Listed first among deficiencies contributing most to in-depth scores; report says eight criteria account for 50% of scores (Figure 7) but values are only in a chart, so ranking is as listed in text, not verified"
+        },
+        {
+          "sc": "1.3.1",
+          "name": "Info and relationships",
+          "note": "Largest adaptability deficiency (in-depth websites)"
+        },
+        {
+          "sc": "4.1.2",
+          "name": "Name, role, value",
+          "note": "Strong contributor under compatibility; other listed issues: keyboard (2.1.1), language of parts (3.1.2), link purpose (2.4.4), focus visible/order, use of colour (1.4.1). Apps (Figure 8): 11.7 user preferences, 11.1.1.1 text alternatives, 11.1.4.4 resize text among most common"
+        }
+      ],
+      "caveats": [
+        "Sweden states it did not carry out in-depth monitoring to the extent required by Implementing Decision 2018/1524 (required 25 websites and 17 apps per year; did 10 websites and 2 to 7 apps).",
+        "Simplified score calculation changed since 2020-2021, so scores are not comparable with the first period.",
+        "Year-to-year simplified differences may reflect which sectors were sampled each year.",
+        "App scores should not be compared with website scores and may overstate app accessibility because app-specific EN clauses do not affect the score.",
+        "Services behind e-ID were tested in test environments, which may differ from production."
+      ],
+      "firstRoundReport": "Yes, references the 2020-2021 report and states simplified scores are not comparable with it; in-depth standard moved from EN 301 549 V2.1.2 to V3.2.1.",
+      "confidence": "high",
+      "sourceLocator": "Printed page numbers 'n (58)' match PDF pages: p.2 summary; p.7-12 methods; p.14-15 enforcement tables; p.16 Table 5 counts; p.24-27 section 4.1; p.27-31 section 4.2; p.31-33 section 4.3; p.38 section 5"
+    },
+    {
+      "country": "Norway",
+      "countryCode": "NO",
+      "status": "partial",
+      "reportTitle": "Norway's Monitoring Report for the EU Web Accessibility Directive (WAD) 2024",
+      "reportTitleEn": "Norway's Monitoring Report for the EU Web Accessibility Directive (WAD) 2024",
+      "publishingBody": "The Authority for Universal Design of ICT (Uutilsynet), part of the Norwegian Digitalisation Agency (Digdir)",
+      "reportUrl": "https://ec.europa.eu/newsroom/dae/redirection/document/112938",
+      "nativeSourceUrl": null,
+      "language": "English",
+      "publicationDate": null,
+      "monitoringPeriod": "Reporting period 2023-2024 (WAD in force in Norway from 1 February 2023); simplified pilot October to November 2024",
+      "websitesSimplified": {
+        "2023": 0,
+        "2024": 255,
+        "total": 255,
+        "note": "Pilot only, not formal monitoring"
+      },
+      "websitesInDepth": 0,
+      "mobileAppsInDepth": 0,
+      "mobileAppsSimplified": null,
+      "standard": {
+        "en301549Version": "EN 301 549 V3.2.1 (chapters 9, 10, 11)",
+        "wcagVersion": "WCAG 2.1 A and AA",
+        "notes": "Pilot used Crawlee crawler and QualWeb ACT rules (automated), up to 750 pages per site, average 459 pages. Score 0 to 100 per Annex II."
+      },
+      "headlineResults": [
+        {
+          "quoteOriginal": "Monitoring activities have not yet commenced. However, a pilot for simplified monitoring was successfully conducted from October to November 2024, involving 255 public sector websites.",
+          "quoteEnglish": "Same (English original).",
+          "locator": "p.4, Executive summary"
+        },
+        {
+          "quoteOriginal": "The overall score for simplified monitoring across the 255 tested websites was 91 points out of 100.",
+          "quoteEnglish": "Same (English original).",
+          "locator": "p.4, Executive summary; p.32 section 5.1"
+        },
+        {
+          "quoteOriginal": "Aggregated compliance rate across all published web accessibility statements was 82 % showing a lower score than the automated test results.",
+          "quoteEnglish": "Same (English original).",
+          "locator": "p.4, Executive summary; p.29 section 4.1.2"
+        }
+      ],
+      "singleOverallPercentage": {
+        "given": true,
+        "value": "82% (self-reported, from accessibility statements); separately an automated pilot score of 91/100",
+        "definition": "82% = share of WCAG success criteria across all websites and apps reported as compliant by public sector bodies in their own statements, excluding non-occurrence (p.29). 91 = average automated QualWeb score out of 100 across 255 pilot websites, not a conformance percentage."
+      },
+      "accessibilityStatements": {
+        "value": "7,041 statements produced (October 2024), of which 4,496 verified as published by crawler; 292 app statements; 1,302 entities produced a statement",
+        "definition": "Statements are produced through the mandatory centralised WAS solution (uustatus.no); 'published' means the crawler found the link from the front page; real published count expected to be higher",
+        "locator": "p.28-29 section 4.1.1"
+      },
+      "feedbackAndEnforcement": {
+        "summary": "Enforcement procedure handled by the Anti-Discrimination Tribunal and the Equality and Anti-Discrimination Ombud. No information on use of the enforcement procedure at time of the report. Feedback mechanism is built into the WAS solution. Disproportionate burden cited for only 2.7% of reported non-compliance.",
+        "numbers": "No enforcement figures. Inquiries to the Authority: 1,734 in 2023 (public and private sector, chart value). 2.7% of non-compliance attributed to disproportionate burden.",
+        "locator": "p.38 section 6.1; p.31 section 4.1.3; p.40 Figure 13"
+      },
+      "commonFailures": [
+        {
+          "sc": "1.4.4",
+          "name": "Resize Text",
+          "note": "Lowest pilot score, 10 of 100 (automated, p.33)"
+        },
+        {
+          "sc": "2.1.1",
+          "name": "Keyboard",
+          "note": "Pilot score 75 (p.33); 1.3.1 Info and Relationships 80 and 2.5.3 Label in Name 81 follow"
+        },
+        {
+          "sc": "1.2.5",
+          "name": "Audio Description (Prerecorded)",
+          "note": "Lowest self-reported compliance in statements, 44%; then 1.1.1 at 59%, 1.2.2 at 60%, 1.3.1 at 65%, 1.4.3 at 67% (p.30)"
+        }
+      ],
+      "caveats": [
+        "Norway states formal simplified and in-depth monitoring had not started; only a 255-site automated pilot was run, so this is not a full WAD monitoring report.",
+        "Pilot excluded stakeholder consultation on sampling and publication of results.",
+        "82% figure is self-declared by public bodies in statements, not measured by the authority.",
+        "The Commission page marks the Norway EN link with an asterisk (machine translation), but the document reads as an English original; no publication date in text (PDF metadata modified 31 Jan 2025)."
+      ],
+      "firstRoundReport": "Not applicable; WAD applied in Norway from 1 February 2023, so there was no 2020-2021 report.",
+      "confidence": "high",
+      "sourceLocator": "PDF pages (printed page numbers match): p.4 executive summary; p.6 Table 1; p.28-31 section 4; p.32-37 section 5; p.38 section 6",
+      "coordinatorNote": "EEA country. Listed on the Commission page with only an English link marked as machine translation."
+    },
+    {
+      "country": "Iceland",
+      "countryCode": "IS",
+      "status": "not_found",
+      "reportUrl": null,
+      "confidence": "medium",
+      "sourceLocator": null,
+      "statusReason": "No report listed on the Commission 2022-2024 page and none found by web search. The Directive was incorporated into the EEA Agreement; EEA-Lex lists an Article 103 fulfilment date for Iceland of 1 February 2024 (not verified against the primary EEA Joint Committee decision), so a 2022-2024 monitoring report may not have been due."
+    },
+    {
+      "country": "Liechtenstein",
+      "countryCode": "LI",
+      "status": "not_found",
+      "reportUrl": null,
+      "confidence": "medium",
+      "sourceLocator": null,
+      "statusReason": "No report listed on the Commission 2022-2024 page and none found. The national page llv.li (Office of Social Services, barrier-free web access) describes the law but no monitoring report was found there; amendments to the Behindertengleichstellungsgesetz on web accessibility took effect 1 April 2024 per search results (not independently verified)."
+    }
+  ]
+}
