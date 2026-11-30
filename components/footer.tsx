@@ -64,8 +64,8 @@ interface FooterLink {
 const toolLinks: FooterLink[] = [
   { href: "/wordpress-plugin", label: "Free WordPress Plugin", icon: Accessibility },
   { href: "/desktop", label: "Free Mac App", icon: Laptop },
-  { href: "/tools/accessibility-audit-helper", label: "Accessibility Auditor", icon: ScanSearch },
-  { href: "/tools/alt-text-generator", label: "AI Alt Text Generator", icon: ImageIcon },
+  { href: "/tools/url-accessibility-auditor", label: "URL Accessibility Auditor", icon: ScanSearch },
+  { href: "/tools/alt-text-checker", label: "Alt Text Checker", icon: ImageIcon },
   { href: "/tools/contrast-checker", label: "Contrast Checker", icon: Contrast },
   { href: "/tools/heading-analyzer", label: "Heading Analyzer", icon: Heading },
   { href: "/tools/scope-checker", label: "Scope Checker", icon: ListChecks },

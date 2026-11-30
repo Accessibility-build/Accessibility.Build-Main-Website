@@ -96,9 +96,9 @@ const navItems: NavItem[] = [
     viewAllIcon: LayoutGrid,
     children: [
       {
-        name: "AI Accessibility Audit",
-        href: "/tools/accessibility-audit-helper",
-        description: "Get expert WCAG analysis",
+        name: "Accessibility Auditor",
+        href: "/tools/url-accessibility-auditor",
+        description: "More than axe: keyboard, reflow and spacing",
         popular: true,
         icon: ScanSearch,
       },
