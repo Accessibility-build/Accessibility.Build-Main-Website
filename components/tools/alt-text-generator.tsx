@@ -461,63 +461,35 @@ export default function AltTextGenerator() {
     <div className="space-y-8">
       <h2 className="sr-only">Alt text generation workspace</h2>
       {/* Main Generator Card */}
-      <Card className="overflow-hidden border-2 shadow-lg">
-        <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 border-b">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-3 text-2xl">
-              <div className="p-2 rounded-lg bg-gradient-to-r from-blue-500 to-purple-500 text-white">
-                <Sparkles className="h-6 w-6" />
-              </div>
-              Generate Alt Text
-            </CardTitle>
-            <CardDescription className="text-lg">
-              Upload an image or provide a URL to generate professional,
-              accessible alt text using an OpenAI vision-capable model
+      <Card className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-800">
+        <div className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/60">
+          <CardHeader className="gap-3">
+            <CardTitle className="text-xl font-semibold text-slate-900 dark:text-white">1. Add the image</CardTitle>
+            <CardDescription className="text-base text-slate-600 dark:text-slate-300">
+              Upload a file or paste an image address, then tell us where it appears.
             </CardDescription>
-
             {!isSignedIn ? (
-              <Alert className="border-blue-200 bg-blue-50 dark:bg-blue-950/20">
-                <Info className="h-4 w-4 text-blue-600" />
-                <p className="mb-1 font-medium leading-none text-blue-800 dark:text-blue-200">
-                  Free Trial Available
-                </p>
-
-                <AlertDescription className="text-blue-700 dark:text-blue-300">
-                  Guest generations use the shared daily AI-tool allowance. Then{" "}
-                  <Link href="/sign-in" className="underline font-medium">
-                    sign in
+              <p className="flex items-start gap-2 text-sm leading-6 text-slate-700 dark:text-slate-300">
+                <Info className="mt-1 h-4 w-4 shrink-0 text-teal-700 dark:text-teal-300" aria-hidden="true" />
+                <span>
+                  Free daily tries without an account.{" "}
+                  <Link href="/sign-up" className="font-medium text-teal-700 underline underline-offset-2 dark:text-teal-300">
+                    Create an account
                   </Link>{" "}
-                  or{" "}
-                  <Link href="/sign-up" className="underline font-medium">
-                    create an account
-                  </Link>{" "}
-                  to continue with one-time credit packs when needed.
-                  <div className="block md:inline-flex mt-2 md:mt-0 md:ml-2">
-                    <Badge variant="secondary" className="text-xs md:text-sm">
-                      100 free credits for new users!
-                    </Badge>
-                  </div>
+                  for 100 free credits, then 1 credit per image.
                   {results.length > 0 && results[0].trialStatus && (
-                    <div className="mt-2 text-sm">
-                      {results[0].trialStatus.remainingUses} guest uses remaining today
-                    </div>
+                    <span className="font-medium"> {results[0].trialStatus.remainingUses} free tries left today.</span>
                   )}
-                </AlertDescription>
-              </Alert>
+                </span>
+              </p>
             ) : (
-              <div className="flex items-center gap-4 p-4 bg-background/50 rounded-lg border">
-                <div className="flex items-center gap-2">
-                  <Coins className="h-5 w-5 text-primary" />
-                  <span className="font-medium">
-                    Cost: 1 credit per generation
-                  </span>
-                </div>
-                {results.length > 0 && (
-                  <div className="text-sm text-muted-foreground">
-                    Remaining: {results[0].remainingCredits} credits
-                  </div>
+              <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                <Coins className="h-4 w-4 text-teal-700 dark:text-teal-300" aria-hidden="true" />
+                <span>1 credit per image.</span>
+                {results.length > 0 && results[0].remainingCredits !== undefined && (
+                  <span className="text-slate-600 dark:text-slate-400">{results[0].remainingCredits} credits left.</span>
                 )}
-              </div>
+              </p>
             )}
           </CardHeader>
         </div>
@@ -706,15 +678,16 @@ export default function AltTextGenerator() {
           </Tabs>
 
           {/* Context Input */}
-          <div className="space-y-3 mt-8">
-            <div className="flex flex-col md:!flex-row md:items-center">
-              <Label htmlFor="context" className="text-base font-medium">
-                Context (Optional)
-              </Label>
-              <span className="md:ml-2 text-sm font-normal text-muted-foreground">
-                Help our AI understand your image better
-              </span>
-            </div>
+          <div className="mt-10 border-t border-slate-200 pt-8 dark:border-slate-800">
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white">2. Where does it appear?</h3>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              Optional, but this is what decides the right alt text, including whether it needs any.
+            </p>
+          </div>
+          <div className="space-y-3 mt-5">
+            <Label htmlFor="context" className="text-base font-medium">
+              Text around the image
+            </Label>
             <Textarea
               id="context"
               placeholder="Paste the text around the image, or describe where it goes. For example: the paragraph it sits in, its caption, or 'Product image for an online store'"
@@ -778,7 +751,11 @@ export default function AltTextGenerator() {
           </div>
 
           {/* Length Preference */}
-          <div className="space-y-3 mt-6">
+          <div className="mt-10 border-t border-slate-200 pt-8 dark:border-slate-800">
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white">3. Output options</h3>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Length, language and writing style.</p>
+          </div>
+          <div className="space-y-3 mt-5">
             <div className="flex flex-col md:!flex-row md:items-center">
               <Label className="text-base font-medium">Alt Text Length</Label>
               <span className="text-sm font-normal text-muted-foreground md:ml-2">
@@ -946,38 +923,29 @@ export default function AltTextGenerator() {
           )}
         </CardContent>
 
-        <CardFooter className="bg-muted/30 p-6">
+        <CardFooter className="border-t border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-900/60">
           <div className="flex flex-col sm:flex-row gap-4 w-full">
             <Button
               onClick={generateAltText}
               disabled={isLoading || !uploadedImage}
-              className="w-full sm:w-auto sm:min-w-[280px] h-12 xs2:h-14 text-sm xs2:text-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-200 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 disabled:from-gray-400 disabled:to-gray-500"
+              className="h-12 w-full bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:bg-slate-400 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400 sm:w-auto sm:min-w-[260px]"
               size="lg"
             >
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 xs2:mr-3 h-5 w-5 xs2:h-6 xs2:w-6 animate-spin flex-shrink-0" />
-                  Generating Alt Text...
+                  Looking at the image...
                 </>
               ) : (
                 <>
                   <Zap className="mr-2 xs2:mr-3 h-5 w-5 xs2:h-6 xs2:w-6 flex-shrink-0" />
-                  {isSignedIn
-                    ? "Generate Alt Text (1 Credit)"
-                    : "Generate Alt Text (Trial)"}
+                  {isSignedIn ? "Write the alt text (1 credit)" : "Write the alt text (free try)"}
                 </>
               )}
             </Button>
 
-            {!isSignedIn && (
-              <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mt-2 sm:mt-0">
-                <span>
-                  <Link href="/sign-up" className="underline font-medium">
-                    Sign up
-                  </Link>{" "}
-                  to get 100 free credits
-                </span>
-              </div>
+            {!uploadedImage && !isLoading && (
+              <p className="flex items-center text-sm text-slate-600 dark:text-slate-400">Add an image above to continue.</p>
             )}
           </div>
         </CardFooter>
@@ -987,13 +955,13 @@ export default function AltTextGenerator() {
       {results.map((result, index) => (
         <Card
           key={result.timestamp}
-          className="border-2 border-green-200 dark:border-green-800"
+          className="rounded-2xl border border-slate-200 shadow-sm dark:border-slate-800"
         >
           <CardHeader className="bg-green-50 dark:bg-green-950/20">
             <CardTitle className="flex flex-wrap items-center justify-between gap-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <CheckCircle className="h-5 w-5 text-green-600" />
-                Generated Alt Text
+                <CheckCircle className="h-5 w-5 text-teal-700 dark:text-teal-300" aria-hidden="true" />
+                Result
                 <Badge variant="outline" className="text-xs">
                   #{results.length - index}
                 </Badge>
@@ -1026,7 +994,7 @@ export default function AltTextGenerator() {
                 ) : result.trialStatus ? (
                   <>
                     <Info className="h-4 w-4" />
-                    {result.trialStatus.remainingUses} guest uses remaining today
+                    {result.trialStatus.remainingUses} free tries left today
                   </>
                 ) : (
                   <>
@@ -1071,7 +1039,7 @@ export default function AltTextGenerator() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute top-2 right-2"
                 onClick={() => copyToClipboard(result.decorative ? 'alt=""' : result.altText, index)}
                 aria-label="Copy alt text to clipboard"
               >

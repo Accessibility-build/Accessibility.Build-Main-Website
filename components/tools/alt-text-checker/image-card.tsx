@@ -5,7 +5,7 @@ import Link from "next/link"
 import { AlertTriangle, CheckCircle2, Copy, EyeOff, ImageOff, Info, Lightbulb, Sparkles, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { KIND_LABEL, OUTCOME_LABEL, VERDICT_LABEL } from "@/lib/alt-text-audit/csv"
-import { ROLE_LABEL, fixFor } from "@/lib/alt-text-audit/fixpack"
+import { ACTION_LABEL, ROLE_LABEL, fixFor } from "@/lib/alt-text-audit/fixpack"
 import type { AiVerdictKind, CheckedImage, Outcome, Severity } from "@/lib/alt-text-audit/types"
 import { cn } from "@/lib/utils"
 
@@ -171,7 +171,23 @@ export function ImageCard({ image, onCopied }: { image: CheckedImage; onCopied: 
         <h3 id={headingId} className="text-base font-semibold text-slate-900 dark:text-white">
           Image {image.id}
         </h3>
-        <OutcomeBadge outcome={image.outcome} />
+        <div className="flex flex-wrap items-center gap-2">
+          {verdict && fix.action !== "review" && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                fix.action === "keep"
+                  ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:ring-emerald-900"
+                  : "bg-teal-700 text-white dark:bg-teal-400 dark:text-slate-950",
+              )}
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only">AI recommends: </span>
+              {ACTION_LABEL[fix.action]}
+            </span>
+          )}
+          <OutcomeBadge outcome={image.outcome} />
+        </div>
       </div>
 
       <div className="mt-4 grid gap-5 sm:grid-cols-[11rem_minmax(0,1fr)]">
@@ -247,8 +263,15 @@ export function ImageCard({ image, onCopied }: { image: CheckedImage; onCopied: 
               <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">No suggestion for this image.</p>
             ) : (
               <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-start">
-                <p className="min-w-0 flex-1 whitespace-pre-wrap rounded-md border border-slate-200 bg-white px-2 py-1 text-sm text-slate-900 [overflow-wrap:anywhere] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-                  {verdict.suggestedAlt === "" ? 'alt="" (decorative)' : verdict.suggestedAlt}
+                <p className="min-w-0 flex-1 whitespace-pre-wrap border-l-4 border-teal-600 py-1 pl-3 text-base leading-7 text-slate-900 [overflow-wrap:anywhere] dark:border-teal-400 dark:text-slate-100">
+                  {verdict.suggestedAlt === "" ? (
+                    <>
+                      <code className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-sm dark:bg-slate-700">alt=&quot;&quot;</code>{" "}
+                      <span className="text-sm text-slate-600 dark:text-slate-400">decorative, so screen readers skip it</span>
+                    </>
+                  ) : (
+                    verdict.suggestedAlt
+                  )}
                 </p>
                 <Button type="button" variant="outline" size="sm" onClick={copy} className="shrink-0 focus-visible:ring-2 focus-visible:ring-teal-600">
                   <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
