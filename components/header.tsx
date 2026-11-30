@@ -103,9 +103,9 @@ const navItems: NavItem[] = [
         icon: ScanSearch,
       },
       {
-        name: "AI Alt Text Generator",
-        href: "/tools/alt-text-generator",
-        description: "Generate perfect alt text with AI",
+        name: "Alt Text Checker",
+        href: "/tools/alt-text-checker",
+        description: "Review every image on a page with AI",
         popular: true,
         icon: ImageIcon,
       },
