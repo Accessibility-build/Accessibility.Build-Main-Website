@@ -17,7 +17,7 @@ export const TOOL_CREDITS = {
   json_formatter: 0, // Free tool
   pdf_accessibility_checker: 2,
   overlay_detector: 0, // Free tool
-  alt_text_checker: 2, // AI review of up to 8 images; the rule checks alone are free
+  alt_text_checker: 2, // per batch of up to 8 images in the AI review; the rule checks alone are free
 } as const
 
 export type ToolType = keyof typeof TOOL_CREDITS
@@ -182,7 +182,9 @@ export async function useCredits(
   tool: ToolType,
   inputData: any,
   outputData?: any,
-  userId?: string
+  userId?: string,
+  /** Charge the tool's price this many times, for tools priced per batch. Defaults to 1. */
+  units = 1
 ) {
   const user = userId ? 
     await db.query.users.findFirst({ where: eq(users.id, userId) }) :
@@ -196,7 +198,7 @@ export async function useCredits(
     throw new Error('Account is inactive. Please contact support to restore access.')
   }
 
-  const requiredCredits = TOOL_CREDITS[tool]
+  const requiredCredits = TOOL_CREDITS[tool] * Math.max(1, Math.floor(units))
   
   // Check if tool is free
   if (requiredCredits === 0) {

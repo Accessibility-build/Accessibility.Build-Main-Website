@@ -20,6 +20,40 @@ export function collectImages(options: { max: number; attribute: string }): Coll
     return text.length > limit ? `${text.slice(0, limit - 1)}…` : text
   }
 
+  // A CSS selector a developer can paste into dev tools to find the element: its id when unique,
+  // otherwise a short tag:nth-of-type path up to the nearest ancestor with a unique id.
+  const selectorFor = (element: Element): string => {
+    const unique = (id: string) => {
+      try {
+        return document.querySelectorAll(`#${CSS.escape(id)}`).length === 1
+      } catch {
+        return false
+      }
+    }
+    const parts: string[] = []
+    let node: Element | null = element
+    for (let depth = 0; node && depth < 6; depth++) {
+      const tag = node.tagName.toLowerCase()
+      if (node.id && unique(node.id)) {
+        parts.unshift(`#${CSS.escape(node.id)}`)
+        break
+      }
+      const parent: Element | null = node.parentElement
+      if (!parent) {
+        parts.unshift(tag)
+        break
+      }
+      const same = Array.from(parent.children).filter((child) => child.tagName === node!.tagName)
+      parts.unshift(same.length > 1 ? `${tag}:nth-of-type(${same.indexOf(node) + 1})` : tag)
+      if (["body", "main"].includes(parent.tagName.toLowerCase())) {
+        parts.unshift(parent.tagName.toLowerCase())
+        break
+      }
+      node = parent
+    }
+    return parts.join(" > ")
+  }
+
   // Parent that steps out of shadow roots, so a link around a web component still counts.
   const parentOf = (node: Element): Element | null => {
     if (node.parentElement) return node.parentElement
@@ -257,7 +291,7 @@ export function collectImages(options: { max: number; attribute: string }): Coll
       if (!ancestor || ["body", "html", "main"].includes(ancestor.tagName.toLowerCase())) break
       const text = clean((ancestor as HTMLElement).innerText, 2000)
       if (text && text.length >= 30) {
-        nearbyText = clean(text, 240)
+        nearbyText = clean(text, 400)
         break
       }
     }
@@ -291,6 +325,15 @@ export function collectImages(options: { max: number; attribute: string }): Coll
         control,
         caption: caption || null,
         nearbyText,
+        selector: selectorFor(element),
+        describedBy: clean(
+          (element.getAttribute("aria-describedby") || "")
+            .split(/\s+/)
+            .filter(Boolean)
+            .map((id) => byId(element, id)?.textContent || "")
+            .join(" "),
+          400,
+        ) || null,
       },
     })
   }

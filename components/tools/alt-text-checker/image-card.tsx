@@ -5,6 +5,7 @@ import Link from "next/link"
 import { AlertTriangle, CheckCircle2, Copy, EyeOff, ImageOff, Info, Lightbulb, Sparkles, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { KIND_LABEL, OUTCOME_LABEL, VERDICT_LABEL } from "@/lib/alt-text-audit/csv"
+import { ROLE_LABEL, fixFor } from "@/lib/alt-text-audit/fixpack"
 import type { AiVerdictKind, CheckedImage, Outcome, Severity } from "@/lib/alt-text-audit/types"
 import { cn } from "@/lib/utils"
 
@@ -149,15 +150,19 @@ export function ImageCard({ image, onCopied }: { image: CheckedImage; onCopied: 
   const headingId = `alt-image-${image.id}`
   const verdict = image.ai
 
-  const copy = async () => {
-    if (!verdict) return
-    const text = verdict.suggestedAlt === "" ? 'alt=""' : verdict.suggestedAlt
+  const fix = fixFor(image, "")
+
+  const copyText = async (text: string, what: string) => {
     try {
       await navigator.clipboard.writeText(text)
-      onCopied(`Suggested alt for image ${image.id} copied.`)
+      onCopied(`${what} for image ${image.id} copied.`)
     } catch {
       onCopied("Copying was blocked by the browser. Select the text and copy it instead.")
     }
+  }
+  const copy = () => {
+    if (!verdict) return
+    void copyText(verdict.suggestedAlt === "" ? 'alt=""' : verdict.suggestedAlt, "Suggested alt")
   }
 
   return (
@@ -225,8 +230,17 @@ export function ImageCard({ image, onCopied }: { image: CheckedImage; onCopied: 
           <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
             <span className="sr-only">Verdict:</span>
             <OutcomeBadge outcome={VERDICT_TONE[verdict.verdict]} label={VERDICT_LABEL[verdict.verdict]} />
+            {verdict.role && (
+              <span className="rounded-full border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-700 dark:border-slate-600 dark:text-slate-300">
+                <span className="sr-only">Role: </span>
+                {ROLE_LABEL[verdict.role]}
+              </span>
+            )}
             <span className="text-slate-700 dark:text-slate-300">{verdict.reason}</span>
           </p>
+          {verdict.reused && (
+            <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">The same image in the same role was reviewed elsewhere, so this verdict is reused at no cost.</p>
+          )}
           <div className="mt-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">Suggested alt text</p>
             {verdict.suggestedAlt === "" && verdict.verdict !== "should_be_decorative" && verdict.verdict !== "decorative_and_fine" ? (
@@ -243,6 +257,36 @@ export function ImageCard({ image, onCopied }: { image: CheckedImage; onCopied: 
               </div>
             )}
           </div>
+          {verdict.longDescription && (
+            <div className="mt-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">Long description</p>
+              <p className="mt-1 text-sm leading-6 text-slate-800 dark:text-slate-200">{verdict.longDescription}</p>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                Put this in the page text next to the image, or in a linked description, and keep the alt short.
+              </p>
+            </div>
+          )}
+          {fix.snippet && (
+            <div className="mt-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">Fix</p>
+              <p className="mt-1 text-xs text-slate-600 [overflow-wrap:anywhere] dark:text-slate-400">
+                Find it with <code className="font-mono">{image.selector}</code>
+              </p>
+              <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-start">
+                <pre
+                  tabIndex={0}
+                  aria-label={`HTML fix for image ${image.id}`}
+                  className="relative min-w-0 flex-1 overflow-x-auto rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                >
+                  {fix.snippet}
+                </pre>
+                <Button type="button" variant="outline" size="sm" onClick={() => void copyText(fix.snippet, "HTML fix")} className="shrink-0 focus-visible:ring-2 focus-visible:ring-teal-600">
+                  <Copy className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  Copy<span className="sr-only"> HTML fix for image {image.id}</span>
+                </Button>
+              </div>
+            </div>
+          )}
           <p className="mt-3 flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-400">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             A model&apos;s judgement from a screenshot and nearby text. Check it against what the image is for before you use it.

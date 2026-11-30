@@ -365,9 +365,11 @@ export function countOutcomes(images: AuditedImage[]): Record<Outcome, number> {
 
 /**
  * Which images to send to the AI review, best first: missing alt, then images that are the only
- * content of a link or button, then large images, then the rest that have alt text. The review
- * takes them in this order until it has captured enough, so this returns more than it needs.
- * Images that have not loaded or are icon-sized are left out, and each file is reviewed once.
+ * content of a link or button, then large images, then the rest that have alt text, then images
+ * marked decorative (so the review can catch an informative image hidden with alt=""). The review
+ * takes them in this order until it has captured enough or the budget runs out. Images that have
+ * not loaded or are icon-sized are left out, and each file is reviewed once; the route copies a
+ * verdict to other uses of the same file in the same role.
  */
 export function rankForReview(images: AuditedImage[]): AuditedImage[] {
   const tier = (image: AuditedImage): number => {
@@ -381,7 +383,6 @@ export function rankForReview(images: AuditedImage[]): AuditedImage[] {
   return images
     .filter((image) => image.loaded && image.width >= 16 && image.height >= 16 && image.kind !== "area")
     .map((image) => ({ image, tier: tier(image) }))
-    .filter((entry) => entry.tier < 4)
     .sort((a, b) => a.tier - b.tier || (a.tier === 2 ? b.image.width * b.image.height - a.image.width * a.image.height : a.image.id - b.image.id))
     .map((entry) => entry.image)
     .filter((image) => {

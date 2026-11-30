@@ -82,6 +82,11 @@ import {
 
 interface GenerationResult {
   altText: string;
+  /** The model judged the image decorative where it will appear: use alt="". */
+  decorative?: boolean;
+  role?: "informative" | "functional" | "decorative" | "text" | "complex";
+  reason?: string;
+  longDescription?: string;
   creditsUsed?: number;
   remainingCredits?: number;
   timestamp: number;
@@ -103,6 +108,9 @@ export default function AltTextGenerator() {
   const [imageUrl, setImageUrl] = useState("");
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [context, setContext] = useState("");
+  const [currentAlt, setCurrentAlt] = useState("");
+  const [inLink, setInLink] = useState(false);
+  const [linkPurpose, setLinkPurpose] = useState("");
   const [lengthPreference, setLengthPreference] = useState<string>("medium");
   const [customLength, setCustomLength] = useState<string>("50");
   const [language, setLanguage] = useState<string>("en");
@@ -293,6 +301,9 @@ export default function AltTextGenerator() {
         body: JSON.stringify({
           imageUrl: uploadedImage,
           context: context.trim() || undefined,
+          currentAlt: currentAlt.trim() || undefined,
+          onlyContentOfControl: inLink,
+          linkPurpose: inLink ? linkPurpose.trim() || undefined : undefined,
           lengthPreference: lengthPreference,
           targetWordCount: targetWordCount,
           language: language,
@@ -318,10 +329,14 @@ export default function AltTextGenerator() {
       }
 
       // Generate quality report for the alt text
-      const qualityReport = generateQualityReport(data.altText, context);
+      const qualityReport = data.decorative ? undefined : generateQualityReport(data.altText, context);
 
       const newResult: GenerationResult = {
         altText: data.altText,
+        decorative: data.decorative,
+        role: data.role,
+        reason: data.reason,
+        longDescription: data.longDescription,
         creditsUsed: data.creditsUsed,
         remainingCredits: data.remainingCredits,
         timestamp: Date.now(),
@@ -702,13 +717,64 @@ export default function AltTextGenerator() {
             </div>
             <Textarea
               id="context"
-              placeholder="Describe how this image will be used. For example: 'Product image for an online store', 'Blog post hero image about sustainability', or 'Team photo for company about page'"
+              placeholder="Paste the text around the image, or describe where it goes. For example: the paragraph it sits in, its caption, or 'Product image for an online store'"
               value={context}
               onChange={(e) => setContext(e.target.value)}
               className="resize-none text-base"
               rows={3}
               suppressHydrationWarning
             />
+            <p className="text-sm text-muted-foreground">
+              The more you give, the better it can judge whether the image needs alt text at all. An image that only
+              repeats nearby text, or is pure decoration, should get alt=&quot;&quot;.
+            </p>
+          </div>
+
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="current-alt" className="text-base font-medium">
+                Current alt text (optional)
+              </Label>
+              <Input
+                id="current-alt"
+                value={currentAlt}
+                onChange={(e) => setCurrentAlt(e.target.value)}
+                placeholder="What the image has now, if anything"
+                className="text-base"
+              />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <input
+                  id="in-link"
+                  type="checkbox"
+                  checked={inLink}
+                  onChange={(e) => setInLink(e.target.checked)}
+                  className="h-5 w-5 rounded border-slate-500 accent-teal-700"
+                  aria-describedby="in-link-help"
+                />
+                <Label htmlFor="in-link" className="text-base font-medium">
+                  It is the only thing inside a link or button
+                </Label>
+              </div>
+              <p id="in-link-help" className="text-sm text-muted-foreground">
+                Then the alt names the link or button, so it can never be empty.
+              </p>
+              {inLink && (
+                <div className="space-y-1">
+                  <Label htmlFor="link-purpose" className="text-sm">
+                    Where does it go, or what does it do?
+                  </Label>
+                  <Input
+                    id="link-purpose"
+                    value={linkPurpose}
+                    onChange={(e) => setLinkPurpose(e.target.value)}
+                    placeholder="For example: goes to the home page, opens the cart"
+                    className="text-base"
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Length Preference */}
@@ -980,15 +1046,33 @@ export default function AltTextGenerator() {
             </CardDescription>
           </CardHeader>
           <CardContent className="p-6">
+            {(result.role || result.reason) && (
+              <div className="mb-4 rounded-lg border border-slate-200 p-3 text-sm leading-6 dark:border-slate-700">
+                {result.role && (
+                  <p className="font-semibold text-slate-900 dark:text-white">
+                    {result.decorative
+                      ? 'Decorative here: use an empty alt (alt="") so screen readers skip it'
+                      : {
+                          informative: "Informative: it needs alt text",
+                          functional: "A link or button: the alt names where it goes or what it does",
+                          decorative: "Informative: it needs alt text",
+                          text: "An image of text: the alt includes the words shown",
+                          complex: "A chart or diagram: short alt plus a long description",
+                        }[result.role]}
+                  </p>
+                )}
+                {result.reason && <p className="mt-1 text-slate-700 dark:text-slate-300">{result.reason}</p>}
+              </div>
+            )}
             <div className="bg-muted/30 p-4 rounded-lg relative group">
               <p className="pr-12 text-base leading-relaxed">
-                {result.altText}
+                {result.decorative ? <code className="font-mono">alt=&quot;&quot;</code> : result.altText}
               </p>
               <Button
                 variant="ghost"
                 size="icon"
                 className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                onClick={() => copyToClipboard(result.altText, index)}
+                onClick={() => copyToClipboard(result.decorative ? 'alt=""' : result.altText, index)}
                 aria-label="Copy alt text to clipboard"
               >
                 {copied === index ? (
@@ -998,6 +1082,25 @@ export default function AltTextGenerator() {
                 )}
               </Button>
             </div>
+
+            {result.longDescription && (
+              <div className="mt-4 rounded-lg border border-slate-200 p-4 dark:border-slate-700">
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">Long description</p>
+                <p className="mt-1 text-sm leading-6 text-slate-700 dark:text-slate-300">{result.longDescription}</p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Put this in the page text next to the image or in a linked description, and keep the alt short.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => navigator.clipboard?.writeText(result.longDescription || "").catch(() => {})}
+                >
+                  <Copy className="h-4 w-4 mr-2" aria-hidden="true" />
+                  Copy long description
+                </Button>
+              </div>
+            )}
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-sm">
               <div className="flex flex-wrap items-center gap-4">
@@ -1030,7 +1133,7 @@ export default function AltTextGenerator() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => copyToClipboard(result.altText, index)}
+                  onClick={() => copyToClipboard(result.decorative ? 'alt=""' : result.altText, index)}
                   className="flex-1 md:flex-none"
                 >
                   {copied === index ? (

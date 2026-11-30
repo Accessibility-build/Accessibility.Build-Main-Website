@@ -23,7 +23,7 @@ const TRIAL_LIMITS = {
   // the one tool that produces a domain plus real findings.
   perTool: {
     url_accessibility_auditor: 1,
-    // The alt text checker's AI review sends up to eight images to a vision model.
+    // The alt text checker's AI review sends one batch of up to eight images to a vision model for free visitors.
     alt_text_checker: 2,
   } as Record<string, number>,
 }

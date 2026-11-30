@@ -1,12 +1,57 @@
 import { NextResponse } from "next/server";
-import { openai } from "@ai-sdk/openai";
-import { generateText } from "ai";
+import { reviewSingleImage } from "@/lib/alt-text-audit/review";
+import { PublicUrlError, assertPublicUrl, parsePublicUrl } from "@/lib/public-url";
 import { currentUser } from "@clerk/nextjs/server";
 import { hasEnoughCredits, useCredits } from "@/lib/credits";
 import { errorLogger } from "@/lib/error-logger";
 import { checkTrialLimit, recordTrialUsage } from "@/lib/trial-usage";
 import { getLanguageConfig } from "@/lib/alt-text-languages";
 import { getStyleConfig } from "@/lib/alt-text-styles";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+// One image, through the same engine as the Alt Text Checker's page review: the model decides what
+// the image does where it will appear (informative, a link or button, decorative, an image of text,
+// a chart or diagram), whether it needs alt text at all, and what it should say, plus a long
+// description for complex images. Language, style and length preferences are passed on as extra
+// instructions.
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+
+class ImageInputError extends Error {}
+
+/** Reads an uploaded data: URL, or fetches a public image URL with the same SSRF guard as the URL tools. */
+async function loadImage(source: string): Promise<{ bytes: Uint8Array; mediaType: string }> {
+  if (source.startsWith("data:image/")) {
+    const match = source.match(/^data:(image\/[a-z+.-]+);base64,(.+)$/i);
+    if (!match) throw new ImageInputError("That uploaded image could not be read. Please try another file.");
+    const mediaType = match[1].toLowerCase() === "image/jpg" ? "image/jpeg" : match[1].toLowerCase();
+    if (!IMAGE_TYPES.includes(mediaType)) throw new ImageInputError("Unsupported image format. Please use JPG, PNG, GIF or WebP.");
+    const bytes = new Uint8Array(Buffer.from(match[2], "base64"));
+    if (bytes.byteLength > MAX_IMAGE_BYTES) throw new ImageInputError("Image size should be less than 5MB.");
+    return { bytes, mediaType };
+  }
+  let url = await parsePublicUrl(source);
+  for (let hop = 0; hop < 4; hop++) {
+    const response = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(10_000), headers: { Accept: IMAGE_TYPES.join(","), "User-Agent": "Mozilla/5.0 (compatible; AccessibilityBuildAltText/1.0; +https://accessibility.build/tools/alt-text-generator)" } });
+    if (response.status >= 300 && response.status < 400 && response.headers.get("location")) {
+      url = new URL(response.headers.get("location")!, url);
+      await assertPublicUrl(url);
+      continue;
+    }
+    if (!response.ok) throw new ImageInputError(`That image address returned an error (${response.status}). Check the address, or upload the file instead.`);
+    const mediaType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!IMAGE_TYPES.includes(mediaType)) throw new ImageInputError("That address is not a JPG, PNG, GIF or WebP image. Upload the file instead.");
+    const declared = Number(response.headers.get("content-length") || 0);
+    if (declared > MAX_IMAGE_BYTES) throw new ImageInputError("That image is larger than 5MB. Upload a smaller copy instead.");
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength > MAX_IMAGE_BYTES) throw new ImageInputError("That image is larger than 5MB. Upload a smaller copy instead.");
+    return { bytes, mediaType };
+  }
+  throw new ImageInputError("That image address redirects too many times. Upload the file instead.");
+}
 
 export async function POST(req: Request) {
   let user: Awaited<ReturnType<typeof currentUser>> = null;
@@ -42,6 +87,9 @@ export async function POST(req: Request) {
       targetWordCount = 40,
       language = "en",
       style = "default",
+      currentAlt,
+      linkPurpose,
+      onlyContentOfControl,
     } = body;
 
     // Get language and style configurations
@@ -88,222 +136,75 @@ export async function POST(req: Request) {
       }
     }
 
-    // Construct enhanced prompt for better alt text generation with length preference, language, and style
-    const getSystemPrompt = (
-      lengthStyle: string,
-      wordCount: number,
-      langConfig: typeof languageConfig,
-      styleConf: typeof styleConfig
-    ) => {
-      let lengthGuideline = "";
-
-      switch (lengthStyle) {
-        case "short":
-          lengthGuideline = `Create CONCISE alt text (approximately ${wordCount} words). Focus only on the most essential visual elements.`;
-          break;
-        case "medium":
-          lengthGuideline = `Create moderately detailed alt text (approximately ${wordCount} words). Balance brevity with useful detail.`;
-          break;
-        case "long":
-          lengthGuideline = `Create detailed alt text (approximately ${wordCount} words). Include important visual details and context.`;
-          break;
-        case "comprehensive":
-          lengthGuideline = `Create comprehensive alt text (approximately ${wordCount} words). Provide thorough descriptions suitable for detailed analysis.`;
-          break;
-        case "custom":
-          lengthGuideline = `Create alt text with approximately ${wordCount} words. Adjust detail level accordingly.`;
-          break;
-        default:
-          lengthGuideline = `Create moderately detailed alt text (approximately ${wordCount} words).`;
-      }
-
-      // Build language instruction
-      const languageInstruction = langConfig
-        ? `\n\nLANGUAGE REQUIREMENT:\n${langConfig.promptInstruction}`
-        : "";
-
-      // Build style instruction
-      const styleInstruction = styleConf
-        ? `\n\nSTYLE REQUIREMENT (${styleConf.name}):\n${styleConf.promptInstruction}`
-        : "";
-
-      return `You are an expert accessibility consultant specializing in creating alt text for images. ${lengthGuideline}
-${languageInstruction}
-${styleInstruction}
-
-Your alt text should:
-1. Focus on what's important for understanding the image's purpose
-2. Include relevant visual details that convey meaning
-3. Be written in a natural, flowing style
-4. Avoid redundant phrases like "image of" or "picture of"
-5. Include any visible text if it's important to the content
-6. Describe emotions, actions, and context when relevant
-
-Guidelines:
-- If the image contains important text, include it
-- Focus on elements that convey the image's main message or purpose
-- Use active voice when describing actions
-- Be specific about colors, objects, and people when relevant to the content
-- Consider the context and purpose of where this image will be used
-- Aim for approximately ${wordCount} words in your response
-- IMPORTANT: Generate the alt text in the specified language only`;
+    const lengthGuideline: Record<string, string> = {
+      short: `Keep suggestedAlt concise, about ${targetWordCount} words, with only the essential details.`,
+      medium: `Aim for about ${targetWordCount} words in suggestedAlt, balancing brevity with useful detail.`,
+      long: `Aim for about ${targetWordCount} words in suggestedAlt, including the important visual details.`,
+      comprehensive: `The person wants a thorough description of about ${targetWordCount} words. Keep suggestedAlt to the essentials and put the fuller description in longDescription, whatever the role.`,
+      custom: `Aim for about ${targetWordCount} words in suggestedAlt.`,
     };
-
-    const systemPrompt = getSystemPrompt(lengthPreference, targetWordCount, languageConfig, styleConfig);
-
-    let userPrompt =
-      "Please generate concise, descriptive alt text for this image.";
-
-    if (context && context.trim()) {
-      userPrompt += `\n\nContext: ${context.trim()}\n\nPlease tailor the alt text to be appropriate for this specific use case.`;
-    }
-
-    userPrompt += "\n\nRespond with only the alt text, nothing else.";
+    const instructions = [
+      lengthGuideline[lengthPreference] ?? lengthGuideline.medium,
+      languageConfig ? `Language: ${languageConfig.promptInstruction}` : "",
+      styleConfig ? `Style (${styleConfig.name}): ${styleConfig.promptInstruction}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
 
     const startTime = Date.now();
-
-    // Calculate appropriate token limit based on target word count
-    // Roughly 1.3 tokens per word, with some buffer
-    const calculateMaxTokens = (wordCount: number) => {
-      const baseTokens = Math.max(
-        50,
-        Math.min(1000, Math.ceil(wordCount * 1.5))
-      );
-      return baseTokens;
-    };
-
-    const maxTokens = calculateMaxTokens(targetWordCount);
-
-    // Generate alt text with the configured OpenAI multimodal model.
-    const { text: altText } = await generateText({
-      model: openai("gpt-4o"),
-      messages: [
-        {
-          role: "system",
-          content: systemPrompt,
-        },
-        {
-          role: "user",
-          content: [
-            { type: "text", text: userPrompt },
-            {
-              type: "image",
-              image: imageUrl,
-            },
-          ],
-        },
-      ],
-      maxOutputTokens: maxTokens, // Dynamic token limit based on desired length
-      temperature: 0.3, // Lower temperature for more consistent, focused results
+    const image = await loadImage(imageUrl);
+    const verdict = await reviewSingleImage({
+      image: image.bytes,
+      mediaType: image.mediaType,
+      context: {
+        currentAlt: typeof currentAlt === "string" ? currentAlt.slice(0, 500) : undefined,
+        surroundingText: typeof context === "string" ? context.trim().slice(0, 1500) : undefined,
+        linkPurpose: typeof linkPurpose === "string" ? linkPurpose.trim().slice(0, 300) : undefined,
+        onlyContentOfControl: onlyContentOfControl === true,
+        instructions,
+        pageLanguage: language,
+      },
+      signal: AbortSignal.timeout(45_000),
     });
-
+    if (!verdict) throw new Error("Generated alt text is too short or empty");
     const processingTime = Date.now() - startTime;
 
-    // Clean up the alt text (remove quotes, extra whitespace, etc.)
-    const cleanedAltText = altText
-      .replace(/^["']|["']$/g, "") // Remove surrounding quotes
-      .replace(/\s+/g, " ") // Replace multiple spaces with single space
-      .trim();
+    const decorative = verdict.verdict === "should_be_decorative" || verdict.verdict === "decorative_and_fine";
+    const altText = decorative ? "" : verdict.suggestedAlt;
+    if (!decorative && !altText) throw new Error("Generated alt text is too short or empty");
+    const wordCount = altText ? altText.split(/\s+/).length : 0;
+    const output = {
+      altText,
+      decorative,
+      verdict: verdict.verdict,
+      role: verdict.role,
+      reason: verdict.reason,
+      longDescription: verdict.longDescription ?? "",
+      wordCount,
+      lengthPreference,
+      language,
+      style,
+    };
 
-    // Validate the generated alt text
-    if (!cleanedAltText || cleanedAltText.length < 10) {
-      throw new Error("Generated alt text is too short or empty");
-    }
-
-    // Count words in the generated alt text
-    const wordCount = cleanedAltText.split(/\s+/).length;
-
-    // Set reasonable maximum character limit (approximately 7000 characters for 1000 words)
-    const maxCharacters = Math.max(500, targetWordCount * 7);
-
-    if (cleanedAltText.length > maxCharacters) {
-      // If too long, truncate at the last complete sentence
-      const truncated = cleanedAltText.substring(0, maxCharacters - 100);
-      const lastPeriod = truncated.lastIndexOf(".");
-      const lastComma = truncated.lastIndexOf(",");
-      const cutPoint = Math.max(lastPeriod, lastComma);
-
-      const finalAltText =
-        cutPoint > 50 ? truncated.substring(0, cutPoint + 1) : truncated;
-
-      // Log usage and consume credits (for authenticated users) or record trial usage
-      if (user) {
-        const creditResult = await useCredits(
-          "alt_text_generator",
-          {
-            imageUrl: isBase64 ? "[Base64 Image]" : imageUrl,
-            context,
-            lengthPreference,
-            targetWordCount,
-            originalLength: cleanedAltText.length,
-            truncated: true,
-          },
-          {
-            altText: finalAltText,
-            originalAltText: cleanedAltText,
-            processingTime,
-            wordCount: finalAltText.split(/\s+/).length,
-          },
-          user.id
-        );
-
-        return NextResponse.json({
-          altText: finalAltText,
-          creditsUsed: creditResult.creditsUsed,
-          remainingCredits: creditResult.remainingCredits,
-          note: "Alt text was slightly shortened for optimal length",
-        });
-      } else {
-        // Record trial usage
-        await recordTrialUsage("alt_text_generator");
-
-        return NextResponse.json({
-          altText: finalAltText,
-          note: "Alt text was slightly shortened for optimal length",
-        });
-      }
-    }
-
-    // Log usage and consume credits (for authenticated users) or record trial usage
+    // Charge only after a usable answer: credits for signed-in visitors, a trial use otherwise.
     if (user) {
       const creditResult = await useCredits(
         "alt_text_generator",
         {
-          imageUrl: isBase64 ? "[Base64 Image]" : imageUrl,
+          imageUrl: imageUrl.startsWith("data:") ? "[Base64 Image]" : imageUrl,
           context,
+          linkPurpose,
+          onlyContentOfControl,
           lengthPreference,
           targetWordCount,
-          characterCount: cleanedAltText.length,
         },
-        {
-          altText: cleanedAltText,
-          processingTime,
-          wordCount: cleanedAltText.split(/\s+/).length,
-        },
+        { altText, decorative, role: verdict.role, processingTime, wordCount },
         user.id
       );
-
-      return NextResponse.json({
-        altText: cleanedAltText,
-        creditsUsed: creditResult.creditsUsed,
-        remainingCredits: creditResult.remainingCredits,
-        wordCount: cleanedAltText.split(/\s+/).length,
-        lengthPreference: lengthPreference,
-        language: language,
-        style: style,
-      });
-    } else {
-      // Record trial usage
-      await recordTrialUsage("alt_text_generator");
-
-      return NextResponse.json({
-        altText: cleanedAltText,
-        wordCount: cleanedAltText.split(/\s+/).length,
-        lengthPreference: lengthPreference,
-        language: language,
-        style: style,
-      });
+      return NextResponse.json({ ...output, creditsUsed: creditResult.creditsUsed, remainingCredits: creditResult.remainingCredits });
     }
+    await recordTrialUsage("alt_text_generator");
+    return NextResponse.json(output);
   } catch (error) {
     console.error("Error generating alt text:", error);
 
@@ -314,7 +215,11 @@ Guidelines:
       userId: user?.id || "unknown",
     });
 
-    // Handle specific OpenAI errors
+    if (error instanceof ImageInputError || error instanceof PublicUrlError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    // Handle specific model errors
     if (error instanceof Error) {
       if (error.message.includes("API key")) {
         return NextResponse.json(

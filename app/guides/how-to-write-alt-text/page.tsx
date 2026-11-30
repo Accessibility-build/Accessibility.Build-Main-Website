@@ -969,7 +969,8 @@ export default function HowToWriteAltTextGuidePage() {
               <ToolCallout heading="Step 1: run the Alt Text Checker">
                 Check one page of each template: home, article, product, listing. Fix the Failures first (missing alt,
                 image links and buttons with no name, file names, placeholders), then work through Needs review. The
-                optional AI review suggests alt for up to eight images; treat its suggestions as drafts.
+                optional AI review judges every image, says whether it needs alt at all and writes a fix for each; check
+                its suggestions before you use them.
               </ToolCallout>
               <ol className="mt-6 space-y-4 text-muted-foreground leading-relaxed list-decimal pl-6" start={2}>
                 <li>

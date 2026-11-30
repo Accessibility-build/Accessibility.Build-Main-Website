@@ -50,6 +50,10 @@ export interface CollectedImage {
   caption: string | null
   nearbyText: string | null
   heading: string | null
+  /** CSS selector to find the element in dev tools. */
+  selector: string
+  /** Text of the elements aria-describedby points to (an existing long description). */
+  describedBy: string | null
 }
 
 export interface CollectionResult {
@@ -124,22 +128,43 @@ export type AiVerdictKind =
   | "decorative_and_fine"
   | "needs_alt"
 
+export type ImageRole = "informative" | "functional" | "decorative" | "text" | "complex"
+
 export interface AiVerdict {
   verdict: AiVerdictKind
   reason: string
   /** "" means the image should be decorative (alt=""). */
   suggestedAlt: string
+  /** What the image does on the page, as the model judged it. */
+  role?: ImageRole
+  /** For charts, diagrams, maps and infographics: the detail the short alt leaves out. */
+  longDescription?: string
+  /** Filled in by the browser when the verdict was reused from an earlier page in the same session. */
+  reused?: boolean
 }
 
 export interface CheckedImage extends AuditedImage {
   ai?: AiVerdict
+  /** Identifies the same image in the same role across pages, so a verdict can be reused. */
+  cacheKey?: string
   /** data:image/jpeg;base64 of the element as it rendered, for images sent to the AI review. */
   capture?: string
 }
 
 export type AiStatus =
   | { status: "off" }
-  | { status: "done"; reviewed: number; creditsUsed: number }
+  | {
+      status: "done"
+      reviewed: number
+      creditsUsed: number
+      batches: number
+      /** Images reused from earlier pages in this session, not sent to the model again. */
+      reused: number
+      /** Images left out of the review, and why. */
+      notReviewed: number
+      limitedBy?: "trial" | "credits" | "time" | "cap"
+      model: string
+    }
   | { status: "refused"; reason: "trial" | "credits" | "unavailable"; message: string }
   | { status: "failed"; message: string }
 

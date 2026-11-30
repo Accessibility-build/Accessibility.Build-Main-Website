@@ -80,7 +80,7 @@ const FAQS = [
   {
     question: "How does the AI review work, and what does it cost?",
     answer:
-      "Tick the AI review box and the checker picks up to eight images, starting with those missing alt, then images that are the only content of a link or button, then large images. Each is captured as a screenshot on its own and sent, with its current alt and nearby text, to a third-party vision model, which judges whether the alt fits and suggests better text. Without an account you get two reviews a day; signed in, a review costs 2 credits. Nothing is charged if the review does not complete. The rule checks are always free.",
+      "Tick the AI review box and every image on the page is reviewed, up to 64, starting with those missing alt, then images that are the only content of a link or button, then large images, then the rest, including images marked decorative. Each is captured as a screenshot on its own and sent in batches of eight, with its current alt, its caption, the nearest heading and nearby text, to a third-party vision model. The model decides what the image does on the page, whether it needs alt text at all, and what the alt should be, with a long description for charts and diagrams. Signed in, it costs 2 credits per batch of eight, charged only for batches that complete, and an image already reviewed on an earlier page in the same session is reused at no cost. Without an account you get two reviews a day of up to eight images. The rule checks are always free.",
   },
   {
     question: "Does a clean result mean the page meets WCAG 1.1.1?",
@@ -107,9 +107,9 @@ export default function AltTextCheckerPage() {
         description="Load the page in the checker, read what the rules and the optional AI review found, and fix each image's text alternative."
         steps={[
           { name: "Enter the page address", text: "Type or paste the address of a public page. The checker loads it in a real browser and scrolls it so lazy images load." },
-          { name: "Choose the AI review if you want it", text: "Tick the box to have a vision model judge up to eight images in context and suggest alt text. The rule checks run either way." },
+          { name: "Choose the AI review if you want it", text: "Tick the box to have a vision model judge every image in context, decide whether it needs alt text, and suggest the alt. The rule checks run either way." },
           { name: "Work through the results", text: "Start with Failures, then Needs review. Each image shows its current alt exactly as the page has it, what the rules found and the WCAG criteria involved." },
-          { name: "Fix and check again", text: "Change the alt text in your site, using the suggestions as a starting point, then run the check again. Download the CSV to track the work." },
+          { name: "Fix and check again", text: "Download the fix pack (CSV, Markdown or JSON) with a selector, the recommended alt and an HTML snippet for each image, change the alt text in your site, then run the check again. Check more pages in the same session and the fix pack covers them all." },
         ]}
       />
 
@@ -143,8 +143,8 @@ export default function AltTextCheckerPage() {
               Enter a page address and every image a visitor can see is checked: missing alt attributes,
               linked images and image buttons that leave the control with no name, file names and
               placeholder words used as alt, and alt text that repeats the caption or link beside it. Turn
-              on the AI review and a vision model looks at up to eight images in context and suggests
-              better text.
+              on the AI review and a vision model looks at every image in context, decides whether it
+              needs alt text at all, and writes the fix.
             </p>
           </div>
         </header>
