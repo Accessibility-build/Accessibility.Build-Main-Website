@@ -143,7 +143,7 @@ export function CourseOverview({ course, meta, progress, firstName, teamLicence,
       )}
 
       {course.slug === "was-crash-course" ? <p className="mt-6 rounded-lg border border-slate-300 p-4 text-sm dark:border-slate-700">WAS requires documented practical accessibility experience. Course activities help you practise; they do not replace IAAP’s eligibility requirements. <a href="https://www.accessibilityassociation.org/was-exam" className="font-medium text-blue-800 underline dark:text-blue-300">Check IAAP’s current eligibility guidance</a>.</p> : null}
-      <StudyPlan key={`${userId}:${course.slug}`} slug={course.slug} userId={userId} meta={meta} progress={progress} dateLabel={skills ? "Target finish date (optional)" : undefined} />
+      {skills ? null : <StudyPlan key={`${userId}:${course.slug}`} slug={course.slug} userId={userId} meta={meta} progress={progress} />}
 
       <section aria-labelledby="curriculum-heading" className="mt-10">
         <h2 id="curriculum-heading" className="flex items-center gap-2.5 text-xl font-bold text-slate-900 dark:text-white"><ListChecks aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400" />Curriculum</h2>
