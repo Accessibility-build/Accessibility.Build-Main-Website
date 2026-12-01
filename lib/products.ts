@@ -143,7 +143,7 @@ export const products = {
     inDevelopment: true,
     audience: "For UI, UX, product and visual designers",
     tagline:
-      "A practical online course for designers: color and contrast, typography, layout and reflow, focus states, target size, keyboard and navigation, motion, components, forms, mobile apps, cognitive accessibility, media, data visualization and annotating designs for developers. Illustrated do and don't examples, interactive tools to try each rule, videos of assistive technology in use, a design activity in every lesson, a capstone project, a final exam and a certificate of completion, all mapped to WCAG 2.2 Level AA.",
+      "A practical online course for designers: color and contrast, typography, layout and reflow, focus states, target size, keyboard and navigation, motion, components, forms, mobile apps, cognitive accessibility, media, data visualization and annotating designs for developers. Illustrated do and don't examples, interactive tools to try each rule, videos of assistive technology in use, hands-on design activities in the key lessons, a capstone project, a final exam and a certificate of completion, all mapped to WCAG 2.2 Level AA.",
     format: "Online course on Accessibility.build",
     version: "1.1",
     updated: "25 November 2026",

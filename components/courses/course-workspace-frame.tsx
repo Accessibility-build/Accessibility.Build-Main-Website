@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react"
+import { usePathname, useSearchParams } from "next/navigation"
 import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from "lucide-react"
+import { CourseContentLoading } from "@/components/courses/course-loading"
 import { SkipLink } from "@/components/skip-link"
 import { DisplaySettings } from "@/components/courses/display-settings"
 import { cn } from "@/lib/utils"
@@ -24,6 +26,33 @@ export function CourseWorkspaceFrame({ homeRoute, header, sections, outline, mob
   const desktopToggle = useRef<HTMLButtonElement>(null)
   const mobileToggle = useRef<HTMLButtonElement>(null)
   const preferenceKey = `course-outline:v1:${homeRoute}`
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const location = `${pathname ?? ""}?${searchParams?.toString() ?? ""}`
+  // The link pressed while the next course page loads. Only the content column shows a
+  // placeholder; the header and outline stay put. Cleared once the new page is in place.
+  const [pendingFrom, setPendingFrom] = useState<string | null>(null)
+  const pending = pendingFrom !== null && pendingFrom === location
+
+  useEffect(() => {
+    if (pendingFrom === null) return
+    // A navigation that never completes (offline, cancelled) must not leave the page blank.
+    const timer = window.setTimeout(() => setPendingFrom(null), 15000)
+    return () => window.clearTimeout(timer)
+  }, [pendingFrom])
+
+  function noticeNavigation(event: MouseEvent<HTMLDivElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null
+    if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return
+    const url = new URL(link.href, window.location.href)
+    if (url.origin !== window.location.origin || (!url.pathname.startsWith(`${homeRoute}/`) && url.pathname !== homeRoute)) return
+    // Same page (a #section link or the current lesson) is not a navigation.
+    if (url.pathname === window.location.pathname && url.search === window.location.search) return
+    setPendingFrom(location)
+    const content = document.getElementById("course-content")
+    if (content && content.getBoundingClientRect().top < 0) window.scrollTo({ top: window.scrollY + content.getBoundingClientRect().top })
+  }
 
   useEffect(() => {
     // Start open on both server and client; restore the tab's preference after hydration.
@@ -81,7 +110,7 @@ export function CourseWorkspaceFrame({ homeRoute, header, sections, outline, mob
   }
 
   return (
-    <div className="relative min-h-dvh w-full bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100" data-course-workspace>
+    <div className="relative min-h-dvh w-full bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100" data-course-workspace onClickCapture={noticeNavigation}>
       <SkipLink targetId="course-content">Skip to course content</SkipLink>
       <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
         {header}
@@ -140,8 +169,10 @@ export function CourseWorkspaceFrame({ homeRoute, header, sections, outline, mob
             {outline}
           </div>
         </div>
-        <div id="course-content" className="min-w-0 px-4 py-6 sm:px-6">
-          {children}
+        <div id="course-content" aria-busy={pending || undefined} className="min-w-0 px-4 py-6 sm:px-6">
+          <p role="status" className="sr-only">{pending ? "Loading" : ""}</p>
+          {pending ? <CourseContentLoading /> : null}
+          <div hidden={pending}>{children}</div>
         </div>
       </div>
     </div>

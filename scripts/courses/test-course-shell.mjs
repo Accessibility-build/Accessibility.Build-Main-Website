@@ -188,6 +188,41 @@ try {
     assert.equal(document.getElementById("mobile-course-outline").hidden, false, "Opening another tab does not close the current course outline")
   })
 
+  await test("a course link swaps only the content column for the loading placeholder", async () => {
+    await render()
+    const content = document.getElementById("course-content")
+    const stopNavigation = (event) => event.preventDefault()
+    document.addEventListener("click", stopNavigation)
+    try {
+      const press = (link, init = {}) => act(async () => link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, ...init })))
+      const idle = (why) => {
+        assert.equal(content.querySelector("[data-course-loading]"), null, `No placeholder after ${why}`)
+        assert.equal(content.hasAttribute("aria-busy"), false, `Not busy after ${why}`)
+      }
+      const outlineLink = (key) => mount.querySelector(`#desktop-course-outline a[href="${homeRoute}/chapters/${key}"]`)
+      await press(outlineLink("lesson-two"))
+      idle("pressing the current lesson")
+      await press(mount.querySelector('a[href="#course-content"]'))
+      idle("a same-page link")
+      await press(outlineLink("lesson-three"), { ctrlKey: true })
+      idle("opening a lesson in a new tab")
+      await press(mount.querySelector('a[href="/courses"]'))
+      idle("leaving the course")
+
+      await press(outlineLink("lesson-three"))
+      assert(content.querySelector("[data-course-loading]"), "The placeholder fills the content column")
+      assert.equal(content.getAttribute("aria-busy"), "true")
+      assert.equal(content.querySelector('[role="status"]').textContent, "Loading")
+      assert(document.getElementById("lesson-title").closest("[hidden]"), "The previous lesson is hidden while the next one loads")
+      assert(mount.querySelector('nav[aria-label="Course sections"]'), "Course sections stay in place")
+      assert.equal(document.getElementById("desktop-course-outline").hidden, false, "The outline stays in place")
+      assert(mount.querySelector("header").contains(mount.querySelector('a[href="/courses"]')), "The header stays in place")
+      assert.equal(mount.querySelector("header [data-course-loading]"), null, "The header is never replaced by the placeholder")
+    } finally {
+      document.removeEventListener("click", stopNavigation)
+    }
+  })
+
   await test("skip navigation, unique references and structural accessibility", async () => {
     await render()
     await click(button("Course outline"))
