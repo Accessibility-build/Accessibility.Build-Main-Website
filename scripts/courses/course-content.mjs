@@ -132,7 +132,8 @@ export function validateCourse(course) {
 }
 
 export function blockWords(block) {
-  if (block.type === "figure") return `${block.caption} ${block.alt}`.split(/\s+/).filter(Boolean).length
+  // Alt text replaces the figure for screen reader users rather than adding to it, so it is not reading time.
+  if (block.type === "figure") return `${block.caption ?? ""}`.split(/\s+/).filter(Boolean).length
   if (block.type === "compare") return [block.caption, ...block.items.flatMap((item) => [item.label, item.note])].join(" ").split(/\s+/).filter(Boolean).length
   if (block.type === "widget") return `${block.title} ${block.intro}`.split(/\s+/).filter(Boolean).length + 300
   if (block.type === "video") { const [minutes, seconds] = String(block.duration).split(":").map(Number); return `${block.title} ${block.summary}`.split(/\s+/).filter(Boolean).length + Math.round((minutes + (seconds || 0) / 60) * 200) }
