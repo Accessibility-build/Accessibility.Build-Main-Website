@@ -13,37 +13,37 @@ const MODES = [
 ] as const
 
 const SCENES = {
-  chart: "Bar chart of quarterly sales for two regions",
-  status: "List of three deployment statuses",
-  form: "Sign-up form with one field in error",
-  links: "Paragraph with two links",
+  chart: "Bar chart of monthly online bookings at two Fernhill clinics",
+  status: "Today's status for three Fernhill clinics",
+  form: "Fernhill booking form with one field in error",
+  links: "Fernhill help paragraph with two links",
 } as const
 type Scene = keyof typeof SCENES
 
 function SceneSvg({ scene, cues, pid }: { scene: Scene; cues: boolean; pid: string }) {
   const t = { fontFamily: "system-ui, sans-serif", fontSize: 14, fill: "#1f2937" }
   if (scene === "chart") {
-    const north = [60, 90, 75, 110], south = [80, 70, 100, 95]
+    const riverside = [60, 90, 75, 110], east = [80, 70, 100, 95]
     return (
       <svg viewBox="0 0 360 220" className="h-auto w-full">
         {cues ? <defs><pattern id={pid} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#16a34a" /><rect width="3" height="6" fill="#ffffff" /></pattern></defs> : null}
         <line x1="40" y1="170" x2="340" y2="170" stroke="#4b5563" />
-        {north.map((h, i) => <rect key={`n${i}`} x={52 + i * 72} y={170 - h} width="24" height={h} fill="#dc2626" />)}
-        {south.map((h, i) => <rect key={`s${i}`} x={78 + i * 72} y={170 - h} width="24" height={h} fill={cues ? `url(#${pid})` : "#16a34a"} stroke={cues ? "#166534" : "none"} />)}
-        {["Q1", "Q2", "Q3", "Q4"].map((q, i) => <text key={q} x={66 + i * 72} y="190" {...t}>{q}</text>)}
+        {riverside.map((h, i) => <rect key={`r${i}`} x={52 + i * 72} y={170 - h} width="24" height={h} fill="#dc2626" />)}
+        {east.map((h, i) => <rect key={`e${i}`} x={78 + i * 72} y={170 - h} width="24" height={h} fill={cues ? `url(#${pid})` : "#16a34a"} stroke={cues ? "#166534" : "none"} />)}
+        {["Jan", "Feb", "Mar", "Apr"].map((q, i) => <text key={q} x={64 + i * 72} y="190" {...t}>{q}</text>)}
         {cues ? (
           <>
-            {north.map((h, i) => <text key={`nl${i}`} x={56 + i * 72} y={164 - h} {...t} fontSize="11">N</text>)}
-            {south.map((h, i) => <text key={`sl${i}`} x={83 + i * 72} y={164 - south[i]} {...t} fontSize="11">S</text>)}
+            {riverside.map((h, i) => <text key={`rl${i}`} x={56 + i * 72} y={164 - h} {...t} fontSize="11">R</text>)}
+            {east.map((h, i) => <text key={`el${i}`} x={83 + i * 72} y={164 - east[i]} {...t} fontSize="11">E</text>)}
           </>
         ) : null}
-        <rect x="60" y="202" width="14" height="14" fill="#dc2626" /><text x="80" y="214" {...t}>North{cues ? " (N, solid)" : ""}</text>
-        <rect x="200" y="202" width="14" height="14" fill={cues ? `url(#${pid})` : "#16a34a"} stroke={cues ? "#166534" : "none"} /><text x="220" y="214" {...t}>South{cues ? " (S, striped)" : ""}</text>
+        <rect x="30" y="202" width="14" height="14" fill="#dc2626" /><text x="50" y="214" {...t}>Riverside{cues ? " (R, solid)" : ""}</text>
+        <rect x="205" y="202" width="14" height="14" fill={cues ? `url(#${pid})` : "#16a34a"} stroke={cues ? "#166534" : "none"} /><text x="225" y="214" {...t}>East{cues ? " (E, striped)" : ""}</text>
       </svg>
     )
   }
   if (scene === "status") {
-    const rows = [["API", "#16a34a", "Healthy", "✓"], ["Website", "#dc2626", "Down", "✕"], ["Search", "#ca8a04", "Degraded", "!"]] as const
+    const rows = [["Riverside", "#16a34a", "Open", "✓"], ["Oak Street", "#dc2626", "Closed today", "✕"], ["East", "#ca8a04", "Long wait", "!"]] as const
     return (
       <svg viewBox="0 0 360 170" className="h-auto w-full">
         {rows.map(([name, color, label, glyph], i) => (
@@ -63,7 +63,7 @@ function SceneSvg({ scene, cues, pid }: { scene: Scene; cues: boolean; pid: stri
       <svg viewBox="0 0 360 200" className="h-auto w-full">
         <text x="20" y="30" {...t} fontWeight="600">Email</text>
         <rect x="20" y="40" width="320" height="38" rx="4" fill="#fff" stroke="#6b7280" strokeWidth="1.5" />
-        <text x="32" y="64" {...t}>sam@example.com</text>
+        <text x="32" y="64" {...t}>margaret.doyle@example.com</text>
         <text x="20" y="110" {...t} fontWeight="600">Phone</text>
         <rect x="20" y="120" width="320" height="38" rx="4" fill="#fff" stroke="#dc2626" strokeWidth={cues ? 2.5 : 1.5} />
         <text x="32" y="144" {...t}>12345</text>
@@ -73,8 +73,8 @@ function SceneSvg({ scene, cues, pid }: { scene: Scene; cues: boolean; pid: stri
   }
   return (
     <svg viewBox="0 0 360 120" className="h-auto w-full">
-      <text x="20" y="40" {...t}>Read our <tspan fill="#2563eb" textDecoration={cues ? "underline" : undefined}>returns policy</tspan> before you</text>
-      <text x="20" y="64" {...t}>send items back, or <tspan fill="#2563eb" textDecoration={cues ? "underline" : undefined}>contact support</tspan>.</text>
+      <text x="20" y="40" {...t}>Read how to <tspan fill="#2563eb" textDecoration={cues ? "underline" : undefined}>prepare for your visit</tspan> before</text>
+      <text x="20" y="64" {...t}>you come in, or <tspan fill="#2563eb" textDecoration={cues ? "underline" : undefined}>call your clinic</tspan>.</text>
     </svg>
   )
 }

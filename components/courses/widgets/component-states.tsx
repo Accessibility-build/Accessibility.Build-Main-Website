@@ -42,7 +42,8 @@ function Preview({ component, state, cue }: { component: string; state: State | 
   }
   const disabled = state === "disabled"
   const cls = state === "default" ? styles.none : disabled ? (cue === "none" ? styles.none : "border border-dashed border-slate-400 bg-slate-100 text-slate-600") : styles[cue]
-  const text = component === "tab" ? "Details" : component === "checkbox" ? "Email me updates" : "Save draft"
+  // Fernhill Clinic samples: the My visits tabs, a Find a clinic filter and a booking form option.
+  const text = component === "tab" ? "Upcoming" : component === "checkbox" ? "Text me reminders" : "Open now"
   return <span className={cn(base, cls)}>{component === "checkbox" ? <span className="flex h-4 w-4 items-center justify-center rounded-sm border-2 border-current text-[10px]">{state === "selected" && cue === "icon" ? "✓" : ""}</span> : state === "selected" && cue === "icon" ? <span>✓</span> : null}{text}{disabled && cue !== "none" ? <span className="sr-only"> (unavailable)</span> : ""}</span>
 }
 

@@ -6,9 +6,10 @@ import { Verdict } from "./verdict"
 import { wInput, wLabel } from "./ui"
 
 const BACKGROUNDS = [
-  { id: "white", label: "White page", bg: "#ffffff", text: "#111827", btn: "#1d4ed8", btnText: "#ffffff" },
-  { id: "navy", label: "Dark navy band", bg: "#1e293b", text: "#f8fafc", btn: "#f8fafc", btnText: "#0f172a" },
-  { id: "brand", label: "Brand blue band", bg: "#2563eb", text: "#ffffff", btn: "#ffffff", btnText: "#1e3a8a" },
+  // Surfaces from the Fernhill Clinic website.
+  { id: "white", label: "White page", bg: "#ffffff", text: "#111827", btn: "#12263F", btnText: "#ffffff" },
+  { id: "navy", label: "Navy header", bg: "#12263F", text: "#f8fafc", btn: "#f8fafc", btnText: "#12263F" },
+  { id: "brand", label: "Teal booking banner", bg: "#0F766E", text: "#ffffff", btn: "#ffffff", btnText: "#12263F" },
 ]
 type Style = "solid" | "dashed" | "two-tone"
 
@@ -16,7 +17,7 @@ export function FocusIndicator({ idPrefix }: { idPrefix: string }) {
   const scope = `fi-${useId().replace(/[^a-zA-Z0-9]/g, "")}`
   const [width, setWidth] = useState(2)
   const [offset, setOffset] = useState(2)
-  const [color, setColor] = useState("#2563eb")
+  const [color, setColor] = useState("#00a3ad")
   const [style, setStyle] = useState<Style>("solid")
   const twoTone = style === "two-tone"
   // Two-tone: a dark outline plus a white halo, so one of the two meets 3:1 on any background.

@@ -8,11 +8,12 @@ import { wLabel, wRing } from "./ui"
 type Background = "none" | "translucent" | "solid"
 type Position = "over" | "above" | "top"
 
-const CAPTION = "[door closes] See you at ten tomorrow."
+// A line from Fernhill Clinic's "How to book" explainer video.
+const CAPTION = "[phone chimes] Your visit is booked."
 const TEXT = "#ffffff"
 const SCENES = [
-  { id: "light", name: "Bright scene", color: "#DCE6EA", shape: "#F5F9FB" },
-  { id: "dark", name: "Dark scene", color: "#1B2733", shape: "#2A3A4A" },
+  { id: "light", name: "Bright waiting room", color: "#DCE6EA", shape: "#F5F9FB" },
+  { id: "dark", name: "Dark app close-up", color: "#1B2733", shape: "#2A3A4A" },
 ]
 const SIZES = [
   { value: 16, label: "Small, 16 px" },
@@ -72,7 +73,7 @@ export function CaptionStyler({ idPrefix }: { idPrefix: string }) {
           <li key={scene.id} className="space-y-2">
             <div
               role="img"
-              aria-label={`Video frame, ${scene.name.toLowerCase()}. White caption text at ${size} pixels with ${background === "none" ? "no background" : background === "solid" ? "a solid black background" : "a translucent black background"}, ${position === "top" ? "at the top" : position === "above" ? "above the player controls" : "on top of the player controls"}.`}
+              aria-label={`Frame from the How to book video, ${scene.name.toLowerCase()}. White caption text at ${size} pixels with ${background === "none" ? "no background" : background === "solid" ? "a solid black background" : "a translucent black background"}, ${position === "top" ? "at the top" : position === "above" ? "above the player controls" : "on top of the player controls"}.`}
               className="relative aspect-video w-full overflow-hidden rounded-lg border border-slate-400"
               style={{ background: scene.color, fontFamily: "system-ui, sans-serif" }}
             >

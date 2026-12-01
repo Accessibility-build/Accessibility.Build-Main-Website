@@ -7,14 +7,14 @@ import { wLabel } from "./ui"
 function Layout({ responsive }: { responsive: boolean }) {
   return (
     <div style={{ font: "16px/1.5 system-ui, sans-serif", color: "#111827", minWidth: responsive ? undefined : 900 }}>
-      <div style={{ display: "flex", flexWrap: responsive ? "wrap" : "nowrap", gap: 16, alignItems: "center", justifyContent: "space-between", padding: "12px 16px", background: "#1e3a8a", color: "#fff" }}>
-        <strong>Northwind Travel</strong>
-        <span style={{ display: "flex", flexWrap: responsive ? "wrap" : "nowrap", gap: 16 }}><span>Flights</span><span>Hotels</span><span>Help</span><span>Sign in</span></span>
+      <div style={{ display: "flex", flexWrap: responsive ? "wrap" : "nowrap", gap: 16, alignItems: "center", justifyContent: "space-between", padding: "12px 16px", background: "#12263F", color: "#fff" }}>
+        <strong>Fernhill Clinic</strong>
+        <span style={{ display: "flex", flexWrap: responsive ? "wrap" : "nowrap", gap: 16 }}><span>Find a clinic</span><span>My visits</span><span>Help</span><span>Sign in</span></span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: responsive ? "repeat(auto-fit, minmax(220px, 1fr))" : "260px 1fr 220px", gap: 16, padding: 16 }}>
-        <div style={{ background: "#f1f5f9", padding: 12, borderRadius: 8 }}><strong>Filters</strong><p style={{ margin: "8px 0 0" }}>Price, stops, airline</p></div>
-        <div style={{ padding: 12, border: "1px solid #cbd5e1", borderRadius: 8 }}><strong>London to Lisbon</strong><p style={{ margin: "8px 0 0" }}>Departs 08:15, arrives 11:00. Direct. From $142 return including a cabin bag.</p></div>
-        <div style={{ background: "#f1f5f9", padding: 12, borderRadius: 8 }}><strong>Your trip</strong><p style={{ margin: "8px 0 0" }}>2 adults, 5 nights</p></div>
+        <div style={{ background: "#f1f5f9", padding: 12, borderRadius: 8 }}><strong>Filters</strong><p style={{ margin: "8px 0 0" }}>Open now, Saturday hours, step-free entrance</p></div>
+        <div style={{ padding: 12, border: "1px solid #cbd5e1", borderRadius: 8 }}><strong>Fernhill Riverside</strong><p style={{ margin: "8px 0 0" }}>Open today 8:00 AM to 6:00 PM. Next available: Friday, March 6, 9:00 AM. Step-free entrance.</p></div>
+        <div style={{ background: "#f1f5f9", padding: 12, borderRadius: 8 }}><strong>Your search</strong><p style={{ margin: "8px 0 0" }}>Flu shot, within 5 miles</p></div>
       </div>
     </div>
   )
@@ -56,7 +56,7 @@ export function Reflow({ idPrefix }: { idPrefix: string }) {
       </div>
       <div ref={frame} className="rounded-lg border border-slate-300 bg-slate-100 p-2 dark:border-slate-700 dark:bg-slate-900">
         <div style={{ width: width * scale, height: height * scale }} className="mx-auto overflow-hidden">
-          <div ref={inner} aria-label={`Preview of a travel search page at ${width} CSS pixels wide, scaled to fit. ${scrolls ? "The right side of the layout is cut off." : "All content fits the width."}`} role="img" className="overflow-hidden bg-white" style={{ width, transform: `scale(${scale})`, transformOrigin: "top left", outline: scrolls ? "3px dashed #b91c1c" : undefined, outlineOffset: -3 }}>
+          <div ref={inner} aria-label={`Preview of the Fernhill Clinic Find a clinic page at ${width} CSS pixels wide, scaled to fit. ${scrolls ? "The right side of the layout is cut off." : "All content fits the width."}`} role="img" className="overflow-hidden bg-white" style={{ width, transform: `scale(${scale})`, transformOrigin: "top left", outline: scrolls ? "3px dashed #b91c1c" : undefined, outlineOffset: -3 }}>
             <div style={{ overflow: "hidden", width }}><Layout responsive={responsive} /></div>
           </div>
         </div>

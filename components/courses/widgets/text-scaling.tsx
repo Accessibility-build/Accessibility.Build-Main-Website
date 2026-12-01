@@ -12,9 +12,9 @@ const SIZES = [
   { value: 3.1, label: "Largest accessibility size (about three times the default)" },
 ]
 const VISITS = [
-  { title: "Annual checkup", place: "Riverside clinic, room 4", when: "Tuesday, May 12", time: "9:30 AM" },
-  { title: "Physical therapy", place: "Harbor Street clinic", when: "Thursday, May 21", time: "2:15 PM" },
-  { title: "Blood test", place: "Riverside clinic, lab", when: "Monday, June 1", time: "8:00 AM" },
+  { title: "Flu shot", place: "Fernhill Riverside", when: "Friday, March 6", time: "9:00 AM" },
+  { title: "Physical therapy", place: "Fernhill East, room 4", when: "Thursday, March 19", time: "2:15 PM" },
+  { title: "Blood test", place: "Fernhill Riverside, lab", when: "Monday, March 30", time: "8:00 AM" },
 ]
 const BASE = 15
 // Tall enough for three lines of text at the default size, and no taller.
@@ -67,7 +67,7 @@ export function TextScaling({ idPrefix }: { idPrefix: string }) {
             ref={screen}
             tabIndex={0}
             role="group"
-            aria-label={`Phone screen preview: appointment list at ${label}. ${flexible ? "Rows wrap and grow; the screen scrolls." : "Rows have a fixed height and one line of text."}`}
+            aria-label={`Phone screen preview: Fernhill Clinic app appointment list at ${label}. ${flexible ? "Rows wrap and grow; the screen scrolls." : "Rows have a fixed height and one line of text."}`}
             className={`relative h-[30rem] overflow-y-auto overflow-x-hidden rounded-[1.25rem] bg-white text-slate-900 ${wRing}`}
             style={{ fontFamily: "system-ui, sans-serif", fontSize: size, lineHeight: 1.3 }}
           >

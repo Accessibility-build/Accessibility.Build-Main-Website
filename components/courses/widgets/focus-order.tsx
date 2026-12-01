@@ -5,16 +5,16 @@ import { cn } from "@/lib/utils"
 import { Verdict } from "./verdict"
 import { wButton, wRing } from "./ui"
 
-// A two-column checkout. The logical order follows reading order: header, then the form column, then the summary column.
+// Fernhill Clinic's two-column Book an appointment page (Step 2 of 3). The logical order follows reading order: header, then the form column, then the summary column.
 const ITEMS = [
   { id: "skip", label: "Skip to main content link", area: "top", why: "A skip link is the first stop so keyboard users can bypass the header." },
-  { id: "logo", label: "Logo, links to home", area: "header", why: "Header items follow in visual reading order, left to right." },
+  { id: "logo", label: "Fernhill Clinic logo, links to home", area: "header", why: "Header items follow in visual reading order, left to right." },
   { id: "help", label: "Help link", area: "header", why: "Header items follow in visual reading order, left to right." },
-  { id: "email", label: "Email field", area: "form", why: "The form is the main task; its fields follow top to bottom." },
-  { id: "name", label: "Full name field", area: "form", why: "Fields follow the order they appear in." },
-  { id: "card", label: "Card number field", area: "form", why: "Fields follow the order they appear in." },
-  { id: "coupon", label: "Coupon code field", area: "summary", why: "The summary column comes after the form column, top to bottom." },
-  { id: "pay", label: "Pay now button", area: "summary", why: "The final action comes last, after everything it depends on." },
+  { id: "name", label: "Full name field", area: "form", why: "The form is the main task; its fields follow top to bottom." },
+  { id: "dob", label: "Date of birth field", area: "form", why: "Fields follow the order they appear in." },
+  { id: "email", label: "Email field", area: "form", why: "Fields follow the order they appear in." },
+  { id: "change", label: "Change appointment link", area: "summary", why: "The summary column comes after the form column, top to bottom." },
+  { id: "continue", label: "Continue to step 3 button", area: "summary", why: "The final action comes last, after everything it depends on." },
 ] as const
 const LOGICAL = ITEMS.map((i) => i.id)
 type Id = (typeof ITEMS)[number]["id"]
@@ -42,10 +42,10 @@ export function FocusOrder() {
       <p className="text-sm">Activate the elements in the order a keyboard user should reach them. Activate a numbered element again to remove it.</p>
       <div className="space-y-3 rounded-lg border border-slate-300 bg-slate-100 p-3 text-slate-900 dark:border-slate-700">
         {btn("skip", "sm:w-1/2")}
-        <div className="grid gap-2 rounded-md bg-slate-800 p-2 sm:grid-cols-2" aria-label="Header" role="group">{btn("logo")}{btn("help")}</div>
+        <div className="grid gap-2 rounded-md bg-[#12263F] p-2 sm:grid-cols-2" aria-label="Header" role="group">{btn("logo")}{btn("help")}</div>
         <div className="grid gap-3 md:grid-cols-[3fr_2fr]">
-          <div role="group" aria-label="Checkout form" className="space-y-2 rounded-md bg-white p-3 shadow-sm"><p className="text-base font-bold">Checkout</p>{btn("email")}{btn("name")}{btn("card")}</div>
-          <div role="group" aria-label="Order summary" className="space-y-2 rounded-md bg-white p-3 shadow-sm"><p className="text-base font-bold">Order summary</p><p className="text-sm">2 items, $84.00</p>{btn("coupon")}{btn("pay")}</div>
+          <div role="group" aria-label="Your details form" className="space-y-2 rounded-md bg-white p-3 shadow-sm"><p className="text-base font-bold">Book an appointment</p><p className="text-sm">Step 2 of 3: Your details</p>{btn("name")}{btn("dob")}{btn("email")}</div>
+          <div role="group" aria-label="Appointment summary" className="space-y-2 rounded-md bg-white p-3 shadow-sm"><p className="text-base font-bold">Your appointment</p><p className="text-sm">Flu shot, Friday, March 6, 9:00 AM, Fernhill Riverside</p>{btn("change")}{btn("continue")}</div>
         </div>
       </div>
       <div className="flex flex-wrap gap-3">

@@ -6,14 +6,14 @@ import { wButton, wInput } from "./ui"
 
 type Level = "p" | "h1" | "h2" | "h3" | "h4"
 const BLOCKS: Array<{ id: string; text: string; look: string; expected: Level; why: string }> = [
-  { id: "title", text: "Spring timetable", look: "text-2xl font-bold", expected: "h1", why: "The page topic: the one H1." },
-  { id: "intro", text: "New routes start on 6 April. Check your journey before you travel.", look: "text-base", expected: "p", why: "Body text, not a heading." },
-  { id: "changes", text: "Route changes", look: "text-lg font-bold", expected: "h2", why: "A main section of the page." },
-  { id: "weekday", text: "Weekday services", look: "text-base font-bold", expected: "h3", why: "A subsection of Route changes." },
-  { id: "weekend", text: "Weekend services", look: "text-base font-bold", expected: "h3", why: "Also a subsection of Route changes, so the same level as Weekday services." },
-  { id: "note", text: "Note: Platform 4 is closed for repairs.", look: "text-base font-bold", expected: "p", why: "Bold styling for emphasis does not make it a heading; it does not introduce a section." },
-  { id: "access", text: "Step-free access", look: "text-lg font-bold", expected: "h2", why: "A new main section at the same level as Route changes." },
-  { id: "help", text: "Contact us", look: "text-lg font-bold", expected: "h2", why: "Another main section." },
+  { id: "title", text: "Fernhill Riverside", look: "text-2xl font-bold", expected: "h1", why: "The page topic: the one H1." },
+  { id: "intro", text: "New Saturday hours start on March 7. Check the times before you visit.", look: "text-base", expected: "p", why: "Body text, not a heading." },
+  { id: "changes", text: "Opening hours", look: "text-lg font-bold", expected: "h2", why: "A main section of the page." },
+  { id: "weekday", text: "Weekday hours", look: "text-base font-bold", expected: "h3", why: "A subsection of Opening hours." },
+  { id: "weekend", text: "Weekend hours", look: "text-base font-bold", expected: "h3", why: "Also a subsection of Opening hours, so the same level as Weekday hours." },
+  { id: "note", text: "Note: The lab is closed on Saturdays.", look: "text-base font-bold", expected: "p", why: "Bold styling for emphasis does not make it a heading; it does not introduce a section." },
+  { id: "access", text: "Step-free access", look: "text-lg font-bold", expected: "h2", why: "A new main section at the same level as Opening hours." },
+  { id: "help", text: "Contact the clinic", look: "text-lg font-bold", expected: "h2", why: "Another main section." },
 ]
 
 export function HeadingOutline({ idPrefix }: { idPrefix: string }) {
@@ -29,7 +29,7 @@ export function HeadingOutline({ idPrefix }: { idPrefix: string }) {
   ]
   return (
     <div className="space-y-4">
-      <p className="text-sm">Choose a level for each block of this page design. The outline shows what screen reader users get when they list the headings.</p>
+      <p className="text-sm">Choose a level for each block of the Fernhill Riverside clinic page. The outline shows what screen reader users get when they list the headings.</p>
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
         <ol role="list" className="space-y-2 rounded-lg border border-slate-300 bg-white p-4 text-slate-900">
           {BLOCKS.map((b) => (

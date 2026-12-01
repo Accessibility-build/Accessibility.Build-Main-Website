@@ -51,10 +51,10 @@ export function ReducedMotion() {
         </div>
       ) : null}
       <div className="overflow-hidden rounded-lg border border-slate-300 bg-white p-6 dark:border-slate-700">
-        <div style={motion} className="max-w-sm rounded-xl bg-blue-800 p-5 text-white shadow">
+        <div style={motion} className="max-w-sm rounded-xl bg-[#12263F] p-5 text-white shadow">
           <p className="text-sm font-semibold uppercase tracking-wider">New</p>
-          <p className="mt-1 text-xl font-bold">Spring timetable is live</p>
-          <p className="mt-1 text-sm">Plan your journey with the updated routes.</p>
+          <p className="mt-1 text-xl font-bold">Flu shots are open for booking</p>
+          <p className="mt-1 text-sm">Book yours in the Fernhill Clinic app at any of our clinics.</p>
         </div>
       </div>
       <p className="text-sm text-slate-600 dark:text-slate-400">

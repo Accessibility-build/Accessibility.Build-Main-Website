@@ -19,40 +19,40 @@ type Scenario = {
 
 const SCENARIOS: Scenario[] = [
   {
-    id: "product", label: "Product photo", decorative: false, maxLength: 150,
-    context: "A shop page sells this backpack. The photo is the only place the color and the laptop sleeve are shown; the name and price are text next to it.",
-    draw: <svg viewBox="0 0 160 110" className="h-full w-full"><rect width="160" height="110" fill="#e0f2fe" /><rect x="52" y="18" width="56" height="78" rx="14" fill="#1e3a8a" /><rect x="60" y="30" width="40" height="34" rx="6" fill="#3b5bab" /><rect x="70" y="10" width="20" height="14" rx="6" fill="none" stroke="#1e3a8a" strokeWidth="4" /></svg>,
-    must: [{ label: "Says what it is (a backpack or daypack)", any: /backpack|daypack|bag|rucksack/ }, { label: "Includes the color (navy)", any: /navy|blue/ }, { label: "Mentions the laptop sleeve", any: /laptop|sleeve/ }],
-    model: "Navy daypack with a padded laptop sleeve",
+    id: "entrance", label: "Clinic photo", decorative: false, maxLength: 150,
+    context: "On the Fernhill Riverside page of Find a clinic, this photo is the only place the step-free entrance is shown: a ramp leads up to an automatic sliding door. The clinic name and address are text next to it.",
+    draw: <svg viewBox="0 0 160 110" className="h-full w-full"><rect width="160" height="110" fill="#e0f2f1" /><rect x="18" y="22" width="124" height="70" fill="#c8b8a6" /><rect x="18" y="16" width="124" height="10" fill="#12263F" /><rect x="40" y="30" width="54" height="9" rx="2" fill="#0F766E" /><rect x="96" y="44" width="34" height="48" fill="#bfe3e6" stroke="#12263F" strokeWidth="2" /><line x1="113" y1="44" x2="113" y2="92" stroke="#12263F" strokeWidth="2" /><path d="M20 92 L96 84 L96 92 Z" fill="#9ca3af" /><line x1="22" y1="84" x2="96" y2="77" stroke="#374151" strokeWidth="2" /><rect x="26" y="50" width="22" height="18" fill="#bfe3e6" /><rect x="58" y="50" width="22" height="18" fill="#bfe3e6" /><rect y="92" width="160" height="18" fill="#9ca3af" /></svg>,
+    must: [{ label: "Says what it shows (the entrance)", any: /entrance|entry|door|way in/ }, { label: "Mentions the ramp (step-free access)", any: /ramp|step-free|step free|no steps|level access|wheelchair/ }, { label: "Mentions the automatic door", any: /automatic|sliding|power/ }],
+    model: "Step-free entrance: a ramp leads up to an automatic sliding door",
   },
   {
-    id: "decorative", label: "Decorative swirl", decorative: true, maxLength: 0,
-    context: "A thin swirl sits between two paragraphs on a blog post. It adds style and carries no information.",
-    draw: <svg viewBox="0 0 160 110" className="h-full w-full"><rect width="160" height="110" fill="#ffffff" /><path d="M20 55 C 50 25, 70 85, 100 55 S 140 40, 140 55" fill="none" stroke="#6b7280" strokeWidth="3" /></svg>,
+    id: "decorative", label: "Decorative divider", decorative: true, maxLength: 0,
+    context: "A thin leaf pattern sits between two sections of the “Prepare for your visit” page on the Fernhill Clinic website. It adds style and carries no information.",
+    draw: <svg viewBox="0 0 160 110" className="h-full w-full"><rect width="160" height="110" fill="#ffffff" /><path d="M20 55 C 50 40, 110 70, 140 55" fill="none" stroke="#00A3AD" strokeWidth="2.5" /><path d="M58 50 q 6 -10 14 -6 q -4 9 -14 6 Z" fill="#00A3AD" /><path d="M88 60 q 8 8 14 2 q -6 -8 -14 -2 Z" fill="#00A3AD" /></svg>,
     must: [], model: "Mark it decorative: empty alt (alt=\"\"), so screen readers skip it.",
   },
   {
     id: "icon-link", label: "Icon-only link", decorative: false, maxLength: 40,
-    context: "A magnifier icon in the header is a link that opens the search page. It has no visible text.",
-    draw: <svg viewBox="0 0 160 110" className="h-full w-full"><rect width="160" height="110" fill="#f3f4f6" /><circle cx="74" cy="50" r="20" fill="none" stroke="#111827" strokeWidth="6" /><path d="m88 64 18 18" stroke="#111827" strokeWidth="7" strokeLinecap="round" /></svg>,
+    context: "A magnifier icon in the Fernhill Clinic header is a link that opens the site search page. It has no visible text.",
+    draw: <svg viewBox="0 0 160 110" className="h-full w-full"><rect width="160" height="110" fill="#12263F" /><circle cx="74" cy="50" r="20" fill="none" stroke="#ffffff" strokeWidth="6" /><path d="m88 64 18 18" stroke="#ffffff" strokeWidth="7" strokeLinecap="round" /></svg>,
     must: [{ label: "Names the function (search)", any: /search/ }],
     avoid: [{ label: "Describes the picture instead of the function (magnifier, magnifying glass, icon)", re: /magnif|glass|icon/ }],
     model: "Search",
   },
   {
     id: "chart", label: "Chart", decorative: false, maxLength: 160,
-    context: "A report shows a bar chart of quarterly sales: Q1 $40k, Q2 $44k, Q3 $46k, Q4 $48k. A data table with the same numbers follows the chart.",
-    draw: <svg viewBox="0 0 160 110" className="h-full w-full"><rect width="160" height="110" fill="#ffffff" /><line x1="20" y1="95" x2="150" y2="95" stroke="#374151" /><rect x="30" y="55" width="20" height="40" fill="#1d4ed8" /><rect x="60" y="51" width="20" height="44" fill="#1d4ed8" /><rect x="90" y="49" width="20" height="46" fill="#1d4ed8" /><rect x="120" y="47" width="20" height="48" fill="#1d4ed8" /></svg>,
-    must: [{ label: "Says what is measured (sales)", any: /sales|revenue/ }, { label: "Gives the main finding (it rises)", any: /ris|increas|grew|grow|up |upward|climb/ }, { label: "Includes the range or change ($40k to $48k, or 20%)", any: /40|48|20 ?%|20 percent/ }],
-    model: "Bar chart: quarterly sales rose steadily from $40k in Q1 to $48k in Q4, a 20% increase. Full figures in the table below.",
+    context: "A Fernhill Clinic report shows a bar chart of appointments booked online each month: January 1,200, February 1,350, March 1,500, April 1,800. A data table with the same numbers follows the chart.",
+    draw: <svg viewBox="0 0 160 110" className="h-full w-full"><rect width="160" height="110" fill="#ffffff" /><line x1="20" y1="95" x2="150" y2="95" stroke="#374151" /><rect x="30" y="55" width="20" height="40" fill="#0F766E" /><rect x="60" y="50" width="20" height="45" fill="#0F766E" /><rect x="90" y="45" width="20" height="50" fill="#0F766E" /><rect x="120" y="35" width="20" height="60" fill="#0F766E" /></svg>,
+    must: [{ label: "Says what is measured (appointments booked online)", any: /appointment|booking|booked/ }, { label: "Gives the main finding (it rises)", any: /ris|increas|grew|grow|up |upward|climb/ }, { label: "Includes the range or change (1,200 to 1,800, or 50%)", any: /1,?200|1,?800|50 ?%|50 percent/ }],
+    model: "Bar chart: appointments booked online rose every month, from 1,200 in January to 1,800 in April, a 50% increase. Full figures in the table below.",
   },
   {
     id: "logo", label: "Logo link", decorative: false, maxLength: 40,
-    context: "The Northwind logo (an image) in the header links to the home page.",
-    draw: <svg viewBox="0 0 160 110" className="h-full w-full"><rect width="160" height="110" fill="#ffffff" /><circle cx="44" cy="55" r="18" fill="#047857" /><text x="70" y="62" fontFamily="system-ui, sans-serif" fontSize="18" fontWeight="700" fill="#111827">Northwind</text></svg>,
-    must: [{ label: "Includes the company name (Northwind)", any: /northwind/ }],
+    context: "The Fernhill Clinic logo (an image) in the header links to the home page.",
+    draw: <svg viewBox="0 0 160 110" className="h-full w-full"><rect width="160" height="110" fill="#ffffff" /><circle cx="38" cy="55" r="18" fill="#00A3AD" /><path d="M38 66 C 30 58, 30 48, 38 42 C 46 48, 46 58, 38 66 Z" fill="#ffffff" /><text x="62" y="52" fontFamily="system-ui, sans-serif" fontSize="18" fontWeight="700" fill="#12263F">Fernhill</text><text x="62" y="73" fontFamily="system-ui, sans-serif" fontSize="18" fontWeight="700" fill="#12263F">Clinic</text></svg>,
+    must: [{ label: "Includes the clinic name (Fernhill)", any: /fernhill/ }],
     avoid: [{ label: "Uses the word logo, which adds nothing for most users", re: /\blogo\b/ }],
-    model: "Northwind home",
+    model: "Fernhill Clinic home",
   },
 ]
 
@@ -109,7 +109,7 @@ export function AltTextWriter({ idPrefix }: { idPrefix: string }) {
           </div>
         ) : null}
       </div>
-      <p className="text-sm text-slate-600 dark:text-slate-400">The feedback checks for key information and common mistakes; it cannot judge every good answer. Alt text depends on context: the same photo needs different alt text on a shop page and in a news story.</p>
+      <p className="text-sm text-slate-600 dark:text-slate-400">The feedback checks for key information and common mistakes; it cannot judge every good answer. Alt text depends on context: the same entrance photo needs different alt text on Find a clinic and in a news story about the new ramp.</p>
     </div>
   )
 }

@@ -34,7 +34,7 @@ export function FormErrorDesigner({ idPrefix }: { idPrefix: string }) {
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-2">
         <fieldset>
-          <legend className={wLabel}>Design the error state for the Email field</legend>
+          <legend className={wLabel}>Design the error state for the Email field on Fernhill Clinic&apos;s Book an appointment form</legend>
           <div className="mt-2 space-y-1">
             {OPTIONS.map((o) => (
               <label key={o.id} className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
@@ -45,12 +45,12 @@ export function FormErrorDesigner({ idPrefix }: { idPrefix: string }) {
           </div>
           <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={gray} onChange={(e) => setGray(e.target.checked)} className="h-5 w-5 accent-blue-700" />View without color</label>
         </fieldset>
-        <div role="img" aria-label={`Preview of the Email field in its error state. ${on.summary ? "An error summary box at the top lists: Enter an email address. " : ""}${on.label ? "Visible label Email. " : "No visible label. "}The field contains sam@example and has a ${on.thick ? "2 pixel" : "1 pixel"} ${on.red ? "red" : "grey"} border${on.icon ? ", an error icon" : ""}${message ? `, and the message: ${message}` : ""}.`} className="rounded-lg border border-slate-300 bg-white p-5 text-slate-900" style={gray ? { filter: "grayscale(1)" } : undefined}>
+        <div role="img" aria-label={`Preview of the Email field in its error state. ${on.summary ? "An error summary box at the top lists: Enter an email address. " : ""}${on.label ? "Visible label Email. " : "No visible label. "}The field contains margaret.doyle@example and has a ${on.thick ? "2 pixel" : "1 pixel"} ${on.red ? "red" : "grey"} border${on.icon ? ", an error icon" : ""}${message ? `, and the message: ${message}` : ""}.`} className="rounded-lg border border-slate-300 bg-white p-5 text-slate-900" style={gray ? { filter: "grayscale(1)" } : undefined}>
           <div aria-hidden="true">
             {on.summary ? <div className="mb-4 rounded-md border-2 border-red-700 p-3 text-sm"><p className="font-bold">There is a problem</p><p className="mt-1 text-blue-800 underline">Enter an email address</p></div> : null}
             {on.label ? <p className="text-sm font-semibold">Email</p> : null}
             <div className="mt-1 flex items-center gap-2 rounded-md bg-white px-3 py-2.5 text-base" style={{ border: `${on.thick ? 2 : 1}px solid ${on.red ? "#b91c1c" : "#6b7280"}` }}>
-              <span className="flex-1">sam@example</span>{on.icon ? <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-700 text-xs font-bold text-white">!</span> : null}
+              <span className="min-w-0 flex-1 break-all">margaret.doyle@example</span>{on.icon ? <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-700 text-xs font-bold text-white">!</span> : null}
             </div>
             {message ? <p className="mt-1.5 text-sm font-medium text-red-800">{message}</p> : null}
           </div>

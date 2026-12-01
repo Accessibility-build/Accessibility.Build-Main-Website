@@ -4,11 +4,11 @@ import { Verdict } from "./verdict"
 import { wButton, wInput } from "./ui"
 
 const LINKS = [
-  { id: "pdf", before: "The spring timetable is ready.", text: "Click here", after: "", target: "Downloads the timetable as a 2 MB PDF", needsFormat: true, model: "Download the spring timetable (PDF, 2 MB)" },
-  { id: "card", before: "Station upgrades finished early. Lifts now serve every platform at Central.", text: "Read more", after: "", target: "Opens the full news story about the Central station upgrade", needsFormat: false, model: "Read about the Central station upgrade" },
-  { id: "url", before: "Plan your journey with", text: "https://www.northwind-rail.example/journey-planner?ref=home", after: ".", target: "Opens the journey planner", needsFormat: false, model: "the journey planner" },
-  { id: "here", before: "Need help? Contact us", text: "here", after: ".", target: "Opens the contact page", needsFormat: false, model: "Contact our help team" },
-  { id: "learn", before: "Some stations have changed their step-free routes.", text: "Learn more", after: "", target: "Opens the step-free access guide", needsFormat: false, model: "See step-free routes by station" },
+  { id: "pdf", before: "The new patient form is ready to print.", text: "Click here", after: "", target: "Downloads the new patient form as a 2 MB PDF", needsFormat: true, model: "Download the new patient form (PDF, 2 MB)" },
+  { id: "card", before: "Fernhill East now opens at 7:00 AM on weekdays, with early blood tests every morning.", text: "Read more", after: "", target: "Opens the full news story about longer hours at Fernhill East", needsFormat: false, model: "Read about longer hours at Fernhill East" },
+  { id: "url", before: "See opening hours near you with", text: "https://fernhill.example.com/find-a-clinic?ref=home", after: ".", target: "Opens the Find a clinic search", needsFormat: false, model: "the Find a clinic search" },
+  { id: "here", before: "Questions about a bill? Contact us", text: "here", after: ".", target: "Opens the billing help page", needsFormat: false, model: "Contact our billing team" },
+  { id: "learn", before: "Some Fernhill clinics have moved their step-free entrances.", text: "Learn more", after: "", target: "Opens the step-free access guide", needsFormat: false, model: "See step-free entrances by clinic" },
 ]
 const VAGUE = /^(click here|here|read more|more|learn more|link|this|this link|go|details|info)$/i
 

@@ -5,10 +5,11 @@ import { Verdict } from "./verdict"
 import { wLabel } from "./ui"
 
 const ICONS = [
-  { name: "Bold", d: "M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z" },
-  { name: "Italic", d: "M10 5h8M6 19h8M14 5 10 19" },
-  { name: "Link", d: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" },
-  { name: "List", d: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" },
+  // Actions on a Fernhill Clinic appointment card in the app.
+  { name: "Call the clinic", d: "M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z" },
+  { name: "Directions", d: "M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
+  { name: "Add to calendar", d: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" },
+  { name: "Share", d: "M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" },
 ]
 
 export function TargetSize({ idPrefix }: { idPrefix: string }) {
@@ -37,7 +38,7 @@ export function TargetSize({ idPrefix }: { idPrefix: string }) {
         </div>
         <label className="flex min-h-11 cursor-pointer items-center gap-3 self-end text-sm font-semibold"><input type="checkbox" checked={circles} onChange={(e) => setCircles(e.target.checked)} className="h-5 w-5 accent-blue-700" />Show 24 px spacing circles</label>
       </div>
-      <div className="overflow-x-auto rounded-lg border border-slate-300 bg-white p-6 dark:border-slate-700" role="img" aria-label={`Toolbar of four icon buttons, each ${size} by ${size} CSS pixels with ${gap} pixels between them, drawn at twice actual size.`}>
+      <div className="overflow-x-auto rounded-lg border border-slate-300 bg-white p-6 dark:border-slate-700" role="img" aria-label={`Row of four icon buttons on a Fernhill Clinic appointment card (call the clinic, directions, add to calendar, share), each ${size} by ${size} CSS pixels with ${gap} pixels between them, drawn at twice actual size.`}>
         <div className="relative flex w-max items-center" style={{ gap: gap * scale }}>
           {ICONS.map((icon) => (
             <span key={icon.name} className="relative inline-flex items-center justify-center rounded-md bg-slate-200 text-slate-900" style={{ width: size * scale, height: size * scale }}>

@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react"
 import { Verdict } from "./verdict"
 
-const COPY = "Free returns within 30 days. Pack the item in its original box, print the label from your account and drop it at any collection point."
+// From Fernhill Clinic's "Prepare for your visit" page.
+const COPY = "Arrive 10 minutes early. Bring your insurance card and a list of the medicines you take, then check in at the desk or in the app."
 
 function Card({ title, fixed, spaced, onClip }: { title: string; fixed: boolean; spaced: boolean; onClip: (clipped: boolean) => void }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -20,7 +21,7 @@ function Card({ title, fixed, spaced, onClip }: { title: string; fixed: boolean;
     <div className="rounded-lg border border-slate-300 bg-white p-0 text-slate-900 dark:border-slate-700">
       <p className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold">{title}</p>
       <div ref={ref} className="p-4" style={{ height: fixed ? 132 : undefined, overflow: fixed ? "hidden" : "visible", fontSize: 16, ...spacing }}>
-        <p className="font-semibold" style={{ marginBottom: spaced ? "2em" : "0.5em" }}>Returns</p>
+        <p className="font-semibold" style={{ marginBottom: spaced ? "2em" : "0.5em" }}>Before your visit</p>
         <p style={{ marginBottom: spaced ? "2em" : 0 }}>{COPY}</p>
       </div>
     </div>
