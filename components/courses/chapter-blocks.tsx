@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react"
-import { AlertTriangle, CalendarClock, Check, Lightbulb, MousePointerClick, Target, X, type LucideIcon } from "lucide-react"
+import { AlertTriangle, CalendarClock, Check, Lightbulb, MousePointerClick, PenLine, Target, X, type LucideIcon } from "lucide-react"
 import dynamic from "next/dynamic"
 import { CourseWidget } from "@/components/courses/widgets/course-widget"
 
@@ -30,6 +30,9 @@ export function Inline({ text }: { text: string }) {
   })
   return <>{out}</>
 }
+
+/** Shown under "From the author" notes in the skills course. */
+const AUTHOR_SIGNATURE = "Khushwant Parihar, CPACC"
 
 const CALLOUT: Record<string, { label: string; cls: string; icon: LucideIcon; iconCls: string }> = {
   "exam-focus": { label: "Study focus", icon: Target, cls: "border-blue-300 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/60", iconCls: "text-blue-700 dark:text-blue-300" },
@@ -119,7 +122,21 @@ export function ChapterBlocks({ blocks, idPrefix, startIndex = 0, skills = false
               </section>
             )
           case "callout": {
-            const c = b.kind === "today" && skills ? { ...CALLOUT.today, label: "Current note" } : CALLOUT[b.kind] ?? CALLOUT["watch-out"]
+            if (b.kind === "author") {
+              return (
+                <aside key={i} aria-labelledby={id} className="max-w-[46rem] border-l-4 border-amber-600 bg-amber-50/60 py-4 pl-5 pr-4 dark:border-amber-500 dark:bg-amber-950/30">
+                  <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-900 dark:text-amber-200">
+                    <PenLine aria-hidden="true" className="h-4 w-4" />
+                    From the author
+                  </p>
+                  <p id={id} className="mt-1.5 font-serif text-lg font-semibold text-slate-900 dark:text-white"><Inline text={b.title} /></p>
+                  {b.text.split("\n").filter(Boolean).map((t, j) => <p key={j} className="mt-2 font-serif text-base leading-relaxed text-slate-800 dark:text-slate-200"><Inline text={t} /></p>)}
+                  <p className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-300">{AUTHOR_SIGNATURE}</p>
+                </aside>
+              )
+            }
+            const base = b.kind === "exam-focus" && skills ? { ...CALLOUT["exam-focus"], label: "What you'll learn" } : CALLOUT[b.kind]
+            const c = b.kind === "today" && skills ? { ...CALLOUT.today, label: "Current note" } : base ?? CALLOUT["watch-out"]
             const Icon = c.icon
             return (
               <div key={i} role="note" aria-labelledby={id} className={cn("max-w-[46rem] rounded-xl border p-5", c.cls)}>

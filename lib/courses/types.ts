@@ -38,7 +38,7 @@ export type CourseBlock =
   | { type: "bullets" | "numbered"; items: string[] }
   | { type: "table"; caption: string; headers: string[]; rows: string[][] }
   | { type: "keyterms"; items: Array<{ term: string; def: string }> }
-  | { type: "callout"; kind: "exam-focus" | "memory-aid" | "watch-out" | "today"; title: string; text: string }
+  | { type: "callout"; kind: "exam-focus" | "memory-aid" | "watch-out" | "today" | "author"; title: string; text: string }
   | { type: "code"; caption: string; lang?: string; text: string }
   /** Illustration authored as inline SVG in the private course store. Always shown on white. */
   | { type: "figure"; caption: string; alt: string; svg: string }

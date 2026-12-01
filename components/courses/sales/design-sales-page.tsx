@@ -139,7 +139,7 @@ export function DesignSalesPage() {
             <li className="rounded-xl border border-slate-200 dark:border-slate-800 p-5"><strong className="text-slate-900 dark:text-white">Show, then try.</strong> Every lesson pairs an illustrated &ldquo;avoid&rdquo; with a &ldquo;prefer&rdquo;, then lets you change the variables yourself in an interactive tool.</li>
             <li className="rounded-xl border border-slate-200 dark:border-slate-800 p-5"><strong className="text-slate-900 dark:text-white">Exact, not vague.</strong> Contrast ratios, target sizes, spacing values and focus requirements are stated with their WCAG 2.2 success criteria and levels, so your specs hold up in review.</li>
             <li className="rounded-xl border border-slate-200 dark:border-slate-800 p-5"><strong className="text-slate-900 dark:text-white">Built for handoff.</strong> Learn what to annotate (headings, landmarks, focus order, accessible names, states, errors) so developers build what you designed.</li>
-            <li className="rounded-xl border border-slate-200 dark:border-slate-800 p-5"><strong className="text-slate-900 dark:text-white">See the tools people use.</strong> Short videos show a screen reader, screen magnification, voice control and keyboard use on real pages, each with captions and a written summary, so you design for how people actually work.</li>
+            <li className="rounded-xl border border-slate-200 dark:border-slate-800 p-5"><strong className="text-slate-900 dark:text-white">See the tools people use.</strong> Short videos show a screen reader, screen magnification, voice control and keyboard use on real pages, and films from the W3C show people, many of them disabled, running into the barriers eight of the lessons teach you to remove. Every video has captions and a written summary, so nothing depends on watching.</li>
             <li className="rounded-xl border border-slate-200 dark:border-slate-800 p-5"><strong className="text-slate-900 dark:text-white">Do the whole job once.</strong> In the capstone project you audit four screens of one product, fix them in your own design tool, annotate one for handoff and compare your file with a marked solution.</li>
             <li className="rounded-xl border border-slate-200 dark:border-slate-800 p-5"><strong className="text-slate-900 dark:text-white">A certificate that means something.</strong> {COUNTS.activityCount} hands-on design activities and feedback questions in every lesson, then a final exam of scenario questions. Pass it to earn your certificate.</li>
           </ul>
@@ -193,24 +193,19 @@ export function DesignSalesPage() {
           <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">Plus a getting-started lesson, {COUNTS.audits} “spot the issues” design audits, a readiness check before the final exam, and a toolkit to download: the capstone design file and its marked solution, an annotation sticker kit for your design files and a printable design review checklist.</p>
         </section>
 
-        <section aria-labelledby="method-heading">
-          <h2 id="method-heading" className="text-2xl font-bold text-slate-900 dark:text-white mb-4">How the course is written and checked</h2>
-          <div className="grid gap-4 md:grid-cols-2 text-slate-700 dark:text-slate-300">
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-5">
-              <h3 className="font-semibold text-slate-900 dark:text-white">Primary sources, named in every lesson</h3>
-              <p className="mt-2">Lessons are written from WCAG 2.2 and its Understanding documents, W3C WAI guidance, the ARIA Authoring Practices Guide and each platform's own documentation, and every lesson lists the pages it relies on. Requirements, good practice and a design system's own rules are kept apart, and anything still in draft is dated and labelled.</p>
-            </div>
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-5">
-              <h3 className="font-semibold text-slate-900 dark:text-white">Checked before release</h3>
-              <p className="mt-2">Every lesson check and exam question is answered blind against those sources in a separate checking pass, and every contrast ratio is computed, never estimated. The course is published by {company.brandName}, which is run by <Link href="/authors/khushwant-parihar" className="font-semibold text-blue-700 underline underline-offset-2 hover:decoration-2 dark:text-blue-300">{company.legalOperator}</Link> ({founderCertifications.map((c) => (c.tag === "CPACC" ? "IAAP CPACC" : c.name.replace(/ Certification$/, ""))).join(", ")}). Found an error? <Link href="/contact" className="font-semibold text-blue-700 underline underline-offset-2 hover:decoration-2 dark:text-blue-300">Tell us</Link> and it is corrected in the next edition.</p>
-            </div>
+        <section aria-labelledby="author-heading">
+          <h2 id="author-heading" className="text-2xl font-bold text-slate-900 dark:text-white mb-4">Who wrote it</h2>
+          <div className="max-w-3xl space-y-4 border-l-4 border-amber-600 pl-5 text-slate-700 dark:border-amber-500 dark:text-slate-300">
+            <p>I&rsquo;m <Link href="/authors/khushwant-parihar" className="font-semibold text-blue-700 underline underline-offset-2 hover:decoration-2 dark:text-blue-300">{company.legalOperator}</Link>, founder of {company.brandName} ({founderCertifications.map((c) => (c.tag === "CPACC" ? "IAAP CPACC" : c.name.replace(/ Certification$/, ""))).join(", ")}). I wrote this course for designers because so many barriers are settled in the design file, long before anyone writes code: a contrast pair, a missing label, a focus style nobody drew.</p>
+            <p>The course takes positions. Each lesson keeps what WCAG requires apart from what I&rsquo;d recommend, and ends with a short note from me on what I&rsquo;d do first on a real project. The facts come from WCAG 2.2, its Understanding documents, W3C WAI guidance and each platform&rsquo;s own documentation, and every lesson lists the pages it relies on. Contrast ratios are computed, never estimated, and anything still in draft is dated and labelled.</p>
+            <p>Found an error? <Link href="/contact" className="font-semibold text-blue-700 underline underline-offset-2 hover:decoration-2 dark:text-blue-300">Tell me</Link> and it gets fixed in the next edition.</p>
           </div>
         </section>
 
         <section id="certificate" aria-labelledby="certificate-heading" className="scroll-mt-24">
           <h2 id="certificate-heading" className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Earn a certificate</h2>
           <p className="mb-6 text-slate-700 dark:text-slate-300">Finish every lesson and design activity, pass the final exam, and your certificate is issued straight away, valid for two years and renewable. Download it as a PDF and share a verification page anyone can check. This is a sample.</p>
-          <CertificateScaled headingLevel={3} cert={{ code: "AB-SAMP-LE26", recipientName: "Alex Morgan", courseTitle: product.name, summary: SAMPLE.summary, skills: SAMPLE.skills, issuedAt: "2026-11-21T00:00:00Z", verifyUrl: "https://accessibility.build/certificates/AB-SAMP-LE26", expiresAt: "2028-11-21T00:00:00Z" }} />
+          <CertificateScaled headingLevel={3} cert={{ code: "AB-SAMP-LE26", recipientName: "Hannah Kowalski", courseTitle: product.name, summary: SAMPLE.summary, skills: SAMPLE.skills, issuedAt: "2026-11-21T00:00:00Z", verifyUrl: "https://accessibility.build/certificates/AB-SAMP-LE26", expiresAt: "2028-11-21T00:00:00Z" }} />
         </section>
 
         <section id="sample" aria-labelledby="sample-heading" className="scroll-mt-24">
