@@ -22,6 +22,10 @@ try {
   assert(helpers.activityCompletionIssues(activity,empty,[]).length>=6,"Unfinished work must not count as completed")
   const complete={...empty,answers:{identify:"yes"},checked:["identify","code","transfer"],code:activity.solutionCode,manual:["0"],criteria:["0"],reflection:"I inspected the field and recorded its associated accessible name.",transfer:"0",confidence:"high"}
   assert.deepEqual(helpers.activityCompletionIssues(activity,complete,passed),[])
+  const { confidence: _confidence, ...unrated } = complete
+  assert(helpers.activityCompletionIssues(activity,unrated,passed).length>0,"Exam-prep courses still require a confidence rating")
+  assert.deepEqual(helpers.activityCompletionIssues(activity,unrated,passed,false),[],"Skills courses complete without a confidence rating")
+  assert(!helpers.activityPortfolio(activity,unrated).includes("Confidence:"),"An unasked rating is left out of the record")
   assert(helpers.activityCompletionIssues(activity,{...complete,answers:{identify:"no"}},passed).length>0)
   assert(helpers.activityCompletionIssues(activity,{...complete,manual:[]},passed).length>0)
   assert(helpers.activityCompletionIssues(activity,{...complete,checked:complete.checked.filter(x=>x!=="code")},passed).length>0)

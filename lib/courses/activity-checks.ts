@@ -23,7 +23,8 @@ export function checkActivityCode(activity: CourseActivity, code: string, parse:
   })
 }
 
-export function activityCompletionIssues(activity: CourseActivity, state: ActivityState, checks: LabCheckResult[]): string[] {
+/** `askConfidence` is false on skills courses, which have no review schedule for a confidence rating to feed. */
+export function activityCompletionIssues(activity: CourseActivity, state: ActivityState, checks: LabCheckResult[], askConfidence = true): string[] {
   const issues: string[] = []
   if (state.version !== activity.version) issues.push("Restart this activity for the current edition.")
   if (activity.steps.some((step) => !state.checked.includes(step.id) || state.answers[step.id] !== step.answer)) issues.push("Review each decision and check a correct answer.")
@@ -32,7 +33,7 @@ export function activityCompletionIssues(activity: CourseActivity, state: Activi
   if (state.reflection.trim().length < 40) issues.push("Write a short explanation of your decision and evidence (at least 40 characters).")
   if (activity.reflection.criteria.some((_, index) => !state.criteria.includes(String(index)))) issues.push("Compare your explanation with every self-assessment criterion.")
   if (!state.checked.includes("transfer") || Number(state.transfer) !== activity.transfer.answer) issues.push("Check your answer to the new situation.")
-  if (!state.confidence) issues.push("Record how confident you feel about applying this skill.")
+  if (askConfidence && !state.confidence) issues.push("Record how confident you feel about applying this skill.")
   return issues
 }
 
@@ -51,5 +52,5 @@ export function activityPreview(code: string, parse: (html: string) => Document)
 }
 
 export function activityPortfolio(activity: CourseActivity, state: ActivityState): string {
-  return [activity.title, `Activity ${activity.id} · version ${activity.version}`, `Recorded: ${state.completedAt ?? "In progress"}`, "", activity.brief, "", ...activity.steps.flatMap((step) => [step.prompt, step.options.find((option) => option.id === state.answers[step.id])?.text ?? "Not answered", ""]), "My explanation", state.reflection, "", "Manual checks (learner attestation)", ...(activity.manualChecks ?? []).map((text, index) => `${state.manual.includes(String(index)) ? "[x]" : "[ ]"} ${text}`), "", "Self-assessment", ...activity.reflection.criteria.map((text, index) => `${state.criteria.includes(String(index)) ? "[x]" : "[ ]"} ${text}`), "", "Applying this to a new situation", activity.transfer.prompt, state.transfer === undefined ? "Not answered" : activity.transfer.options[Number(state.transfer)]?.text ?? "Not answered", "", `Confidence: ${state.confidence ?? "Not recorded"}`, "", ...(state.code ? ["My code", state.code, ""] : []), "Sources", ...activity.sources.map((source) => `${source.title}: ${source.url}`), "", "This is a course practice record. Checklist completion is self-assessed, not independent accessibility certification."].join("\n")
+  return [activity.title, `Activity ${activity.id} · version ${activity.version}`, `Recorded: ${state.completedAt ?? "In progress"}`, "", activity.brief, "", ...activity.steps.flatMap((step) => [step.prompt, step.options.find((option) => option.id === state.answers[step.id])?.text ?? "Not answered", ""]), "My explanation", state.reflection, "", "Manual checks (learner attestation)", ...(activity.manualChecks ?? []).map((text, index) => `${state.manual.includes(String(index)) ? "[x]" : "[ ]"} ${text}`), "", "Self-assessment", ...activity.reflection.criteria.map((text, index) => `${state.criteria.includes(String(index)) ? "[x]" : "[ ]"} ${text}`), "", "Applying this to a new situation", activity.transfer.prompt, state.transfer === undefined ? "Not answered" : activity.transfer.options[Number(state.transfer)]?.text ?? "Not answered", "", ...(state.confidence ? [`Confidence: ${state.confidence}`, ""] : []), ...(state.code ? ["My code", state.code, ""] : []), "Sources", ...activity.sources.map((source) => `${source.title}: ${source.url}`), "", "This is a course practice record. Checklist completion is self-assessed, not independent accessibility certification."].join("\n")
 }
