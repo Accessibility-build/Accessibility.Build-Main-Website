@@ -191,7 +191,7 @@ try {
       assert.equal(observers.size, 0)
       assert.equal(localStorage.getItem(consentKey), null)
       await act(async () => mount.querySelector('a[href="#main-content"]').click())
-      assert.equal(document.activeElement, mount.querySelector("main"))
+      assert(document.activeElement === mount.querySelector("main"), "Focus is on the expected element") // never assert.equal DOM nodes: a failure would inspect the whole jsdom window
     }
     await route("/courses")
     assert(mount.querySelector("[data-site-header]"))
@@ -227,7 +227,7 @@ try {
     assert.equal(localStorage.getItem(consentKey), null, "Entering a lesson never accepts or rejects analytics")
     const skip = mount.querySelector('a[href="#main-content"]')
     await act(async () => skip.click())
-    assert.equal(document.activeElement, mount.querySelector("main"), "Ordinary skip link still moves focus")
+    assert(document.activeElement === mount.querySelector("main"), "Ordinary skip link still moves focus") // never assert.equal DOM nodes: a failure would inspect the whole jsdom window
     await route("/courses/example/learn/practice")
     noSiteChrome()
     assert.equal(document.body.style.paddingBottom, "")
@@ -277,7 +277,7 @@ try {
     await act(async () => button("Ask Curb, the accessibility assistant").click())
     await act(async () => { await pause(25) })
     const input = mount.querySelector("[data-assistant] textarea")
-    assert.equal(document.activeElement, input)
+    assert(document.activeElement === input, "Focus is on the expected element") // never assert.equal DOM nodes: a failure would inspect the whole jsdom window
     await act(async () => {
       Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value").set.call(input, "Synthetic question")
       input.dispatchEvent(new Event("input", { bubbles: true }))

@@ -4,6 +4,7 @@ import { Mona_Sans as FontSans } from "next/font/google"
 import "./globals.css"
 import { cn } from "@/lib/utils"
 import { ThemeProvider } from "@/components/theme-provider"
+import { DISPLAY_BOOT_SCRIPT } from "@/lib/courses/display-preferences"
 import { SkipLink } from "@/components/skip-link"
 import { FocusNotObscured } from "@/components/a11y/focus-not-obscured"
 import { Analytics } from "@vercel/analytics/react"
@@ -334,6 +335,9 @@ export default function RootLayout({
               loaded after Tailwind's stylesheet and beat every responsive variant at equal
               specificity, so flex-col sm:flex-row layouts never became rows. The stylesheet is
               render-blocking, so the copy bought nothing. */}
+
+          {/* Course display settings, applied before paint on course learning pages only (lib/courses/display-preferences.ts). */}
+          <script dangerouslySetInnerHTML={{ __html: DISPLAY_BOOT_SCRIPT }} />
         </head>
         <body className={cn("min-h-screen font-sans antialiased", fontSans.variable)}>
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>

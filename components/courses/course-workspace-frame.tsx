@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react"
 import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from "lucide-react"
 import { SkipLink } from "@/components/skip-link"
+import { DisplaySettings } from "@/components/courses/display-settings"
 import { cn } from "@/lib/utils"
 
 interface WorkspaceFrameProps {
@@ -109,6 +110,7 @@ export function CourseWorkspaceFrame({ homeRoute, header, sections, outline, mob
             <ChevronDown aria-hidden="true" focusable="false" strokeWidth={1.75} className={cn("h-4 w-4", mobileExpanded && "rotate-180")} />
           </button>
           {sections}
+          <div className="ml-auto"><DisplaySettings /></div>
         </div>
       </header>
 

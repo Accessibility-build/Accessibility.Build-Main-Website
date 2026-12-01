@@ -94,7 +94,7 @@ try {
     lesson.focus()
     await escape(lesson)
     assert.equal(desktop.hidden, true)
-    assert.equal(document.activeElement, button("Show outline"), "Escape returns focus to the visible outline control")
+    assert(document.activeElement === button("Show outline"), "Escape returns focus to the visible outline control") // never assert.equal DOM nodes: a failure would inspect the whole jsdom window
   })
 
   await test("desktop outline preference survives navigation and stays scoped to its course", async () => {
@@ -164,11 +164,11 @@ try {
     document.getElementById("mob-lesson-lesson-two").focus()
     await escape(document.activeElement)
     assert.equal(mobile.hidden, true)
-    assert.equal(document.activeElement, toggle)
+    assert(document.activeElement === toggle, "Focus is on the expected element") // never assert.equal DOM nodes: a failure would inspect the whole jsdom window
     await click(toggle)
     await click(button("Close outline"))
     assert.equal(mobile.hidden, true)
-    assert.equal(document.activeElement, toggle)
+    assert(document.activeElement === toggle, "Focus is on the expected element") // never assert.equal DOM nodes: a failure would inspect the whole jsdom window
   })
 
   await test("choosing a mobile lesson closes navigation and preserves a usable focus destination", async () => {
@@ -179,7 +179,7 @@ try {
     lesson.focus()
     await click(lesson)
     assert.equal(document.getElementById("mobile-course-outline").hidden, true)
-    assert.equal(document.activeElement, document.getElementById("course-content"))
+    assert(document.activeElement === document.getElementById("course-content"), "Focus is on the expected element") // never assert.equal DOM nodes: a failure would inspect the whole jsdom window
     document.getElementById("example-notes").focus()
     assert(!document.getElementById("course-content").hasAttribute("tabindex"), "Temporary focusability is cleaned up on blur")
     await click(button("Course outline"))

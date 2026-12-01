@@ -1,0 +1,41 @@
+/*
+ * Course reading preferences (lib/courses/display-preferences.ts). Each rule is scoped to a
+ * document that contains the course workspace, so the attributes are inert on public pages.
+ * Figures and diagrams (SVG) keep their drawn spacing: their labels are positioned by hand.
+ */
+
+/* Text size. Tailwind sizes are in rem, so scaling the root scales text, spacing and targets together. */
+html[data-course-text="115"]:has([data-course-workspace]) { font-size: 115%; }
+html[data-course-text="130"]:has([data-course-workspace]) { font-size: 130%; }
+html[data-course-text="150"]:has([data-course-workspace]) { font-size: 150%; }
+
+/* Wider text spacing: more room between lines, words and letters, and after paragraphs. */
+html[data-course-spacing="wide"] [data-course-workspace] :not(svg, svg *) {
+  line-height: 1.8 !important;
+  letter-spacing: 0.06em !important;
+  word-spacing: 0.12em !important;
+}
+html[data-course-spacing="wide"] [data-course-workspace] p { margin-bottom: 1.25em; }
+
+/* With larger text or wider spacing, a long word such as a web address may break rather than push
+   the page sideways. Text set to nowrap (the brand name) is unaffected. */
+html[data-course-text="115"] [data-course-workspace],
+html[data-course-text="130"] [data-course-workspace],
+html[data-course-text="150"] [data-course-workspace],
+html[data-course-spacing="wide"] [data-course-workspace] { overflow-wrap: break-word; }
+
+/* More contrast: muted grey text becomes near-black (near-white in dark mode), faint borders darken. */
+html:not(.dark)[data-course-contrast="more"] [data-course-workspace] :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-slate-700, .text-gray-500, .text-gray-600, .text-gray-700, .text-muted-foreground) {
+  color: #0f172a !important;
+}
+html:not(.dark)[data-course-contrast="more"] [data-course-workspace] :is(.border-slate-100, .border-slate-200, .border-slate-300, .border-gray-200, .border-gray-300) {
+  border-color: #475569 !important;
+}
+/* In dark mode only text that has its own dark color is lifted. Text without one sits on a surface
+   that stays light in both themes (a widget's mock screen), and must stay dark there. */
+html.dark[data-course-contrast="more"] [data-course-workspace] :is(.dark\:text-slate-300, .dark\:text-slate-400, .dark\:text-slate-500, .text-muted-foreground) {
+  color: #f8fafc !important;
+}
+html.dark[data-course-contrast="more"] [data-course-workspace] :is(.dark\:border-slate-700, .dark\:border-slate-800) {
+  border-color: #94a3b8 !important;
+}
