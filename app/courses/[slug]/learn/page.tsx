@@ -20,8 +20,14 @@ export default async function CourseHomePage({ params }: { params: Promise<{ slu
   const { slug } = await params
   const course = getCourse(slug)
   if (!course) notFound()
+  const metaP = getCourseMeta(slug)
+  metaP.catch(() => {})
   const access = await requireCourseAccess(slug, course.homeRoute)
-  const meta = await getCourseMeta(slug)
+  const [meta, progress, examPassed] = await Promise.all([
+    metaP,
+    getCourseProgress(access.viewer.userId, slug),
+    course.finalExam ? hasPassedExam(access.viewer.userId, slug) : false,
+  ])
   if (!meta) {
     return (
       <div className="min-h-dvh w-full bg-white dark:bg-slate-950">
@@ -33,8 +39,6 @@ export default async function CourseHomePage({ params }: { params: Promise<{ slu
       </div>
     )
   }
-  const progress = await getCourseProgress(access.viewer.userId, slug)
   const teamLicence = access.ownedLicences.find((l) => l.licenceType === "team")
-  const examPassed = course.finalExam ? await hasPassedExam(access.viewer.userId, slug) : false
   return <CourseOverview course={course} meta={meta} progress={progress} userId={access.viewer.userId} firstName={access.viewer.firstName ?? null} teamLicence={teamLicence ? { seats: teamLicence.seats } : null} examPassed={examPassed} managedSeat={access.ownedLicences.length === 0} />
 }

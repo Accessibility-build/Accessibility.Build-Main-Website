@@ -2,6 +2,7 @@ import "server-only"
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { currentUser } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
+import { cache } from "react"
 import { db } from "@/lib/db"
 import { courseLicences, courseSeats, users } from "@/lib/db/schema"
 import { getOrCreateUserByClerkId } from "@/lib/credits"
@@ -27,6 +28,13 @@ export interface CourseAccess {
 
 /** Signed-in viewer with verified email addresses, or null. Creates the users row if missing. */
 export async function getCourseViewer(): Promise<CourseViewer | null> {
+  const viewer = await loadViewer()
+  if (viewer) await claimGuestProductOrders(viewer.userId, viewer.emails)
+  return viewer
+}
+
+/** The viewer without claiming guest orders, so course pages can run the claim alongside their reads. */
+const loadViewer = cache(async (): Promise<CourseViewer | null> => {
   const user = await currentUser()
   if (!user) return null
   const verified = user.emailAddresses
@@ -43,47 +51,58 @@ export async function getCourseViewer(): Promise<CourseViewer | null> {
     lastName: user.lastName ?? undefined,
     profileImageUrl: user.imageUrl ?? undefined,
   })
-  await claimGuestProductOrders(dbUser.id, verified)
   return { userId: dbUser.id, clerkUserId: user.id, email, emails: verified, firstName: user.firstName ?? null }
-}
+})
 
 /** Attach any unclaimed seats held by the viewer's verified emails to their account. */
 async function claimSeats(viewer: CourseViewer) {
   if (!viewer.emails.length) return
   // Licences granted to an email before that person had an account become theirs on sign-in.
-  await db
-    .update(courseLicences)
-    .set({ ownerUserId: viewer.userId, updatedAt: new Date() })
-    .where(and(isNull(courseLicences.ownerUserId), inArray(courseLicences.ownerEmail, viewer.emails)))
-  await db
-    .update(courseSeats)
-    .set({ userId: viewer.userId, claimedAt: new Date() })
-    .where(and(isNull(courseSeats.userId), inArray(courseSeats.email, viewer.emails)))
+  await Promise.all([
+    db
+      .update(courseLicences)
+      .set({ ownerUserId: viewer.userId, updatedAt: new Date() })
+      .where(and(isNull(courseLicences.ownerUserId), inArray(courseLicences.ownerEmail, viewer.emails))),
+    db
+      .update(courseSeats)
+      .set({ userId: viewer.userId, claimedAt: new Date() })
+      .where(and(isNull(courseSeats.userId), inArray(courseSeats.email, viewer.emails))),
+  ])
 }
 
-export async function getCourseAccess(slug: string): Promise<CourseAccess> {
-  const viewer = await getCourseViewer()
+/**
+ * One database round trip after the users row: the claims run alongside the reads, and the reads
+ * match by verified email as well as user id, so an unclaimed seat or licence still counts on the
+ * visit that claims it.
+ */
+export const getCourseAccess = cache(async (slug: string): Promise<CourseAccess> => {
+  const viewer = await loadViewer()
   if (!viewer) return { viewer: null, hasAccess: false, ownedLicences: [] }
-  await claimSeats(viewer)
 
   const seatMatch = viewer.emails.length
     ? or(eq(courseSeats.userId, viewer.userId), inArray(courseSeats.email, viewer.emails))
     : eq(courseSeats.userId, viewer.userId)
+  const ownerMatch = viewer.emails.length
+    ? or(eq(courseLicences.ownerUserId, viewer.userId), and(isNull(courseLicences.ownerUserId), inArray(courseLicences.ownerEmail, viewer.emails)))
+    : eq(courseLicences.ownerUserId, viewer.userId)
 
-  const [seat] = await db
-    .select({ id: courseSeats.id })
-    .from(courseSeats)
-    .innerJoin(courseLicences, eq(courseSeats.licenceId, courseLicences.id))
-    .where(and(eq(courseLicences.courseSlug, slug), isNull(courseLicences.revokedAt), seatMatch))
-    .limit(1)
-
-  const ownedLicences = await db
-    .select({ id: courseLicences.id, licenceType: courseLicences.licenceType, seats: courseLicences.seats })
-    .from(courseLicences)
-    .where(and(eq(courseLicences.courseSlug, slug), eq(courseLicences.ownerUserId, viewer.userId), isNull(courseLicences.revokedAt)))
+  const [, , [seat], ownedLicences] = await Promise.all([
+    claimGuestProductOrders(viewer.userId, viewer.emails),
+    claimSeats(viewer),
+    db
+      .select({ id: courseSeats.id })
+      .from(courseSeats)
+      .innerJoin(courseLicences, eq(courseSeats.licenceId, courseLicences.id))
+      .where(and(eq(courseLicences.courseSlug, slug), isNull(courseLicences.revokedAt), seatMatch))
+      .limit(1),
+    db
+      .select({ id: courseLicences.id, licenceType: courseLicences.licenceType, seats: courseLicences.seats })
+      .from(courseLicences)
+      .where(and(eq(courseLicences.courseSlug, slug), ownerMatch, isNull(courseLicences.revokedAt))),
+  ])
 
   return { viewer, hasAccess: Boolean(seat), ownedLicences }
-}
+})
 
 /** For course pages: sign-in redirect for visitors, sales page for signed-in people without a seat. */
 export async function requireCourseAccess(slug: string, returnTo: string) {

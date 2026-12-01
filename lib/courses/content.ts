@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, eq, inArray } from "drizzle-orm"
+import { and, asc, eq, inArray, sql } from "drizzle-orm"
 import { createHash } from "node:crypto"
 import { cache } from "react"
 import { db } from "@/lib/db"
@@ -24,6 +24,27 @@ export async function getCourseChapter(slug: string, key: string): Promise<Cours
   return (row?.data as CourseChapter) ?? null
 }
 
+function withVersion(q: CourseQuestion): CourseQuestion {
+  return { ...q, version: q.version ?? createHash("sha256").update(JSON.stringify([q.stem, q.code, q.options, q.answer, q.exp])).digest("hex").slice(0, 16) }
+}
+
+/** One lesson's inline checks, without loading the whole question bank. Same order and versions as getCourseBank. */
+export async function getLessonQuestions(slug: string, key: string, limit: number): Promise<CourseQuestion[]> {
+  const rows = await db
+    .select({ data: courseContent.data })
+    .from(courseContent)
+    .where(and(
+      eq(courseContent.courseSlug, slug),
+      eq(courseContent.kind, "question"),
+      sql`${courseContent.data}->>'lessonKey' = ${key}`,
+      sql`${courseContent.data}->>'set' = 'drill'`,
+      sql`coalesce(${courseContent.data}->>'use', '') <> 'readiness'`,
+    ))
+    .orderBy(asc(courseContent.position))
+    .limit(limit)
+  return rows.map((r) => withVersion(r.data as CourseQuestion))
+}
+
 export const getCourseBank = cache(async (slug: string): Promise<{ questions: CourseQuestion[]; flashcards: CourseFlashcard[] }> => {
   const rows = await db
     .select({ kind: courseContent.kind, data: courseContent.data })
@@ -31,10 +52,7 @@ export const getCourseBank = cache(async (slug: string): Promise<{ questions: Co
     .where(and(eq(courseContent.courseSlug, slug), inArray(courseContent.kind, ["question", "flashcard"])))
     .orderBy(asc(courseContent.kind), asc(courseContent.position))
   return {
-    questions: rows.filter((r) => r.kind === "question").map((r) => {
-      const q = r.data as CourseQuestion
-      return { ...q, version: q.version ?? createHash("sha256").update(JSON.stringify([q.stem, q.code, q.options, q.answer, q.exp])).digest("hex").slice(0, 16) }
-    }),
+    questions: rows.filter((r) => r.kind === "question").map((r) => withVersion(r.data as CourseQuestion)),
     flashcards: rows.filter((r) => r.kind === "flashcard").map((r, i) => {
       const f = r.data as CourseFlashcard
       return { ...f, id: f.id ?? `card-${createHash("sha256").update(JSON.stringify([slug, f.f, f.ref])).digest("hex").slice(0, 16)}`, version: f.version ?? createHash("sha256").update(JSON.stringify([f.f, f.b, f.ref])).digest("hex").slice(0, 16), legacyIndex: f.legacyIndex ?? (!f.id ? i : undefined) }
