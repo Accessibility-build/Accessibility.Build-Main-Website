@@ -489,7 +489,11 @@ export default function EAACompliancePage() {
               services, and impose penalties under national law. Consumers and
               disability organizations can also lodge complaints and, in many
               member states, take action before courts or administrative
-              bodies.
+              bodies. If a complaint or a notice has already arrived, see{" "}
+              <Link href="/guides/eaa-complaint-notice">
+                what to do after an EAA complaint or regulator notice
+              </Link>
+              .
             </p>
           </section>
 

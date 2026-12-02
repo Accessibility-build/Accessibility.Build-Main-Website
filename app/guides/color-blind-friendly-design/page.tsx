@@ -1294,8 +1294,10 @@ input[aria-invalid="true"] {
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   You do not have to swap your brand for the Okabe and Ito set.
                   Interface colours mostly need contrast and a second cue; the
-                  categorical palette matters most for charts. To build or check
-                  an interface palette:
+                  categorical palette matters most for charts. If a brand colour
+                  fails contrast, see{" "}
+                  <Link href="/guides/fix-brand-colors-wcag">how to fix brand colours without a rebrand</Link>.
+                  To build or check an interface palette:
                 </p>
                 <ul className="text-muted-foreground leading-relaxed mb-4 list-disc pl-6 space-y-1">
                   <li>

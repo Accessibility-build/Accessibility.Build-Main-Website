@@ -152,6 +152,11 @@ export default function VpatAcrGuidePage() {
               actually know how accessible your product is, and can you prove it? This guide
               explains the template, the report it becomes, the four editions, how buyers read
               one, and how to produce one that survives procurement scrutiny.
+              {" "}Need one by Friday?{" "}
+              <Link href="/guides/vpat-request-deadline" className="font-medium text-blue-300 underline underline-offset-4">
+                Here is what to do this week
+              </Link>
+              .
             </p>
             <PageByline route="/guides/vpat-accessibility-conformance-report" variant="hero" />
           </div>

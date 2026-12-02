@@ -582,6 +582,38 @@ const INTERNAL_LINKS: InternalLink[] = [
     keywords: ['ada demand letter', 'demand letter', 'accessibility lawsuit', 'ada website lawsuit', 'litigation', 'settlement', 'lawsuit risk', 'unruh act', 'ada compliance'],
     priority: 9
   },
+  {
+    url: '/guides/vpat-request-deadline',
+    title: 'Customer Asked for a VPAT by Friday? What to Do',
+    description: 'What to send this week when a deal is blocked on a VPAT or accessibility questionnaire, how to fill in an honest ACR, and what to avoid',
+    type: 'guide',
+    keywords: ['vpat', 'vpat request', 'acr', 'accessibility conformance report', 'procurement', 'accessibility questionnaire', 'hecvat', 'section 508', 'compliance documentation'],
+    priority: 8
+  },
+  {
+    url: '/guides/eaa-complaint-notice',
+    title: 'Got an EAA Complaint or Regulator Notice? What to Do Next',
+    description: 'What to do when a customer, consumer body or national authority raises the European Accessibility Act: first 7 days, who enforces it, penalties and how to respond',
+    type: 'guide',
+    keywords: ['eaa', 'european accessibility act', 'eaa complaint', 'eaa enforcement', 'eaa penalties', 'market surveillance', 'litigation', 'en 301 549'],
+    priority: 8
+  },
+  {
+    url: '/guides/accessibility-rfp-clauses',
+    title: 'Accessibility Clauses for a Website Redesign Brief or RFP',
+    description: 'Copyable accessibility clauses for a website redesign brief or RFP with US, UK and EU wording, agency questions and acceptance testing',
+    type: 'guide',
+    keywords: ['procurement', 'rfp', 'accessibility contract', 'contract clauses', 'redesign', 'wcag 2.2', 'acceptance testing', 'en 301 549', 'agency'],
+    priority: 8
+  },
+  {
+    url: '/guides/fix-brand-colors-wcag',
+    title: 'Brand Colours That Fail WCAG: Fix Them Without a Rebrand',
+    description: 'Keep the brand colour and change where it goes: dark text, ink shades, tints, 3:1 rules, dark mode variants and usage rules with worked contrast ratios',
+    type: 'guide',
+    keywords: ['brand colours', 'brand colors', 'color contrast', 'colour contrast', 'contrast', '1.4.3', '1.4.11', 'palette', 'design system'],
+    priority: 8
+  },
   // ADA Website Lawsuit Cost Guide
   {
     url: '/guides/ada-website-lawsuit-cost',

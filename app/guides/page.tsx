@@ -68,6 +68,7 @@ import {
   FileBadge2,
   Globe2,
   MailWarning,
+  FileClock,
 } from "lucide-react"
 import { createMetadata } from "@/lib/metadata"
 
@@ -220,6 +221,39 @@ const guides = [
     topics: ["Statements", "PSBAR", "EAA", "Templates"],
     href: "/guides/how-to-write-an-accessibility-statement",
     gradient: "from-indigo-600 to-blue-600",
+  },
+  {
+    title: "Customer Asked for a VPAT by Friday?",
+    description:
+      "What to send this week when a deal is blocked on a VPAT or accessibility questionnaire: a realistic timeline, how to fill in an honest ACR, the roadmap to send with it, and what not to do.",
+    icon: FileClock,
+    difficulty: "Beginner",
+    readingTime: "11 min",
+    topics: ["VPAT", "ACR", "Procurement", "Deadlines"],
+    href: "/guides/vpat-request-deadline",
+    gradient: "from-slate-600 to-blue-700",
+  },
+  {
+    title: "Accessibility Clauses for a Redesign Brief or RFP",
+    description:
+      "Twelve copyable clauses for a website redesign brief or RFP, with US, UK and EU wording: the standard to name, evidence and acceptance testing, fixes at the agency's cost, warranty, CMS authoring and handover.",
+    icon: FileSignature,
+    difficulty: "Intermediate",
+    readingTime: "14 min",
+    topics: ["Procurement", "RFP", "Contracts", "WCAG 2.2"],
+    href: "/guides/accessibility-rfp-clauses",
+    gradient: "from-indigo-600 to-violet-600",
+  },
+  {
+    title: "Got an EAA Complaint or Regulator Notice?",
+    description:
+      "What to do when a customer, a consumer body or a national authority raises the European Accessibility Act: your first 7 days, how to answer an authority, who enforces it in 11 countries, and the penalties.",
+    icon: MailWarning,
+    difficulty: "Beginner",
+    readingTime: "13 min",
+    topics: ["EAA", "Enforcement", "Penalties", "Next Steps"],
+    href: "/guides/eaa-complaint-notice",
+    gradient: "from-blue-700 to-amber-600",
   },
   {
     title: "VPAT & Accessibility Conformance Reports",
@@ -827,6 +861,17 @@ const guides = [
     gradient: "from-amber-600 to-orange-600",
   },
   {
+    title: "Brand Colours That Fail WCAG",
+    description:
+      "Keep the brand colour and change where it goes: dark text on bright fills, a darker ink shade for text, tints, where 3:1 is enough, dark mode variants and usage rules, with worked contrast ratios.",
+    icon: Palette,
+    difficulty: "Beginner",
+    readingTime: "10 min",
+    topics: ["WCAG 1.4.3", "WCAG 1.4.11", "Brand colours", "Contrast"],
+    href: "/guides/fix-brand-colors-wcag",
+    gradient: "from-orange-500 to-teal-600",
+  },
+  {
     title: "Colour Blind Friendly Design",
     description:
       "Design for colour vision deficiency: never rely on colour alone, underline links, make errors and status clear without colour, choose palettes that hold up, and test them.",
@@ -887,6 +932,8 @@ const categories = [
       "/guides/wcag-2-1-vs-2-2",
       "/guides/vpat-accessibility-conformance-report",
       "/guides/accessibility-maturity-model",
+      "/guides/vpat-request-deadline",
+      "/guides/accessibility-rfp-clauses",
     ],
   },
   {
@@ -983,6 +1030,7 @@ const categories = [
     hrefs: [
       "/guides/accessible-color-palettes",
       "/guides/color-blind-friendly-design",
+      "/guides/fix-brand-colors-wcag",
       "/guides/text-over-images",
       "/guides/oklch-apca-color-systems",
       "/guides/apca-vs-wcag-contrast",
@@ -1007,6 +1055,7 @@ const categories = [
     icon: Scale,
     hrefs: [
       "/guides/ada-demand-letter",
+      "/guides/eaa-complaint-notice",
       "/guides/fashion-nova-accessibility-settlement",
       "/guides/ada-website-lawsuit-cost",
       "/guides/accessibility-audit-cost",
