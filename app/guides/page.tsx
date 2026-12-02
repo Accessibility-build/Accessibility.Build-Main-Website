@@ -67,6 +67,7 @@ import {
   FileSignature,
   FileBadge2,
   Globe2,
+  MailWarning,
 } from "lucide-react"
 import { createMetadata } from "@/lib/metadata"
 
@@ -175,6 +176,17 @@ const guides = [
     topics: ["Case Study", "Unruh Act", "E-Commerce", "Settlements"],
     href: "/guides/fashion-nova-accessibility-settlement",
     gradient: "from-red-600 to-rose-600",
+  },
+  {
+    title: "Received an ADA Website Demand Letter?",
+    description:
+      "What the letter means, what to do in the first 72 hours and the next 30 days, the mistakes that turn a letter into a lawsuit, and where an audit helps.",
+    icon: MailWarning,
+    difficulty: "Beginner",
+    readingTime: "8 min",
+    topics: ["Demand Letters", "ADA", "Litigation", "Next Steps"],
+    href: "/guides/ada-demand-letter",
+    gradient: "from-amber-600 to-red-600",
   },
   {
     title: "How Much Does an ADA Website Lawsuit Cost?",
@@ -994,6 +1006,7 @@ const categories = [
       "The lawsuits, settlements, and compliance deadlines shaping web accessibility in 2026.",
     icon: Scale,
     hrefs: [
+      "/guides/ada-demand-letter",
       "/guides/fashion-nova-accessibility-settlement",
       "/guides/ada-website-lawsuit-cost",
       "/guides/accessibility-audit-cost",

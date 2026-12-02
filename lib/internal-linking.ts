@@ -574,6 +574,14 @@ const INTERNAL_LINKS: InternalLink[] = [
     keywords: ['fashion nova settlement', 'accessibility lawsuit', 'web accessibility class action', 'unruh act', 'ecommerce accessibility lawsuit', 'settlement', 'ada website settlement', 'litigation'],
     priority: 8
   },
+  {
+    url: '/guides/ada-demand-letter',
+    title: 'Received an ADA Website Demand Letter? What to Do Next',
+    description: 'What an ADA website demand letter means, what to do in the first 72 hours and 30 days, the mistakes that make it worse, and how an audit helps',
+    type: 'guide',
+    keywords: ['ada demand letter', 'demand letter', 'accessibility lawsuit', 'ada website lawsuit', 'litigation', 'settlement', 'lawsuit risk', 'unruh act', 'ada compliance'],
+    priority: 9
+  },
   // ADA Website Lawsuit Cost Guide
   {
     url: '/guides/ada-website-lawsuit-cost',

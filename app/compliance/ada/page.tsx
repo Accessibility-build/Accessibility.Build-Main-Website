@@ -432,7 +432,10 @@ export default function AdaCompliancePage() {
               scan), demands a settlement payment and remediation, and threatens suit. Because ADA
               Title III offers prevailing plaintiffs attorney&apos;s fees — and state laws like
               California&apos;s Unruh Act add statutory damages — settling is usually cheaper than
-              litigating, which sustains the volume.
+              litigating, which sustains the volume. If one has just arrived, see{" "}
+              <Link href="/guides/ada-demand-letter" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                what to do after an ADA website demand letter
+              </Link>.
             </p>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
               Defense costs, settlement ranges, and total exposure are covered in detail in our{" "}

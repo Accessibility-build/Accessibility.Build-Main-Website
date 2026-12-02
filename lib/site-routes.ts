@@ -213,6 +213,7 @@ const guides: SiteRoute[] = [
   { route: "/guides/voiceover-screen-reader-testing", label: "VoiceOver Screen Reader Testing Guide", group: "Guides", lastModified: "2026-08-05", priority: 0.94 },
   { route: "/guides/jaws-screen-reader-testing", label: "JAWS Screen Reader Testing Guide", group: "Guides", lastModified: "2026-07-17", priority: 0.94 },
   { route: "/guides/talkback-screen-reader-testing", label: "TalkBack Screen Reader Testing Guide", group: "Guides", lastModified: "2026-08-05", priority: 0.94 },
+  { route: "/guides/ada-demand-letter", label: "ADA Website Demand Letter: What to Do", group: "Guides", lastModified: "2026-12-02", priority: 0.92 },
   { route: "/guides/ada-website-lawsuit-cost", label: "ADA Website Lawsuit Cost", group: "Guides", lastModified: "2026-10-31", priority: 0.91 },
   { route: "/guides/accessibility-audit-cost", label: "Accessibility Audit Cost (UK & Ireland)", group: "Guides", lastModified: "2026-08-27", priority: 0.93 },
   { route: "/guides/how-to-write-an-accessibility-statement", label: "How to Write an Accessibility Statement", group: "Guides", lastModified: "2026-08-28", priority: 0.93 },

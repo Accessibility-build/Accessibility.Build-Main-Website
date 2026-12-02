@@ -170,6 +170,13 @@ export default function ADALawsuitCostPage() {
               or down, and why the cheapest option is almost always to fix the
               site first.
             </p>
+            <p className="mt-4 text-base text-slate-600 dark:text-slate-300">
+              Already holding a letter?{" "}
+              <Link href="/guides/ada-demand-letter" className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300">
+                Here is what to do in the first 72 hours
+              </Link>
+              .
+            </p>
             <PageByline route="/guides/ada-website-lawsuit-cost" variant="hero" />
           </header>
 
