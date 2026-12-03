@@ -10,9 +10,11 @@ import type { FaqItem } from "@/components/seo/faq-section"
 // restamping: these pages change without notice.
 
 const route = "/guides/accessibility-tool-pricing"
-const title = "Accessibility Testing Tool Pricing Compared (2026)"
+// Dec 2026: position 9.6 on 988 impressions but a 0.3% click rate. Put the
+// head term in the title and real prices in the snippet.
+const title = "Accessibility Software Pricing: 2026 Tool Costs Compared"
 const description =
-  "What accessibility testing and monitoring tools cost in 2026, from vendors' own pricing pages: free tools, Pope Tech, WAVE API, Stark, SortSite, BrowserStack and overlays."
+  "Accessibility tool prices from vendors' own pages: free engines, Pope Tech from $25 a month, WAVE API from $0.025 a credit, SortSite $149, Stark $2,500 a year."
 const datePublished = "2026-11-24"
 const checked = "24 November 2026"
 

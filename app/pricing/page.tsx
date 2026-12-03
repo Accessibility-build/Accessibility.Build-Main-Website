@@ -27,13 +27,14 @@ import type { CheckoutCatalogKey } from "@/lib/billing/types"
 export const metadata: Metadata = {
   title: "Pricing: One-Time Credit Packs | Accessibility.build",
   description:
-    "One-time credit packs for the self-serve accessibility testing tools. No subscriptions, no hidden fees. Audit services are priced separately, from $950.",
+    "Accessibility.build pricing: one-time credit packs for our self-serve testing tools, with no subscription. Audit services are priced separately, from $950.",
+  // Generic "accessibility software pricing" searches belong to
+  // /guides/accessibility-tool-pricing; this page is about our own packs.
   keywords: [
-    "accessibility testing pricing",
-    "WCAG compliance pricing",
+    "accessibility.build pricing",
+    "accessibility.build credits",
     "one-time credit packs",
     "accessibility credits",
-    "razorpay checkout accessibility tools",
   ],
   openGraph: {
     title: "Credit Packages - Accessibility.build",
@@ -211,6 +212,9 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
                 </Button>
                 <Button asChild variant="outline" className="rounded-full">
                   <Link href="/guides/accessibility-audit-cost">What an audit should cost</Link>
+                </Button>
+                <Button asChild variant="outline" className="rounded-full">
+                  <Link href="/guides/accessibility-tool-pricing">Compare other tools&apos; prices</Link>
                 </Button>
               </div>
             </div>
