@@ -5,6 +5,7 @@ import { RelatedContent } from "@/components/seo/related-content"
 import { clampDescription } from "@/lib/metadata"
 import { SiteScanHandoff } from "@/components/tools/site-scan-handoff"
 import { EmbeddableWidget } from "@/components/research/embeddable-widget"
+import { CriteriaLinks } from "@/components/seo/criteria-links"
 
 export const metadata: Metadata = {
   // Search Console, Sept 2026: this page drew informational contrast queries
@@ -135,6 +136,27 @@ export default function ContrastCheckerPage() {
           embedHeight={520}
           brandedAttribution
           autoResize
+        />
+      </div>
+
+      <div className="container-wide">
+        <CriteriaLinks
+          id="contrast-criteria"
+          title="The WCAG criteria this checker covers"
+          intro="Contrast ratios come from three success criteria, and colour alone must never carry meaning. Each guide below explains the rule, the exceptions and how to test it."
+          items={[
+            { href: "/wcag/1-4-3", label: "1.4.3 Contrast (Minimum)", note: "AA: 4.5:1 for normal text, 3:1 for large text." },
+            { href: "/wcag/1-4-6", label: "1.4.6 Contrast (Enhanced)", note: "AAA: 7:1 for normal text, 4.5:1 for large text." },
+            { href: "/wcag/1-4-11", label: "1.4.11 Non-text Contrast", note: "AA: 3:1 for icons, input borders and focus indicators." },
+            { href: "/wcag/1-4-1", label: "1.4.1 Use of Color", note: "A: links, errors and states need more than colour." },
+            { href: "/wcag/2-4-7", label: "2.4.7 Focus Visible", note: "AA: keyboard focus must always be visible." },
+            { href: "/wcag/2-4-13", label: "2.4.13 Focus Appearance", note: "AAA: how large and how contrasting the focus outline is." },
+          ]}
+          service={{
+            href: "/services/accessibility-audits",
+            label: "See our WCAG audits",
+            text: "Contrast is one of 55 Level A and AA criteria. For a full manual review of your site against all of them:",
+          }}
         />
       </div>
 

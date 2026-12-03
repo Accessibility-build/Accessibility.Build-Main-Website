@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { CriteriaLinks } from "@/components/seo/criteria-links"
 import ColorPaletteGenerator from "@/components/tools/color-palette-generator"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -349,6 +350,25 @@ export default function ColorPaletteGeneratorPage() {
               </Link>
             </div>
           </section>
+
+          <CriteriaLinks
+            id="palette-criteria"
+            title="The WCAG criteria behind an accessible palette"
+            intro="A palette passes or fails on these success criteria. Each guide explains the rule, its exceptions and how to test real UI states."
+            items={[
+              { href: "/wcag/1-4-3", label: "1.4.3 Contrast (Minimum)", note: "Text against its background: 4.5:1, or 3:1 when large." },
+              { href: "/wcag/1-4-11", label: "1.4.11 Non-text Contrast", note: "Buttons, input borders, icons and chart parts: 3:1." },
+              { href: "/wcag/1-4-1", label: "1.4.1 Use of Color", note: "Errors, links and selected states need more than a hue." },
+              { href: "/wcag/2-4-7", label: "2.4.7 Focus Visible", note: "Your focus colour must show on every background." },
+              { href: "/wcag/2-4-13", label: "2.4.13 Focus Appearance", note: "How thick and how contrasting a good focus ring is." },
+              { href: "/wcag/1-4-6", label: "1.4.6 Contrast (Enhanced)", note: "The AAA target: 7:1 for body text." },
+            ]}
+            service={{
+              href: "/services/design-reviews",
+              label: "Book an accessible design review",
+              text: "Want your design system's colours, states and components checked by an auditor?",
+            }}
+          />
 
           {/* FAQ Section */}
           <section id="accessible-color-palette-faq" className="mt-16">
