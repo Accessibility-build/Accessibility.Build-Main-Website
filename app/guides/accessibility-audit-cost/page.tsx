@@ -5,14 +5,19 @@ import { RelatedContent } from "@/components/seo/related-content"
 import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 
-const ogTitle = encodeURIComponent("Web Accessibility Audit Cost (UK & Ireland Guide)")
+const ogTitle = encodeURIComponent("Accessibility Audit Cost: Published Prices & Ranges")
 
+// Search Console, Dec 2026: "accessibility audit cost" ranked 23 and "website
+// accessibility audit cost" 59 while the title said "UK & Ireland" and most
+// searches were not UK-specific. Lead with the published ranges instead.
 export const metadata: Metadata = {
-  title: "Web Accessibility Audit Cost (UK & Ireland Guide)",
+  title: "Accessibility Audit Cost: Published Prices & Ranges",
   description:
-    "What a WCAG audit really costs: sourced US price ranges, one published UK figure, fixed pricing from $950, and the factors that drive quotes up or down.",
+    "Website accessibility audits usually cost $1,500 to $5,500 for small sites, about $100 to $250 per page. Sourced prices, cost drivers, fixed pricing from $950.",
   keywords: [
     "accessibility audit cost",
+    "website accessibility audit cost",
+    "web accessibility audit price",
     "web accessibility audit cost uk",
     "wcag audit cost",
     "how much does an accessibility audit cost",
@@ -24,9 +29,9 @@ export const metadata: Metadata = {
     canonical: "/guides/accessibility-audit-cost",
   },
   openGraph: {
-    title: "Web Accessibility Audit Cost (UK & Ireland Guide)",
+    title: "Accessibility Audit Cost: Published Prices & Ranges",
     description:
-      "What a WCAG audit really costs: sourced US price ranges, one published UK figure, fixed pricing from $950, and the factors that drive quotes up or down.",
+      "Website accessibility audits usually cost $1,500 to $5,500 for small sites, about $100 to $250 per page. Sourced prices, cost drivers, fixed pricing from $950.",
     url: "/guides/accessibility-audit-cost",
     type: "article",
     images: [
@@ -39,9 +44,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Web Accessibility Audit Cost (UK & Ireland Guide)",
+    title: "Accessibility Audit Cost: Published Prices & Ranges",
     description:
-      "What a WCAG audit really costs, why most UK and Irish firms only quote on request, and how to compare audit quotes like with like.",
+      "Website accessibility audits usually cost $1,500 to $5,500 for small sites, about $100 to $250 per page. Sourced prices, cost drivers, fixed pricing from $950.",
     images: [
       {
         url: `/api/og?title=${ogTitle}&section=Guides`,
@@ -103,7 +108,7 @@ export default function AccessibilityAuditCostPage() {
           },
         ]}
       />
-      <GuideArticleSchema route="/guides/accessibility-audit-cost" title="Web Accessibility Audit Cost (UK & Ireland Guide)" description="What a WCAG audit really costs: sourced US price ranges, one published UK figure, fixed pricing from $950, and the factors that drive quotes up or down." datePublished="2026-08-27" />
+      <GuideArticleSchema route="/guides/accessibility-audit-cost" title="Accessibility Audit Cost: Published Prices & Ranges" description="Website accessibility audits usually cost $1,500 to $5,500 for small sites, about $100 to $250 per page. Sourced prices, cost drivers, fixed pricing from $950." datePublished="2026-08-27" />
       <FAQStructuredData faqs={faqs} />
 
       {/* Breadcrumb Navigation */}
@@ -136,7 +141,7 @@ export default function AccessibilityAuditCostPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
           <div className="max-w-4xl">
             <p className="text-blue-300 font-semibold text-sm tracking-wider uppercase mb-4">
-              Buyer&apos;s Guide &bull; UK &amp; Ireland
+              Buyer&apos;s Guide &bull; Published Prices
             </p>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
               How Much Does a Web Accessibility{" "}
@@ -145,12 +150,26 @@ export default function AccessibilityAuditCostPage() {
               </span>
             </h1>
             <p className="text-lg md:text-xl text-slate-300 mb-10 max-w-2xl">
-              The honest answer: it depends on what you are buying, and in the UK and Ireland it is
-              hard to even find out, because most firms quote on request rather than publishing
-              prices. This guide sets out the price figures that are actually published, with
-              sources, and the structural factors that make one audit cost five times another.
+              Published prices put a website accessibility audit at roughly $1,500 to $5,500 for a
+              small business site, or about $100 to $250 per page, and $50,000 or more for large
+              enterprise work. This guide lists who publishes what, with sources, and the factors
+              that make one audit cost five times another.
             </p>
             <PageByline route="/guides/accessibility-audit-cost" variant="hero" />
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/contact?service=audit"
+                className="inline-flex min-h-11 items-center justify-center rounded-md bg-white px-5 py-2 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+              >
+                Get a fixed audit quote
+              </Link>
+              <Link
+                href="/services/accessibility-audits"
+                className="inline-flex min-h-11 items-center justify-center rounded-md border border-white/40 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+              >
+                See what each audit tier covers
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mt-8">
@@ -170,9 +189,9 @@ export default function AccessibilityAuditCostPage() {
               <p className="text-slate-400 text-xs mt-1">Scans find only a subset of failures</p>
             </div>
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/10">
-              <p className="text-slate-400 text-sm font-medium mb-1">UK &amp; Irish Market</p>
-              <p className="text-2xl md:text-3xl font-bold text-white">Quote culture</p>
-              <p className="text-slate-400 text-xs mt-1">Most firms price on request</p>
+              <p className="text-slate-400 text-sm font-medium mb-1">Small Business Sites</p>
+              <p className="text-2xl md:text-3xl font-bold text-white">$1,500&ndash;$5,500</p>
+              <p className="text-slate-400 text-xs mt-1">Published US ranges, about $100&ndash;$250 per page</p>
             </div>
           </div>
         </div>
