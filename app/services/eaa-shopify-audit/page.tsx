@@ -18,7 +18,7 @@ const pageDescription =
 const ogImage = `/api/og?title=${encodeURIComponent("EAA Audit for Shopify Stores")}&section=Services`
 
 export const metadata: Metadata = {
-  title: "EAA Accessibility Audit for Shopify Stores | Accessibility.build",
+  title: "EAA Audit for Shopify Stores | Accessibility.build",
   description: pageDescription,
   keywords: [
     "shopify accessibility audit",
