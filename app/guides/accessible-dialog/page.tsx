@@ -26,13 +26,18 @@ import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 
-const pageTitle = "Accessible Dialog & Modal Guide (WAI-ARIA + <dialog>)"
+const pageTitle = "Accessible Modal Dialog: <dialog>, Focus & ARIA Code"
 const pageDescription =
   "You almost certainly do not need a hand-rolled focus trap any more. This guide covers the native <dialog> element and showModal(), where initial focus belongs (not the close button), focus restoration, the inert top layer, alertdialog, zero-JavaScript dialogs with command and commandfor, scroll locking, and React portals — with copy-ready code mapped to WCAG 2.2."
 
+// Written for the search result (Search Console, Dec 2026: positions 6-10 but
+// a 0.2-1.3% click rate while the long description was cut off mid-sentence).
+const searchDescription =
+  "Build an accessible modal with the native <dialog> element: where focus goes, focus return, inert background and ARIA, with copy-ready code for WCAG 2.2."
+
 export const metadata: Metadata = {
   title: pageTitle,
-  description: clampDescription(pageDescription),
+  description: clampDescription(searchDescription),
   keywords: [
     "accessible dialog",
     "accessible modal",

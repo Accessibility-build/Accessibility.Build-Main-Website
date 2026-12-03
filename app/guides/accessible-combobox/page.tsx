@@ -26,13 +26,18 @@ import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 
-const pageTitle = "Accessible Combobox & Autocomplete Guide (WAI-ARIA)"
+const pageTitle = "Accessible Combobox & Autocomplete: ARIA + Code"
 const pageDescription =
   "Build an accessible combobox and autocomplete the right way: the role=combobox on the input, aria-expanded, aria-controls, aria-autocomplete, and the aria-activedescendant focus model that keeps focus in the input while arrow keys move a virtual highlight — with copy-ready HTML, JavaScript, and React mapped to WCAG 2.2, a testing workflow, common mistakes, and FAQs."
 
+// Written for the search result (Search Console, Dec 2026: positions 6-10 but
+// a 0.2-1.3% click rate while the long description was cut off mid-sentence).
+const searchDescription =
+  "Copy-ready accessible combobox and autocomplete: role=combobox, aria-activedescendant, keyboard support and a testing checklist, mapped to WCAG 2.2."
+
 export const metadata: Metadata = {
   title: pageTitle,
-  description: clampDescription(pageDescription),
+  description: clampDescription(searchDescription),
   keywords: [
     "accessible combobox",
     "combobox accessibility",

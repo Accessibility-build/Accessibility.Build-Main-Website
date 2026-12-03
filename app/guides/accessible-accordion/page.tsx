@@ -26,13 +26,18 @@ import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 
-const pageTitle = "Accessible Accordion & Disclosure Pattern Guide"
+const pageTitle = "Accessible Accordion: ARIA Pattern + Copy-Ready Code"
 const pageDescription =
   "Build accessible accordions and disclosure widgets the right way: the aria-expanded state, button-in-heading structure, aria-controls, the native details and summary element, single vs multi-expand, and the keyboard model — with copy-ready HTML, JavaScript, and React mapped to WCAG 2.2, a testing workflow, common mistakes, and FAQs."
 
+// Written for the search result (Search Console, Dec 2026: positions 6-10 but
+// a 0.2-1.3% click rate while the long description was cut off mid-sentence).
+const searchDescription =
+  "Copy-ready accessible accordion in HTML, JavaScript and React: button in heading, aria-expanded, details and summary, keyboard support, WCAG 2.2."
+
 export const metadata: Metadata = {
   title: pageTitle,
-  description: clampDescription(pageDescription),
+  description: clampDescription(searchDescription),
   keywords: [
     "accessible accordion",
     "accordion accessibility",
