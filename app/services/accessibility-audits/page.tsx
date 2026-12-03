@@ -265,6 +265,11 @@ export default function AccessibilityAuditsPage() {
           <h2 className="text-3xl font-bold mb-4">Ready to Make Your Digital Products Accessible?</h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto mb-8">
             Choose a published package or send us your scope for a fixed project total before work begins.
+            Comparing quotes? See{" "}
+            <Link href="/guides/accessibility-audit-cost" className="font-medium text-primary underline underline-offset-4">
+              what accessibility audits cost elsewhere
+            </Link>
+            .
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button asChild size="lg" className="rounded-full">

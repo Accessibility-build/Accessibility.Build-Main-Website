@@ -259,6 +259,8 @@ export default function AccessibilityLawsuitsPage() {
               {lawsuitSummary.averageSettlement.toLocaleString()}, before your own legal fees and the cost of
               fixing the site. Class actions can run into millions.{" "}
               <Link href="/guides/ada-website-lawsuit-cost" className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300">Full cost breakdown</Link>
+              {" "}or compare it with{" "}
+              <Link href="/guides/accessibility-audit-cost" className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300">what an audit costs</Link>.
             </dd>
           </div>
         </dl>
