@@ -316,6 +316,18 @@ export default function ADALawsuitCostPage() {
                 repeat defendants, paying to settle without remediating is
                 paying twice.
               </p>
+              <p className="mt-4 text-slate-800 dark:text-slate-200 leading-relaxed">
+                Published audit prices run from about $1,500 to $5,500 for a
+                small site (see{" "}
+                <Link href="/guides/accessibility-audit-cost" className="font-semibold text-emerald-900 underline underline-offset-2 dark:text-emerald-200">
+                  what an accessibility audit costs
+                </Link>
+                ); our fixed-price WCAG 2.2 AA audits start at $950.{" "}
+                <Link href="/contact?service=audit" className="font-semibold text-emerald-900 underline underline-offset-2 dark:text-emerald-200">
+                  Get a fixed audit quote
+                </Link>
+                .
+              </p>
             </div>
 
             <h2>Don&apos;t forget the overlay trap</h2>
@@ -348,6 +360,12 @@ export default function ADALawsuitCostPage() {
                   className="inline-flex items-center px-5 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors"
                 >
                   ROI Calculator
+                </Link>
+                <Link
+                  href="/services/accessibility-audits"
+                  className="inline-flex items-center px-5 py-2.5 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                >
+                  Fixed-Price Audits from $950
                 </Link>
                 <Link
                   href="/tools/url-accessibility-auditor"
