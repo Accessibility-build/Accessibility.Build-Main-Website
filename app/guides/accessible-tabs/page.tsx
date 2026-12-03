@@ -26,13 +26,18 @@ import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 
-const pageTitle = "Accessible Tabs: The WAI-ARIA Tabs Pattern Guide"
+const pageTitle = "Accessible Tabs: ARIA Tabs Pattern + Copy-Ready Code"
 const pageDescription =
   "Build accessible tabs the right way: the tablist, tab, and tabpanel roles, aria-selected and aria-controls, roving tabindex, arrow-key navigation, automatic vs manual activation, vertical tabs, and copy-ready HTML, JavaScript, and React — mapped to WCAG 2.2 with a testing workflow, common mistakes, and FAQs."
 
+// Written for the search result (Search Console, Dec 2026: positions 6-10 but
+// a 0.2-1.3% click rate while the long description was cut off mid-sentence).
+const searchDescription =
+  "Copy-ready accessible tabs in HTML, JavaScript and React: tablist roles, aria-selected, arrow keys and roving tabindex, with a WCAG 2.2 testing checklist."
+
 export const metadata: Metadata = {
   title: pageTitle,
-  description: clampDescription(pageDescription),
+  description: clampDescription(searchDescription),
   keywords: [
     "accessible tabs",
     "aria tabs",

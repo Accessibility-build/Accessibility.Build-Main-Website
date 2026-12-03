@@ -25,13 +25,18 @@ import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 
-const pageTitle = "Accessible Menu & Menu Button Guide (WAI-ARIA)"
+const pageTitle = "Accessible Menu & Menu Button: ARIA Pattern + Code"
 const pageDescription =
   "Most dropdowns on the web should not use role=\"menu\" at all. This guide covers when the WAI-ARIA Menu pattern applies, the menu button (aria-haspopup, aria-expanded), roving tabindex focus, menuitemcheckbox and menuitemradio, and the disclosure pattern that navigation dropdowns should use instead — with copy-ready HTML, JavaScript, and React mapped to WCAG 2.2."
 
+// Written for the search result (Search Console, Dec 2026: positions 6-10 but
+// a 0.2-1.3% click rate while the long description was cut off mid-sentence).
+const searchDescription =
+  "When to use role=menu and when a disclosure is better: menu button ARIA, keyboard focus and copy-ready HTML, JavaScript and React, mapped to WCAG 2.2."
+
 export const metadata: Metadata = {
   title: pageTitle,
-  description: clampDescription(pageDescription),
+  description: clampDescription(searchDescription),
   keywords: [
     "accessible menu",
     "accessible dropdown menu",

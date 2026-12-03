@@ -12,13 +12,18 @@ import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
 
-const pageTitle = "WCAG 2.2 Level AA Requirements: Complete List"
+const pageTitle = "WCAG 2.2 AA Requirements: All 55 Criteria Checklist"
 const pageDescription =
   "Every requirement for WCAG 2.2 Level AA conformance: all 55 Level A and AA success criteria in one checklist, grouped by POUR principle, plus how to verify."
 
+// Written for the search result (Search Console, Dec 2026: positions 6-10 but
+// a 0.2-1.3% click rate while the long description was cut off mid-sentence).
+const searchDescription =
+  "All 55 WCAG 2.2 Level A and AA success criteria in one checklist, grouped by principle, with what each one requires and how to verify it."
+
 export const metadata: Metadata = {
   title: pageTitle,
-  description: clampDescription(pageDescription),
+  description: clampDescription(searchDescription),
   keywords: [
     "WCAG 2.2 AA requirements",
     "WCAG 2.2 AA checklist",

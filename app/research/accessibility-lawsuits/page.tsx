@@ -14,9 +14,15 @@ export const metadata: Metadata = {
   // Search Console, Sept 2026: the short head terms people actually type
   // ("web accessibility lawsuits", "website accessibility lawsuits") sat on
   // page 2 while the title carried neither phrase.
-  title: "Web Accessibility Lawsuits 2026: ADA Lawsuit Tracker",
-  description:
-    clampDescription("Source-linked data on U.S. website accessibility lawsuits: 21,550 identified federal filings from 2018-2025, 3,117 in 2025, state trends, reported costs, methodology, and 2026 legal updates."),
+  // Dec 2026: position 6.6 on 23K impressions but a 0.9% click rate, and
+  // state questions answered without a click. Lead with the numbers.
+  title: `Web Accessibility Lawsuits 2026: ${lawsuitSummary.latestYearTotal.toLocaleString("en-US")} in 2025, by State`,
+  description: clampDescription(
+    `${lawsuitSummary.latestYearTotal.toLocaleString("en-US")} federal website accessibility lawsuits in 2025, led by ${topStates
+      .slice(0, 3)
+      .map((s) => `${s.state} (${s.count.toLocaleString("en-US")})`)
+      .join(", ")}. Source-linked data since 2018, with costs and rulings.`,
+  ),
   keywords: [
     "web accessibility lawsuits",
     "website accessibility lawsuits",
