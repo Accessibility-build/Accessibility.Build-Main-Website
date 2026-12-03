@@ -18,7 +18,7 @@ const pageDescription =
 const ogImage = `/api/og?title=${encodeURIComponent(title)}&section=Services`
 
 export const metadata: Metadata = {
-  title: "AODA Website Compliance Audit and Report Support | Accessibility.build",
+  title: "AODA Website Compliance Audit | Accessibility.build",
   description: pageDescription,
   keywords: [
     "aoda compliance",

@@ -13,7 +13,7 @@ export const metadata = createMetadata({
   title: "WCAG 2.2 Checklist: Interactive AA Checklist, PDF & Excel",
   path: "/checklists/wcag-2-2",
   description:
-    "Free interactive WCAG 2.2 checklist with all 86 success criteria for Level A, AA and AAA. Track progress, add notes, filter by level, and export to PDF or Excel.",
+    "Free interactive WCAG 2.2 checklist: all 86 success criteria for A, AA and AAA. Track progress, add notes, filter by level and export to PDF or Excel.",
   keywords: ["WCAG 2.2 checklist", "WCAG 2.2 AA checklist", "WCAG checklist", "WCAG 2.2 checklist excel", "WCAG 2.2", "accessibility checklist", "success criteria", "compliance", "audit", "interactive", "excel export", "excel template", "WCAG checklist download"]
 })
 

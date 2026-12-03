@@ -18,7 +18,7 @@ const pageDescription =
 const ogImage = `/api/og?title=${encodeURIComponent(title)}&section=Services`
 
 export const metadata: Metadata = {
-  title: `${title} for Brokers, AMCs and RTAs | Accessibility.build`,
+  title: "SEBI Accessibility Audit for Brokers, AMCs and RTAs",
   description: pageDescription,
   keywords: [
     "sebi accessibility audit",
