@@ -135,6 +135,7 @@ export default function CaptionsDemo() {
           and non-speech audio — the feedback updates as you type.
         </p>
         <Textarea
+          aria-label="Practice captions"
           value={captionText}
           onChange={(e) => setCaptionText(e.target.value)}
           placeholder={`0:00 - 0:03: Welcome to our tutorial.
