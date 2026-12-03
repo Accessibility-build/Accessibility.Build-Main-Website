@@ -131,6 +131,7 @@ export default function KeyboardDemo() {
 
         <input
           type="text"
+          aria-label="Search (demo field)"
           placeholder="Search…"
           onFocus={() => setFocused("input")}
           className={`px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 ${focusRing} ${activeClasses(

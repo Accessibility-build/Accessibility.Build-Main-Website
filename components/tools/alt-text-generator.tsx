@@ -545,6 +545,7 @@ export default function AltTextGenerator() {
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
+                  aria-label="Upload an image"
                   className="hidden"
                   onChange={handleFileChange}
                 />

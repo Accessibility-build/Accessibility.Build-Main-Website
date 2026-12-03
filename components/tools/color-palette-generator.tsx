@@ -840,6 +840,7 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
                 />
                 <Input
                   type="text"
+                  aria-label="Base color hex code"
                   value={baseColor}
                   onChange={(e) => setBaseColor(e.target.value)}
                   className="flex-1"
