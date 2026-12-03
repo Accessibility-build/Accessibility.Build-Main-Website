@@ -279,7 +279,8 @@ export default function UrlAccessibilityAuditorPage() {
                 <Link href="/guides/automated-vs-manual-accessibility-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">automated versus manual testing guide</Link>{" "}
                 explains what each method catches, and the{" "}
                 <Link href="/guides/how-to-audit-website-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">step-by-step audit guide</Link>{" "}
-                walks through the manual checks.
+                walks through the manual checks. If you would rather have it done for you, see{" "}
+                <Link href="/guides/accessibility-audit-cost" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">what a manual accessibility audit costs</Link>.
               </p>
             </section>
 
