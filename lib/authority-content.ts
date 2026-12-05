@@ -80,7 +80,7 @@ export const subprocessors = [
     policy: "https://openrouter.ai/privacy",
   },
   {
-    provider: "DocAccessible (operated by the same owner as Accessibility.build)",
+    provider: "DocAccessible",
     purpose: "Detects links to PDF documents on this website so their accessibility can be tracked; the script reports the PDF URLs it finds",
     data: "URLs of PDF links present on the visited page and standard request metadata",
     location: "Provider-controlled infrastructure",

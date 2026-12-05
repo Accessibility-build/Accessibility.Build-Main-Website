@@ -136,7 +136,7 @@ export default function PrivacyPage() {
             <li><strong>Google Analytics:</strong> optional usage analytics after consent;</li>
             <li><strong>PostHog:</strong> optional product analytics after consent, without session replay;</li>
             <li><strong>OpenAI, Anthropic, and OpenRouter (routing to Google, Meta, DeepSeek, and Mistral models):</strong> AI-assisted features when the relevant provider or model is selected;</li>
-            <li><strong>DocAccessible:</strong> a PDF-link detection script operated by the same owner as this website, which reports the URLs of PDF links found on the page;</li>
+            <li><strong>DocAccessible:</strong> a PDF-link detection script that reports the URLs of PDF links found on the page;</li>
             <li><strong>Sanity:</strong> content management and blog delivery;</li>
             <li><strong>Formspree and Resend:</strong> contact-form processing and transactional or requested email;</li>
             <li><strong>database and infrastructure providers:</strong> account, usage, billing, and application data storage.</li>
