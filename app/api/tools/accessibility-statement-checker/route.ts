@@ -8,10 +8,11 @@ import {
   type StatementScore,
 } from "@/lib/accessibility-statement-rules"
 import {
-  fetchWithTimeout,
   isBlockedHostname,
   normalizeInputUrl,
 } from "@/lib/url-safety"
+import { assertRobotsAllow, botFetch } from "@/lib/bot/fetch"
+import { PublicUrlError } from "@/lib/public-url"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
@@ -19,7 +20,6 @@ export const maxDuration = 60
 const FETCH_TIMEOUT_MS = 12_000
 const MAX_HTML_BYTES = 2_000_000
 const MAX_CANDIDATES = 8
-const UA = "Mozilla/5.0 (compatible; accessibility.build statement checker; +https://accessibility.build/tools/accessibility-statement-checker)"
 
 /**
  * Paths worth trying when a site does not link its statement from the homepage.
@@ -99,9 +99,10 @@ function followLinks(html: string, baseUrl: string): string[] {
 
 async function fetchPage(url: string): Promise<{ ok: boolean; status: number; html: string; finalUrl: string }> {
   try {
-    const res = await fetchWithTimeout(url, FETCH_TIMEOUT_MS, {
-      redirect: "follow",
-      headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml" },
+    // Our bot identity, a signature per hop, and a private-address check on every redirect.
+    const res = await botFetch(url, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      headers: { Accept: "text/html,application/xhtml+xml" },
     })
     const type = res.headers.get("content-type") || ""
     if (!res.ok || !/text\/html|application\/xhtml/i.test(type)) {
@@ -188,6 +189,14 @@ export async function POST(request: NextRequest) {
 
   const origin = parsed.origin
   const checkedPages: StatementCheckerResponse["checkedPages"] = []
+
+  // A site whose robots.txt names AccessibilityBuildBot and disallows the page is not loaded.
+  try {
+    await assertRobotsAllow(parsed)
+  } catch (error) {
+    if (error instanceof PublicUrlError) return NextResponse.json({ error: error.message }, { status: error.status })
+    throw error
+  }
 
   // 1. Whatever the user gave us.
   const first = await fetchPage(parsed.toString())

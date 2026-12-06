@@ -2,6 +2,9 @@ import "server-only"
 import { existsSync } from "node:fs"
 import type { Browser, CDPSession, HTTPRequest, Page } from "puppeteer-core"
 import { PublicUrlError, assertPublicUrl, createHostGuard } from "@/lib/public-url"
+import { assertRobotsAllow } from "@/lib/bot/fetch"
+import { browserBotUserAgent } from "@/lib/bot/identity"
+import { webBotAuthHeaders } from "@/lib/bot/web-bot-auth"
 
 /**
  * One headless Chromium for the tools that look at a visitor's page as it renders: the vision
@@ -13,6 +16,11 @@ import { PublicUrlError, assertPublicUrl, createHostGuard } from "@/lib/public-u
  * Every request the page makes, including redirects and subresources, goes through a DNS-resolving
  * host check, so a public page cannot reach a private address through the browser. Service workers
  * are bypassed so they cannot make requests outside that check.
+ *
+ * The browser identifies itself as AccessibilityBuildBot (its real user agent with our token
+ * appended) and every http(s) request it makes carries a Web Bot Auth signature for its own host,
+ * so Cloudflare and other verifiers can tell it is us. A page whose robots.txt names our bot and
+ * disallows it is not loaded. See lib/bot/ and /bot.
  */
 
 const CHROMIUM_REMOTE_URL = "https://github.com/Sparticuz/chromium/releases/download/v143.0.0/chromium-v143.0.0-pack.x64.tar"
@@ -47,7 +55,7 @@ function localChromePath(): string | undefined {
 export interface RenderOptions {
   /** isMobile and hasTouch emulate a phone: the meta viewport applies and touch media queries match. */
   viewport?: { width: number; height: number; deviceScaleFactor?: number; isMobile?: boolean; hasTouch?: boolean }
-  /** Overrides the user agent, for sites that pick a mobile layout from it. */
+  /** Overrides the browser part of the user agent, for sites that pick a mobile layout from it. Our bot token is always appended. */
   userAgent?: string
   /** Abort images, video and audio. Faster, for tools that only read the DOM or tree. */
   blockMedia?: boolean
@@ -83,6 +91,7 @@ const RETRY_STATUSES = new Set([404, 429, 500, 502, 503, 504])
  */
 export async function withRenderedPage<T>(url: URL, options: RenderOptions, work: (rendered: RenderedPage) => Promise<T>): Promise<T> {
   await assertPublicUrl(url)
+  await assertRobotsAllow(url)
   const guard = createHostGuard()
   const browser = await launchBrowser().catch((error) => {
     console.error("Headless browser failed to launch:", error)
@@ -93,7 +102,7 @@ export async function withRenderedPage<T>(url: URL, options: RenderOptions, work
     const page = await browser.newPage()
     const { width = 1280, height = 800, deviceScaleFactor = 1, isMobile = false, hasTouch = false } = options.viewport ?? {}
     await page.setViewport({ width, height, deviceScaleFactor, isMobile, hasTouch })
-    if (options.userAgent) await page.setUserAgent(options.userAgent)
+    await page.setUserAgent(browserBotUserAgent(options.userAgent ?? (await browser.userAgent())))
     await page.setBypassServiceWorker(true)
     // esbuild-based runners (tsx, used to test these tools outside Next) wrap functions passed to
     // page.evaluate in __name(); without this no-op they throw inside the page.
@@ -116,7 +125,7 @@ export async function withRenderedPage<T>(url: URL, options: RenderOptions, work
       if (target.protocol !== "http:" && target.protocol !== "https:") return void abort()
       if (options.blockMedia && MEDIA_TYPES.has(request.resourceType())) return void abort()
       guard(target.hostname).then(
-        (ok) => (ok ? request.continue().catch(() => {}) : abort()),
+        (ok) => (ok ? request.continue({ headers: { ...request.headers(), ...webBotAuthHeaders(target) } }).catch(() => {}) : abort()),
         () => abort(),
       )
     })

@@ -1,5 +1,7 @@
 "use server"
 
+import { assertRobotsAllow } from '@/lib/bot/fetch'
+import { identifyPageAsBot } from '@/lib/bot/page'
 import { AxePuppeteer } from '@axe-core/puppeteer'
 import chromium from '@sparticuz/chromium-min'
 
@@ -85,8 +87,10 @@ async function setupPage(page: Page, deviceConfig: DeviceConfig) {
     deviceScaleFactor: 2,
   })
   
-  // Use a modern iOS User Agent as default for high compatibility
-  await page.setUserAgent(
+  // A modern iOS user agent for high compatibility, with our bot token appended and every request
+  // signed (Web Bot Auth), so sites can see and verify who is asking.
+  await identifyPageAsBot(
+    page,
     'Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1'
   )
 
@@ -586,6 +590,9 @@ export async function runMobileAccessibilityChecker(
         }
       }
     }
+
+    // A site whose robots.txt names AccessibilityBuildBot and disallows this page is not loaded.
+    await assertRobotsAllow(new URL(url))
 
     // 2. Browser Setup
     browser = await getBrowser()

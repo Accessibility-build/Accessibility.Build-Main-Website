@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { AxePuppeteer } from "@axe-core/puppeteer"
+import { assertRobotsAllow } from "@/lib/bot/fetch"
+import { identifyPageAsBot } from "@/lib/bot/page"
+import { PublicUrlError } from "@/lib/public-url"
 import { OVERLAY_VENDORS, type OverlayVendor } from "@/lib/overlay-vendors"
 
 export const runtime = "nodejs"
@@ -128,6 +131,16 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // A site whose robots.txt names AccessibilityBuildBot and disallows this page is not loaded.
+    try {
+      await assertRobotsAllow(new URL(url))
+    } catch (robotsError) {
+      if (robotsError instanceof PublicUrlError) {
+        return NextResponse.json({ error: robotsError.message }, { status: robotsError.status })
+      }
+      throw robotsError
+    }
+
     const startTime = Date.now()
 
     // Launch browser — use puppeteer-core on Vercel, full puppeteer locally
@@ -142,7 +155,8 @@ export async function POST(request: NextRequest) {
     browser = await puppeteerModule.default.launch(config)
     const page = await browser.newPage()
 
-    await page.setUserAgent(
+    await identifyPageAsBot(
+      page,
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
     )
     await page.setViewport({ width: 1280, height: 800 })

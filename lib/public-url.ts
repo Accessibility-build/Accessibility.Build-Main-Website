@@ -2,6 +2,8 @@ import "server-only"
 import { isIP } from "node:net"
 import { lookup } from "node:dns/promises"
 import { isBlockedHostname, normalizeInputUrl } from "@/lib/url-safety"
+import { BOT_USER_AGENT } from "@/lib/bot/identity"
+import { webBotAuthHeaders } from "@/lib/bot/web-bot-auth"
 
 /**
  * Server-side guard for tools that load a visitor's URL.
@@ -136,10 +138,14 @@ function decodeHtml(bytes: ArrayBuffer, contentType: string): string {
   }
 }
 
-/** Fetches a public HTML page without a browser, checking every redirect hop. */
+/**
+ * Fetches a public HTML page without a browser, checking every redirect hop. It identifies itself
+ * as AccessibilityBuildBot and signs each hop (Web Bot Auth); robots.txt is the caller's to check
+ * with assertRobotsAllow from lib/bot/fetch.ts.
+ */
 export async function fetchPublicHtml(
   initialUrl: URL,
-  { userAgent, maxBytes = 2_000_000, timeoutMs = 10_000, maxRedirects = 3 }: { userAgent: string; maxBytes?: number; timeoutMs?: number; maxRedirects?: number },
+  { maxBytes = 2_000_000, timeoutMs = 10_000, maxRedirects = 3 }: { maxBytes?: number; timeoutMs?: number; maxRedirects?: number } = {},
 ): Promise<{ html: string; finalUrl: string }> {
   let currentUrl = initialUrl
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
@@ -149,7 +155,7 @@ export async function fetchPublicHtml(
       response = await fetch(currentUrl, {
         redirect: "manual",
         signal: AbortSignal.timeout(timeoutMs),
-        headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": userAgent },
+        headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": BOT_USER_AGENT, ...webBotAuthHeaders(currentUrl) },
       })
     } catch {
       throw new PublicUrlError(`${currentUrl.hostname} didn't respond in time. Try again, or check the address.`, 502)

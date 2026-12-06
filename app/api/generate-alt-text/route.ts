@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { reviewSingleImage } from "@/lib/alt-text-audit/review";
 import { PublicUrlError, assertPublicUrl, parsePublicUrl } from "@/lib/public-url";
+import { assertRobotsAllow, botHeaders } from "@/lib/bot/fetch";
 import { currentUser } from "@clerk/nextjs/server";
 import { hasEnoughCredits, useCredits } from "@/lib/credits";
 import { errorLogger } from "@/lib/error-logger";
@@ -34,8 +35,9 @@ async function loadImage(source: string): Promise<{ bytes: Uint8Array; mediaType
     return { bytes, mediaType };
   }
   let url = await parsePublicUrl(source);
+  await assertRobotsAllow(url);
   for (let hop = 0; hop < 4; hop++) {
-    const response = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(10_000), headers: { Accept: IMAGE_TYPES.join(","), "User-Agent": "Mozilla/5.0 (compatible; AccessibilityBuildAltText/1.0; +https://accessibility.build/tools/alt-text-generator)" } });
+    const response = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(10_000), headers: botHeaders(url, { Accept: IMAGE_TYPES.join(",") }) });
     if (response.status >= 300 && response.status < 400 && response.headers.get("location")) {
       url = new URL(response.headers.get("location")!, url);
       await assertPublicUrl(url);

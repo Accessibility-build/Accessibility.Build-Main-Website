@@ -1,4 +1,5 @@
 import { isIP } from "node:net"
+import { assertRobotsAllow, botHeaders } from "@/lib/bot/fetch"
 import { resolve4, resolve6 } from "node:dns/promises"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -55,6 +56,7 @@ async function assertPublicUrl(url: URL): Promise<void> {
 
 async function fetchHtml(initialUrl: URL): Promise<{ html: string; finalUrl: string }> {
   let currentUrl = initialUrl
+  await assertRobotsAllow(initialUrl)
 
   for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
     await assertPublicUrl(currentUrl)
@@ -62,10 +64,7 @@ async function fetchHtml(initialUrl: URL): Promise<{ html: string; finalUrl: str
     const response = await fetch(currentUrl, {
       redirect: "manual",
       signal: AbortSignal.timeout(10_000),
-      headers: {
-        Accept: "text/html,application/xhtml+xml",
-        "User-Agent": "Accessibility.build Heading Analyzer/1.0",
-      },
+      headers: botHeaders(currentUrl, { Accept: "text/html,application/xhtml+xml" }),
     })
 
     if (response.status >= 300 && response.status < 400) {

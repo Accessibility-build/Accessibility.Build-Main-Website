@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
+import { botFetch, robotsAllows, robotsPolicy } from "@/lib/bot/fetch"
+import { BOT_NAME } from "@/lib/bot/identity"
+import { isAllowedByPolicy } from "@/lib/bot/robots-txt"
 import type {
   ScopeCheckerChunk,
   ScopeCheckerDocument,
@@ -402,28 +405,18 @@ async function readBodyTextWithLimit(response: Response, maxBytes: number): Prom
   return new TextDecoder().decode(bytes)
 }
 
-async function fetchWithTimeout(url: string, timeoutMs: number, init?: RequestInit): Promise<Response> {
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), timeoutMs)
-
-  try {
-    return await fetch(url, {
-      ...init,
-      signal: controller.signal,
-    })
-  } finally {
-    clearTimeout(timeout)
-  }
-}
-
-async function fetchWithDeadline(url: string, deadline: number, init?: RequestInit): Promise<Response> {
+/**
+ * Every crawler request goes out as AccessibilityBuildBot: our user agent, a Web Bot Auth signature
+ * re-made for each redirect hop, and a private-address check on each hop (lib/bot/fetch.ts).
+ */
+async function fetchWithDeadline(url: string, deadline: number, init?: { headers?: Record<string, string> }): Promise<Response> {
   const remaining = deadline - Date.now() - 300
   if (remaining <= 500) {
     throw new Error("Time budget exceeded")
   }
 
   const timeoutMs = Math.max(1_000, Math.min(FETCH_TIMEOUT_MS, remaining))
-  return fetchWithTimeout(url, timeoutMs, init)
+  return botFetch(url, { headers: init?.headers, signal: AbortSignal.timeout(timeoutMs) })
 }
 
 async function discoverSitemapUrls(
@@ -444,10 +437,8 @@ async function discoverSitemapUrls(
   try {
     const robotsResponse = await fetchWithDeadline(robotsUrl, deadline, {
       headers: {
-        "User-Agent": "Accessibility.build Scope Checker/1.0",
         "Accept": "text/plain,*/*;q=0.8",
       },
-      redirect: "follow",
     })
 
     if (!robotsResponse.ok) {
@@ -498,10 +489,8 @@ async function collectSitemapPageUrls(
     try {
       const response = await fetchWithDeadline(sitemapUrl, deadline, {
         headers: {
-          "User-Agent": "Accessibility.build Scope Checker/1.0",
-          "Accept": "application/xml,text/xml,text/plain,*/*;q=0.5",
+            "Accept": "application/xml,text/xml,text/plain,*/*;q=0.5",
         },
-        redirect: "follow",
       })
 
       if (!response.ok) {
@@ -610,6 +599,16 @@ export async function POST(request: NextRequest) {
       queued.add(url)
     }
 
+    // The start page is the one the person asked for: only a robots.txt group naming our bot can
+    // refuse it. Pages the crawler finds itself also obey the "*" group and Crawl-delay.
+    if (!(await robotsAllows(parsedUrl, "requested"))) {
+      return NextResponse.json(
+        { error: `${parsedUrl.hostname} asks our crawler (${BOT_NAME}) not to load this page in its robots.txt, so we haven't. See https://accessibility.build/bot.` },
+        { status: 403 }
+      )
+    }
+    const lastFetchByOrigin = new Map<string, number>()
+
     const baseUrlCanonical = canonicalizeUrl(parsedUrl)
     enqueueUrl(baseUrlCanonical, 0)
 
@@ -647,16 +646,38 @@ export async function POST(request: NextRequest) {
         continue
       }
 
+      let itemUrl: URL
+      try {
+        itemUrl = new URL(item.url)
+      } catch {
+        continue
+      }
+      if (item.depth > 0) {
+        const policy = await robotsPolicy(itemUrl, "discovered")
+        if (!isAllowedByPolicy(policy, itemUrl)) {
+          visited.add(item.url)
+          pushIssue(issues, item.url, `Skipped: the site's robots.txt disallows this page for ${BOT_NAME}.`)
+          continue
+        }
+        // Crawl-delay, capped at 10 seconds; the time budget ends the crawl if the site asks for more.
+        const delayMs = Math.min(policy.crawlDelay ?? 0, 10) * 1000
+        const last = lastFetchByOrigin.get(itemUrl.origin)
+        if (delayMs > 0 && last !== undefined) {
+          const waitMs = last + delayMs - Date.now()
+          if (Date.now() + Math.max(0, waitMs) >= deadline - 2_000) break
+          if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs))
+        }
+      }
+      lastFetchByOrigin.set(itemUrl.origin, Date.now())
+
       visited.add(item.url)
       scannedPages += 1
 
       try {
         const response = await fetchWithDeadline(item.url, deadline, {
           headers: {
-            "User-Agent": "Accessibility.build Scope Checker/1.0",
-            "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+                "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
           },
-          redirect: "follow",
         })
 
         const responseUrl = normalizeInputUrl(response.url)

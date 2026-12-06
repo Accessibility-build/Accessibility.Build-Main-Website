@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { fetchPublicHtml, parsePublicUrl } from "@/lib/public-url"
+import { assertRobotsAllow } from "@/lib/bot/fetch"
 import { recordUrlToolRun, toolErrorResponse, urlToolRateLimit } from "@/lib/render/route"
 
 // URL mode for the Readability Checker. The server only fetches the page's HTML, checking every
@@ -20,7 +21,8 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => null)
     url = await parsePublicUrl(body?.url)
-    const { html, finalUrl } = await fetchPublicHtml(url, { userAgent: "Accessibility.build Readability Checker/1.0" })
+    await assertRobotsAllow(url)
+    const { html, finalUrl } = await fetchPublicHtml(url)
     recordUrlToolRun(request, {
       tool: "readability_checker",
       url,

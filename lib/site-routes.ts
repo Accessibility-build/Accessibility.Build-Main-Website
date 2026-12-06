@@ -45,6 +45,7 @@ const core: SiteRoute[] = [
   { route: "/sample-audit-report", label: "Sample Accessibility Audit Report", group: "Core", lastModified: "2026-09-02", priority: 0.86 },
   { route: "/procurement", label: "Procurement Centre", group: "Core", lastModified: "2026-07-12", priority: 0.76 },
   { route: "/subprocessors", label: "Subprocessor Register", group: "Core", lastModified: "2026-10-28", priority: 0.55 },
+  { route: "/bot", label: "AccessibilityBuildBot", group: "Core", lastModified: "2026-12-06", priority: 0.5 },
   { route: "/resources", label: "Resources", group: "Core", lastModified: "2026-08-13", priority: 0.85, changeFrequency: "weekly" },
   { route: "/templates", label: "Accessibility Templates", group: "Templates", lastModified: "2026-11-11", priority: 0.8 },
   { route: "/templates/wcag-audit-workbook", label: "WCAG Audit Workbook (Excel and Google Sheets)", group: "Templates", lastModified: "2026-11-11", priority: 0.85 },

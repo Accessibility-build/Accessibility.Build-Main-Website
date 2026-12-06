@@ -184,6 +184,7 @@ export async function POST(request: NextRequest) {
 - **Anthropic Claude:** Via `@ai-sdk/anthropic` for advanced analysis
 - **Streaming:** Some routes use Web Streams API (`ReadableStream`) for streaming AI responses
 - **Rate limiting:** Applied to AI-powered endpoints to prevent abuse
+- **Outbound requests (AccessibilityBuildBot):** every tool that fetches someone else's page must identify as AccessibilityBuildBot and sign with Web Bot Auth so Cloudflare can verify it: use `withRenderedPage` (`lib/render/browser.ts`), `botFetch`/`botHeaders` and `assertRobotsAllow` (`lib/bot/fetch.ts`), or `identifyPageAsBot` (`lib/bot/page.ts`). Never send a bare `fetch` or a fake browser user agent to an outside site. Keep `/bot` (`app/bot/page.tsx`) true to what the bot does; Cloudflare revokes verified status when they differ. Details, go-live steps and the Cloudflare form values: `docs/accessibility-build-bot.md`.
 - **Curb assistant:** the site-wide chat widget (`components/assistant/curb-assistant.tsx`, mounted in `app/layout.tsx`) posts to `app/api/assistant/route.ts`, which searches `lib/assistant/site-index.json` and streams an answer from `anthropic/claude-haiku-5.5` via OpenRouter (`ASSISTANT_MODEL` overrides). The index is built from prerendered HTML: run `npm run build && npm run assistant:index` after content changes and commit the JSON. Name, limits and private routes live in `lib/assistant/config.ts`.
 
 ## Important Rules
@@ -247,4 +248,7 @@ RESEND_API_KEY=
 
 # OpenRouter (optional)
 OPENROUTER_API_KEY=
+
+# AccessibilityBuildBot Web Bot Auth signing key (optional locally; set in Vercel Production)
+WEB_BOT_AUTH_PRIVATE_KEY=       # node scripts/bot/generate-web-bot-auth-key.mjs --write
 ```
