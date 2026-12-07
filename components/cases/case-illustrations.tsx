@@ -55,7 +55,7 @@ export function CourtPathDiagram({
           {stops.map((stop, i) => {
             const x = 40 + i * ((720 - 40) / (stops.length - 1))
             return (
-              <g key={`${stop.court}-${stop.year}`}>
+              <g key={`${i}-${stop.court}-${stop.year}`}>
                 <circle cx={x} cy={62} r={9} className={toneFill[stop.tone]} />
                 <circle
                   cx={x}
@@ -99,8 +99,8 @@ export function CourtPathDiagram({
 
         {/* The same sequence in text, which is what assistive technology reads. */}
         <ol className="sr-only">
-          {stops.map((stop) => (
-            <li key={`${stop.court}-${stop.year}-text`}>
+          {stops.map((stop, i) => (
+            <li key={`${i}-${stop.court}-${stop.year}-text`}>
               {stop.year}, {stop.court}: {stop.outcome}.
             </li>
           ))}

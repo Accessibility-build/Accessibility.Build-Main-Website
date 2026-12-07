@@ -35,8 +35,8 @@ const toneWord: Record<NonNullable<MoneyItem["tone"]>, string> = {
   none: "nothing",
 }
 
-function dollars(n: number) {
-  return n === 0 ? "$0" : `$${n.toLocaleString("en-US")}`
+function dollars(n: number, symbol = "$") {
+  return n === 0 ? `${symbol}0` : `${symbol}${n.toLocaleString("en-US")}`
 }
 
 /**
@@ -49,11 +49,14 @@ export function MoneyBars({
   lede,
   items,
   note,
+  currency = "$",
 }: {
   title: string
   lede: string
   items: MoneyItem[]
   note?: ReactNode
+  /** Currency symbol printed before each figure, e.g. "A$". */
+  currency?: string
 }) {
   const max = Math.max(...items.map((i) => i.value), 1)
   return (
@@ -81,7 +84,7 @@ export function MoneyBars({
                     <div className={`h-full ${toneBar[tone]}`} style={{ width: `${pct}%` }} />
                   </div>
                   <p className="w-28 shrink-0 text-right font-mono text-sm tabular-nums text-slate-900 dark:text-white">
-                    {dollars(item.value)}
+                    {dollars(item.value, currency)}
                     <span className="sr-only"> {toneWord[tone]}</span>
                   </p>
                 </div>
@@ -545,6 +548,85 @@ export function VoiceShare({
             </dd>
           </div>
         </dl>
+      </div>
+    </figure>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Percentage milestones                                               */
+/* ------------------------------------------------------------------ */
+
+export interface PercentStep {
+  date: string
+  label: string
+  /** 0 to 100. */
+  value: number
+  note?: string
+  /** "required" for an obligation, "reported" for a measured or stated figure. */
+  kind?: "required" | "reported"
+}
+
+/**
+ * A sequence of percentages against dates, such as the share of a catalogue
+ * that a consent decree required to be captioned by each deadline. Every
+ * value is printed; the bars only show proportion.
+ */
+export function PercentSteps({
+  title,
+  lede,
+  steps,
+  note,
+}: {
+  title: string
+  lede: string
+  steps: PercentStep[]
+  note?: ReactNode
+}) {
+  return (
+    <figure className="not-prose my-10">
+      <figcaption className="mb-1 text-lg font-semibold text-slate-900 dark:text-white">{title}</figcaption>
+      <p className="mb-5 max-w-[62ch] text-sm leading-6 text-slate-600 dark:text-slate-400">{lede}</p>
+      <div className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/40 sm:p-6">
+        <ol className="space-y-5" role="list">
+          {steps.map((step) => {
+            const required = step.kind !== "reported"
+            return (
+              <li key={`${step.date}-${step.label}`} className="grid gap-x-6 gap-y-1.5 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
+                <div>
+                  <p className="font-mono text-xs tabular-nums text-slate-600 dark:text-slate-400">{step.date}</p>
+                  <p className="text-sm font-medium text-slate-900 dark:text-white">{step.label}</p>
+                  {step.note ? (
+                    <p className="text-xs leading-5 text-slate-600 dark:text-slate-400">{step.note}</p>
+                  ) : null}
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="h-3 flex-1 overflow-hidden rounded-sm bg-slate-100 dark:bg-slate-800" aria-hidden="true">
+                    <div
+                      className={
+                        required
+                          ? "h-full bg-teal-700 dark:bg-teal-400"
+                          : "h-full bg-[repeating-linear-gradient(135deg,theme(colors.slate.500)_0_4px,transparent_4px_7px)] dark:bg-[repeating-linear-gradient(135deg,theme(colors.slate.400)_0_4px,transparent_4px_7px)]"
+                      }
+                      style={{ width: `${Math.max(step.value, 0.5)}%` }}
+                    />
+                  </div>
+                  <p className="w-28 shrink-0 text-right font-mono text-sm tabular-nums text-slate-900 dark:text-white">
+                    {step.value}%
+                    <span className="block text-xs text-slate-600 dark:text-slate-400">
+                      {required ? "required" : "reported"}
+                    </span>
+                  </p>
+                </div>
+              </li>
+            )
+          })}
+        </ol>
+        {note ? (
+          <p className="mt-5 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-600 dark:border-slate-800 dark:text-slate-400">
+            {note}
+          </p>
+        ) : null}
       </div>
     </figure>
   )

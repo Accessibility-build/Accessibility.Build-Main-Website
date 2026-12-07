@@ -64,7 +64,7 @@ interface Decision {
   citation: string
   date: string
   held: string
-  status: "Binding in circuit" | "Vacated, binds nobody" | "District court only" | "Denial of review, no holding" | "Settled, no holding"
+  status: "Binding in circuit" | "Vacated, binds nobody" | "District court only" | "Denial of review, no holding" | "Settled, no holding" | "Moot, no holding"
   href?: string
   study?: string
 }
@@ -134,6 +134,24 @@ const DECISIONS: Decision[] = [
     href: "https://law.justia.com/cases/federal/appellate-courts/F3/294/1279/482405/",
   },
   {
+    court: "D. Mass.",
+    case: "National Association of the Deaf v. Netflix",
+    citation: "869 F. Supp. 2d 196",
+    date: "2012-06-19",
+    held: "Under Carparts, a streaming service with no physical premises can be a place of public accommodation; the ADA covers services of a public accommodation, wherever they are used. Early appeal refused; settled by consent decree in October 2012.",
+    status: "District court only",
+    study: "/cases/nad-v-netflix",
+  },
+  {
+    court: "U.S. Supreme Court",
+    case: "Acheson Hotels v. Laufer",
+    citation: "601 U.S. 1",
+    date: "2023-12-05",
+    held: "A tester's suit over missing accessibility information on a hotel booking site was moot after she dismissed it; the First Circuit's ruling that she had standing was vacated. Neither tester standing nor website coverage was decided.",
+    status: "Moot, no holding",
+    study: "/cases/acheson-hotels-v-laufer",
+  },
+  {
     court: "S.D. Fla.",
     case: "Gil v. Winn-Dixie Stores (trial)",
     citation: "257 F. Supp. 3d 1340",
@@ -195,6 +213,7 @@ const STATUS_STYLE: Record<Decision["status"], string> = {
   "District court only": "bg-slate-100 text-slate-800 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700",
   "Denial of review, no holding": "bg-amber-50 text-amber-900 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900",
   "Settled, no holding": "bg-slate-100 text-slate-800 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700",
+  "Moot, no holding": "bg-amber-50 text-amber-900 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900",
 }
 
 function fmt(iso: string) {
