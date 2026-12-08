@@ -51,26 +51,32 @@ export default async function AdminToolsPage() {
     }
   }
 
-  const getSuccessRateColor = (rate: number) => {
+  const getSuccessRateColor = (rate: number | null) => {
+    if (rate === null) return 'text-slate-600'
     if (rate >= 95) return 'text-green-600'
     if (rate >= 80) return 'text-yellow-600'
     return 'text-red-600'
   }
 
-  const getSuccessRateIcon = (rate: number) => {
+  const getSuccessRateIcon = (rate: number | null) => {
+    if (rate === null) return <Minus className="h-4 w-4" />
     if (rate >= 95) return <CheckCircle className="h-4 w-4" />
     if (rate >= 80) return <AlertCircle className="h-4 w-4" />
     return <AlertCircle className="h-4 w-4" />
   }
 
-  const weightedSuccessRate = (metrics: typeof monthlyMetrics) => {
-    const usage = metrics.reduce((sum, tool) => sum + tool.totalUsage, 0)
-    if (usage === 0) return 0
-    return metrics.reduce((sum, tool) => sum + tool.successRate * tool.totalUsage, 0) / usage
+  // Success rates come from signed-in runs only: anonymous failures are never stored.
+  const successRateText = (metrics: typeof monthlyMetrics) => {
+    const runs = metrics.reduce((sum, tool) => sum + tool.signedInUsage, 0)
+    if (runs === 0) return 'N/A'
+    const failures = metrics.reduce((sum, tool) => sum + tool.signedInFailures, 0)
+    return `${(((runs - failures) * 100) / runs).toFixed(1)}%`
   }
 
-  const topPerformers = monthlyMetrics.filter(tool => tool.successRate >= 95).slice(0, 3)
-  const toolsNeedingAttention = monthlyMetrics.filter(tool => tool.successRate < 80)
+  const formatToolName = (tool: string) => tool.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+
+  const topPerformers = monthlyMetrics.filter(tool => tool.successRate !== null && tool.successRate >= 95).slice(0, 3)
+  const toolsNeedingAttention = monthlyMetrics.filter(tool => tool.successRate !== null && tool.successRate < 80)
   const trendingTools = monthlyMetrics.filter(tool => tool.popularityTrend === 'up').slice(0, 3)
 
   return (
@@ -79,7 +85,7 @@ export default async function AdminToolsPage() {
         <AdminPageHeader
           eyebrow="Product operations"
           title="Tool analytics"
-          description="Compare recorded usage, completion rates, credit consumption, and processing time across one, seven, and thirty-day windows."
+          description="Compare usage by signed-in and anonymous visitors, success rates, credit consumption, and processing time across one, seven, and thirty-day windows. Success rates and times come from signed-in runs, the only ones whose failures are recorded."
         />
 
         {/* Performance Overview */}
@@ -98,9 +104,9 @@ export default async function AdminToolsPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">Avg Success Rate</span>
+                  <span className="text-sm text-slate-600 dark:text-slate-400">Success rate (signed-in)</span>
                   <span className="font-medium">
-                    {weightedSuccessRate(dailyMetrics).toFixed(1)}%
+                    {successRateText(dailyMetrics)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -125,9 +131,9 @@ export default async function AdminToolsPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">Avg Success Rate</span>
+                  <span className="text-sm text-slate-600 dark:text-slate-400">Success rate (signed-in)</span>
                   <span className="font-medium">
-                    {weightedSuccessRate(weeklyMetrics).toFixed(1)}%
+                    {successRateText(weeklyMetrics)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -154,9 +160,9 @@ export default async function AdminToolsPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">Avg Success Rate</span>
+                  <span className="text-sm text-slate-600 dark:text-slate-400">Success rate (signed-in)</span>
                   <span className="font-medium">
-                    {weightedSuccessRate(monthlyMetrics).toFixed(1)}%
+                    {successRateText(monthlyMetrics)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -195,7 +201,7 @@ export default async function AdminToolsPage() {
                           {tool.tool.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
                         </h3>
                         <p className="text-sm text-slate-600 dark:text-slate-400">
-                          {tool.totalUsage} total uses in the last 30 days
+                          {tool.totalUsage} total uses in the last 30 days: {tool.signedInUsage} signed in, {tool.anonymousUsage} anonymous
                         </p>
                       </div>
                     </div>
@@ -221,13 +227,22 @@ export default async function AdminToolsPage() {
                           {getSuccessRateIcon(tool.successRate)}
                         </div>
                         <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                          Success Rate
+                          Success Rate (signed-in)
                         </span>
                       </div>
                       <div className="text-2xl font-bold text-slate-900 dark:text-white">
-                        {tool.successRate.toFixed(1)}%
+                        {tool.successRate === null ? 'N/A' : `${tool.successRate.toFixed(1)}%`}
                       </div>
-                      <Progress value={tool.successRate} className="h-2" />
+                      {tool.successRate === null ? (
+                        <div className="text-sm text-slate-600 dark:text-slate-400">No signed-in runs</div>
+                      ) : (
+                        <>
+                          <Progress value={tool.successRate} className="h-2" aria-label={`${formatToolName(tool.tool)} success rate`} />
+                          <div className="text-sm text-slate-600 dark:text-slate-400">
+                            {tool.signedInFailures} of {tool.signedInUsage} failed
+                          </div>
+                        </>
+                      )}
                     </div>
 
                     {/* Average Processing Time */}
@@ -245,11 +260,13 @@ export default async function AdminToolsPage() {
                         }
                       </div>
                       <div className="text-sm text-slate-600 dark:text-slate-400">
-                        {tool.avgProcessingTime > 2000 
-                          ? 'Slow' 
-                          : tool.avgProcessingTime > 1000 
-                            ? 'Medium' 
-                            : 'Fast'
+                        {tool.avgProcessingTime === 0
+                          ? 'Not recorded'
+                          : tool.avgProcessingTime > 2000
+                            ? 'Slow'
+                            : tool.avgProcessingTime > 1000
+                              ? 'Medium'
+                              : 'Fast'
                         }
                       </div>
                     </div>
@@ -266,8 +283,8 @@ export default async function AdminToolsPage() {
                         {tool.totalCreditsSpent}
                       </div>
                       <div className="text-sm text-slate-600 dark:text-slate-400">
-                        {tool.totalUsage > 0 
-                          ? `${(tool.totalCreditsSpent / tool.totalUsage).toFixed(1)} per use`
+                        {tool.signedInUsage > 0
+                          ? `${(tool.totalCreditsSpent / tool.signedInUsage).toFixed(1)} per signed-in use`
                           : 'N/A'
                         }
                       </div>
@@ -324,7 +341,7 @@ export default async function AdminToolsPage() {
                 <div className="space-y-1">
                   {topPerformers.map(tool => (
                       <div key={tool.tool} className="text-sm text-green-700 dark:text-green-300">
-                        {tool.tool.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}: {tool.successRate.toFixed(1)}% success rate
+                        {formatToolName(tool.tool)}: {tool.successRate?.toFixed(1)}% success rate
                       </div>
                     ))}
                   {topPerformers.length === 0 && <div className="text-sm text-green-700 dark:text-green-300">No tool with recorded usage reached 95% in this period.</div>}
@@ -340,7 +357,7 @@ export default async function AdminToolsPage() {
                   <div className="space-y-1">
                     {toolsNeedingAttention.map(tool => (
                         <div key={tool.tool} className="text-sm text-red-700 dark:text-red-300">
-                          {tool.tool.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}: {tool.successRate.toFixed(1)}% success rate
+                          {formatToolName(tool.tool)}: {tool.successRate?.toFixed(1)}% success rate
                         </div>
                       ))}
                   </div>

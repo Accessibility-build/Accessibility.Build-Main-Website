@@ -3,7 +3,7 @@ import { currentUser } from "@clerk/nextjs/server";
 import { errorLogger } from "@/lib/error-logger";
 import { checkTrialLimit, recordTrialUsage } from "@/lib/trial-usage";
 import OpenAI from "openai";
-import { getUserCredits, useCredits } from "@/lib/credits";
+import { getUserCredits, logFailedToolRun, useCredits } from "@/lib/credits";
 import { hasServerUnlimitedAccess } from "@/lib/unlimited-access-server";
 import {
   isOpenRouterConfigured,
@@ -266,6 +266,11 @@ export async function POST(req: NextRequest) {
           controller.close();
         } catch (error) {
           console.error("Streaming error:", error);
+          await logFailedToolRun({
+            userId: user && !hasUnlimitedAccess ? user.id : null,
+            tool: "accessibility_code_generator",
+            error,
+          });
           let errorCode: string | undefined;
           let errorMessage = error instanceof Error ? error.message : "An error occurred";
 

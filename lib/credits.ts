@@ -325,6 +325,42 @@ export async function logToolUsage(usage: NewToolUsage) {
   return newUsage
 }
 
+/** Messages that mean the run was refused before the tool did its job, not that the tool failed. */
+const REFUSAL_PATTERN = /insufficient credits|user not found|user record not found|account is inactive|invalid url|trial limit/i
+
+/**
+ * Records a failed run in tool_usage so Admin → Tools shows a real success rate. Successful runs
+ * are recorded where credits are charged (useCredits, or the tool's own charge transaction).
+ *
+ * Only signed-in users are recorded: tool_usage.user_id is required, and anonymous failures must
+ * not go into trial_usage, where every row counts against the visitor's free uses. Refusals (too
+ * few credits, bad input) are skipped. A logging problem never reaches the caller.
+ */
+export async function logFailedToolRun(run: {
+  userId: string | null | undefined
+  tool: ToolType
+  error: unknown
+  inputData?: unknown
+  processingTime?: number
+}) {
+  if (!run.userId) return
+  const message = run.error instanceof Error ? run.error.message : String(run.error ?? 'Unknown error')
+  if (REFUSAL_PATTERN.test(message)) return
+  try {
+    await db.insert(toolUsage).values({
+      userId: run.userId,
+      tool: run.tool,
+      creditsUsed: 0,
+      inputData: run.inputData ?? null,
+      success: false,
+      errorMessage: message.slice(0, 500),
+      processingTime: run.processingTime === undefined ? null : Math.round(run.processingTime),
+    })
+  } catch (error) {
+    console.error(`Could not record failed ${run.tool} run in tool_usage:`, error)
+  }
+}
+
 /**
  * Get user's credit transaction history
  */

@@ -3,7 +3,7 @@ import { reviewSingleImage } from "@/lib/alt-text-audit/review";
 import { PublicUrlError, assertPublicUrl, parsePublicUrl } from "@/lib/public-url";
 import { assertRobotsAllow, botHeaders } from "@/lib/bot/fetch";
 import { currentUser } from "@clerk/nextjs/server";
-import { hasEnoughCredits, useCredits } from "@/lib/credits";
+import { hasEnoughCredits, logFailedToolRun, useCredits } from "@/lib/credits";
 import { errorLogger } from "@/lib/error-logger";
 import { checkTrialLimit, recordTrialUsage } from "@/lib/trial-usage";
 import { getLanguageConfig } from "@/lib/alt-text-languages";
@@ -220,6 +220,8 @@ export async function POST(req: Request) {
     if (error instanceof ImageInputError || error instanceof PublicUrlError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
+
+    await logFailedToolRun({ userId: user?.id, tool: "alt_text_generator", error });
 
     // Handle specific model errors
     if (error instanceof Error) {

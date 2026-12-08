@@ -3,7 +3,7 @@ import { currentUser } from "@clerk/nextjs/server";
 import { errorLogger } from "@/lib/error-logger";
 import { checkTrialLimit, recordTrialUsage } from "@/lib/trial-usage";
 import OpenAI from "openai";
-import { getUserCredits, useCredits } from "@/lib/credits";
+import { getUserCredits, logFailedToolRun, useCredits } from "@/lib/credits";
 import { hasServerUnlimitedAccess } from "@/lib/unlimited-access-server";
 import {
   isOpenRouterConfigured,
@@ -319,6 +319,8 @@ function buildRecoveryJson(reason: string) {
  * Deduct credits and create DB records for a successful/failed attempt.
  */
 export async function POST(req: NextRequest) {
+  // Signed-in, credit-paying user; failed runs are recorded for them (see logFailedToolRun).
+  let creditUserId: string | null = null;
   try {
     // Parse body
     const body: RequestBody = await req.json();
@@ -326,6 +328,7 @@ export async function POST(req: NextRequest) {
     // Check user authenticated
     const user = await currentUser();
     const hasUnlimitedAccess = await hasServerUnlimitedAccess();
+    if (user && !hasUnlimitedAccess) creditUserId = user.id;
 
     if (hasUnlimitedAccess) {
       console.log("🚀 Unlimited access active - bypassing all limits");
@@ -438,6 +441,7 @@ export async function POST(req: NextRequest) {
       });
 
       const recovery = buildRecoveryJson("ai_response_not_json");
+      await logFailedToolRun({ userId: creditUserId, tool: "accessibility_code_generator", error: "AI returned invalid JSON" });
 
       return NextResponse.json(recovery, { status: 200 });
     }
@@ -455,6 +459,11 @@ export async function POST(req: NextRequest) {
       });
 
       const recovery = buildRecoveryJson(validationResult.reason!);
+      await logFailedToolRun({
+        userId: creditUserId,
+        tool: "accessibility_code_generator",
+        error: `AI output failed server validation: ${validationResult.reason}`,
+      });
       return NextResponse.json(recovery, { status: 200 });
     }
 
@@ -512,6 +521,7 @@ export async function POST(req: NextRequest) {
     }
   } catch (error) {
     console.error("Accessibility Code Generator Error:", error);
+    await logFailedToolRun({ userId: creditUserId, tool: "accessibility_code_generator", error });
 
     errorLogger.logMajorError("Accessibility code generation failed", {
       component: "accessibility-code-generator-api",

@@ -13,6 +13,7 @@ import { creditTransactions, db, toolUsage, users } from "@/lib/db"
 import { and, eq, gte, sql } from "drizzle-orm"
 import { checkTrialLimit, recordTrialUsage } from "@/lib/trial-usage"
 import { hasServerUnlimitedAccess } from "@/lib/unlimited-access-server"
+import { logFailedToolRun } from "@/lib/credits"
 
 import { 
   AccessibilityImpact,
@@ -549,6 +550,8 @@ export async function runMobileAccessibilityChecker(
   unlimitedAccess: boolean = false
 ): Promise<MobileAccessibilityAuditResult> {
   let browser: any = null
+  // Signed-in, credit-paying user; failed runs are recorded for them (see logFailedToolRun).
+  let creditUserId: string | null = null
   
   try {
     // 1. Validation & Auth Logic
@@ -579,6 +582,7 @@ export async function runMobileAccessibilityChecker(
         }
 
         currentCredits = userRecord.credits;
+        creditUserId = userRecord.id;
 
         if (currentCredits < CREDIT_COST) {
           throw new Error(`Insufficient credits. You need ${CREDIT_COST} credits.`);
@@ -764,6 +768,7 @@ export async function runMobileAccessibilityChecker(
 
   } catch (error) {
     console.error("Mobile Audit Critical Failure:", error)
+    await logFailedToolRun({ userId: creditUserId, tool: "mobile_accessibility_checker", error, inputData: { url, deviceName } })
     const message = error instanceof Error ? error.message : "Unknown error occurred"
     throw new Error(`Audit failed: ${message}`)
   } finally {

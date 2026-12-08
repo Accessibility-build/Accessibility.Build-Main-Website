@@ -3,7 +3,7 @@ import OpenAI from 'openai'
 import { currentUser } from '@clerk/nextjs/server'
 import { checkTrialLimit, recordTrialUsage } from '@/lib/trial-usage'
 import { openrouter, isOpenRouterModel, isOpenRouterConfigured } from '@/lib/openrouter'
-import { getUserCredits, useCredits } from '@/lib/credits'
+import { getUserCredits, logFailedToolRun, useCredits } from '@/lib/credits'
 import { hasServerUnlimitedAccess } from '@/lib/unlimited-access-server'
 
 if (!process.env.OPENAI_API_KEY) {
@@ -125,6 +125,8 @@ export async function POST(req: NextRequest) {
   
   const stream = new ReadableStream({
     async start(controller) {
+      // Signed-in, credit-paying user; failed runs are recorded for them (see logFailedToolRun).
+      let creditUserId: string | null = null
       try {
         // Send initial connection message
         controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'connected' })}\n\n`))
@@ -132,6 +134,7 @@ export async function POST(req: NextRequest) {
         const body: RequestBody = await req.json()
         const user = await currentUser()
         const hasUnlimitedAccess = await hasServerUnlimitedAccess()
+        if (user && !hasUnlimitedAccess) creditUserId = user.id
 
         if (hasUnlimitedAccess) {
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({ 
@@ -383,7 +386,8 @@ Remember: You're not just fixing code, you're helping create a more inclusive we
 
       } catch (error) {
         console.error('Error in streaming accessibility analysis:', error)
-        
+        await logFailedToolRun({ userId: creditUserId, tool: 'accessibility_audit_helper', error })
+
         let errorMessage = 'An error occurred while analyzing the accessibility issue. Please try again.'
         let errorCode: string | undefined
         

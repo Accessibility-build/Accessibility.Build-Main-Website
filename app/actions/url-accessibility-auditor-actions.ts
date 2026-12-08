@@ -6,7 +6,8 @@ import {
   db,
   users,
   urlAccessibilityAudits,
-  auditViolations
+  auditViolations,
+  toolUsage
 } from "@/lib/db"
 import { and, desc, eq, gte, sql } from "drizzle-orm"
 import OpenAI from "openai"
@@ -26,6 +27,7 @@ import {
 } from "@/lib/openrouter"
 import { hasServerUnlimitedAccess } from "@/lib/unlimited-access-server"
 import { getPostHogClient } from "@/lib/posthog-server"
+import { logFailedToolRun } from "@/lib/credits"
 
 const CREDIT_COST = 5
 const DEFAULT_MODEL = "gpt-4o"
@@ -231,6 +233,9 @@ export async function runUrlAccessibilityAudit(
     }
   }
 
+  // Set when the credit charge is refused after the scan: a refusal, not a failed scan.
+  let chargeRefused = false
+
   try {
     const scanStart = new Date()
     const run = await runAudit(parsedUrl, { deadline: Date.now() + SCAN_BUDGET_MS })
@@ -278,6 +283,7 @@ export async function runUrlAccessibilityAudit(
             .returning({ credits: users.credits })
 
           if (!updatedUser) {
+            chargeRefused = true
             throw new Error(`You need ${CREDIT_COST} credits to run an audit.`)
           }
 
@@ -308,6 +314,17 @@ export async function runUrlAccessibilityAudit(
         }).returning({ id: urlAccessibilityAudits.id })
 
         savedAuditId = savedAudit.id
+
+        // One row per run feeds Admin → Tools (usage, success rate, time, credits).
+        await tx.insert(toolUsage).values({
+          userId: dbUser.id,
+          tool: 'url_accessibility_auditor',
+          creditsUsed,
+          inputData: { url },
+          outputData: { auditId: savedAudit.id, overallScore, totalViolations: counts.totalViolations },
+          success: true,
+          processingTime: scanEnd.getTime() - startTime.getTime(),
+        })
 
         if (run.findings.length > 0) {
           await tx.insert(auditViolations).values(run.findings.map((finding) => findingRow(savedAudit.id, finding)))
@@ -362,7 +379,17 @@ export async function runUrlAccessibilityAudit(
     return result
   } catch (error) {
     console.error("Audit Failed:", error)
-    return refuse(friendlyScanError(error))
+    const message = friendlyScanError(error)
+    if (dbUser && !chargeRefused) {
+      await logFailedToolRun({
+        userId: dbUser.id,
+        tool: 'url_accessibility_auditor',
+        error: error instanceof Error ? error : message,
+        inputData: { url },
+        processingTime: Date.now() - startTime.getTime(),
+      })
+    }
+    return refuse(message)
   }
 }
 

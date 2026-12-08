@@ -3,7 +3,7 @@ import OpenAI from 'openai'
 import { currentUser } from '@clerk/nextjs/server'
 import { checkTrialLimit, recordTrialUsage } from '@/lib/trial-usage'
 import { openrouter, isOpenRouterModel, isOpenRouterConfigured } from '@/lib/openrouter'
-import { getUserCredits, useCredits } from '@/lib/credits'
+import { getUserCredits, logFailedToolRun, useCredits } from '@/lib/credits'
 import { hasServerUnlimitedAccess } from '@/lib/unlimited-access-server'
 
 if (!process.env.OPENAI_API_KEY) {
@@ -138,10 +138,13 @@ Remember: I want to learn and grow as an accessibility-minded developer, so plea
 }
 
 export async function POST(req: NextRequest) {
+  // Signed-in, credit-paying user; failed runs are recorded for them (see logFailedToolRun).
+  let creditUserId: string | null = null
   try {
     const body: RequestBody = await req.json()
     const user = await currentUser()
     const hasUnlimitedAccess = await hasServerUnlimitedAccess()
+    if (user && !hasUnlimitedAccess) creditUserId = user.id
 
     if (hasUnlimitedAccess) {
       console.log('🚀 Unlimited access active - bypassing all limits')
@@ -325,7 +328,8 @@ Remember: You're not just fixing code, you're helping create a more inclusive we
 
   } catch (error) {
     console.error('Error in accessibility analysis:', error)
-    
+    await logFailedToolRun({ userId: creditUserId, tool: 'accessibility_audit_helper', error })
+
     if (error instanceof Error) {
       if (error.message.includes('Insufficient credits')) {
         return NextResponse.json(

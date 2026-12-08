@@ -3,7 +3,7 @@ import { currentUser } from "@clerk/nextjs/server"
 import { parsePublicUrl } from "@/lib/public-url"
 import { scrollThrough, withRenderedPage } from "@/lib/render/browser"
 import { recordUrlToolRun, toolErrorResponse, urlToolRateLimit } from "@/lib/render/route"
-import { TOOL_CREDITS, getUserCredits, useCredits as chargeCredits } from "@/lib/credits"
+import { TOOL_CREDITS, getUserCredits, logFailedToolRun, useCredits as chargeCredits } from "@/lib/credits"
 import { checkTrialLimit, recordTrialUsage } from "@/lib/trial-usage"
 import { hasServerUnlimitedAccess } from "@/lib/unlimited-access-server"
 import { collectImages } from "@/lib/alt-text-audit/collector"
@@ -97,6 +97,8 @@ export async function POST(request: NextRequest) {
 
   const started = Date.now()
   let url: URL | null = null
+  // Set once a signed-in visitor's paid AI review is under way; failed reviews are recorded for them.
+  let creditUserId: string | null = null
   try {
     const body = await request.json().catch(() => ({}))
     url = await parsePublicUrl(body?.url)
@@ -104,6 +106,7 @@ export async function POST(request: NextRequest) {
     // Cache keys of images the browser already has verdicts for from earlier pages in this session.
     const known = new Set<string>(Array.isArray(body?.known) ? body.known.filter((key: unknown) => typeof key === "string").slice(0, 500) : [])
     const access = wantsAi ? await checkAiAccess() : null
+    if (access?.allowed && access.mode === "credits") creditUserId = access.userId
     // Screenshots stop here so the model calls still have their full timeout inside the budget.
     const captureDeadline = started + CAPTURE_BY_MS
 
@@ -181,6 +184,16 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    if (creditUserId && ai.status === "failed") {
+      await logFailedToolRun({
+        userId: creditUserId,
+        tool: TOOL,
+        error: ai.message,
+        inputData: { url: rendered.finalUrl },
+        processingTime: Date.now() - started,
+      })
+    }
+
     const counts = countOutcomes(images)
     const response: AltTextCheckResponse = {
       url: rendered.finalUrl,
@@ -216,6 +229,13 @@ export async function POST(request: NextRequest) {
     })
     return NextResponse.json(response)
   } catch (error) {
+    await logFailedToolRun({
+      userId: creditUserId,
+      tool: TOOL,
+      error,
+      inputData: url ? { url: url.href } : undefined,
+      processingTime: Date.now() - started,
+    })
     recordUrlToolRun(request, {
       tool: TOOL,
       url,

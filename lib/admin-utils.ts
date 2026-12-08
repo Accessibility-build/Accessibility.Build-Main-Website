@@ -3,6 +3,7 @@ import {
   users,
   creditTransactions,
   toolUsage,
+  trialUsage,
   urlAccessibilityAudits,
   billingOrders,
   billingFunnelEvents,
@@ -32,8 +33,20 @@ export interface AdminUser {
 
 export interface ToolPerformanceMetrics {
   tool: string
+  /** Signed-in plus anonymous runs. */
   totalUsage: number
-  successRate: number
+  /** Runs by signed-in users (tool_usage), including failed ones. */
+  signedInUsage: number
+  /** Failed runs by signed-in users. */
+  signedInFailures: number
+  /** Anonymous free runs (trial_usage). Only successful ones are recorded there. */
+  anonymousUsage: number
+  /**
+   * Share of signed-in runs that succeeded, or null when there were none. Anonymous runs are left
+   * out because their failures are never stored (a stored row would use up the visitor's free run).
+   */
+  successRate: number | null
+  /** Average over signed-in runs that recorded a time; 0 when none did. */
   avgProcessingTime: number
   totalCreditsSpent: number
   last24Hours: number
@@ -264,35 +277,86 @@ export async function getToolPerformanceMetrics(days: number = 30): Promise<Tool
   const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000)
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
 
-  const metrics = await db
-    .select({
-      tool: toolUsage.tool,
-      totalUsage: count(toolUsage.id),
-      successRate: sql<number>`(COUNT(CASE WHEN ${toolUsage.success} = true THEN 1 END) * 100.0 / COUNT(*))`,
-      avgProcessingTime: sql<number>`AVG(${toolUsage.processingTime})`,
-      totalCreditsSpent: sum(toolUsage.creditsUsed),
-      last24Hours: sql<number>`COUNT(CASE WHEN ${toolUsage.createdAt} >= ${oneDayAgo.toISOString()} THEN 1 END)`,
-      last7Days: sql<number>`COUNT(CASE WHEN ${toolUsage.createdAt} >= ${sevenDaysAgo.toISOString()} THEN 1 END)`,
-      last30Days: count(toolUsage.id)
-    })
-    .from(toolUsage)
-    .where(gte(toolUsage.createdAt, startDate))
-    .groupBy(toolUsage.tool)
-    .orderBy(desc(count(toolUsage.id)))
+  const [signedIn, anonymous] = await Promise.all([
+    db
+      .select({
+        tool: toolUsage.tool,
+        runs: count(toolUsage.id),
+        failures: sql<number>`COUNT(*) FILTER (WHERE ${toolUsage.success} = false)`,
+        avgProcessingTime: sql<number>`AVG(${toolUsage.processingTime})`,
+        creditsSpent: sum(toolUsage.creditsUsed),
+        last24Hours: sql<number>`COUNT(*) FILTER (WHERE ${toolUsage.createdAt} >= ${oneDayAgo.toISOString()})`,
+        last7Days: sql<number>`COUNT(*) FILTER (WHERE ${toolUsage.createdAt} >= ${sevenDaysAgo.toISOString()})`,
+      })
+      .from(toolUsage)
+      .where(gte(toolUsage.createdAt, startDate))
+      .groupBy(toolUsage.tool),
+    // trial_usage rows carry a usage_count; every current writer leaves it at 1, but sum it anyway.
+    db
+      .select({
+        tool: trialUsage.tool,
+        runs: sql<number>`COALESCE(SUM(${trialUsage.usageCount}), 0)`,
+        last24Hours: sql<number>`COALESCE(SUM(${trialUsage.usageCount}) FILTER (WHERE ${trialUsage.createdAt} >= ${oneDayAgo.toISOString()}), 0)`,
+        last7Days: sql<number>`COALESCE(SUM(${trialUsage.usageCount}) FILTER (WHERE ${trialUsage.createdAt} >= ${sevenDaysAgo.toISOString()}), 0)`,
+      })
+      .from(trialUsage)
+      .where(gte(trialUsage.createdAt, startDate))
+      .groupBy(trialUsage.tool),
+  ])
 
-  // Calculate popularity trend (simplified)
-  return metrics.map(metric => ({
-    tool: metric.tool,
-    totalUsage: metric.totalUsage,
-    successRate: Number(metric.successRate) || 0,
-    avgProcessingTime: Number(metric.avgProcessingTime) || 0,
-    totalCreditsSpent: Number(metric.totalCreditsSpent) || 0,
-    last24Hours: Number(metric.last24Hours) || 0,
-    last7Days: Number(metric.last7Days) || 0,
-    last30Days: Number(metric.last30Days) || 0,
-    popularityTrend: (metric.last7Days > metric.last30Days / 4) ? 'up' : 
-                     (metric.last7Days < metric.last30Days / 6) ? 'down' : 'stable'
-  }))
+  const byTool = new Map<string, ToolPerformanceMetrics>()
+  const entry = (tool: string) => {
+    let metric = byTool.get(tool)
+    if (!metric) {
+      metric = {
+        tool,
+        totalUsage: 0,
+        signedInUsage: 0,
+        signedInFailures: 0,
+        anonymousUsage: 0,
+        successRate: null,
+        avgProcessingTime: 0,
+        totalCreditsSpent: 0,
+        last24Hours: 0,
+        last7Days: 0,
+        last30Days: 0,
+        popularityTrend: 'stable',
+      }
+      byTool.set(tool, metric)
+    }
+    return metric
+  }
+
+  for (const row of signedIn) {
+    const metric = entry(row.tool)
+    const runs = Number(row.runs) || 0
+    const failures = Number(row.failures) || 0
+    metric.signedInUsage = runs
+    metric.signedInFailures = failures
+    metric.successRate = runs > 0 ? ((runs - failures) * 100) / runs : null
+    metric.avgProcessingTime = Number(row.avgProcessingTime) || 0
+    metric.totalCreditsSpent = Number(row.creditsSpent) || 0
+    metric.last24Hours += Number(row.last24Hours) || 0
+    metric.last7Days += Number(row.last7Days) || 0
+  }
+  for (const row of anonymous) {
+    const metric = entry(row.tool)
+    metric.anonymousUsage = Number(row.runs) || 0
+    metric.last24Hours += Number(row.last24Hours) || 0
+    metric.last7Days += Number(row.last7Days) || 0
+  }
+
+  return [...byTool.values()]
+    .map((metric) => {
+      const totalUsage = metric.signedInUsage + metric.anonymousUsage
+      return {
+        ...metric,
+        totalUsage,
+        last30Days: totalUsage,
+        popularityTrend: (metric.last7Days > totalUsage / 4 ? 'up' : metric.last7Days < totalUsage / 6 ? 'down' : 'stable') as ToolPerformanceMetrics['popularityTrend'],
+      }
+    })
+    .sort((a, b) => b.totalUsage - a.totalUsage)
 }
 
 /**

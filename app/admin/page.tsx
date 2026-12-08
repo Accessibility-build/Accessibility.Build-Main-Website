@@ -60,7 +60,7 @@ export default async function AdminDashboardPage() {
   const activeRate = dashboardStats.totalUsers > 0
     ? (dashboardStats.activeUsers / dashboardStats.totalUsers) * 100
     : 0
-  const toolsNeedingAttention = toolMetrics.filter((tool) => tool.totalUsage > 0 && tool.successRate < 90)
+  const toolsNeedingAttention = toolMetrics.filter((tool) => tool.successRate !== null && tool.successRate < 90)
   const hasRevenue = dashboardStats.revenueThisMonthByCurrency.usd > 0 || dashboardStats.revenueThisMonthByCurrency.inr > 0
 
   return (
@@ -149,7 +149,7 @@ export default async function AdminDashboardPage() {
           <div className="min-w-0 rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="border-b border-slate-200 p-6 dark:border-slate-800">
               <h2 className="text-xl font-semibold">Tool health, last seven days</h2>
-              <p className="mt-1 text-sm text-slate-500">Usage, completion rate, and processing time from recorded executions.</p>
+              <p className="mt-1 text-sm text-slate-500">Uses include anonymous free runs. Success rate and time come from signed-in runs, the only ones whose failures are recorded.</p>
             </div>
             {toolMetrics.length > 0 ? (
               <div tabIndex={0} role="region" aria-label="Tool health, last seven days" className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
@@ -158,7 +158,7 @@ export default async function AdminDashboardPage() {
                     <tr>
                       <th className="px-5 py-3 font-semibold" scope="col">Tool</th>
                       <th className="px-5 py-3 text-right font-semibold" scope="col">Uses</th>
-                      <th className="px-5 py-3 text-right font-semibold" scope="col">Success</th>
+                      <th className="px-5 py-3 text-right font-semibold" scope="col">Success (signed-in)</th>
                       <th className="px-5 py-3 text-right font-semibold" scope="col">Average</th>
                       <th className="px-5 py-3 text-right font-semibold" scope="col">Trend</th>
                     </tr>
@@ -168,7 +168,7 @@ export default async function AdminDashboardPage() {
                       <tr key={tool.tool}>
                         <th className="px-5 py-4 font-medium" scope="row">{formatToolName(tool.tool)}</th>
                         <td className="px-5 py-4 text-right tabular-nums">{tool.totalUsage.toLocaleString()}</td>
-                        <td className="px-5 py-4 text-right tabular-nums">{tool.successRate.toFixed(1)}%</td>
+                        <td className="px-5 py-4 text-right tabular-nums">{tool.successRate === null ? 'N/A' : `${tool.successRate.toFixed(1)}%`}</td>
                         <td className="px-5 py-4 text-right tabular-nums">{tool.avgProcessingTime > 0 ? `${(tool.avgProcessingTime / 1000).toFixed(1)}s` : "Not recorded"}</td>
                         <td className="px-5 py-4 text-right">
                           <span className="inline-flex items-center gap-1">
