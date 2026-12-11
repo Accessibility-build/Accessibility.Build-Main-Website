@@ -34,7 +34,7 @@ export const clerkThemeAppearance = {
 
 const authFocus = "focus-visible:!outline-none focus-visible:!ring-2 focus-visible:!ring-blue-700 focus-visible:!ring-offset-2 dark:focus-visible:!ring-blue-300 dark:focus-visible:!ring-offset-slate-950"
 const authLink = `!font-medium !text-blue-700 !underline !underline-offset-4 hover:!text-blue-800 dark:!text-blue-300 dark:hover:!text-blue-200 ${authFocus}`
-const authField = `!min-h-12 !rounded-lg !border !border-slate-500 !bg-white !text-base !text-slate-950 !shadow-none placeholder:!text-slate-500 aria-[invalid=true]:!border-red-700 dark:!border-slate-500 dark:!bg-slate-950 dark:!text-white dark:placeholder:!text-slate-400 dark:aria-[invalid=true]:!border-red-300 ${authFocus}`
+const authField = `!min-h-12 !rounded-xl !border !border-slate-500 !bg-white !text-base !text-slate-950 !shadow-none placeholder:!text-slate-500 aria-[invalid=true]:!border-red-700 dark:!border-slate-500 dark:!bg-slate-950 dark:!text-white dark:placeholder:!text-slate-400 dark:aria-[invalid=true]:!border-red-300 ${authFocus}`
 
 /** Only the standalone sign-in/up forms use these overrides; profiles keep the site theme. */
 export const clerkEmbeddedAuthAppearance = {
@@ -46,7 +46,7 @@ export const clerkEmbeddedAuthAppearance = {
     card: '!w-full !min-w-0 !max-w-full !rounded-none !border-0 !bg-transparent !p-0 !shadow-none',
     header: '!gap-0 !text-left',
     // Keep these visible: Clerk also uses them for verification, recovery, and MFA.
-    headerTitle: '!text-left !text-3xl !font-semibold !tracking-tight !text-slate-950 dark:!text-white',
+    headerTitle: '!text-left !text-[2rem] !font-bold !leading-tight !tracking-[-0.03em] !text-slate-950 dark:!text-white',
     headerSubtitle: '!mt-2 !text-left !text-sm !leading-6 !text-slate-600 dark:!text-slate-400',
     main: '!gap-6',
     form: '!gap-5',
@@ -54,15 +54,15 @@ export const clerkEmbeddedAuthAppearance = {
     formFieldInput: authField,
     formFieldInputShowPasswordButton: `!min-h-11 !min-w-11 !text-slate-600 dark:!text-slate-300 ${authFocus}`,
     formFieldAction: `!inline-flex !min-h-11 !items-center ${authLink}`,
-    formButtonPrimary: `!min-h-12 !rounded-lg !bg-blue-700 !text-base !font-semibold !normal-case !text-white !shadow-none hover:!bg-blue-800 dark:!bg-blue-400 dark:!text-slate-950 dark:hover:!bg-blue-300 ${authFocus}`,
-    socialButtonsBlockButton: `!min-h-12 !rounded-lg !border !border-slate-500 !bg-white !text-slate-950 !shadow-none hover:!bg-slate-50 dark:!border-slate-500 dark:!bg-slate-950 dark:!text-white dark:hover:!bg-slate-900 ${authFocus}`,
+    formButtonPrimary: `!min-h-12 !rounded-xl !bg-slate-950 !text-base !font-semibold !normal-case !text-white !shadow-none hover:!bg-slate-800 dark:!bg-white dark:!text-slate-950 dark:hover:!bg-slate-200 ${authFocus}`,
+    socialButtonsBlockButton: `!min-h-12 !rounded-xl !border !border-slate-300 !bg-white !text-slate-950 !shadow-none hover:!bg-slate-50 dark:!border-slate-700 dark:!bg-slate-950 dark:!text-white dark:hover:!bg-slate-900 ${authFocus}`,
     socialButtonsBlockButtonText: '!text-sm !font-medium !text-slate-950 dark:!text-white',
-    socialButtonsIconButton: `!min-h-12 !min-w-12 !rounded-lg !border-slate-500 !bg-white !shadow-none hover:!bg-slate-50 dark:!border-slate-500 dark:!bg-slate-950 dark:hover:!bg-slate-900 ${authFocus}`,
+    socialButtonsIconButton: `!min-h-12 !min-w-12 !rounded-xl !border-slate-300 !bg-white !shadow-none hover:!bg-slate-50 dark:!border-slate-500 dark:!bg-slate-950 dark:hover:!bg-slate-900 ${authFocus}`,
     dividerLine: '!bg-slate-200 dark:!bg-slate-800',
     dividerText: '!text-sm !text-slate-600 dark:!text-slate-400',
     footer: '!rounded-none !border-0 !bg-transparent !bg-none !px-0 !pb-0 !pt-5',
-    footerAction: '!justify-start !gap-1.5',
-    footerActionText: '!text-sm !text-slate-600 dark:!text-slate-400',
+    footerAction: '!flex-wrap !items-center !justify-start !gap-x-1.5 !gap-y-0',
+    footerActionText: '!m-0 !text-sm !leading-6 !text-slate-600 dark:!text-slate-400',
     footerActionLink: `!inline-flex !min-h-11 !items-center !text-sm ${authLink}`,
     identityPreviewText: '!text-sm !text-slate-800 dark:!text-slate-200',
     identityPreviewEditButton: `!min-h-11 !min-w-11 ${authLink}`,
