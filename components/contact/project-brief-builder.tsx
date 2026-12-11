@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils"
 const serviceOptions = [
   ["accessibility-audit", "Accessibility audit"],
   ["remediation", "Remediation support"],
+  ["website-development", "Accessible website development"],
   ["design-review", "Design review"],
   ["user-testing", "Accessibility user testing"],
   ["training", "Accessibility training"],
@@ -102,6 +103,8 @@ const serviceAliases: Record<string, BriefData["serviceType"]> = {
   "accessibility-audit": "accessibility-audit",
   remediation: "remediation",
   "remediation-support": "remediation",
+  "website-development": "website-development",
+  "accessible-website-development": "website-development",
   "design-review": "design-review",
   "design-reviews": "design-review",
   "user-testing": "user-testing",

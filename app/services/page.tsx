@@ -1,5 +1,5 @@
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
-import { Check, ArrowRight, FileText, Users, Code, Palette, TestTube, ClipboardCheck, FileStack } from "lucide-react"
+import { Check, ArrowRight, FileText, Users, Code, Palette, TestTube, ClipboardCheck, FileStack, LayoutTemplate } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -9,7 +9,7 @@ import { formatServicePrice, pdfPricing, servicePricing, serviceStartingPrices }
 import { clampDescription } from "@/lib/metadata"
 
 const pageDescription =
-  "Fixed-price accessibility audits, remediation, design reviews, training, disabled user testing, and compliance documentation with published scope and delivery."
+  "Fixed-price accessibility audits, accessible website builds, remediation, design reviews, training, disabled user testing, and compliance documentation with published scope and delivery."
 
 export const metadata = {
   title: "Accessibility Services | Accessibility.build",
@@ -87,6 +87,25 @@ const services = [
     cta: "Discuss Scope",
     link: "/contact?service=audit",
     detailLink: "/services/accessibility-audits",
+  },
+  {
+    title: "Accessible Website Development",
+    description: "Interactive websites and web apps built accessible from day one",
+    startingPrice: serviceStartingPrices.websiteDevelopment,
+    delivery: servicePricing.websiteDevelopment.tiers[0].timeline,
+    icon: LayoutTemplate,
+    color: "from-blue-600 to-sky-500",
+    bgColor: "bg-sky-50 dark:bg-sky-950/30",
+    borderColor: "border-sky-200 dark:border-sky-800",
+    features: [
+      "Accessible design before any code",
+      "Custom interactive components that work by keyboard",
+      "Screen reader and mobile testing before launch",
+      "Accessibility statement and team handover",
+    ],
+    cta: "Plan Your Build",
+    link: "/contact?service=website-development",
+    detailLink: "/services/accessible-website-development",
   },
   {
     title: "Accessibility Training",
