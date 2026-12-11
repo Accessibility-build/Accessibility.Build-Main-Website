@@ -9,6 +9,8 @@ import { CodeSample } from "@/components/recipes/code-sample"
 import { clampDescription } from "@/lib/metadata"
 import { cn } from "@/lib/utils"
 import { getRecipe, recipeRoute } from "@/lib/recipes"
+import { BOOKMARKLET_SOURCE } from "./bookmarklet"
+import { BookmarkletInstall } from "./bookmarklet-install"
 import { FailureCases } from "./failure-cases"
 import { SpacingLab } from "./spacing-lab"
 import styles from "./spacing.module.css"
@@ -112,7 +114,7 @@ const faqs: FaqItem[] = [
   {
     question: "How do I test a whole site?",
     answer:
-      "Paste the test stylesheet on this page into your browser's developer tools, or use a text spacing bookmarklet, then look for clipped, cut-off or overlapping text. Our URL accessibility auditor runs this check on any public page and reports where content is lost.",
+      "Install the text spacing bookmarklet on this page, or paste the test stylesheet into your browser's developer tools, then look for clipped, cut-off or overlapping text. Our URL accessibility auditor runs this check on any public page and reports where content is lost.",
   },
 ]
 
@@ -321,17 +323,31 @@ export default function TextSpacingSurvivorRecipe() {
               </div>
             </Proof>
 
-            <Proof number="03" id="fails" title="Where it stops working">
+            <Proof number="03" id="text-spacing-bookmarklet" title="Test any page: the bookmarklet">
+              <p className="mb-8 max-w-3xl text-lg leading-relaxed text-stone-700 dark:text-stone-300">
+                The quickest way to find these problems on a real site. One click applies the same four values this page uses, on any page you
+                visit, and a second click takes them off again.
+              </p>
+              <BookmarkletInstall />
+              <details className="mt-8 rounded-2xl border border-stone-300 p-5 dark:border-stone-700">
+                <summary className="cursor-pointer font-bold text-stone-900 dark:text-white">Read the source before you install it</summary>
+                <div className="mt-4">
+                  <CodeSample code={BOOKMARKLET_SOURCE} filename="text-spacing-bookmarklet.js" />
+                </div>
+              </details>
+            </Proof>
+
+            <Proof number="04" id="fails" title="Where it stops working">
               <p className="mb-8 max-w-3xl text-lg leading-relaxed text-stone-700 dark:text-stone-300">
                 Flexible boxes fix most of it. These need their own care. Apply the spacing to see each one, measured live.
               </p>
               <FailureCases />
             </Proof>
 
-            <Proof number="04" id="checklist" title="Test before you ship">
+            <Proof number="05" id="checklist" title="Test before you ship">
               <ol className="grid gap-4 md:grid-cols-2">
                 {[
-                  "Paste the test stylesheet into your browser's dev tools and walk through every page template.",
+                  "Turn on the text spacing bookmarklet, or paste the test stylesheet into dev tools, and walk through every page template.",
                   "Look for text cut off at the bottom of cards, inside buttons and tabs, and at the edge of the screen.",
                   "Check that nothing positioned on top, such as badges, icons and close buttons, now covers text.",
                   "Open every menu, dialog and tooltip with the spacing on; they often have fixed sizes of their own.",
