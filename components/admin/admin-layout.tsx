@@ -24,7 +24,7 @@ import {
   Target,
   TriangleAlert,
   UsersRound,
-  Wrench, GraduationCap, Award } from "lucide-react"
+  Wrench, GraduationCap, Award, ReceiptText } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { SkipLink } from "@/components/skip-link"
@@ -61,6 +61,7 @@ const adminNavGroups: AdminNavGroup[] = [
       { name: "Users", description: "Accounts and access", href: "/admin/users", icon: UsersRound },
       { name: "Credits", description: "Balances and grants", href: "/admin/credits", icon: Coins },
       { name: "Billing", description: "Orders and payments", href: "/admin/billing", icon: CircleDollarSign },
+      { name: "Invoices", description: "Client invoices and payments", href: "/admin/invoices", icon: ReceiptText },
       { name: "Courses", description: "Course licences and seats", href: "/admin/courses", icon: GraduationCap },
       { name: "Certificates", description: "Certificates and final exams", href: "/admin/certificates", icon: Award },
     ],

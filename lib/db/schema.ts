@@ -1,4 +1,4 @@
-import { pgTable, text, integer, timestamp, uuid, boolean, jsonb, pgEnum, index, real, uniqueIndex, primaryKey, customType, check } from 'drizzle-orm/pg-core'
+import { pgTable, text, integer, timestamp, uuid, boolean, jsonb, pgEnum, index, real, uniqueIndex, primaryKey, customType, check, numeric, date } from 'drizzle-orm/pg-core'
 import { relations, sql } from 'drizzle-orm'
 
 // Enums
@@ -893,3 +893,38 @@ export const productFiles = pgTable('product_files', {
 }, (t) => ({
   slugFilenameIdx: uniqueIndex('product_files_slug_filename_idx').on(t.productSlug, t.filename),
 }))
+
+// Client invoices (Admin > Invoices). Firm, tax and bank details are data in invoice_profile, never code.
+export const invoiceProfile = pgTable('invoice_profile', {
+  id: text('id').primaryKey().default('default'),
+  data: jsonb('data').notNull().default({}),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+})
+
+export const invoices = pgTable('invoices', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  number: text('number').notNull().unique(),
+  status: text('status').notNull().default('draft'),
+  currency: text('currency').notNull().default('USD'),
+  issuedOn: date('issued_on').notNull(),
+  dueOn: date('due_on').notNull(),
+  period: text('period').notNull().default(''),
+  reference: text('reference').notNull().default(''),
+  client: jsonb('client').notNull(),
+  items: jsonb('items').notNull().default([]),
+  notes: text('notes').notNull().default(''),
+  issuer: jsonb('issuer').notNull().default({}),
+  total: numeric('total', { precision: 12, scale: 2 }).notNull().default('0'),
+  amountPaid: numeric('amount_paid', { precision: 12, scale: 2 }).notNull().default('0'),
+  payments: jsonb('payments').notNull().default([]),
+  history: jsonb('history').notNull().default([]),
+  sentAt: timestamp('sent_at'),
+  paidAt: timestamp('paid_at'),
+  voidedAt: timestamp('voided_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (t) => ({
+  statusIdx: index('invoices_status_idx').on(t.status, t.dueOn),
+  issuedIdx: index('invoices_issued_idx').on(t.issuedOn),
+}))
+export type InvoiceRow = typeof invoices.$inferSelect
