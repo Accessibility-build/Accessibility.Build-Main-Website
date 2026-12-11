@@ -24,6 +24,28 @@ export function RecipeArt({ recipe, className = "" }: { recipe: Recipe; classNam
       </div>
     )
   }
+  if (recipe.slug === "text-spacing-survivor") {
+    return (
+      <div aria-hidden="true" className={`flex flex-col items-center justify-center gap-1 ${className}`} style={{ backgroundColor: "#f5f0e6" }}>
+        {/* The same word set tight, then with WCAG text spacing, and its proof mark. */}
+        <span className="text-2xl font-black text-stone-900">spacing</span>
+        <span className="text-2xl font-black tracking-[0.12em] text-[#9d174d]">spacing</span>
+        <span className="mt-1 font-mono text-xs font-semibold text-stone-700">0.12em · 0.16em · 1.5 · 2em</span>
+      </div>
+    )
+  }
+  if (recipe.slug === "status-message-that-arrives") {
+    const bars = [14, 26, 40, 20, 48, 30, 58, 24, 42, 16, 50, 28, 36, 18]
+    return (
+      <div aria-hidden="true" className={`relative flex items-center justify-center gap-1.5 ${className}`} style={{ backgroundColor: "#0b1020" }}>
+        {/* A signal waveform: the message arriving. */}
+        {bars.map((h, i) => (
+          <span key={i} className="block w-1.5 rounded-full bg-lime-300" style={{ height: h, opacity: i < 6 ? 0.4 : 1 }} />
+        ))}
+        <span className="absolute bottom-3 right-4 font-mono text-xs font-semibold text-lime-300">role=&quot;status&quot;</span>
+      </div>
+    )
+  }
   // Default: the two-tone focus ring across a white and black split.
   return (
     <div

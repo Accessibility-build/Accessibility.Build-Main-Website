@@ -653,6 +653,13 @@ body { line-height: 1.5; }`}</code>
             </p>
           </section>
 
+          <p className="mb-10 rounded-xl border border-slate-300 dark:border-slate-700 p-4 text-slate-700 dark:text-slate-300 leading-relaxed">
+            <strong className="text-slate-900 dark:text-white">Try it live:</strong> the{" "}
+            <Link href="/recipes/text-spacing-survivor" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+              text-spacing survivor recipe
+            </Link>{" "}
+            applies these four values to a card built two ways and measures, live, what the px-sized version loses.
+          </p>
           {/* Related criteria */}
           <div id="related-criteria">
             <CriterionLinks number="1.4.12" />

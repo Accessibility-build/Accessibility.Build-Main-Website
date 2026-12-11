@@ -54,6 +54,30 @@ export const recipes: Recipe[] = [
     ],
     art: ["#0b2545", "#fcd34d"],
   },
+  {
+    slug: "text-spacing-survivor",
+    title: "The Text-Spacing Survivor",
+    dek: "Boxes that grow when readers widen the spacing, instead of clipping.",
+    description:
+      "Readers who raise line, letter and word spacing break fixed-size boxes: text is clipped or covered, a WCAG 1.4.12 failure. Apply the spacing and watch a px-sized card lose its content, copy the fix, and see where it still falls short.",
+    publishedAt: "2026-12-11",
+    serves: "Cards, buttons, tabs and badges",
+    prep: "A few CSS changes",
+    criteria: [{ id: "1.4.12", name: "Text Spacing", level: "AA" }],
+    art: ["#f5f0e6", "#9d174d"],
+  },
+  {
+    slug: "status-message-that-arrives",
+    title: "The Announcement That Arrives",
+    dek: "Status messages screen readers actually hear, once each.",
+    description:
+      "\"Added to basket\" appears on screen, but screen readers may say nothing, or say it only once. Keep one live region in the page from the start and update it the right way. Try three versions side by side, tame rapid updates, and see where announcements still get lost.",
+    publishedAt: "2026-12-11",
+    serves: "Baskets, saves, search results and form feedback",
+    prep: "One element and a small function",
+    criteria: [{ id: "4.1.3", name: "Status Messages", level: "AA" }],
+    art: ["#0b1020", "#a3e635"],
+  },
 ]
 
 export const recipeRoute = (slug: string) => `/recipes/${slug}`

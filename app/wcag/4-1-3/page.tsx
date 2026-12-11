@@ -743,6 +743,13 @@ export default function WCAG413Page() {
             </p>
           </section>
 
+          <p className="mb-10 rounded-xl border border-slate-300 dark:border-slate-700 p-4 text-slate-700 dark:text-slate-300 leading-relaxed">
+            <strong className="text-slate-900 dark:text-white">Try it live:</strong> the{" "}
+            <Link href="/recipes/status-message-that-arrives" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+              announcement that arrives recipe
+            </Link>{" "}
+            compares three ways to announce &ldquo;Added to basket&rdquo;, shows why repeated and rapid messages get lost, and gives a small announce function.
+          </p>
           {/* Related criteria */}
           <div id="related-criteria">
             <CriterionLinks number="4.1.3" />
