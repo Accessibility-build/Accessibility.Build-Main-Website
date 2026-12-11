@@ -29,6 +29,19 @@ export const clerkThemeAppearance = {
     otpCodeFieldInput: 'bg-background text-foreground border border-input',
     alertText: 'text-foreground',
     formFieldErrorText: 'text-destructive',
+    // Account menu (UserButton). Clerk derives its secondary and menu text from the variables above,
+    // and those derived shades failed contrast; these explicit slates pass AA in both themes
+    // (name / username / menu items: light 20.2 / 7.6 / 14.6:1 on white, dark 17.9 / 7.0 / 14.5:1 on slate-900).
+    userButtonPopoverCard: '!border !border-slate-200 !bg-white dark:!border-slate-700 dark:!bg-slate-900',
+    userButtonPopoverMain: '!bg-white dark:!bg-slate-900',
+    userPreviewMainIdentifier: '!text-slate-950 dark:!text-white',
+    userPreviewMainIdentifierText: '!text-slate-950 dark:!text-white',
+    userPreviewSecondaryIdentifier: '!text-slate-600 dark:!text-slate-400',
+    userButtonPopoverActionButton:
+      '!text-slate-800 hover:!bg-slate-100 hover:!text-slate-950 dark:!text-slate-200 dark:hover:!bg-slate-800 dark:hover:!text-white',
+    userButtonPopoverActionButtonIconBox: '!text-slate-600 dark:!text-slate-400',
+    userButtonPopoverActionButtonIcon: '!text-slate-600 !opacity-100 dark:!text-slate-400',
+    userButtonPopoverFooter: '!bg-slate-50 !text-slate-600 dark:!bg-slate-950 dark:!text-slate-400',
   },
 } as const
 
