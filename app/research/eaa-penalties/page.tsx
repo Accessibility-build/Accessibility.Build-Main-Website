@@ -269,7 +269,7 @@ export default function EaaPenaltiesPage() {
           breadcrumbLabel="EAA penalties"
           title={pageTitle}
           lede="What each EU state's law says about penalties under the European Accessibility Act. Each country is split by enforcement route, with the provision quoted and a plain label showing how far we verified it."
-          badges={["Research register", "Directive (EU) 2019/882", "27 Member States", "Checked: Nov 14, 2026"]}
+          badges={["Research register", "Directive (EU) 2019/882", "27 Member States", `Checked: ${checkedLabel}`]}
           headline={`We read the penalty provisions for ${fullyVerified.length} of 27 states in full. The rest are partly verified or marked as not verified. We found no fine issued by a national regulator under an EAA law as of ${checkedLabel}.`}
           sourceName="National legislation, linked per country"
           sourceUrl="https://eur-lex.europa.eu/legal-content/EN/NIM/?uri=CELEX:32019L0882"

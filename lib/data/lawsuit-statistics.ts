@@ -83,6 +83,11 @@ export const lawsuitsByYear: LawsuitYearData[] = [
 // the 2024 Title II rule, timing to be determined; nothing pending at OIRA. Seyfarth's only post
 // since September 9 (November 9, 2026) carries no filing figures. Fashion Nova: no final approval
 // (docket last refreshed October 27). Merrell v. Ralph Lauren: no filing after Dkt 171.
+// Re-verified December 12, 2026: UsableNet now reports November 2026 (405 filings, 76 repeat
+// defendants, 120 with a widget); NFB v. DOJ Dkt 19 (extension motion) and Dkt 20 (opposition),
+// both November 25, 2026, filers not named in the docket text, no ruling; no DOJ or HHS Federal
+// Register document through December 12. Fashion Nova and Merrell unchanged (Merrell Dkt 172 is a
+// discovery letter brief), so their "as of November 14" wording is kept.
 // Re-verified November 28, 2026: NFB v. DOJ Dkt 18 (November 13, 2026) granted the government's
 // extension motion; the new response date is not in the docket text, and there is still no ruling on
 // the September 28 summary judgment motion. UsableNet still at October 2026; no new Seyfarth figures;
@@ -91,18 +96,18 @@ export const lawsuitsByYear: LawsuitYearData[] = [
 // proSeFederalShare2025 renamed proSeFederalGrowth2025: Seyfarth's 40% is year-on-year growth in
 // federal pro se Title III filings, not a share of filings.
 export const may2026RegulatorySnapshot = {
-  asOfDate: "2026-11-28",
+  asOfDate: "2026-12-12",
   items: [
     {
       label: "HHS Section 504 deadline extended to May 11, 2027",
       detail:
-        "HHS extended the first Section 504 web and mobile-app compliance deadline by one year. Covered recipients with 15 or more employees now have until May 11, 2027. The comment period closed July 6, 2026. A May 2026 federal lawsuit challenges that extension (the NFB moved for summary judgment on September 28, 2026; the government asked for more time to respond on November 12, 2026, and the court granted that motion on November 13, 2026 (Dkt 18)), so covered organizations should track the rulemaking and litigation rather than treating the new date as settled indefinitely.",
+        "HHS extended the first Section 504 web and mobile-app compliance deadline by one year. Covered recipients with 15 or more employees now have until May 11, 2027. The comment period closed July 6, 2026. A May 2026 federal lawsuit challenges that extension (the NFB moved for summary judgment on September 28, 2026; the government asked for more time to respond on November 12, 2026, and the court granted that motion on November 13, 2026 (Dkt 18); a further extension motion and an opposition were filed on November 25, 2026, and there is no ruling yet), so covered organizations should track the rulemaking and litigation rather than treating the new date as settled indefinitely.",
       tone: "warning" as const,
     },
     {
       label: "DOJ Title II compliance — EXTENDED to 2027/2028",
       detail:
-        "On April 20, 2026 the DOJ issued an Interim Final Rule pushing Phase 1 (entities ≥50,000 pop.) from April 24, 2026 to April 26, 2027, and Phase 2 (smaller entities, special districts) to April 26, 2028. WCAG 2.1 Level AA remains the standard. The public comment window closed June 22, 2026; as of November 28, 2026 no final rule has issued and the extension does not pause private Title III litigation. DOJ's Spring 2026 Unified Agenda also lists a possible proposed rule to reconsider whether parts of the 2024 rule could be made less burdensome, with its timing to be determined.",
+        "On April 20, 2026 the DOJ issued an Interim Final Rule pushing Phase 1 (entities ≥50,000 pop.) from April 24, 2026 to April 26, 2027, and Phase 2 (smaller entities, special districts) to April 26, 2028. WCAG 2.1 Level AA remains the standard. The public comment window closed June 22, 2026; as of December 11, 2026 no final rule has issued and the extension does not pause private Title III litigation. DOJ's Spring 2026 Unified Agenda also lists a possible proposed rule to reconsider whether parts of the 2024 rule could be made less burdensome, with its timing to be determined.",
       tone: "warning" as const,
     },
     {
@@ -118,9 +123,9 @@ export const may2026RegulatorySnapshot = {
       tone: "info" as const,
     },
     {
-      label: "UsableNet counted 431 filings in October 2026",
+      label: "UsableNet counted 405 filings in November 2026",
       detail:
-        "UsableNet's monthly tracker reports 431 new digital accessibility lawsuits for October 2026, up from 360 in September. 97 defendants had been sued before, and 107 were running a third-party accessibility widget when sued. UsableNet counts federal courts plus New York and California state courts, and includes claims about websites, mobile apps and video, so this monthly figure belongs with its 2025 total of 4,928, not with the federal website series.",
+        "UsableNet's monthly tracker reports 405 new digital accessibility lawsuits for November 2026, down from 431 in October and up from 360 in September. 76 defendants had been sued before, and 120 were running a third-party accessibility widget when sued. UsableNet counts federal courts plus New York and California state courts, and includes claims about websites, mobile apps and video, so this monthly figure belongs with its 2025 total of 4,928, not with the federal website series.",
       tone: "info" as const,
     },
     {
@@ -169,7 +174,7 @@ export const keyRulings: KeyRuling[] = [
     date: "2026-05-21",
     caseName: "NFB challenges DOJ and HHS deadline extensions",
     court: "U.S. District Court for the District of Maryland",
-    summary: "The National Federation of the Blind filed suit challenging the interim final rules that extended the first DOJ Title II and HHS Section 504 web-accessibility deadlines by one year. The complaint asks the court to set the extensions aside under the Administrative Procedure Act. The case is No. 1:26-cv-02007 before Judge Richard D. Bennett. The NFB moved for summary judgment on September 28, 2026, and on November 12, 2026 the government moved for an extension of time to file its response, and the court granted that motion on November 13, 2026 (Dkt 18); as of November 28, 2026 there is no ruling.",
+    summary: "The National Federation of the Blind filed suit challenging the interim final rules that extended the first DOJ Title II and HHS Section 504 web-accessibility deadlines by one year. The complaint asks the court to set the extensions aside under the Administrative Procedure Act. The case is No. 1:26-cv-02007 before Judge Richard D. Bennett. The NFB moved for summary judgment on September 28, 2026, and on November 12, 2026 the government moved for an extension of time to file its response, and the court granted that motion on November 13, 2026 (Dkt 18). A further extension motion and an opposition were filed on November 25, 2026 (Dkt 19 and 20); as of December 11, 2026 there is no ruling.",
     significance: "The operative dates are extended, but the litigation means covered organizations should monitor the case and continue remediation rather than treating the delay as a permanent change.",
     outcome: "plaintiff",
     type: "Litigation",

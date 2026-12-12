@@ -13,7 +13,7 @@ import data from "@/lib/data/government-pdf-accessibility-2026.json"
 import { DocumentWaffle, PercentBarTable } from "./GovPdfCharts"
 
 // Original study, 29 November 2026. PDFs published on the websites of the 50
-// states and the 100 largest US cities and counties (2020 Census), taken from
+// states and the 100 largest US cities and counties (Census Bureau population estimates, April 2020 base), taken from
 // Common Crawl's August to November 2026 crawls so that no government server
 // was contacted. Up to 20 random PDFs per government, checked with Poppler,
 // qpdf and veraPDF (PDF/UA-1), cross-checked with pdf.js. Every figure on the
@@ -164,7 +164,7 @@ const typeLabel: Record<string, string> = { state: "State", city: "City", county
 const FAQS = [
   {
     question: "How was the government PDF study done?",
-    answer: `We listed the 50 state portals and the 100 largest US cities and counties by 2020 Census population, then took every PDF that Common Crawl captured on their domains in its August to November 2026 crawls (${fmt(data.archive.uniquePdfs)} unique files). Up to ${data.perGovernmentSample} were drawn at random for each government and checked for tags, document language, a meaningful title and extractable text, plus veraPDF's PDF/UA-1 machine checks. ${inc} governments had enough PDFs in the archive to include; ${fmt(o.documents)} documents were analysed. No government website was contacted.`,
+    answer: `We listed the 50 state portals and the 100 largest US cities and counties by Census Bureau population estimates (April 2020 base), then took every PDF that Common Crawl captured on their domains in its August to November 2026 crawls (${fmt(data.archive.uniquePdfs)} unique files). Up to ${data.perGovernmentSample} were drawn at random for each government and checked for tags, document language, a meaningful title and extractable text, plus veraPDF's PDF/UA-1 machine checks. ${inc} governments had enough PDFs in the archive to include; ${fmt(o.documents)} documents were analysed. No government website was contacted.`,
   },
   {
     question: "Does an untagged PDF break the ADA Title II rule?",
@@ -497,8 +497,8 @@ export default function GovernmentPdfStudyPage() {
               <SectionHead id="method-heading" eyebrow="Method" title="How the documents were collected and checked" />
               <div className="mt-6 space-y-4 leading-7 text-slate-700 dark:text-slate-300">
                 <p>
-                  <Strong>Sample.</Strong> The 50 state portals and the 100 largest cities and counties by 2020 Census
-                  population. Consolidated city-counties are counted once, and counties with no separate government (New
+                  <Strong>Sample.</Strong> The 50 state portals and the 100 largest cities and counties by Census Bureau
+                  population estimates (April 2020 base). Consolidated city-counties are counted once, and counties with no separate government (New
                   York City&apos;s boroughs, most of Massachusetts, Connecticut&apos;s planning regions) were skipped in
                   favour of the next largest. Official domains came from Wikidata and were checked by hand; seven that
                   pointed to tourism or business sites were corrected.

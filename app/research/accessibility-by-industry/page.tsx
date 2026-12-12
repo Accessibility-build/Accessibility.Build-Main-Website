@@ -192,7 +192,7 @@ export default function AccessibilityByIndustryPage() {
               <Badge variant="outline">
                 {industryData.categories.length} sectors
               </Badge>
-              <Badge variant="outline">Reviewed: Nov 28, 2026</Badge>
+              <Badge variant="outline">Reviewed: Dec 12, 2026</Badge>
             </div>
 
             <div className="mt-6 max-w-4xl">

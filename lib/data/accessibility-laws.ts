@@ -31,6 +31,11 @@
 // violations); Ontario reporting row no longer says the public sector is due in 2026; AODA penalty
 // text separates administrative penalties from offence fines; Colorado HB21-1110 covers public
 // entities only; Hawaii comment period has closed with no final rule; deadlines sorted by date.
+// Re-reviewed December 12, 2026: Connecticut row rewritten from Conn. Gen. Stat. 46a-64(c) (statutes
+// revised to January 1, 2026) and 53a-42 ($250 class D fine); unsourced Pennsylvania, New Jersey and
+// Connecticut "recent update" lines removed; NFB v. DOJ filings of November 25 noted; FCC proposed
+// rule FR 2026-25281 added to the CVAA row and deadlines; EN 301 549 citation, EAA fines and Norway
+// EEA status re-checked as of December 11, 2026. Hawaii left at November 14 (sources unreachable).
 // Re-reviewed November 28, 2026: NFB v. DOJ extension granted (Dkt 18); Massachusetts penalty rewritten
 // from ch. 272 sec. 98 and ch. 151B secs. 5 and 9 (no treble damages); Israel from section 19NA (NIS
 // 50,000, 2005 base); Missouri SB 907, Utah SB 68 and Georgia HB 1470 added from their enacted texts.
@@ -105,7 +110,7 @@ export const accessibilityLaws: AccessibilityLaw[] = [
     status: "active",
     keyDate: "2027-04-26",
     keyDateLabel: "Extended compliance deadline for entities serving 50,000+ people",
-    recentUpdate: "DOJ final rule (April 2024) formally requires WCAG 2.1 AA for state/local government websites. On April 20, 2026 a DOJ Interim Final Rule extended the compliance deadlines by one year: April 26, 2027 for entities serving 50,000+ people and April 26, 2028 for smaller entities and special districts. The National Federation of the Blind is challenging the extension in federal court (D. Md. No. 1:26-cv-02007) and moved for summary judgment on September 28, 2026; the government moved for more time to respond on November 12, 2026, the court granted that motion on November 13, 2026 (Dkt 18), and there was no ruling as of November 28, 2026. DOJ's Unified Agenda also lists a proposed rule to reconsider parts of the 2024 rule, with its date to be determined.",
+    recentUpdate: "DOJ final rule (April 2024) formally requires WCAG 2.1 AA for state/local government websites. On April 20, 2026 a DOJ Interim Final Rule extended the compliance deadlines by one year: April 26, 2027 for entities serving 50,000+ people and April 26, 2028 for smaller entities and special districts. The National Federation of the Blind is challenging the extension in federal court (D. Md. No. 1:26-cv-02007) and moved for summary judgment on September 28, 2026; the government moved for more time to respond on November 12, 2026, the court granted that motion on November 13, 2026 (Dkt 18), a further extension motion and an opposition were filed on November 25, 2026, and no ruling had been entered as of December 11, 2026. DOJ's Unified Agenda also lists a proposed rule to reconsider parts of the 2024 rule, with its date to be determined.",
     sourceUrl: "https://www.ada.gov/resources/2024-03-08-web-rule/",
   },
   {
@@ -189,7 +194,7 @@ export const accessibilityLaws: AccessibilityLaw[] = [
       currency: "USD",
     },
     status: "active",
-    recentUpdate: "The FCC's closed captioning display settings rule, requiring caption settings to be readily accessible on covered devices and services, reached its compliance deadline on August 17, 2026 and is now in effect.",
+    recentUpdate: "The FCC's closed captioning display settings rule, requiring caption settings to be readily accessible on covered devices and services, reached its compliance deadline on August 17, 2026 and is now in effect. On December 11, 2026 the FCC published a proposed rule, Eliminating Accessibility Barriers (FCC 26-76, Federal Register 2026-25281), seeking comment on making its communications accessibility rules technology-neutral and on barriers to accessibility in the marketplace; comments close January 11, 2027. It changes no current obligation.",
     sourceUrl: "https://www.fcc.gov/general/twenty-first-century-communications-and-video-accessibility-act-0",
   },
 
@@ -419,7 +424,6 @@ export const accessibilityLaws: AccessibilityLaw[] = [
       currency: "USD",
     },
     status: "active",
-    recentUpdate: "Consistent filing activity in Philadelphia federal courts.",
   },
   {
     id: "new-jersey",
@@ -439,13 +443,12 @@ export const accessibilityLaws: AccessibilityLaw[] = [
       currency: "USD",
     },
     status: "active",
-    recentUpdate: "Strong state-level protections that supplement federal ADA claims.",
   },
   {
     id: "connecticut",
     jurisdiction: "Connecticut",
     region: "us-state",
-    lawName: "CT Unfair Trade Practices Act / CT Human Rights",
+    lawName: "Connecticut public accommodations law (Conn. Gen. Stat. \u00A7 46a-64)",
     citation: "Conn. Gen. Stat. \u00A7 46a-64",
     yearEnacted: 1967,
     effectiveDate: "1967-01-01",
@@ -453,13 +456,12 @@ export const accessibilityLaws: AccessibilityLaw[] = [
     wcagVersion: "Unspecified",
     enforcement: ["private-lawsuit", "complaints"],
     penalties: {
-      description: "Punitive damages available. Attorney fees and costs recoverable.",
-      maxFine: "Punitive damages + fees",
-      maxFineNumeric: 0,
+      description: "Denying a person with a disability full and equal accommodations in a place of public accommodation is a discriminatory practice. A violation is a class D misdemeanor (\u00A7 46a-64(c)), punishable by a fine of up to $250 (\u00A7 53a-42). Civil claims go through a complaint to the Commission on Human Rights and Opportunities, which can release the complaint so the person can sue in court.",
+      maxFine: "$250 criminal fine; civil remedies via CHRO",
+      maxFineNumeric: 250,
       currency: "USD",
     },
     status: "active",
-    recentUpdate: "Active enforcement through state human rights commission.",
   },
   {
     id: "hawaii-act-257",
@@ -505,7 +507,7 @@ export const accessibilityLaws: AccessibilityLaw[] = [
     status: "active",
     keyDate: "2025-06-28",
     keyDateLabel: "EAA enforcement began across all EU member states",
-    recentUpdate: "Enforceable since June 28, 2025. Covers e-commerce, banking, transport, telecoms. First court order to comply: on June 4, 2026 the Tribunal judiciaire de Caen, in an interim first-instance order, told Carrefour France to comply, under a 500 euro daily penalty starting six months later, and awarded the associations that sued 10,000 euros in provisional damages and 3,000 euros in costs. The Dutch regulator ACM reported in March 2026 that 61% of the largest Dutch webshops fail accessibility requirements; NOS reported in June 2026 that it had visited ten large webshops and planned a new test after three months, with fines possible. In France the Lille court refused interim relief in a similar case against Auchan E-Commerce France in May 2026, without ruling on the merits, and the associations say they will appeal. ETSI published EN 301 549 v4.1.1, which incorporates WCAG 2.2 and maps to the EAA, on September 2, 2026. No edition is yet cited in the Official Journal under the EAA (v3.2.1, WCAG 2.1 AA, is cited only for the Web Accessibility Directive and is the working benchmark), so the EAA's presumption of conformity becomes available when v4.1.1 is cited; it was not yet cited as of November 14, 2026, and Ireland's National Disability Authority expects December 16, 2026. We found no EAA fine on a business publicly confirmed by a member-state regulator as of November 14, 2026. The only EAA fine so far is on a Member State: on March 19, 2026 the Court of Justice ordered Bulgaria to pay a EUR 1,500,000 lump sum for transposing the directive late (Case C-646/24).",
+    recentUpdate: "Enforceable since June 28, 2025. Covers e-commerce, banking, transport, telecoms. First court order to comply: on June 4, 2026 the Tribunal judiciaire de Caen, in an interim first-instance order, told Carrefour France to comply, under a 500 euro daily penalty starting six months later, and awarded the associations that sued 10,000 euros in provisional damages and 3,000 euros in costs. The Dutch regulator ACM reported in March 2026 that 61% of the largest Dutch webshops fail accessibility requirements; NOS reported in June 2026 that it had visited ten large webshops and planned a new test after three months, with fines possible. In France the Lille court refused interim relief in a similar case against Auchan E-Commerce France in May 2026, without ruling on the merits, and the associations say they will appeal. ETSI published EN 301 549 v4.1.1, which incorporates WCAG 2.2 and maps to the EAA, on September 2, 2026. No edition is yet cited in the Official Journal under the EAA (v3.2.1, WCAG 2.1 AA, is cited only for the Web Accessibility Directive and is the working benchmark), so the EAA's presumption of conformity becomes available when v4.1.1 is cited; it was not yet cited as of December 11, 2026, and Ireland's National Disability Authority expects December 16, 2026. We found no EAA fine on a business publicly confirmed by a member-state regulator as of December 11, 2026. The only EAA fine so far is on a Member State: on March 19, 2026 the Court of Justice ordered Bulgaria to pay a EUR 1,500,000 lump sum for transposing the directive late (Case C-646/24).",
     sourceUrl: "https://ec.europa.eu/social/main.jsp?catId=1202",
   },
   {
@@ -591,7 +593,7 @@ export const accessibilityLaws: AccessibilityLaw[] = [
       currency: "INR",
     },
     status: "pending",
-    recentUpdate: "IS 17802 (Parts 1 and 2), the Indian adoption of EN 301 549 V3.2.1, has been mandatory for websites, apps and other ICT under rule 15(1)(c)(iii) since May 11, 2023. On November 8, 2024 the Supreme Court (Rajive Raturi v. Union of India, 2024 INSC 858) held rule 15(1) ultra vires for offering guidelines rather than a non-negotiable floor and directed mandatory rules within three months. The draft Rights of Persons with Disabilities (Amendment) Rules, 2026 (S.O. 3962(E), Gazette of India Extraordinary, July 20, 2026) would replace rule 15(1)(c): every establishment, in India or abroad, serving persons in India must meet the Schedule I and II clauses within one year (turnover of ₹500 crore or more) or 18 months (others) and the full standard within two years of final publication, publish human-readable and machine-readable Accessibility Conformance Reports, and name a Grievance Redressal Officer. Comments closed in August 2026; not notified as of November 14, 2026. The Supreme Court listed the matter for January 2027.",
+    recentUpdate: "IS 17802 (Parts 1 and 2), the Indian adoption of EN 301 549 V3.2.1, has been mandatory for websites, apps and other ICT under rule 15(1)(c)(iii) since May 11, 2023. On November 8, 2024 the Supreme Court (Rajive Raturi v. Union of India, 2024 INSC 858) held rule 15(1) ultra vires for offering guidelines rather than a non-negotiable floor and directed mandatory rules within three months. The draft Rights of Persons with Disabilities (Amendment) Rules, 2026 (S.O. 3962(E), Gazette of India Extraordinary, July 20, 2026) would replace rule 15(1)(c): every establishment, in India or abroad, serving persons in India must meet the Schedule I and II clauses within one year (turnover of ₹500 crore or more) or 18 months (others) and the full standard within two years of final publication, publish human-readable and machine-readable Accessibility Conformance Reports, and name a Grievance Redressal Officer. Comments closed in August 2026; not notified as of December 11, 2026. The Supreme Court listed the matter for January 2027.",
     sourceUrl: "https://egazette.gov.in/WriteReadData/2026/274669.pdf",
   },
   {
@@ -674,7 +676,7 @@ export const accessibilityLaws: AccessibilityLaw[] = [
       currency: "NOK",
     },
     status: "active",
-    recentUpdate: "Private-sector websites must meet WCAG 2.0 A and AA except success criteria 1.2.3, 1.2.4 and 1.2.5; public bodies follow EN 301 549 V3.2.1. Digdir audits both sectors. The EAA is EEA-relevant but had not been incorporated into the EEA Agreement as of November 14, 2026, so it does not yet apply in Norway; Norwegian businesses selling into the EU must meet it there.",
+    recentUpdate: "Private-sector websites must meet WCAG 2.0 A and AA except success criteria 1.2.3, 1.2.4 and 1.2.5; public bodies follow EN 301 549 V3.2.1. Digdir audits both sectors. The EAA is EEA-relevant but had not been incorporated into the EEA Agreement as of December 11, 2026, so it does not yet apply in Norway; Norwegian businesses selling into the EU must meet it there.",
     sourceUrl: "https://lovdata.no/dokument/SF/forskrift/2013-06-21-732",
   },
 ]
@@ -700,7 +702,7 @@ export const enforcementTrends: EnforcementTrend[] = lawsuitsByYear.map((d) => (
 }))
 
 // ===== UPCOMING DEADLINES =====
-// Reviewed November 28, 2026. Keep the list sorted by date. The original April 24, 2026 ADA Title II deadline was extended
+// Reviewed December 12, 2026. Keep the list sorted by date. The original April 24, 2026 ADA Title II deadline was extended
 // before it took effect by the DOJ Interim Final Rule of April 20, 2026. That rule took effect
 // on publication and its comment period closed June 22, 2026 (Federal Register 2026-07663); no
 // final rule has issued, so every date below still rests on the interim rule.
@@ -715,6 +717,12 @@ export const upcomingDeadlines: UpcomingDeadline[] = [
     date: "2026-12-31",
     jurisdiction: "Ontario, Canada (AODA)",
     description: "Accessibility compliance reports due from businesses and non-profits with 20 or more employees in Ontario (three-year cycle). Designated public sector organizations report every two years; their last deadline was December 31, 2025. Separately, the IASR (O. Reg. 191/11, s. 14) already requires designated public sector organizations and organizations with 50 or more employees in Ontario to meet WCAG 2.0 Level AA for internet websites and web content published after January 1, 2012, where practicable, except success criteria 1.2.4 Captions (Live) and 1.2.5 Audio Description (Prerecorded).",
+    impact: "medium",
+  },
+  {
+    date: "2027-01-11",
+    jurisdiction: "US Federal (FCC, CVAA)",
+    description: "Comments close on the FCC's proposed rule Eliminating Accessibility Barriers (FCC 26-76, Federal Register 2026-25281, December 11, 2026), which proposes modernizing the Commission's communications accessibility rules. It is a proposal only and changes no current obligation.",
     impact: "medium",
   },
   {

@@ -158,7 +158,7 @@ export default function DisabilityStatisticsPage() {
             "Research report",
             `Data year ${disabilityData.dataYear}`,
             "Public domain source",
-            "Reviewed: Nov 28, 2026",
+            "Reviewed: Dec 11, 2026",
           ]}
           headline={`${any?.prevalence}% of United States adults report a disability, about ${((any?.adults ?? 0) / 1_000_000).toFixed(1)} million people. Cognitive disability is now the largest category at ${cognitive?.prevalence}%, having overtaken mobility and grown faster than any other type.`}
           sourceName={disabilityData.source.name}

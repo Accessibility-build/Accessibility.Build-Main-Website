@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     url: reportUrl,
     type: "article",
     publishedTime: "2026-08-03T00:00:00Z",
-    modifiedTime: "2026-10-28T00:00:00Z",
+    modifiedTime: "2026-12-12T00:00:00Z",
     authors: ["https://accessibility.build"],
     images: [
       {
@@ -98,7 +98,7 @@ const faqs = [
   {
     question: "When is the next accessibility salary survey?",
     answer:
-      "WebAIM's third Global Digital Accessibility Salary Survey, run with the GAAD Foundation, is open until December 31, 2026, and WebAIM says results will be published in February 2027. Until then, the survey #2 figures on this page are the most recent. Anyone whose job mainly involves making digital products accessible can take part.",
+      "WebAIM's third Global Digital Accessibility Salary Survey, run with the GAAD Foundation, is open until January 15, 2027, and WebAIM says results will be published in February 2027. Until then, the survey #2 figures on this page are the most recent. Anyone whose job mainly involves making digital products accessible can take part.",
   },
 ];
 
@@ -137,7 +137,7 @@ export default function AccessibilitySalaryPage() {
           logo: "https://accessibility.build/android-chrome-512x512.png",
         }}
         datePublished="2026-08-03"
-        dateModified={getRouteDate("/research/accessibility-salary") ?? "2026-10-28"}
+        dateModified={getRouteDate("/research/accessibility-salary") ?? "2026-12-12"}
         image="https://accessibility.build/og-image.png"
         url={reportUrl}
         wordCount={1700}
@@ -159,7 +159,7 @@ export default function AccessibilitySalaryPage() {
             "Research report",
             `Survey ${salaryData.surveyPeriod}`,
             `${salaryData.responses} responses`,
-            "Reviewed: Nov 28, 2026",
+            "Reviewed: Dec 12, 2026",
           ]}
           headline={`Full-time digital accessibility professionals averaged $${overall.averageSalaryUsd.toLocaleString()}, but experience is what separates the field: past ten years the average jumps to $${(byExperience[1].averageUsd ?? 0).toLocaleString()}, a ${salaryData.experienceGapPercent}% premium.`}
           sourceName={salaryData.source.name}
@@ -229,7 +229,7 @@ export default function AccessibilitySalaryPage() {
                   >
                     Salary Survey #3
                   </a>{" "}
-                  is open until December 31, 2026, with results due in February
+                  is open until January 15, 2027, with results due in February
                   2027. This report will move to that data when it is published.
                 </p>
               </div>
