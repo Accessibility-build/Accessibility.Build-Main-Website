@@ -35,6 +35,27 @@ function findBars(): Bar[] {
 }
 
 /**
+ * True for anything the page scroll cannot move: inside a fixed layer (an open
+ * header menu, whose Radix popup wrapper is position: fixed, a dialog, the menu
+ * sheet) or inside a sticky bar that is currently stuck (the header itself, a
+ * research section nav). Nudging the page for these only scrolls the content
+ * behind them: header menus sit right under the header's backing strip, so
+ * every item the pointer crossed scrolled the page up another step, and
+ * tabbing onto a header button did the same.
+ */
+function heldInPlace(el: Element): boolean {
+  for (let node: Element | null = el; node && node !== document.body; node = node.parentElement) {
+    const style = getComputedStyle(node)
+    if (style.position === "fixed") return true
+    if (style.position === "sticky") {
+      const stickyTop = parseFloat(style.top)
+      if (!Number.isNaN(stickyTop) && Math.abs(node.getBoundingClientRect().top - stickyTop) < 1) return true
+    }
+  }
+  return false
+}
+
+/**
  * WCAG 2.4.11 Focus Not Obscured. The sticky header, the tools bar, research
  * section navs, the consent banner and the "Ask Curb" button all sit on top of
  * the page, and the browser happily scrolls a newly focused element in behind
@@ -52,6 +73,7 @@ export function FocusNotObscured() {
 
       // Let the browser finish its own scroll-into-view first.
       requestAnimationFrame(() => {
+        if (!target.isConnected || heldInPlace(target)) return
         // Scrolling can bring a bar back: from the footer, clearing the header
         // scrolls up into <main>, where the tools bar sticks again on top of the
         // element. Sticky positions update synchronously, so measure again.
@@ -88,6 +110,10 @@ export function FocusNotObscured() {
           }
           if (Math.abs(delta) < 1) break
           window.scrollBy({ top: delta, behavior: "instant" })
+          // Stop if the element did not move (page already at its end, or the
+          // element is held in place some other way): another pass would only
+          // scroll the page further for nothing.
+          if (Math.abs(target.getBoundingClientRect().top - rect.top) < 1) break
         }
       })
     }
