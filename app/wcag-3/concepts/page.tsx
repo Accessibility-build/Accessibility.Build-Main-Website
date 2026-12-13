@@ -593,7 +593,7 @@ export default function WCAG3ConceptsPage() {
 
       {/* Related Content */}
       <section className="container-wide py-12 md:py-16">
-        <RelatedContent content="WCAG 3.0 concepts terminology outcomes methods assertions functional needs accessibility guidelines" maxItems={3} />
+        <RelatedContent excludeUrl="/wcag-3/concepts" content="WCAG 3.0 concepts terminology outcomes methods assertions functional needs accessibility guidelines" maxItems={3} />
       </section>
     </div>
   )

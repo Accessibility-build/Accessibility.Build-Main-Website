@@ -392,7 +392,7 @@ export default function ScreenReaderSurvey2026Page() {
                 { key: "browserCombinations", label: "Screen reader and browser" },
               ]}
             />
-            <RelatedContent
+            <RelatedContent excludeUrl="/research/screen-reader-survey-2026"
               content="screen reader statistics JAWS NVDA VoiceOver screen reader testing WebAIM survey headings alt text PDF accessibility"
               maxItems={3}
             />

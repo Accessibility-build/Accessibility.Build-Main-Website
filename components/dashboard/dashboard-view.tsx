@@ -2,11 +2,12 @@ import Link from "next/link"
 import { formatDistanceToNow } from "date-fns"
 import {
   Activity, AlertCircle, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen,
-  Check, Coins, Contrast, FileDown, Heading, Image, LifeBuoy, ReceiptText,
-  RefreshCw, ScanLine,
+  Check, Coins, Contrast, FileDown, Heading, History, Image, LifeBuoy, ReceiptText,
+  RefreshCw, ScanLine, Share2,
 } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { CreditTransaction, ToolUsage } from "@/lib/db/schema"
+import { courseProductList } from "@/lib/products"
 import { cn } from "@/lib/utils"
 
 export interface DashboardStats {
@@ -26,10 +27,18 @@ const shortcuts = [
   { title: "Heading structure", description: "Review the outline of a page.", href: "/tools/heading-analyzer", icon: Heading, label: "Free" },
 ]
 
+// Every course in lib/products.ts, so a new course shows up here without an edit.
+const courseNames = new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(
+  courseProductList.map((course) => course.name),
+)
+
 const resources = [
   { title: "Your purchases", description: "Open your courses and template downloads.", href: "/account/downloads", icon: FileDown },
+  // The auditor keeps signed-in audits under its History tab; there is no separate page for them.
+  { title: "Saved website audits", description: "Reopen an audit you have run from the History tab of the website audit tool.", href: "/tools/url-accessibility-auditor#history", icon: History },
+  { title: "Shared reports", description: "Reports you have published from the desktop app.", href: "/reports", icon: Share2 },
   { title: "Billing and receipts", description: "Review payments and credit purchases.", href: "/billing", icon: ReceiptText },
-  { title: "Browse courses", description: "Explore CPACC and WAS study resources.", href: "/courses", icon: BookOpen },
+  { title: "Browse courses", description: `${courseNames}.`, href: "/courses", icon: BookOpen },
 ]
 
 const toolDetails: Partial<Record<ToolUsage["tool"], { label: string; href: string }>> = {

@@ -4,6 +4,7 @@ import { ServiceHero } from "@/components/services/service-hero"
 import { ProcessSteps } from "@/components/services/process-steps"
 import { FAQSection } from "@/components/services/faq-section"
 import { ServicePricing } from "@/components/services/service-pricing"
+import { ServiceProof } from "@/components/services/service-proof"
 import { ServiceStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { Button } from "@/components/ui/button"
 import { servicePricing, toStructuredOffers } from "@/lib/service-pricing"
@@ -79,7 +80,7 @@ const faqs = [
   {
     question: "What is the difference between a VPAT and an ACR?",
     answer:
-      "A VPAT is the reporting template. The completed, evidence-based document is an Accessibility Conformance Report, or ACR. Procurement teams often request an ACR when evaluating software for government, education, healthcare, and enterprise use. Our WCAG ACR package requires current audit evidence so every conformance statement can be supported.",
+      "A VPAT is the reporting template. The completed, evidence-based document is an Accessibility Conformance Report, or ACR. Procurement teams often request an ACR when evaluating software for government, education, healthcare, and enterprise use. My WCAG ACR package requires current audit evidence so every conformance statement can be supported.",
   },
   {
     question: "How often should accessibility documentation be updated?",
@@ -140,7 +141,7 @@ export default function ComplianceDocumentationPage() {
             <h2 className="text-3xl font-bold mb-6">Who Needs Accessibility Documentation?</h2>
             <div className="space-y-4">
               <p className="text-lg">
-                Our accessibility documentation services are essential for organizations that need to demonstrate
+                My accessibility documentation services are essential for organizations that need to demonstrate
                 compliance with accessibility regulations and standards. They're particularly valuable for:
               </p>
               <ul className="space-y-3">
@@ -178,7 +179,7 @@ export default function ComplianceDocumentationPage() {
             </div>
           </div>
           <div className="bg-muted/30 p-8 rounded-2xl border border-border">
-            <h3 className="text-2xl font-bold mb-4">Benefits of Our Documentation Services</h3>
+            <h3 className="text-2xl font-bold mb-4">Benefits of My Documentation Services</h3>
             <ul className="space-y-4">
               <li className="flex items-start">
                 <div className="bg-primary/10 p-2 rounded-full mr-4 mt-1">
@@ -231,13 +232,15 @@ export default function ComplianceDocumentationPage() {
 
       <section className="py-16 bg-muted/30 rounded-3xl px-8">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold mb-4">Our Documentation Process</h2>
+          <h2 className="text-3xl font-bold mb-4">My Documentation Process</h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
             Every document follows the same process, so each conformance statement can be traced back to evidence.
           </p>
         </div>
         <ProcessSteps steps={documentationProcess} />
       </section>
+
+      <ServiceProof />
 
       <ServicePricing pricing={servicePricing.documentation} />
 

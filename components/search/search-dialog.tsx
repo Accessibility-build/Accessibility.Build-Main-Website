@@ -1,240 +1,451 @@
 "use client"
 
-import type React from "react"
+// Site search: a dialog with a combobox over every public page.
+//
+// The page list is not in this file or in any bundle. It is a static JSON file
+// (app/search-index.json/route.ts, built from the assistant's page list and the tool catalogue)
+// fetched the first time search opens, then ranked in the browser by lib/search/rank.ts.
+//
+// Built on the cmdk primitives in components/ui/command.tsx, which give the input the combobox
+// role, the results the listbox role and each result the option role, with the active option
+// tracked by aria-activedescendant while focus stays in the input. Filtering is turned off
+// (shouldFilter={false}) because the ranking is ours.
+//
+// The header loads this file with next/dynamic, so none of it is in the page shell.
 
-import { useState, useEffect, useRef } from "react"
-import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import { SearchIcon, X, ArrowRight, File, Settings, Lightbulb } from "lucide-react"
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
+import * as DialogPrimitive from "@radix-ui/react-dialog"
+import { ArrowRight, Loader2, X } from "lucide-react"
+import { Dialog, DialogClose, DialogDescription, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog"
+import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
+import { groupHits, prepareEntries, rankEntries, type PreparedEntry } from "@/lib/search/rank"
+import { SEARCH_INDEX_URL, type SearchIndex } from "@/lib/search/types"
 import { cn } from "@/lib/utils"
 
-// Mock search data - in a real app, this would come from an API or search index
-const searchData = [
-  {
-    type: "page",
-    title: "Services",
-    description: "Professional accessibility services we offer",
-    url: "/services",
-    icon: Lightbulb,
-  },
-  {
-    type: "tool",
-    title: "Contrast Checker",
-    description: "Check color contrast ratios for accessibility compliance",
-    url: "/tools/contrast-checker",
-    icon: Settings,
-  },
-  {
-    type: "tool",
-    title: "Alt Text Generator",
-    description: "Generate accessible alt text for images using AI",
-    url: "/tools/alt-text-generator",
-    icon: Settings,
-  },
-  {
-    type: "tool",
-    title: "Scope Checker",
-    description: "Scope checker for accessibility: find internal URLs, documents, and page titles",
-    url: "/tools/scope-checker",
-    icon: Settings,
-  },
-  {
-    type: "page",
-    title: "WCAG 2.2 Checklist",
-    description: "A comprehensive checklist covering the WCAG 2.2 success criteria",
-    url: "/checklists/wcag-2-2",
-    icon: File,
-  },
-  {
-    type: "page",
-    title: "WCAG Success Criteria Guides",
-    description: "In-depth guides to individual WCAG success criteria",
-    url: "/wcag",
-    icon: File,
-  },
-  {
-    type: "page",
-    title: "About Accessibility.build",
-    description: "Learn about our mission and team",
-    url: "/about",
-    icon: Lightbulb,
-  },
+/** Shown before anything is typed, so the arrow keys have somewhere to go straight away. */
+const POPULAR_PAGES = [
+  { path: "/tools/url-accessibility-auditor", title: "URL Accessibility Auditor", description: "Scan a public page for accessibility problems" },
+  { path: "/tools/contrast-checker", title: "Color Contrast Checker", description: "Check two colors against WCAG contrast ratios" },
+  { path: "/checklists/wcag-2-2", title: "WCAG 2.2 Checklist", description: "Interactive checklist with PDF and Excel export" },
+  { path: "/guides", title: "Implementation guides", description: "Practical how-to guides and references" },
+  { path: "/wcag", title: "WCAG success criteria", description: "A guide to each WCAG 2.2 criterion" },
+  { path: "/services", title: "Accessibility services", description: "Audits, remediation support and training" },
+  { path: "/contact", title: "Contact", description: "Ask about an audit or a tool" },
 ]
 
-type SearchResult = {
-  type: string
-  title: string
-  description: string
-  url: string
-  icon: any
+/** Every one of these returned results from the index on 13 December 2026. Check any you add. */
+const SUGGESTED_SEARCHES = ["WCAG 2.2 checklist", "Contrast checker", "Accessible forms", "Alt text", "Screen reader testing", "European Accessibility Act"]
+
+const BROWSE_LINKS = [
+  { href: "/tools", label: "all tools" },
+  { href: "/guides", label: "guides" },
+  { href: "/wcag", label: "WCAG criteria" },
+  { href: "/sitemap-page", label: "the site map" },
+]
+
+// One fetch for the whole visit, shared by every dialog instance. A failed fetch is forgotten
+// so the next open tries again.
+let indexRequest: Promise<PreparedEntry[]> | null = null
+
+function loadIndex(): Promise<PreparedEntry[]> {
+  indexRequest ??= fetch(SEARCH_INDEX_URL)
+    .then((response) => {
+      if (!response.ok) throw new Error(`Search index returned ${response.status}`)
+      return response.json() as Promise<SearchIndex>
+    })
+    .then((index) => prepareEntries(index.entries))
+    .catch((error) => {
+      indexRequest = null
+      throw error
+    })
+  return indexRequest
 }
 
 interface SearchDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /**
+   * The control focus goes back to when search closes: after Escape, the close button, a click
+   * outside, or choosing a result. Without it Radix restores whatever had focus before, which
+   * is <body> when search was opened with the keyboard shortcut or, in Safari, with a click.
+   */
+  returnFocusRef?: RefObject<HTMLElement | null>
+  /**
+   * A control that outlives page changes (the header's Search button). Focus goes here after a
+   * result is chosen, because the page the search was opened from is about to be replaced, and
+   * whenever the other candidates have left the page.
+   */
+  fallbackFocusRef?: RefObject<HTMLElement | null>
 }
 
-export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
-  const [searchQuery, setSearchQuery] = useState("")
-  const [results, setResults] = useState<SearchResult[]>([])
-  const [selectedIndex, setSelectedIndex] = useState(0)
+// cmdk renders data-disabled="false" on every option, and the shared CommandItem styles
+// data-[disabled] by presence, which would fade every result to half strength and switch off
+// the pointer. These put both back until that primitive checks the value.
+const RESULT_CLASS =
+  "group cursor-pointer items-start gap-3 rounded-md px-3 py-2.5 data-[disabled]:pointer-events-auto data-[disabled]:opacity-100"
+
+const LINK_CLASS =
+  "font-medium text-blue-700 underline underline-offset-2 hover:decoration-2 dark:text-blue-300"
+
+/**
+ * cmdk listens on the whole command for Enter (open the active result) and for the arrow, Home
+ * and End keys (move through the results), and cancels their default action. That is right
+ * while focus is in the search field. On a button or link inside the dialog it would mean Enter
+ * opened a search result instead of pressing the button, so those keys stop here. Tab and
+ * Escape pass through to the dialog's focus trap and close handling.
+ */
+const COMMAND_KEYS = new Set(["Enter", "ArrowUp", "ArrowDown", "Home", "End"])
+function keepKeysFromCommand(event: KeyboardEvent) {
+  if (COMMAND_KEYS.has(event.key)) event.stopPropagation()
+}
+
+function ResultText({ title, description }: { title: string; description?: string }) {
+  return (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium leading-5">{title}</span>
+        {description ? (
+          <span className="mt-0.5 block truncate text-xs leading-5 text-muted-foreground">{description}</span>
+        ) : null}
+      </span>
+      <ArrowRight
+        className="mt-0.5 h-4 w-4 shrink-0 opacity-0 group-data-[selected=true]:opacity-100"
+        aria-hidden="true"
+      />
+    </>
+  )
+}
+
+export function SearchDialog({ open, onOpenChange, returnFocusRef, fallbackFocusRef }: SearchDialogProps) {
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
+  const choseResultRef = useRef(false)
+  const [query, setQuery] = useState("")
+  const [entries, setEntries] = useState<PreparedEntry[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [announcement, setAnnouncement] = useState("")
+  // State, not a ref: the dialog's content mounts a render after `open` turns true (it is in a
+  // portal), and the effect below has to run when the list actually exists.
+  const [listElement, setListElement] = useState<HTMLDivElement | null>(null)
 
-  // Filter results based on search query
+  // Fetch the index the first time search opens, and again after "Try again".
   useEffect(() => {
-    if (searchQuery.trim() === "") {
-      setResults([])
-      return
-    }
-
-    const filtered = searchData.filter(
-      (item) =>
-        item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.description.toLowerCase().includes(searchQuery.toLowerCase()),
+    if (!open || entries) return
+    let cancelled = false
+    loadIndex().then(
+      (prepared) => {
+        if (cancelled) return
+        setEntries(prepared)
+        setFailed(false)
+      },
+      () => {
+        if (!cancelled) setFailed(true)
+      },
     )
-    setResults(filtered)
-    setSelectedIndex(0)
-  }, [searchQuery])
+    return () => {
+      cancelled = true
+    }
+  }, [open, entries, attempt])
 
-  // Focus input when dialog opens
+  // cmdk marks the active result with aria-selected straight away, but the id it hands the search
+  // field as aria-activedescendant is read a moment too early: after typing it is missing or still
+  // names the previous result, and only an arrow key corrects it. A screen reader would then not
+  // hear which result Enter is about to open. This keeps the field (and the list) pointing at
+  // whichever option is marked selected, whatever changed it.
   useEffect(() => {
-    if (open) {
-      setTimeout(() => {
-        inputRef.current?.focus()
-      }, 100)
-    } else {
-      setSearchQuery("")
-      setResults([])
-    }
-  }, [open])
-
-  // Handle keyboard navigation
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    switch (e.key) {
-      case "ArrowDown":
-        e.preventDefault()
-        setSelectedIndex((prevIndex) => (prevIndex + 1) % results.length)
-        break
-      case "ArrowUp":
-        e.preventDefault()
-        setSelectedIndex((prevIndex) => (prevIndex - 1 + results.length) % results.length)
-        break
-      case "Enter":
-        e.preventDefault()
-        if (results[selectedIndex]) {
-          navigateToResult(results[selectedIndex])
+    if (!listElement || typeof MutationObserver === "undefined") return
+    const input = listElement.closest("[cmdk-root]")?.querySelector("[cmdk-input]")
+    const sync = () => {
+      const activeId = listElement.querySelector('[cmdk-item][aria-selected="true"]')?.id || null
+      for (const element of [input, listElement]) {
+        if (!element) continue
+        if (activeId) {
+          if (element.getAttribute("aria-activedescendant") !== activeId) element.setAttribute("aria-activedescendant", activeId)
+        } else if (element.hasAttribute("aria-activedescendant")) {
+          element.removeAttribute("aria-activedescendant")
         }
-        break
-      case "Escape":
-        e.preventDefault()
-        onOpenChange(false)
-        break
+      }
     }
+    const observer = new MutationObserver(sync)
+    observer.observe(listElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["aria-selected", "aria-activedescendant"],
+    })
+    if (input) observer.observe(input, { attributes: true, attributeFilter: ["aria-activedescendant"] })
+    sync()
+    return () => observer.disconnect()
+  }, [listElement])
+
+  const trimmed = query.trim()
+  const results = useMemo(
+    () => (entries && trimmed ? groupHits(rankEntries(entries, trimmed)) : null),
+    [entries, trimmed],
+  )
+  const loading = Boolean(trimmed) && !entries && !failed
+  const noResults = results !== null && results.total === 0
+
+  // The count is a status message (WCAG 4.1.3). It follows the typing after a pause, so a
+  // screen reader announces the count for the finished word, not one for every letter.
+  let statusText = ""
+  if (trimmed) {
+    if (failed) statusText = "Search could not load."
+    else if (!results) statusText = "Loading search."
+    else if (results.total === 0) statusText = `No results for ${trimmed}.`
+    else if (results.shown < results.total) statusText = `Showing the top ${results.shown} of ${results.total} results.`
+    else statusText = `${results.total} ${results.total === 1 ? "result" : "results"}.`
+  }
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAnnouncement(statusText), 400)
+    return () => window.clearTimeout(timer)
+  }, [statusText])
+
+  const go = useCallback(
+    (path: string) => {
+      choseResultRef.current = true
+      onOpenChange(false)
+      router.push(path)
+    },
+    [onOpenChange, router],
+  )
+
+  const applySuggestion = (suggestion: string) => {
+    setQuery(suggestion)
+    inputRef.current?.focus()
   }
 
-  const navigateToResult = (result: SearchResult) => {
-    router.push(result.url)
-    onOpenChange(false)
-  }
+  const suggestions = (
+    <div
+      role="group"
+      aria-label="Suggested searches"
+      onKeyDown={keepKeysFromCommand}
+      className="flex flex-wrap items-center gap-2"
+    >
+      {SUGGESTED_SEARCHES.map((suggestion) => (
+        <button
+          key={suggestion}
+          type="button"
+          onClick={() => applySuggestion(suggestion)}
+          className="inline-flex min-h-8 items-center rounded-full border border-input bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+        >
+          {suggestion}
+        </button>
+      ))}
+    </div>
+  )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[550px] p-0 gap-0 overflow-hidden">
-        <DialogHeader className="px-4 pt-4 pb-2 border-b">
-          <div className="flex items-center gap-2">
-            <SearchIcon className="h-5 w-5 text-muted-foreground" />
-            <Input
-              ref={inputRef}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Search for tools, articles, and resources..."
-              className="border-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 pl-0"
-            />
-            {searchQuery && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setSearchQuery("")}
-                className="h-6 w-6"
-                aria-label="Clear search"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-        </DialogHeader>
+      <DialogPortal>
+        <DialogOverlay />
+        {/* Radix makes this a modal dialog: focus moves to the search field and is kept inside,
+            the page behind is hidden from assistive technology, and Escape closes it. */}
+        <DialogPrimitive.Content
+          onOpenAutoFocus={() => {
+            // Still the element that had focus before the dialog took it.
+            const active = document.activeElement
+            openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null
+          }}
+          onCloseAutoFocus={(event) => {
+            // Runs once the dialog has left the page, so the next open starts empty.
+            setQuery("")
+            // Radix only knows where to send focus when the dialog has its own trigger. This one
+            // is opened from several places, so send it back by hand: to the control named by
+            // the caller, or failing that to whatever had focus before. After a result is chosen
+            // the page is changing, so the control that survives the change comes first.
+            const fallback = fallbackFocusRef?.current
+            const candidates = choseResultRef.current
+              ? [fallback, returnFocusRef?.current, openerRef.current]
+              : [returnFocusRef?.current, openerRef.current, fallback]
+            choseResultRef.current = false
+            const target = candidates.find((element) => element?.isConnected)
+            if (target) {
+              event.preventDefault()
+              target.focus()
+            }
+          }}
+          // Centred with auto margins, not a transform: the fade animation sets its own transform
+          // and would start the dialog half its width off centre. Never taller than the window:
+          // the results list is the part that gives way and scrolls.
+          className="fixed inset-x-0 top-3 z-50 mx-auto flex max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 sm:top-[10vh] sm:max-h-[calc(90dvh-1.5rem)]"
+        >
+          <DialogTitle className="sr-only">Search the site</DialogTitle>
+          <DialogDescription className="sr-only">
+            Type to search tools, guides, WCAG criteria, research and services. Use the up and down arrow keys to move
+            through the results and Enter to open one.
+          </DialogDescription>
 
-        <div className="max-h-[60vh] overflow-y-auto p-0">
-          {results.length > 0 ? (
-            <div className="py-2">
-              {results.map((result, index) => (
-                <button
-                  key={result.url}
-                  className={cn(
-                    "w-full text-left px-4 py-2 hover:bg-muted/50 flex items-start gap-3",
-                    selectedIndex === index && "bg-muted",
-                  )}
-                  onClick={() => navigateToResult(result)}
-                  onMouseEnter={() => setSelectedIndex(index)}
+          <Command
+            data-site-search=""
+            label="Search the site"
+            shouldFilter={false}
+            // cmdk's Ctrl+N, J, K and P shortcuts would take those keys from the browser.
+            vimBindings={false}
+            className="h-auto min-h-0 rounded-none"
+          >
+            <div className="relative">
+              <CommandInput
+                ref={inputRef}
+                value={query}
+                onValueChange={setQuery}
+                placeholder="Search tools, guides and WCAG criteria"
+                enterKeyHint="go"
+                // 16px text, so iOS does not zoom the page when the field takes focus. The ring is
+                // inset because the dialog clips anything drawn outside the field.
+                className={cn(
+                  "h-14 rounded-md px-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300",
+                  query ? "pr-28" : "pr-12",
+                )}
+              />
+              <div
+                onKeyDown={keepKeysFromCommand}
+                className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1"
+              >
+                {query ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery("")
+                      inputRef.current?.focus()
+                    }}
+                    aria-label="Clear search"
+                    className="inline-flex h-8 items-center rounded-md px-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                  >
+                    Clear
+                  </button>
+                ) : null}
+                <DialogClose
+                  aria-label="Close search"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-foreground transition-colors hover:bg-accent"
                 >
-                  <div className="mt-0.5 bg-primary/10 text-primary p-1.5 rounded">
-                    <result.icon className="h-4 w-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-medium line-clamp-1">{result.title}</div>
-                    <div className="text-sm text-muted-foreground line-clamp-1">{result.description}</div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground self-center opacity-0 group-hover:opacity-100" />
-                </button>
-              ))}
-            </div>
-          ) : searchQuery ? (
-            <div className="px-4 py-8 text-center">
-              <p className="text-muted-foreground">No results found for "{searchQuery}"</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Try searching for tools, articles, or accessibility topics
-              </p>
-            </div>
-          ) : (
-            <div className="px-4 py-2">
-              <div className="text-sm font-medium text-muted-foreground mb-2">Popular searches</div>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" className="rounded-full" onClick={() => setSearchQuery("wcag")}>
-                  WCAG 2.2
-                </Button>
-                <Button variant="outline" size="sm" className="rounded-full" onClick={() => setSearchQuery("contrast")}>
-                  Contrast Checker
-                </Button>
-                <Button variant="outline" size="sm" className="rounded-full" onClick={() => setSearchQuery("forms")}>
-                  Accessible Forms
-                </Button>
-                <Button variant="outline" size="sm" className="rounded-full" onClick={() => setSearchQuery("alt text")}>
-                  Alt Text
-                </Button>
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </DialogClose>
               </div>
             </div>
-          )}
-        </div>
 
-        <div className="px-4 py-2 border-t text-xs text-muted-foreground">
-          <div className="flex gap-3 justify-center">
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 bg-muted border rounded text-xs">↑</kbd>
-              <kbd className="px-1.5 py-0.5 bg-muted border rounded text-xs">↓</kbd> to navigate
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 bg-muted border rounded text-xs">Enter</kbd> to select
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 bg-muted border rounded text-xs">Esc</kbd> to close
-            </span>
-          </div>
-        </div>
-      </DialogContent>
+            {!trimmed ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3">
+                <p className="text-xs font-medium text-muted-foreground" aria-hidden="true">
+                  Try
+                </p>
+                {suggestions}
+              </div>
+            ) : null}
+
+            {/* Always in the page, even when empty: the search field's aria-controls points at it. */}
+            <CommandList
+              ref={setListElement}
+              label={trimmed ? "Search results" : "Popular pages"}
+              className="max-h-[min(60dvh,26rem)] scroll-py-2"
+            >
+              {!trimmed ? (
+                <CommandGroup heading="Popular pages">
+                  {POPULAR_PAGES.map((page) => (
+                    <CommandItem key={page.path} value={page.path} onSelect={() => go(page.path)} className={RESULT_CLASS}>
+                      <ResultText title={page.title} description={page.description} />
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ) : null}
+
+              {results?.groups.map((group) => (
+                <CommandGroup key={group.section} heading={group.section}>
+                  {group.hits.map(({ entry }) => (
+                    <CommandItem key={entry.p} value={entry.p} onSelect={() => go(entry.p)} className={RESULT_CLASS}>
+                      <ResultText title={entry.t} description={entry.d} />
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ))}
+            </CommandList>
+
+            {loading ? (
+              <p className="flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                Loading search
+              </p>
+            ) : null}
+
+            {trimmed && failed ? (
+              <div onKeyDown={keepKeysFromCommand} className="px-4 py-6 text-sm">
+                <p className="font-medium">Search could not load.</p>
+                <p className="mt-1 text-muted-foreground">Check your connection, then try again.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFailed(false)
+                    setAttempt((count) => count + 1)
+                  }}
+                  className="mt-3 inline-flex min-h-9 items-center rounded-md border border-input bg-background px-3 text-sm font-medium transition-colors hover:bg-accent"
+                >
+                  Try again
+                </button>
+              </div>
+            ) : null}
+
+            {noResults ? (
+              <div onKeyDown={keepKeysFromCommand} className="space-y-4 px-4 py-6 text-sm">
+                <div>
+                  <p className="font-medium">No pages match &ldquo;{trimmed}&rdquo;</p>
+                  <p className="mt-1 text-muted-foreground">
+                    Check the spelling, or use fewer or broader words: &ldquo;contrast&rdquo; finds more than
+                    &ldquo;contrast ratio calculator&rdquo;. A criterion number such as 1.4.3 works too.
+                  </p>
+                </div>
+                <div>
+                  <p className="mb-2 text-xs font-medium text-muted-foreground" aria-hidden="true">
+                    Try one of these
+                  </p>
+                  {suggestions}
+                </div>
+                <p className="text-muted-foreground">
+                  Or browse{" "}
+                  {BROWSE_LINKS.map((link, index) => (
+                    <span key={link.href}>
+                      <Link href={link.href} prefetch={false} onClick={() => onOpenChange(false)} className={LINK_CLASS}>
+                        {link.label}
+                      </Link>
+                      {index < BROWSE_LINKS.length - 2 ? ", " : index === BROWSE_LINKS.length - 2 ? " or " : ". "}
+                    </span>
+                  ))}
+                  Still stuck?{" "}
+                  <Link href="/contact" prefetch={false} onClick={() => onOpenChange(false)} className={LINK_CLASS}>
+                    Ask us
+                  </Link>
+                  .
+                </p>
+              </div>
+            ) : null}
+
+            <div className="flex min-h-10 items-center justify-between gap-3 border-t px-4 py-2 text-xs text-muted-foreground">
+              <p role="status" className="min-w-0">
+                {announcement}
+              </p>
+              {/* For sighted keyboard users; the dialog's description says the same to screen readers. */}
+              <p className="hidden shrink-0 items-center gap-3 sm:flex" aria-hidden="true">
+                <span className="flex items-center gap-1">
+                  <kbd className="rounded border border-input bg-muted px-1.5 py-0.5 font-sans">↑</kbd>
+                  <kbd className="rounded border border-input bg-muted px-1.5 py-0.5 font-sans">↓</kbd>
+                  move
+                </span>
+                <span className="flex items-center gap-1">
+                  <kbd className="rounded border border-input bg-muted px-1.5 py-0.5 font-sans">Enter</kbd>
+                  open
+                </span>
+                <span className="flex items-center gap-1">
+                  <kbd className="rounded border border-input bg-muted px-1.5 py-0.5 font-sans">Esc</kbd>
+                  close
+                </span>
+              </p>
+            </div>
+          </Command>
+        </DialogPrimitive.Content>
+      </DialogPortal>
     </Dialog>
   )
 }

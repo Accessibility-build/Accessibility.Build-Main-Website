@@ -592,7 +592,7 @@ export default function WCAG255Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-5-5"
             content="target size enhanced 44 by 44 CSS pixels touch target tap target minimum button size pointer inputs icon button hit area target size minimum dragging movements input modalities WCAG 2.5.5 Level AAA"
             maxItems={6}
           />

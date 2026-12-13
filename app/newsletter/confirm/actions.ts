@@ -5,6 +5,7 @@ import { sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { emailSubscriptions } from "@/lib/db/schema"
 import { sendNewsletterWelcomeEmail } from "@/lib/email/service"
+import { clearMarketingOptOut } from "@/lib/email/unsubscribe"
 import { CONFIRM_LINK_MAX_AGE_MS, hashConfirmToken } from "@/lib/newsletter/guard"
 
 export async function confirmSubscription(formData: FormData) {
@@ -30,20 +31,30 @@ export async function confirmSubscription(formData: FormData) {
 
   const rest = { ...meta }
   delete rest.confirmTokenHash
-  await db
-    .update(emailSubscriptions)
-    .set({
-      isActive: true,
-      subscribedAt: new Date(),
-      unsubscribedAt: null,
-      metadata: { ...rest, confirmedAt: new Date().toISOString() },
-    })
-    .where(sql`${emailSubscriptions.id} = ${row.id}`)
+  const confirmedAt = new Date()
+  // Confirming is a fresh, explicit opt-in, so it also lifts an earlier
+  // unsubscribe recorded against an account with this address. Both changes
+  // commit together: a subscriber is never left confirmed but still blocked.
+  await db.transaction(async (tx) => {
+    await tx
+      .update(emailSubscriptions)
+      .set({
+        isActive: true,
+        subscribedAt: confirmedAt,
+        unsubscribedAt: null,
+        metadata: { ...rest, confirmedAt: confirmedAt.toISOString() },
+      })
+      .where(sql`${emailSubscriptions.id} = ${row.id}`)
 
-  sendNewsletterWelcomeEmail({
+    await clearMarketingOptOut(row.email, tx)
+  })
+
+  // Not awaited: the email service keeps the send alive after the redirect.
+  void sendNewsletterWelcomeEmail({
     type: "newsletter_welcome",
     recipient: { email: row.email },
     source: row.source === "blog" || row.source === "other" ? row.source : "footer",
+    nonce: confirmedAt.getTime().toString(),
   })
 
   redirect("/newsletter/confirm?status=confirmed")

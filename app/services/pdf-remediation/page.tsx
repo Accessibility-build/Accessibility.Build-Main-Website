@@ -4,6 +4,7 @@ import { ServiceHero } from "@/components/services/service-hero"
 import { ProcessSteps } from "@/components/services/process-steps"
 import { FAQSection } from "@/components/services/faq-section"
 import { PdfPricing } from "@/components/services/pdf-pricing"
+import { ServiceProof } from "@/components/services/service-proof"
 import { ServiceStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { Button } from "@/components/ui/button"
 import { pdfPricing } from "@/lib/service-pricing"
@@ -255,7 +256,7 @@ export default function PdfRemediationPage() {
 
       <section className="py-16 bg-muted/30 rounded-3xl px-8">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold mb-4">Our Remediation Process</h2>
+          <h2 className="text-3xl font-bold mb-4">My Remediation Process</h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
             Every document is tagged by hand and verified before it goes back to you. Automated tagging alone reliably
             produces a file that passes a checker and still fails a reader.
@@ -264,13 +265,15 @@ export default function PdfRemediationPage() {
         <ProcessSteps steps={remediationProcess} />
       </section>
 
+      <ServiceProof />
+
       <PdfPricing pricing={pdfPricing} />
 
       <FAQSection faqs={faqs} />
 
       <section className="py-16">
         <div className="bg-primary/5 rounded-3xl p-8 md:p-12 border border-primary/20 text-center">
-          <h2 className="text-3xl font-bold mb-4">Send Us Your Documents</h2>
+          <h2 className="text-3xl font-bold mb-4">Send Me Your Documents</h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto mb-8">
             Share the files you need remediated and I will band the pages and return a fixed total. If you would rather
             check the current state first, the free PDF checker gives you a baseline in a few seconds.
@@ -280,7 +283,7 @@ export default function PdfRemediationPage() {
               <Link href="/contact?service=pdf-remediation">Request a Quote</Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="rounded-full">
-              <Link href="/tools/pdf-accessibility-checker">Check a PDF Free</Link>
+              <Link href="/tools/pdf-accessibility-checker">Check a PDF first</Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="rounded-full">
               <Link href="/guides/pdf-accessibility">Read the PDF Guide</Link>

@@ -78,10 +78,13 @@ export default function PrivacyPage() {
           <h3>Information you provide</h3>
           <ul>
             <li>name, email address, organization, and profile details;</li>
-            <li>messages, project enquiries, support communications, and newsletter choices;</li>
+            <li>messages, project enquiries, support communications, newsletter choices, and the role and goals you choose when you set up an account;</li>
             <li>billing identity and transaction references, while full payment-card details are handled by the payment provider;</li>
             <li>URLs, images, documents, code, color values, prompts, reports, and other material submitted to a tool or professional engagement.</li>
           </ul>
+          <p>
+            When you send a project or audit enquiry, unlock a free scan with your email address, run an audit of an organization&apos;s website while signed in, or tell us at account setup that you are evaluating professional accessibility support, we keep a lead record (your name, email address, organization or website, and what you asked for) so the founder can reply. Other messages, such as tool support, accessibility barrier reports, and privacy or billing requests, are delivered by email and are not added to that record. When you unlock a free scan we email you a link to it, and the scan stays readable through that link for 30 days. Marketing emails carry an unsubscribe link, and you can ask us to delete a lead record at any time.
+          </p>
 
           <h3>Information collected during use</h3>
           <ul>
@@ -138,7 +141,8 @@ export default function PrivacyPage() {
             <li><strong>OpenAI, Anthropic, and OpenRouter (routing to Google, Meta, DeepSeek, and Mistral models):</strong> AI-assisted features when the relevant provider or model is selected;</li>
             <li><strong>DocAccessible:</strong> a PDF-link detection script that reports the URLs of PDF links found on the page;</li>
             <li><strong>Sanity:</strong> content management and blog delivery;</li>
-            <li><strong>Formspree and Resend:</strong> contact-form processing and transactional or requested email;</li>
+            <li><strong>Resend:</strong> delivery of contact-form messages, acknowledgements, and transactional or requested email;</li>
+            <li><strong>Formspree:</strong> a fallback that delivers a contact-form message if our own form endpoint is unavailable;</li>
             <li><strong>database and infrastructure providers:</strong> account, usage, billing, and application data storage.</li>
           </ul>
           <p>

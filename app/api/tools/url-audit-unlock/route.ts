@@ -1,13 +1,17 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextRequest, NextResponse, after } from "next/server"
 import { and, eq } from "drizzle-orm"
 import { z } from "zod"
 import { db } from "@/lib/db"
-import { prospects, trialUsage, type ProspectFinding } from "@/lib/db/schema"
+import { trialUsage, type ProspectFinding } from "@/lib/db/schema"
 import { createRateLimit } from "@/lib/rate-limit"
 import { company } from "@/lib/company"
 import { inboundLeadScore } from "@/lib/free-scan"
-import { sendInboundScanLeadNotification } from "@/lib/email/service"
+import { isEmailServiceEnabled } from "@/lib/email/resend"
+import { sendInboundScanLeadNotification, sendScanReportLink } from "@/lib/email/service"
 import { getPostHogClient } from "@/lib/posthog-server"
+import { recordInboundEnquiry } from "@/lib/prospects/inbound"
+import { AUDITOR_PATH, scanReportUrl } from "@/lib/tools/auditor-session"
+import { findingsOfStoredScan, type StoredScan, type StoredScanInput } from "@/lib/tools/free-scan-store"
 import type { AuditFinding } from "@/lib/url-audit/types"
 
 // Releases the findings held back from an anonymous free scan, in exchange for
@@ -16,6 +20,11 @@ import type { AuditFinding } from "@/lib/url-audit/types"
 //
 // The lead lands in the existing `prospects` table under the "inbound" tier, so
 // it appears in the admin list the outbound routine already works from.
+//
+// The scan is then marked unlocked (`unlockedAt` in its stored result), so
+// /api/tools/url-audit-result returns all of it from then on, and the visitor is
+// sent their own link back to the report: the auditor page with the scan id in
+// the URL fragment, which is never sent to a server or crawled.
 
 const unlockSchema = z.object({
   scanId: z.string().uuid("This scan can no longer be unlocked. Please run it again."),
@@ -30,48 +39,8 @@ const unlockRateLimit = createRateLimit({
   message: "Too many attempts. Please try again later.",
 })
 
-interface StoredViolation {
-  violationId?: string
-  description?: string
-  impact?: string
-  fixSuggestion?: string
-  helpUrl?: string
-  selector?: string
-  html?: string
-}
-
-interface StoredScan {
-  version?: number
-  title?: string
-  overallScore?: number
-  totalViolations?: number
-  criticalCount?: number
-  seriousCount?: number
-  /** Scans since November 2026: violations and review items, most severe first. */
-  findings?: AuditFinding[]
-  /** Older scans: axe violations only. */
-  violations?: StoredViolation[]
-}
-
-/** A scan stored before the November 2026 auditor, in the shape the results view reads. */
-function legacyFinding(violation: StoredViolation, index: number): AuditFinding {
-  return {
-    id: `legacy-${index}`,
-    ruleId: violation.violationId ?? "unknown",
-    source: "axe-core",
-    outcome: "violation",
-    title: violation.fixSuggestion || violation.description || "Unnamed finding",
-    description: violation.description ?? "",
-    impact: (["critical", "serious", "moderate", "minor"].includes(violation.impact ?? "") ? violation.impact : "moderate") as AuditFinding["impact"],
-    category: "structure",
-    wcag: [],
-    wcagLevel: "Best practice",
-    helpUrl: violation.helpUrl ?? "",
-    fix: violation.fixSuggestion ?? "",
-    nodes: violation.selector || violation.html ? [{ selector: violation.selector ?? "", html: violation.html ?? "" }] : [],
-    nodeCount: 1,
-  }
-}
+// The stored scan's shape, and the reading of scans saved by older versions, live in
+// lib/tools/free-scan-store.ts so this route and /api/tools/url-audit-result agree.
 
 export async function POST(request: NextRequest) {
   const limited = await unlockRateLimit(request)
@@ -91,10 +60,11 @@ export async function POST(request: NextRequest) {
   const { scanId, email } = parsed.data
 
   try {
+    // Only a finished scan: a reservation whose scan is still running, or failed, holds no result.
     const [scan] = await db
       .select()
       .from(trialUsage)
-      .where(and(eq(trialUsage.id, scanId), eq(trialUsage.tool, "url_accessibility_auditor")))
+      .where(and(eq(trialUsage.id, scanId), eq(trialUsage.tool, "url_accessibility_auditor"), eq(trialUsage.success, true)))
       .limit(1)
 
     if (!scan) {
@@ -104,13 +74,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const input = (scan.inputData ?? {}) as { url?: string; domain?: string }
+    const input = (scan.inputData ?? {}) as StoredScanInput
     const output = (scan.outputData ?? {}) as StoredScan
-    const findings: AuditFinding[] = Array.isArray(output.findings)
-      ? output.findings
-      : Array.isArray(output.violations)
-        ? output.violations.map(legacyFinding)
-        : []
+    const findings: AuditFinding[] = findingsOfStoredScan(output)
     const violations = findings.filter((finding) => finding.outcome === "violation")
     const domain = input.domain || "unknown"
     const url = input.url || ""
@@ -127,44 +93,44 @@ export async function POST(request: NextRequest) {
     const today = new Date().toISOString().slice(0, 10)
     const inboundNote = `Inbound ${today}: ${email} ran the free scan on ${url} and unlocked the full result (score ${overallScore}/100, ${totalViolations} findings).`
 
-    const [existing] = await db.select().from(prospects).where(eq(prospects.company, domain)).limit(1)
+    // The domain may already be an outbound prospect. It keeps its research and drafted email, and
+    // is flagged as having a new inbound enquiry until its status changes (lib/prospects/inbound.ts).
+    // The scan id is stored with the enquiry, so the admin screen can link to this result.
+    const { id: prospectId, existing } = await recordInboundEnquiry({
+      key: domain,
+      website: url || null,
+      email,
+      sendability: "Visitor asked for the full scan result and supplied this address themselves",
+      addressSource: "Given by the visitor through the free scan on accessibility.build",
+      findings: prospectFindings,
+      evidence: `Automated scan (axe-core plus keyboard, reflow and DOM checks) of ${url}: score ${overallScore}/100, ${totalViolations} findings (${criticalCount} critical, ${seriousCount} serious). Automated results only; verify before quoting them back.`,
+      note: inboundNote,
+      score: inboundLeadScore({ criticalCount, seriousCount }),
+      scannedAt: scan.createdAt,
+      enquiry: {
+        source: "scan_unlock",
+        askedForContact: true,
+        email,
+        scanId: scan.id,
+        pagePath: AUDITOR_PATH,
+        summary: `Scanned ${url}: score ${overallScore}/100, ${totalViolations} findings (${criticalCount} critical, ${seriousCount} serious).`,
+      },
+    })
 
-    if (existing) {
-      // The domain may already be an outbound prospect. Keep its research and
-      // drafted email intact; only record that they came to us, and fill the
-      // address in when none had been found.
+    // From here on the result endpoint returns the whole scan to whoever holds its id, which is
+    // what lets the emailed link and a refreshed tab show every finding. Only the time is stored
+    // on the scan; the address stays in the prospects list.
+    if (!output.unlockedAt) {
       await db
-        .update(prospects)
-        .set({
-          notes: existing.notes ? `${existing.notes}\n${inboundNote}` : inboundNote,
-          ...(existing.emailAddress
-            ? {}
-            : {
-                emailAddress: email,
-                addressSource: "Given by the visitor through the free scan on accessibility.build",
-              }),
-          updatedAt: new Date(),
-        })
-        .where(eq(prospects.id, existing.id))
-    } else {
-      await db.insert(prospects).values({
-        company: domain,
-        website: url,
-        tier: "inbound",
-        sendability: "Visitor asked for the full scan result and supplied this address themselves",
-        emailAddress: email,
-        addressSource: "Given by the visitor through the free scan on accessibility.build",
-        findings: prospectFindings,
-        evidence: `Automated scan (axe-core plus keyboard, reflow and DOM checks) of ${url}: score ${overallScore}/100, ${totalViolations} findings (${criticalCount} critical, ${seriousCount} serious). Automated results only; verify before quoting them back.`,
-        score: inboundLeadScore({ criticalCount, seriousCount }),
-        status: "new",
-        notes: inboundNote,
-        scannedAt: scan.createdAt,
-      })
+        .update(trialUsage)
+        .set({ outputData: { ...output, unlockedAt: new Date().toISOString() }, updatedAt: new Date() })
+        .where(eq(trialUsage.id, scan.id))
     }
 
     await sendInboundScanLeadNotification({
       scanId,
+      prospectId,
+      existingProspect: existing,
       to: process.env.LEAD_NOTIFICATION_EMAIL || company.email,
       leadEmail: email,
       domain,
@@ -174,6 +140,23 @@ export async function POST(request: NextRequest) {
       criticalCount,
       seriousCount,
       topFindings: prospectFindings.map((finding) => finding.text),
+    })
+
+    // The visitor's own copy: a link back to this report. Sent after the response so the unlock is
+    // not held up by the mail provider, and with after() so the function is not frozen before it
+    // goes. The sender dedupes on address and link, so a second unlock does not send a second copy.
+    after(async () => {
+      try {
+        const sent = await sendScanReportLink({
+          to: email,
+          domain,
+          reportUrl: scanReportUrl(company.website, scan.id),
+          findingCount: findings.length,
+        })
+        if (!sent.success) console.error("url-audit-unlock: report link was not sent:", sent.error)
+      } catch (error) {
+        console.error("url-audit-unlock: report link failed:", error instanceof Error ? error.message : error)
+      }
     })
 
     const posthog = getPostHogClient()
@@ -194,7 +177,8 @@ export async function POST(request: NextRequest) {
       await posthog.flush()
     }
 
-    return NextResponse.json({ findings })
+    // `reportLinkSent` lets the page say that a link is on its way only when mail can be sent at all.
+    return NextResponse.json({ findings, reportLinkSent: isEmailServiceEnabled() })
   } catch (error) {
     console.error("url-audit-unlock failed:", error)
     return NextResponse.json(

@@ -2,18 +2,23 @@
 
 import { useId, useState } from "react"
 import Link from "next/link"
-import posthog from "posthog-js"
 import { Loader2, LockKeyhole, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { capture } from "@/lib/analytics/capture"
 import { company } from "@/lib/company"
+import { CONTACT_WEBSITE_STORAGE_KEY } from "@/lib/tools/auditor-session"
 import type { AuditFinding } from "@/lib/url-audit/types"
 
 interface FreeScanUnlockProps {
   scanId: string
   lockedCount: number
-  onUnlocked: (findings: AuditFinding[]) => void
+  /**
+   * Called with every finding once the server releases them. `emailed` is the address a link back
+   * to the report is being sent to, or null when the mail service is switched off.
+   */
+  onUnlocked: (findings: AuditFinding[], emailed?: string | null) => void
 }
 
 /**
@@ -39,7 +44,7 @@ export function FreeScanUnlock({ scanId, lockedCount, onUnlocked }: FreeScanUnlo
     }
 
     setIsSubmitting(true)
-    posthog.capture("scan_unlock_submitted", { locked_count: lockedCount })
+    capture("scan_unlock_submitted", { locked_count: lockedCount })
 
     try {
       const response = await fetch("/api/tools/url-audit-unlock", {
@@ -54,11 +59,12 @@ export function FreeScanUnlock({ scanId, lockedCount, onUnlocked }: FreeScanUnlo
       const payload = await response.json().catch(() => ({}))
 
       if (!response.ok || !Array.isArray(payload.findings)) {
-        throw new Error(payload.error || "Could not unlock the result. Please try again.")
+        // The rate limiter puts its sentence in `message`; every other refusal uses `error`.
+        throw new Error(payload.message || payload.error || "Could not unlock the result. Please try again.")
       }
 
-      posthog.capture("scan_unlocked", { findings: payload.findings.length })
-      onUnlocked(payload.findings as AuditFinding[])
+      capture("scan_unlocked", { findings: payload.findings.length })
+      onUnlocked(payload.findings as AuditFinding[], payload.reportLinkSent === true ? email.trim() : null)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not unlock the result. Please try again.")
     } finally {
@@ -76,7 +82,8 @@ export function FreeScanUnlock({ scanId, lockedCount, onUnlocked }: FreeScanUnlo
         <CardDescription className="text-base text-slate-700 dark:text-slate-200">
           The free scan shows the three most severe. Enter your work email to see every finding,
           including the keyboard, layout and needs-review results, with the affected elements,
-          WCAG criteria and fixes. I read each scan request myself and may reply
+          WCAG criteria and fixes. I will email you a link back to this report, so it is not
+          lost when you close the tab. I read each scan request myself and may reply
           once with a short fix plan. No newsletter.
         </CardDescription>
       </CardHeader>
@@ -151,9 +158,20 @@ export function FreeScanUnlock({ scanId, lockedCount, onUnlocked }: FreeScanUnlo
  * The step after a result, for every visitor: what an automated scan cannot
  * tell them, and where a person takes over.
  */
-export function AuditNextStep({ isPreview }: { isPreview: boolean }) {
+export function AuditNextStep({ isPreview, url }: { isPreview: boolean; /** The page that was scanned. */ url?: string }) {
   const track = (target: string) =>
-    posthog.capture("scan_next_step_clicked", { target, is_preview: isPreview })
+    capture("scan_next_step_clicked", { target, is_preview: isPreview })
+
+  // The contact page is told which site this is about through sessionStorage, the way the scan
+  // handoff works: the link itself stays /contact?service=audit, so no address is put in a URL.
+  const handOverSite = () => {
+    if (!url) return
+    try {
+      window.sessionStorage.setItem(CONTACT_WEBSITE_STORAGE_KEY, url)
+    } catch {
+      // Storage blocked: the contact form opens with an empty website field.
+    }
+  }
 
   return (
     <Card className="bg-muted/40">
@@ -173,7 +191,13 @@ export function AuditNextStep({ isPreview }: { isPreview: boolean }) {
           </Link>
         </Button>
         <Button asChild variant="outline" className="h-11">
-          <Link href="/contact" onClick={() => track("contact")}>
+          <Link
+            href="/contact?service=audit"
+            onClick={() => {
+              track("contact")
+              handOverSite()
+            }}
+          >
             Ask a question about these results
           </Link>
         </Button>

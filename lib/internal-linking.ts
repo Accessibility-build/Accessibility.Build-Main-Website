@@ -3,6 +3,7 @@
 
 import { wcagCriteria } from "./wcag-data"
 import { staticBlogPosts } from "./static-blog-posts"
+import retiredBlogPosts from "./retired-blog-posts.json"
 
 interface InternalLink {
   url: string
@@ -407,7 +408,7 @@ const INTERNAL_LINKS: InternalLink[] = [
   {
     url: '/research/accessibility-laws',
     title: 'Accessibility Laws by Jurisdiction',
-    description: 'Global tracker of accessibility laws comparing WCAG requirements, penalties, and enforcement across 21 jurisdictions',
+    description: 'Global tracker of accessibility laws comparing WCAG requirements, penalties, and enforcement by jurisdiction',
     type: 'resource',
     keywords: ['accessibility laws', 'ada title ii', 'european accessibility act', 'eaa', 'section 508', 'wcag legal', 'accessibility regulations', 'web accessibility laws', 'accessibility compliance', 'ada deadline', 'unruh act', 'aoda'],
     priority: 10
@@ -568,8 +569,8 @@ const INTERNAL_LINKS: InternalLink[] = [
   // Fashion Nova Settlement Case Study
   {
     url: '/guides/fashion-nova-accessibility-settlement',
-    title: 'The $5.15M Fashion Nova Web Accessibility Settlement',
-    description: 'Case study of Alcazar v. Fashion Nova, the second-largest web accessibility settlement on record, and what it means for e-commerce',
+    title: 'Fashion Nova: the Proposed $5.15M Accessibility Settlement',
+    description: 'Where Alcazar v. Fashion Nova stands: a proposed class settlement the Department of Justice opposed and the court has not approved, and what it means for e-commerce',
     type: 'guide',
     keywords: ['fashion nova settlement', 'accessibility lawsuit', 'web accessibility class action', 'unruh act', 'ecommerce accessibility lawsuit', 'settlement', 'ada website settlement', 'litigation'],
     priority: 8
@@ -690,18 +691,40 @@ const wcagCriterionLinks: InternalLink[] = wcagCriteria
     priority: 7,
   }))
 
+// Retired posts redirect to a stronger page (lib/retired-blog-posts.json, which
+// also drives the redirects, the sitemap and the blog index). Reading the same
+// file here means a post retired later stops being suggested with no edit to
+// this module.
+const retiredBlogSlugs = new Set(Object.keys(retiredBlogPosts.redirects))
+
 // Static blog posts (Sanity posts are surfaced via their own related-posts UI)
-const blogLinks: InternalLink[] = staticBlogPosts.map((p) => ({
-  url: `/blog/${p.slug}`,
-  title: p.title,
-  description: p.excerpt,
-  type: "article" as const,
-  keywords: [
-    ...p.title.toLowerCase().split(" ").filter((w) => w.length > 3),
-    p.category.toLowerCase(),
-  ],
-  priority: 6,
-}))
+const blogLinks: InternalLink[] = staticBlogPosts
+  .filter((p) => !retiredBlogSlugs.has(p.slug))
+  .map((p) => ({
+    url: `/blog/${p.slug}`,
+    title: p.title,
+    description: p.excerpt,
+    type: "article" as const,
+    // De-duplicated after trimming punctuation: a category that repeats a
+    // title word ("Testing", or "tools:" beside "tools") used to score twice.
+    keywords: Array.from(
+      new Set(
+        [...p.title.toLowerCase().split(" "), p.category.toLowerCase()]
+          .map((w) => w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ""))
+          .filter((w) => w.length > 3),
+      ),
+    ),
+    priority: 6,
+  }))
+
+// Legacy posts that are still published but cover, more thinly, the subject of
+// a newer page. The newer page never suggests the post it replaced; every other
+// page is unaffected. Key: the post's URL. Value: the page that supersedes it.
+// To drop a post from related links everywhere, retire it in
+// lib/retired-blog-posts.json instead.
+const SUPERSEDED_BY: Record<string, string> = {
+  "/blog/accessibility-testing-tools": "/research/accessibility-testing-tools-benchmark",
+}
 
 const MORE_LINKS: InternalLink[] = [
   // Learn section
@@ -723,7 +746,7 @@ const MORE_LINKS: InternalLink[] = [
   { url: "/compliance/title-ii", title: "ADA Title II Web Accessibility Hub", description: "Title II deadline checker for state and local governments, rule status tracker, exceptions, and a free in-browser PDF check", type: "tool", keywords: ["title ii", "ada title ii", "state and local government", "public entity", "title ii deadline", "special district", "pdf accessibility", "wcag 2.1 aa", "section 504"], priority: 9 },
   { url: "/compliance/section-508", title: "Section 508 Compliance Guide", description: "Section 508 requirements for federal agencies and vendors, VPATs, and WCAG mapping", type: "guide", keywords: ["section 508", "508 compliance", "vpat", "federal accessibility", "government procurement"], priority: 8 },
   { url: "/compliance/en-301-549", title: "EN 301 549 Standard Guide", description: "The EU ICT accessibility standard explained: structure, WCAG relationship, and who needs it", type: "guide", keywords: ["en 301 549", "eu standard", "ict accessibility", "harmonized standard"], priority: 8 },
-  { url: "/compliance/en-301-549-v4", title: "EN 301 549 V4.1.1 Clause by Clause", description: "What changed from v3.2.1 to v4.1.1: the six WCAG 2.2 criteria now required, the user-preferences rework, the clause 6 total conversation and RTT rewrite, Annex ZB and the A.2 conformance tables, document and software changes, a migration list, and the legal status until the Official Journal citation", type: "guide", keywords: ["en 301 549 v4", "en 301 549 v4.1.1", "en 301 549 wcag 2.2", "en 301 549 2026", "total conversation", "annex zb", "en 301 549 changes"], priority: 9 },
+  { url: "/compliance/en-301-549-v4", title: "EN 301 549 V4.1.1 Clause by Clause", description: "What changed from v3.2.1 to v4.1.1: the six WCAG 2.2 criteria now required, the user-preferences rework, the clause 6 total conversation and RTT rewrite, Annex ZB and the A.2 conformance tables, document and software changes, a migration list, and where the Official Journal citation stands", type: "guide", keywords: ["en 301 549 v4", "en 301 549 v4.1.1", "en 301 549 wcag 2.2", "en 301 549 2026", "total conversation", "annex zb", "en 301 549 changes"], priority: 9 },
   { url: "/compliance/california", title: "California Website Accessibility & Unruh Act", description: "California web accessibility law: the Unruh Act, statutory damages, and lawsuit trends", type: "guide", keywords: ["california accessibility", "unruh act", "california ada", "unruh damages"], priority: 8 },
   { url: "/compliance/uk", title: "UK Website Accessibility Law: Equality Act & PSBAR", description: "How UK law reaches websites: the Equality Act 2010 anticipatory reasonable-adjustments duty, PSBAR and its mandatory accessibility statements, GDS monitoring against WCAG 2.2 AA, the new statutory Services Code of Practice in force August 2026, and how the European Accessibility Act catches UK businesses selling into the EU", type: "guide", keywords: ["uk website accessibility law", "equality act website", "equality act 2010 web accessibility", "psbar", "public sector bodies accessibility regulations", "reasonable adjustments website", "uk web accessibility requirements", "wcag uk law", "accessibility law uk", "gds accessibility monitoring"], priority: 9 },
   { url: "/compliance/eaa-ireland", title: "EAA Compliance in Ireland: S.I. 636/2023", description: "The European Accessibility Act as Irish law: S.I. No. 636/2023, the six sectoral regulators from the CCPC to the Central Bank, criminal penalties up to EUR 60,000 and 18 months imprisonment with personal officer liability, the microenterprise exemption, the 2030 transitional misconception, and the EN 301 549 route to conformity", type: "guide", keywords: ["european accessibility act ireland", "eaa ireland", "si 636 2023", "irish accessibility regulations", "ccpc accessibility", "irish website accessibility law", "eaa compliance ireland", "accessibility law ireland", "eaa criminal penalties"], priority: 9 },
@@ -746,7 +769,7 @@ const MORE_LINKS: InternalLink[] = [
   { url: "/industries/education", title: "Education & EdTech Accessibility Guide", description: "Accessibility for schools and universities: Title II deadlines, Section 504, LMS content", type: "guide", keywords: ["education accessibility", "university accessibility", "edtech", "lms accessibility", "school website"], priority: 8 },
   { url: "/industries/government", title: "Government Web Accessibility Guide", description: "Section 508 and DOJ Title II requirements for government websites", type: "guide", keywords: ["government accessibility", "public sector", "title ii", "508 government", "municipal website"], priority: 8 },
   // Glossary + version/comparison guides
-  { url: "/glossary", title: "Web Accessibility Glossary", description: "Plain-language definitions of 50+ accessibility terms", type: "resource", keywords: ["glossary", "definitions", "terminology", "what is", "accessibility terms"], priority: 7 },
+  { url: "/glossary", title: "Web Accessibility Glossary", description: "Plain-language definitions of web accessibility terms", type: "resource", keywords: ["glossary", "definitions", "terminology", "what is", "accessibility terms"], priority: 7 },
   { url: "/guides/wcag-2-1-vs-2-2", title: "WCAG 2.1 vs 2.2: What Changed", description: "The 9 new success criteria, the removal of 4.1.1, and how to migrate to WCAG 2.2", type: "guide", keywords: ["wcag 2.1 vs 2.2", "wcag differences", "new wcag criteria", "wcag migration", "wcag 2.2 changes"], priority: 9 },
   { url: "/guides/wcag-2-2-aa-requirements", title: "WCAG 2.2 Level AA Requirements", description: "Complete list of every Level A and AA requirement for WCAG 2.2 conformance", type: "guide", keywords: ["wcag 2.2 aa", "aa requirements", "level aa checklist", "wcag conformance", "legal standard"], priority: 9 },
   { url: "/guides/react-accessibility", title: "React Accessibility Guide", description: "Semantic JSX, focus management, accessible modals, ARIA in JSX, live regions, forms with useId, and testing with jest-axe", type: "guide", keywords: ["react accessibility", "react a11y", "accessible react components", "react aria", "react focus management", "eslint-plugin-jsx-a11y", "jest-axe", "next.js accessibility"], priority: 9 },
@@ -790,7 +813,7 @@ const MORE_LINKS: InternalLink[] = [
   { url: "/guides/axe-vs-wave", title: "axe vs WAVE Comparison", description: "Factual comparison of the two most popular accessibility testing tools", type: "guide", keywords: ["axe", "wave", "axe vs wave", "testing tools", "axe-core", "webaim wave"], priority: 8 },
   { url: "/guides/how-to-audit-website-accessibility", title: "How to Audit Website Accessibility", description: "Step-by-step accessibility audit methodology", type: "guide", keywords: ["accessibility audit", "how to audit", "audit methodology", "wcag audit", "audit process"], priority: 8 },
   { url: "/guides/ai-accessibility-audit", title: "AI Accessibility Audit Guide", description: "How AI-assisted accessibility auditing works and where it fits", type: "guide", keywords: ["ai audit", "ai accessibility", "automated audit", "ai testing"], priority: 7 },
-  { url: "/guides/doj-title-ii-deadline-extension", title: "DOJ Title II Deadline Guide", description: "The DOJ Title II web rule deadlines and what public entities must do", type: "guide", keywords: ["doj title ii", "title ii deadline", "wcag deadline", "public entities", "april 2026"], priority: 8 },
+  { url: "/guides/doj-title-ii-deadline-extension", title: "DOJ Title II Deadline Extension", description: "What the 2026 interim final rule changed (compliance dates of April 26, 2027 and April 26, 2028) and where the NFB v. DOJ challenge stands", type: "guide", keywords: ["doj title ii", "title ii deadline", "wcag deadline", "public entities", "april 2026"], priority: 8 },
   { url: "/guides/section-504-web-accessibility-deadline", title: "Section 504 Web Accessibility Deadline", description: "Section 504 digital accessibility requirements and deadlines", type: "guide", keywords: ["section 504", "504 deadline", "hhs rule", "recipients federal funding"], priority: 7 },
   { url: "/guides/accessible-color-palettes", title: "Accessible Color Palettes Guide", description: "How to build WCAG-compliant color systems for design systems and dark mode", type: "guide", keywords: ["accessible colors", "color palette", "color system", "dark mode accessibility", "design tokens"], priority: 8 },
   { url: "/guides/accessible-charts", title: "Accessible Charts & Data Visualization Guide", description: "Make charts, graphs, and dashboards accessible: the data table that is the real text alternative, SVG vs canvas vs images, labelling an SVG with role=img and aria-labelledby, never coding a series by colour alone, scalable axis text, keyboard-navigable interactive charts and hover-or-focus tooltips, what charting libraries give you, and React, mapped to WCAG 2.2", type: "guide", keywords: ["accessible charts", "accessible data visualization", "accessible graphs", "chart accessibility", "svg accessibility", "screen reader charts", "accessible bar chart", "chart alt text", "accessible data table chart", "figure figcaption chart", "color blind friendly charts", "accessible chart colors", "chart aria label", "svg role img", "svg title desc", "canvas chart accessibility", "d3 accessibility", "chart.js accessibility", "recharts accessibility", "highcharts accessibility", "accessible dashboard", "wcag charts", "images of text charts"], priority: 9 },
@@ -826,6 +849,14 @@ const MORE_LINKS: InternalLink[] = [
   { url: "/tools/accessibility-report-generator", title: "Accessibility Report Generator", description: "Generate professional PDF and Excel accessibility reports", type: "tool", keywords: ["report generator", "audit report", "pdf report", "vpat"], priority: 6 },
   { url: "/tools/accessibility-statement-generator", title: "Accessibility Statement Generator", description: "Create a WCAG-conformant accessibility statement for your site", type: "tool", keywords: ["accessibility statement", "statement generator", "conformance statement"], priority: 7 },
   { url: "/tools/ada-compliance-risks", title: "ADA Compliance Risk Assessment", description: "Assess your legal risk with current lawsuit data", type: "tool", keywords: ["ada risk", "compliance risk", "lawsuit risk", "risk calculator"], priority: 7 },
+  // Title and description are the ones in lib/tool-catalog.ts. Keywords are
+  // limited to the tool's own name (no bare "image" or "palette"), so it never
+  // displaces the contrast and palette tools above.
+  // The four developer utilities (base64-converter, json-formatter,
+  // password-generator, url-encoder-decoder) are left out on purpose: they are
+  // noindexed and kept out of lib/site-routes.ts and the tools hub as off-topic,
+  // so related links should not point at them either.
+  { url: "/tools/image-color-picker", title: "Image Color Picker", description: "Sample colors from an uploaded image, build a palette, and export values for design work.", type: "tool", keywords: ["image color picker", "color picker", "pixel sampling"], priority: 6 },
   // Case studies
   { url: "/cases", title: "Accessibility Case Studies", description: "Sourced studies of the litigation that shaped web accessibility law", type: "resource", keywords: ["case study", "case studies", "accessibility lawsuit", "litigation analysis", "legal case"], priority: 8 },
   { url: "/cases/robles-v-dominos", title: "Robles v. Domino's Pizza", description: "The landmark US web accessibility case: what broke, how it was defended, and what it cost", type: "resource", keywords: ["robles", "dominos", "domino's pizza", "dominos lawsuit", "ada lawsuit", "supreme court accessibility", "nexus test", "ada title iii case", "web accessibility lawsuit"], priority: 9 },
@@ -890,6 +921,8 @@ export function getRelatedLinks(content: string, maxResults: number = 5, exclude
   ALL_LINKS.forEach(link => {
     // A page is never "related" to itself.
     if (excludeUrl && link.url === excludeUrl) return
+    // Nor to the legacy post it replaced.
+    if (excludeUrl && SUPERSEDED_BY[link.url] === excludeUrl) return
 
     let score = 0
     const matchedKeywords: string[] = []

@@ -1,15 +1,30 @@
 import { NextRequest } from "next/server";
 import { currentUser } from "@clerk/nextjs/server";
 import { errorLogger } from "@/lib/error-logger";
-import { checkTrialLimit, recordTrialUsage } from "@/lib/trial-usage";
 import OpenAI from "openai";
-import { getUserCredits, logFailedToolRun, useCredits } from "@/lib/credits";
 import { hasServerUnlimitedAccess } from "@/lib/unlimited-access-server";
 import {
   isOpenRouterConfigured,
   isOpenRouterModel,
   openrouter,
 } from "@/lib/openrouter";
+import { aiToolRateLimit } from "@/lib/rate-limit";
+import {
+  IDEMPOTENCY_HEADER,
+  MODEL_MAX_RETRIES,
+  MODEL_TIMEOUT_MS,
+} from "@/lib/tools/ai-tool-limits";
+import { CodeGeneratorSchema, parseToolBody } from "@/lib/tools/ai-tool-schemas";
+import { extractJsonObject } from "@/lib/tools/ai-json";
+import {
+  ToolRefusalError,
+  jsonError,
+  modelSignal,
+  readIdempotencyKey,
+  readJsonBody,
+  refusalResponse,
+  startToolRun,
+} from "@/lib/tools/tool-run";
 
 if (!process.env.OPENAI_API_KEY) {
   throw new Error("Missing OPENAI_API_KEY environment variable");
@@ -19,19 +34,14 @@ const DEFAULT_MODEL = "gpt-4o";
 const MAX_AI_TOKENS = 4000;
 const MAX_AI_TEMP = 0.25;
 
+// The SDK's own defaults are a 10 minute timeout and 2 retries, far past this route's time limit.
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
+  timeout: MODEL_TIMEOUT_MS,
+  maxRetries: MODEL_MAX_RETRIES,
 });
 
-interface RequestBody {
-  componentType: string;
-  framework: string;
-  wcagVersion?: string;
-  complianceLevel?: string;
-  componentDescription: string;
-  customRequirement?: string;
-  unlimitedAccess?: boolean;
-}
+const rateLimit = aiToolRateLimit();
 
 /**
  * SYSTEM PROMPT (strict JSON schema)
@@ -129,188 +139,193 @@ Return ONLY the JSON object (no explanation, no markdown).
  * Streaming API Route Handler
  */
 export async function POST(req: NextRequest) {
+  const startedAt = Date.now();
   const encoder = new TextEncoder();
 
   try {
-    const body: RequestBody = await req.json();
     const user = await currentUser();
+    const limited = await rateLimit(req, { userId: user?.id });
+    if (limited) return limited;
+
+    const read = await readJsonBody(req);
+    if (!read.ok) return read.response;
+    const parsed = parseToolBody(CodeGeneratorSchema, read.body);
+    if (!parsed.ok) return jsonError(400, parsed.error, { code: "INVALID_INPUT" });
+    const body = parsed.data;
+
     const hasUnlimitedAccess = await hasServerUnlimitedAccess();
 
-    // Send status updates via SSE
-    const sendStatus = (controller: ReadableStreamDefaultController, message: string, phase: string) => {
-      controller.enqueue(
-        encoder.encode(`data: ${JSON.stringify({ type: "status", message, phase })}\n\n`)
-      );
+    const useOpenRouter = isOpenRouterModel(DEFAULT_MODEL);
+    if (useOpenRouter && !isOpenRouterConfigured()) {
+      return jsonError(503, "The code generator is not available right now. Please try again later.", { code: "MODEL_UNAVAILABLE" });
+    }
+
+    // Credits are held before the stream opens. A refusal is a plain JSON reply with its own status,
+    // and not one token from the model is sent before this. Guests are refused here: this tool needs
+    // an account (lib/trial-usage.ts lists it as blocked).
+    const started = await startToolRun({
+      tool: "accessibility_code_generator",
+      userId: user?.id ?? null,
+      unlimited: hasUnlimitedAccess,
+      idempotencyKey: readIdempotencyKey(req.headers.get(IDEMPOTENCY_HEADER)),
+      headers: req.headers,
+    });
+    if (!started.ok) return refusalResponse(started.refusal);
+    const run = started.run;
+    const inputData = {
+      componentType: body.componentType,
+      framework: body.framework,
+      componentDescription: body.componentDescription.substring(0, 100),
+      customRequirement: body.customRequirement?.substring(0, 100),
     };
 
-    // Check access
-    if (!hasUnlimitedAccess && !user) {
-      const trialStatus = await checkTrialLimit("accessibility_code_generator");
-      if (!trialStatus.allowed) {
-        return new Response(
-          JSON.stringify({ error: trialStatus.message, code: "TRIAL_LIMIT_EXCEEDED" }),
-          { status: 403, headers: { "Content-Type": "application/json" } }
-        );
-      }
-    }
-
-    // Basic validation
-    if (!body.componentType?.trim() || !body.framework?.trim() || !body.componentDescription?.trim()) {
-      return new Response(
-        JSON.stringify({ error: "Missing required fields" }),
-        { status: 400, headers: { "Content-Type": "application/json" } }
-      );
-    }
-
-    // Build prompts
     const userPrompt = buildUserPrompt(
       body.componentType,
       body.framework,
       body.componentDescription,
       body.customRequirement || "",
-      body.wcagVersion || "2.2",
-      body.complianceLevel || "AA"
+      body.wcagVersion,
+      body.complianceLevel
     );
 
-    // Create streaming response
-    const stream = new ReadableStream({
-      async start(controller) {
-        try {
-          sendStatus(controller, "Analyzing requirements...", "analyzing");
+    // When the visitor leaves, the browser cancels the response. That stops the model call, and the
+    // credits go back.
+    const visitorGone = new AbortController();
+    let open = true;
 
-          const useOpenRouter = isOpenRouterModel(DEFAULT_MODEL);
-          if (useOpenRouter && !isOpenRouterConfigured()) {
-            throw new Error("OpenRouter API key not configured");
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const send = (event: Record<string, unknown>) => {
+          if (!open) return;
+          try {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+          } catch {
+            open = false;
           }
+        };
+        const sendStatus = (message: string, phase: string) => send({ type: "status", message, phase });
+
+        try {
+          sendStatus("Analyzing requirements...", "analyzing");
 
           const client = useOpenRouter ? openrouter : openai;
 
-          sendStatus(controller, "Generating accessible component...", "generating");
+          sendStatus("Generating accessible component...", "generating");
 
-          const completion = await client.chat.completions.create({
-            model: DEFAULT_MODEL,
-            messages: [
-              { role: "system", content: SYSTEM_PROMPT },
-              { role: "user", content: userPrompt },
-            ],
-            temperature: MAX_AI_TEMP,
-            max_completion_tokens: MAX_AI_TOKENS,
-            stream: true,
-          });
+          // One deadline for the whole answer. The SDK's timeout only covers the wait for the first
+          // byte, and the shared OpenRouter client is built elsewhere, so both are set per request.
+          const signal = modelSignal(req, startedAt, visitorGone.signal);
+          const completion = await client.chat.completions.create(
+            {
+              model: DEFAULT_MODEL,
+              messages: [
+                { role: "system", content: SYSTEM_PROMPT },
+                { role: "user", content: userPrompt },
+              ],
+              temperature: MAX_AI_TEMP,
+              max_completion_tokens: MAX_AI_TOKENS,
+              stream: true,
+            },
+            { signal, timeout: MODEL_TIMEOUT_MS, maxRetries: MODEL_MAX_RETRIES }
+          );
 
           let fullContent = "";
 
-          sendStatus(controller, "Streaming response...", "streaming");
+          sendStatus("Streaming response...", "streaming");
 
           for await (const chunk of completion) {
             const content = chunk.choices[0]?.delta?.content || "";
             if (content) {
               fullContent += content;
-              controller.enqueue(
-                encoder.encode(`data: ${JSON.stringify({ type: "partial", content })}\n\n`)
-              );
+              send({ type: "partial", content });
             }
           }
+          if (signal.aborted || !open) throw new DOMException("The generation was stopped", "AbortError");
 
-          sendStatus(controller, "Processing result...", "processing");
+          sendStatus("Processing result...", "processing");
 
-          // Parse and validate
-          let cleanedResponse = fullContent.trim();
-          const jsonMatch = cleanedResponse.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/);
-          if (jsonMatch) {
-            cleanedResponse = jsonMatch[1];
-          }
-
-          let parsedData;
+          let parsedData: Record<string, unknown> | null = null;
           try {
-            parsedData = JSON.parse(cleanedResponse);
+            const value: unknown = JSON.parse(extractJsonObject(fullContent));
+            if (value && typeof value === "object" && !Array.isArray(value)) parsedData = value as Record<string, unknown>;
           } catch {
-            throw new Error("Invalid JSON response from AI");
+            parsedData = null;
+          }
+          // A reply with no code in it is not a result, so it is not charged for.
+          if (!parsedData || typeof parsedData.code !== "string" || !parsedData.code.trim()) {
+            await run.cancel("the generated code could not be read", {
+              error: new Error(parsedData ? "The model returned no code" : "Invalid JSON response from AI"),
+              inputData,
+              processingTime: Date.now() - startedAt,
+            });
+            send({
+              type: "error",
+              error: "The model did not return a usable component. You were not charged. Please try again with a shorter, more specific description.",
+              code: "UNUSABLE_RESULT",
+            });
+            return;
           }
 
-          if (user && !hasUnlimitedAccess) {
-            const creditResult = await useCredits(
-              "accessibility_code_generator",
-              {
-                componentType: body.componentType,
-                framework: body.framework,
-                componentDescription: body.componentDescription?.substring?.(0, 100),
-                customRequirement: body.customRequirement?.substring?.(0, 100),
-              },
-              {
-                componentType: body.componentType,
-                framework: body.framework,
-              },
-              user.id
-            );
-
-            parsedData.creditsUsed = creditResult.creditsUsed;
-            parsedData.remainingCredits = creditResult.remainingCredits;
-          } else if (!hasUnlimitedAccess && !user) {
-            await recordTrialUsage("accessibility_code_generator");
-            parsedData.creditsUsed = 0;
-            parsedData.remainingCredits = 0;
-          } else if (hasUnlimitedAccess) {
-            parsedData.creditsUsed = 0;
-            parsedData.remainingCredits = user ? await getUserCredits(user.id) : 0;
-            parsedData.unlimitedAccess = true;
-          } else {
-            throw new Error("User not found");
-          }
-
-          // Send complete result
-          controller.enqueue(
-            encoder.encode(`data: ${JSON.stringify({ type: "complete", result: parsedData })}\n\n`)
-          );
-
-          controller.close();
-        } catch (error) {
-          console.error("Streaming error:", error);
-          await logFailedToolRun({
-            userId: user && !hasUnlimitedAccess ? user.id : null,
-            tool: "accessibility_code_generator",
-            error,
+          // The run is recorded as paid for before the finished result is sent.
+          const receipt = await run.finish({
+            inputData,
+            outputData: { componentType: body.componentType, framework: body.framework },
+            processingTime: Date.now() - startedAt,
           });
-          let errorCode: string | undefined;
-          let errorMessage = error instanceof Error ? error.message : "An error occurred";
 
-          if (error instanceof Error && error.message.includes("Insufficient credits")) {
-            errorCode = "INSUFFICIENT_CREDITS";
+          send({ type: "complete", result: { ...parsedData, ...receipt } });
+        } catch (error) {
+          if (error instanceof ToolRefusalError) {
+            send({ type: "error", ...error.refusal.body });
+            return;
           }
+          console.error("Streaming error:", error);
+          // A failed, timed-out or abandoned generation costs nothing.
+          await run.cancel("the code could not be generated", { error, inputData, processingTime: Date.now() - startedAt });
 
-          controller.enqueue(
-            encoder.encode(
-              `data: ${JSON.stringify({
-                type: "error",
-                error: errorMessage,
-                code: errorCode
-              })}\n\n`
-            )
-          );
-          controller.close();
+          let errorMessage = "An error occurred while generating code. You were not charged. Please try again.";
+          if (error instanceof Error) {
+            if (error.name === "AbortError" || error.name === "TimeoutError" || error.name === "APIUserAbortError") {
+              errorMessage = "The generation took too long and was stopped. You were not charged. Please try again.";
+            } else if (error.message.includes("insufficient_quota") || error.message.includes("rate_limit")) {
+              errorMessage = "AI service temporarily unavailable. You were not charged. Please try again in a few minutes.";
+            }
+          }
+          send({ type: "error", error: errorMessage });
+        } finally {
+          if (open) {
+            open = false;
+            try {
+              controller.close();
+            } catch {
+              // Already closed by a cancelled request.
+            }
+          }
         }
+      },
+      cancel() {
+        open = false;
+        visitorGone.abort();
       },
     });
 
     return new Response(stream, {
       headers: {
         "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
+        "Cache-Control": "no-cache, no-transform",
         "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
       },
     });
   } catch (error) {
+    // Nothing was reserved yet if control reaches here.
     console.error("Accessibility Code Generator Stream Error:", error);
 
     errorLogger.logMajorError("Streaming code generation failed", {
       component: "accessibility-code-generator-stream-api",
-      userId: (await currentUser())?.id || "unknown",
       error: error instanceof Error ? error : new Error(String(error)),
     });
 
-    return new Response(
-      JSON.stringify({ error: "An error occurred while generating code" }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
-    );
+    return jsonError(500, "An error occurred while generating code. Please try again.");
   }
 }

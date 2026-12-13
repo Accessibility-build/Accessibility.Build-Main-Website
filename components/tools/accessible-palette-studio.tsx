@@ -42,6 +42,7 @@ import { describeHex } from "@/lib/color/names"
 import { generatePalette, STOPS, FAMILY_NAMES, type FamilyName } from "@/lib/color/scales"
 import { deriveTokens, type SemanticTokens } from "@/lib/color/tokens"
 import { CVD_LABELS, type CVDType, cvdCssFilter } from "@/lib/color/cvd"
+import { cn } from "@/lib/utils"
 
 import { CVDFilterDefs } from "./palette-studio/cvd-defs"
 import { ReportCard } from "./palette-studio/report"
@@ -262,19 +263,30 @@ export default function AccessiblePaletteStudio() {
   const report = useMemo(() => gradeTokens(activeTokens), [activeTokens])
 
   // ── Handlers ────────────────────────────────────────────────────────────────
+  // Copying used to be confirmed only by an icon that shows on hover. A repeat of the same
+  // message gets a non-breaking space (character 160) so the live region speaks it again.
+  const [statusMessage, setStatusMessage] = useState("")
+  const announce = useCallback((message: string) => {
+    setStatusMessage((previous) =>
+      previous === message ? message + String.fromCharCode(160) : message
+    )
+  }, [])
+
   const copyHex = useCallback((hex: string) => {
     navigator.clipboard.writeText(hex)
     setCopiedHex(hex)
+    announce(`Copied ${hex}`)
     setTimeout(() => setCopiedHex(null), 1200)
-  }, [])
+  }, [announce])
 
   const copyShareUrl = useCallback(async () => {
     if (typeof window === "undefined") return
     const url = `${window.location.origin}${window.location.pathname}#${encodeHash(state)}`
     await navigator.clipboard.writeText(url)
     setShareCopied(true)
+    announce("Copied share link")
     setTimeout(() => setShareCopied(false), 1500)
-  }, [state])
+  }, [state, announce])
 
   const randomize = () => {
     setState((s) => ({
@@ -370,6 +382,9 @@ export default function AccessiblePaletteStudio() {
   return (
     <div className="space-y-6">
       <h2 className="sr-only">Palette design workspace</h2>
+      <div role="status" aria-live="polite" className="sr-only">
+        {statusMessage}
+      </div>
       <CVDFilterDefs />
 
       {/* === Header / Controls ================================================ */}
@@ -394,6 +409,7 @@ export default function AccessiblePaletteStudio() {
               onClick={undo}
               disabled={!canUndo}
               title="Undo (⌘Z)"
+              aria-label="Undo"
             >
               <Undo2 className="h-3.5 w-3.5" />
             </Button>
@@ -403,6 +419,7 @@ export default function AccessiblePaletteStudio() {
               onClick={redo}
               disabled={!canRedo}
               title="Redo (⌘⇧Z)"
+              aria-label="Redo"
             >
               <Redo2 className="h-3.5 w-3.5" />
             </Button>
@@ -432,6 +449,7 @@ export default function AccessiblePaletteStudio() {
               size="sm"
               onClick={() => setShowShortcuts((v) => !v)}
               title="Keyboard shortcuts (?)"
+              aria-label="Keyboard shortcuts"
             >
               <Keyboard className="h-3.5 w-3.5" />
             </Button>
@@ -481,18 +499,26 @@ export default function AccessiblePaletteStudio() {
             derived={state.useDerivedAccent}
           />
           <div>
-            <Label className="text-xs">Neutral tilt</Label>
-            <div className="mt-1 grid grid-cols-3 gap-1 rounded-md border p-0.5">
+            <span id="neutral-tilt-label" className="text-xs font-medium leading-none">
+              Neutral tilt
+            </span>
+            <div
+              role="group"
+              aria-labelledby="neutral-tilt-label"
+              className="mt-1 grid grid-cols-3 gap-1 rounded-md border p-0.5"
+            >
               {(["warm", "true", "cool"] as NeutralTilt[]).map((t) => (
                 <button
                   key={t}
                   type="button"
+                  aria-pressed={state.neutralTilt === t}
                   onClick={() => setState((s) => ({ ...s, neutralTilt: t }))}
-                  className={`rounded px-2 py-1.5 text-xs font-medium capitalize transition-colors ${
+                  className={cn(
+                    "rounded px-2 py-1.5 text-xs font-medium capitalize transition-colors",
                     state.neutralTilt === t
                       ? "bg-primary text-primary-foreground"
                       : "hover:bg-muted"
-                  }`}
+                  )}
                 >
                   {t}
                 </button>
@@ -508,8 +534,9 @@ export default function AccessiblePaletteStudio() {
         <div className="mt-4">
           <button
             type="button"
+            aria-expanded={showAdvanced}
             onClick={() => setShowAdvanced((v) => !v)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-[24px] items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             {showAdvanced ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             {showAdvanced ? "Hide" : "Show"} OKLCH controls & image extraction
@@ -518,22 +545,28 @@ export default function AccessiblePaletteStudio() {
           {showAdvanced && (
             <div className="mt-3 grid gap-4 md:grid-cols-2">
               <div className="rounded-lg border bg-muted/30 p-4">
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     <Sliders className="h-3.5 w-3.5" />
                     OKLCH controls
                   </p>
-                  <div className="flex rounded-md border bg-background p-0.5">
+                  <div
+                    role="group"
+                    aria-label="Color the OKLCH controls edit"
+                    className="flex rounded-md border bg-background p-0.5"
+                  >
                     {(["primary", "secondary", "accent"] as const).map((f) => (
                       <button
                         key={f}
                         type="button"
+                        aria-pressed={editingFamily === f}
                         onClick={() => setEditingFamily(f)}
-                        className={`rounded px-2 py-0.5 text-[10px] font-medium capitalize ${
+                        className={cn(
+                          "min-h-[24px] rounded px-2 py-0.5 text-[10px] font-medium capitalize",
                           editingFamily === f
                             ? "bg-primary text-primary-foreground"
                             : "text-muted-foreground hover:bg-muted"
-                        }`}
+                        )}
                       >
                         {f}
                       </button>
@@ -572,8 +605,8 @@ export default function AccessiblePaletteStudio() {
 
       {/* === Scale strips ===================================================== */}
       <div className="rounded-2xl border bg-card p-5 shadow-sm">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Layers className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold">11-stop OKLCH scales</h3>
             <Badge variant="secondary" className="text-[10px]">
@@ -583,7 +616,9 @@ export default function AccessiblePaletteStudio() {
           <span className="text-xs text-muted-foreground">Click any swatch to copy hex</span>
         </div>
 
-        <div className="space-y-2 overflow-x-auto">
+        {/* No sideways scroll: at 320px the swatches wrap onto two rows instead of shrinking
+            to 10px. */}
+        <div className="space-y-3 sm:space-y-2">
           {FAMILY_NAMES.map((family) => (
             <ScaleStripRow
               key={family}
@@ -600,6 +635,7 @@ export default function AccessiblePaletteStudio() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-3 shadow-sm">
         <SegmentedToggle
           label="Mode"
+          groupLabel="Preview mode"
           icon={mode === "light" ? Sun : Moon}
           value={mode}
           onChange={(v) => setMode(v as ViewMode)}
@@ -610,6 +646,7 @@ export default function AccessiblePaletteStudio() {
         />
         <SegmentedToggle
           label="Vision sim"
+          groupLabel="Color vision simulation"
           icon={Eye}
           value={cvd}
           onChange={(v) => setCvd(v as CVDType)}
@@ -623,6 +660,7 @@ export default function AccessiblePaletteStudio() {
         />
         <SegmentedToggle
           label="Contrast"
+          groupLabel="Contrast model"
           icon={FileCheck}
           value={contrastModel}
           onChange={(v) => setContrastModel(v as ContrastModel)}
@@ -655,17 +693,23 @@ export default function AccessiblePaletteStudio() {
 
         <TabsContent value="preview" className="mt-3">
           <div className="rounded-2xl border bg-card p-3 shadow-sm">
-            <div className="mb-3 flex flex-wrap gap-1 overflow-x-auto">
+            <div
+              role="group"
+              aria-label="Preview layout"
+              className="mb-3 flex flex-wrap gap-1"
+            >
               {PREVIEW_TABS.map((t) => (
                 <button
                   key={t.key}
                   type="button"
+                  aria-pressed={previewTab === t.key}
                   onClick={() => setPreviewTab(t.key)}
-                  className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={cn(
+                    "whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                     previewTab === t.key
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-muted"
-                  }`}
+                  )}
                 >
                   {t.label}
                 </button>
@@ -770,13 +814,16 @@ function ColorPickerControl({
     <div>
       <div className="mb-1 flex items-center justify-between">
         <Label className="text-xs">{label}</Label>
-        <div className="flex items-center gap-2">
+        {/* Each name carries its color family. Three buttons used to be called "OKLCH
+            controls" and two "Customize", with nothing to tell them apart. */}
+        <div className="flex items-center gap-1">
           {onEdit && (
             <button
               type="button"
               onClick={onEdit}
-              className="text-[10px] uppercase tracking-wide text-muted-foreground hover:text-foreground"
-              title="OKLCH controls"
+              className="inline-flex min-h-[24px] min-w-[24px] items-center justify-center rounded text-[10px] uppercase tracking-wide text-muted-foreground hover:text-foreground"
+              title={`${label} OKLCH controls`}
+              aria-label={`${label} OKLCH controls`}
             >
               <Sliders className="h-3 w-3" />
             </button>
@@ -785,7 +832,8 @@ function ColorPickerControl({
             <button
               type="button"
               onClick={toggleDerived}
-              className="text-[10px] uppercase tracking-wide text-muted-foreground hover:text-foreground"
+              aria-label={`${derived ? "Customize" : "Auto-derive"} ${label.toLowerCase()} color`}
+              className="inline-flex min-h-[24px] items-center rounded px-1 text-[10px] uppercase tracking-wide text-muted-foreground hover:text-foreground"
             >
               {derived ? "Customize" : "Auto-derive"}
             </button>
@@ -806,6 +854,7 @@ function ColorPickerControl({
           />
         </label>
         <Input
+          aria-label={`${label} hex value`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="h-9 font-mono text-xs uppercase"
@@ -830,12 +879,17 @@ function ScaleStripRow({
   onCopy: (hex: string) => void
   copiedHex: string | null
 }) {
+  // At 320px the eleven swatches used to share about 150px beside the family name: roughly
+  // 10px each, with the stop numbers spilling out of their swatches onto the card. In dark mode
+  // that put black numbers on a dark surface. The name now sits above the row on small screens
+  // and the swatches wrap six to a row (about 38px wide at 320px), so every target is larger
+  // than 24 by 24 and each number stays on the color it was chosen to be readable on.
   return (
-    <div className="flex items-center gap-3">
-      <div className="w-20 shrink-0 text-xs font-medium capitalize text-muted-foreground">
+    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+      <div className="shrink-0 text-xs font-medium capitalize text-muted-foreground sm:w-20">
         {family}
       </div>
-      <div className="grid flex-1 grid-cols-11 gap-1">
+      <div className="grid min-w-0 flex-1 grid-cols-6 gap-1 sm:grid-cols-11">
         {colors.map((hex, i) => {
           const stop = STOPS[i]
           const isCopied = copiedHex === hex
@@ -848,12 +902,13 @@ function ScaleStripRow({
               type="button"
               onClick={() => onCopy(hex)}
               aria-label={`${family} ${stop}, ${hex}. Copy color.`}
-              className="group relative h-12 rounded-md border text-left text-[10px] font-mono transition-transform hover:-translate-y-0.5"
+              className="group relative h-12 min-w-[24px] overflow-hidden rounded-md border text-left text-[10px] font-mono transition-transform hover:-translate-y-0.5"
               style={{ backgroundColor: hex, color: textColor, borderColor: "rgba(0,0,0,0.08)" }}
               title={`${family}-${stop} · ${hex} · ${describeHex(hex)}`}
             >
+              {/* overflow-hidden above: a number can never be painted outside its swatch. */}
               <span className="absolute left-1 top-1">{stop}</span>
-              <span className="absolute bottom-1 right-1 opacity-0 transition-opacity group-hover:opacity-90">
+              <span className="absolute bottom-1 right-1 opacity-0 transition-opacity group-hover:opacity-90 group-focus-visible:opacity-90">
                 {isCopied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
               </span>
             </button>
@@ -867,34 +922,46 @@ function ScaleStripRow({
 /* ───────────────────────────────────────────────────────────── SegmentedToggle */
 function SegmentedToggle({
   label,
+  groupLabel,
   icon: Icon,
   value,
   onChange,
   options,
 }: {
   label: string
+  /** The group's accessible name, when the short visible label needs spelling out. */
+  groupLabel?: string
   icon: React.ComponentType<{ className?: string }>
   value: string
   onChange: (v: string) => void
   options: { value: string; label: string }[]
 }) {
+  // A named group of toggle buttons. The selected option used to be marked by color alone,
+  // and the five-option vision control forced sideways scrolling at 320px, so the options
+  // now wrap.
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
         <Icon className="h-3.5 w-3.5" />
         {label}
       </span>
-      <div className="flex rounded-md border p-0.5">
+      <div
+        role="group"
+        aria-label={groupLabel ?? label}
+        className="flex min-w-0 flex-wrap rounded-md border p-0.5"
+      >
         {options.map((opt) => (
           <button
             key={opt.value}
             type="button"
+            aria-pressed={value === opt.value}
             onClick={() => onChange(opt.value)}
-            className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={cn(
+              "min-h-[24px] rounded px-2.5 py-1 text-xs font-medium transition-colors",
               value === opt.value
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:bg-muted"
-            }`}
+            )}
           >
             {opt.label}
           </button>

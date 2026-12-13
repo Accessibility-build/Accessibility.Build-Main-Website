@@ -1,48 +1,34 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useUser } from "@clerk/nextjs"
 import { ArrowRight, Sparkles, UserPlus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
+import { useTrialStatus } from "@/hooks/use-trial-status"
 
-interface TrialStatus {
-  tool: string
-  allowed: boolean
-  remaining: number
-  message: string
-  resetTime: string
-}
-
-const DAILY_LIMIT = 5
-
+/**
+ * The guest allowance, as GET /api/trial-status reports it. Nothing about the allowance is written
+ * here: the size of it, what is left and when more opens all come from the API, and the free uses
+ * are counted over a rolling 24 hours, not a calendar day.
+ */
 export default function TrialStatusBanner() {
   const { isSignedIn } = useUser()
-  const [trialStatus, setTrialStatus] = useState<TrialStatus[]>([])
+  const { trialStatus } = useTrialStatus()
 
-  useEffect(() => {
-    if (isSignedIn) return
+  const statuses = Object.values(trialStatus)
+  if (isSignedIn || statuses.length === 0) return null
 
-    const controller = new AbortController()
-    fetch("/api/trial-status", { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : []))
-      .then((data) => {
-        if (Array.isArray(data)) setTrialStatus(data)
-      })
-      .catch((error) => {
-        if (error instanceof Error && error.name !== "AbortError") {
-          console.error("Failed to fetch trial status:", error)
-        }
-      })
-
-    return () => controller.abort()
-  }, [isSignedIn])
-
-  if (isSignedIn || trialStatus.length === 0) return null
-
-  const remaining = Math.min(...trialStatus.map((status) => status.remaining))
-  const used = Math.max(0, DAILY_LIMIT - remaining)
+  // The allowance is shared, so the tool with the least left is what the visitor really has.
+  const remaining = Math.min(...statuses.map((status) => status.remaining))
+  const limit = Math.max(...statuses.map((status) => status.limit ?? 0))
+  const used = Math.max(0, limit - remaining)
+  // When nothing is left, the API's own sentence says why and when the next free use opens.
+  const closed = statuses.find((status) => !status.allowed)
+  const summary =
+    remaining > 0 && limit > 0
+      ? `${remaining} of ${limit} shared AI tool uses left. Each one comes back 24 hours after it is used.`
+      : closed?.message || "Your free AI tool uses are used up for now. Each one comes back 24 hours after it was used."
 
   return (
     <section
@@ -58,16 +44,14 @@ export default function TrialStatusBanner() {
             <h2 id="guest-access-heading" className="font-semibold text-slate-950 dark:text-white">
               Guest trial access
             </h2>
-            <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
-              {remaining > 0
-                ? `${remaining} of ${DAILY_LIMIT} shared AI tool uses remain today.`
-                : "Today's guest allowance has been used."}
-            </p>
-            <Progress
-              value={(used / DAILY_LIMIT) * 100}
-              aria-label={`${used} of ${DAILY_LIMIT} guest uses consumed`}
-              className="mt-3 h-1.5 max-w-sm"
-            />
+            <p className="mt-1 text-sm leading-6 text-slate-700 dark:text-slate-300">{summary}</p>
+            {limit > 0 && (
+              <Progress
+                value={Math.min(100, (used / limit) * 100)}
+                aria-label={`${used} of ${limit} guest uses used in the last 24 hours`}
+                className="mt-3 h-1.5 max-w-sm"
+              />
+            )}
           </div>
         </div>
 

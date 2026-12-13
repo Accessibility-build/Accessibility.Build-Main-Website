@@ -63,13 +63,13 @@ const breadcrumbs = [
 
 const howToSteps = [
   {
-    name: "Enter Website URL",
-    text: "Paste the URL of the webpage you want to analyze for heading structure",
+    name: "Enter a URL or Paste HTML",
+    text: "Open the Analyze URL tab and enter a public address, or open the Analyze HTML tab and paste markup. URL mode reads the HTML the server sends and does not run JavaScript, so paste the rendered HTML for a page that builds its content in the browser",
     url: "https://accessibility.build/tools/heading-analyzer#step-1"
   },
   {
     name: "Start Analysis",
-    text: "Click the 'Analyze Headings' button to scan the page for H1-H6 elements",
+    text: "Press the analyze button. Only the tab that is open is analyzed, and the tool lists H1-H6 elements and elements with role heading",
     url: "https://accessibility.build/tools/heading-analyzer#step-2"
   },
   {
@@ -186,9 +186,10 @@ export default function Page() {
                 <div className="w-12 h-12 bg-purple-600 rounded-lg flex items-center justify-center mb-4">
                   <Target className="h-6 w-6 text-white" />
                 </div>
-                <CardTitle className="text-purple-700 dark:text-purple-300">Detailed Analysis</CardTitle>
+                <CardTitle className="text-purple-700 dark:text-purple-300">Accessible Names</CardTitle>
                 <CardDescription>
-                  Get comprehensive reports with specific recommendations for improving your heading structure.
+                  Each heading is listed with the name a screen reader announces, so a heading that holds only a
+                  logo image with alt text is not reported as empty. Elements with role heading are included.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -210,9 +211,9 @@ export default function Page() {
                 <div className="w-12 h-12 bg-slate-600 rounded-lg flex items-center justify-center mb-4">
                   <Zap className="h-6 w-6 text-white" />
                 </div>
-                <CardTitle className="text-slate-700 dark:text-slate-300">Fast & Free</CardTitle>
+                <CardTitle className="text-slate-700 dark:text-slate-300">Free, No Account</CardTitle>
                 <CardDescription>
-                  Get instant results with our lightning-fast analysis tool. No registration or payment required.
+                  No registration or payment. Pasted HTML is analyzed in your browser, with its scripts switched off.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -222,9 +223,9 @@ export default function Page() {
                 <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center mb-4">
                   <ArrowUp className="h-6 w-6 text-white" />
                 </div>
-                <CardTitle className="text-blue-700 dark:text-blue-300">Actionable Insights</CardTitle>
+                <CardTitle className="text-blue-700 dark:text-blue-300">One Change per Issue</CardTitle>
                 <CardDescription>
-                  Receive clear, implementable recommendations to fix heading structure issues and boost performance.
+                  Each issue names the heading and the change to make. A skipped level is counted once, not twice.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -247,8 +248,26 @@ export default function Page() {
               </CardHeader>
               <CardContent>
                 <p className="text-slate-600 dark:text-slate-300">
-                  Heading structure analysis examines the H1-H6 hierarchy on your webpage to ensure proper semantic organization,
-                  semantic structure, and accessibility review. It identifies missing heading levels, improper nesting, and opportunities for manual investigation.
+                  Heading structure analysis lists the headings on a page in order, with their levels, and looks for
+                  patterns that make the outline hard to follow: no level 1 heading, skipped levels, empty headings
+                  and repeated text. This tool reads H1-H6 elements and elements with role heading, and reports each
+                  heading&apos;s accessible name, which is what a screen reader announces. The results are prompts for a
+                  manual review, not a pass or fail.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Why does the tool say no headings were found?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-slate-600 dark:text-slate-300">
+                  In URL mode the tool reads the HTML the server sends and does not run JavaScript. Many sites
+                  build their content in the browser, so the HTML that arrives first holds no headings even though
+                  the finished page has them. To check the page as a visitor gets it, open it in your browser,
+                  open the developer tools, copy the outer HTML of the html element, and paste it into the Analyze
+                  HTML tab.
                 </p>
               </CardContent>
             </Card>
@@ -280,7 +299,7 @@ export default function Page() {
         </div>
 
         <div className="mt-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/tools/heading-analyzer"
             content="heading structure SEO accessibility semantic HTML"
             title="Related Tools & Resources"
             maxItems={3}

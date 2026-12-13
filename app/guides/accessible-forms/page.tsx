@@ -885,7 +885,7 @@ export default function AccessibleFormsGuidePage() {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessible-forms"
                 content="accessible forms labels validation error messages aria-describedby fieldset legend autocomplete keyboard screen reader wcag 3.3.1 3.3.2"
                 title="Related Guides & Tools"
                 maxItems={6}

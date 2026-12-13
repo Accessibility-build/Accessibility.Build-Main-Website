@@ -273,7 +273,7 @@ export default function ScopeCheckerPage() {
           </div>
 
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/scope-checker"
               content="website crawling sitemap internal links technical seo scope discovery accessibility auditing WCAG-EM sample PDF documents"
               title="Related Tools & Resources"
               maxItems={3}

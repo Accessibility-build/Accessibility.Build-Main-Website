@@ -21,6 +21,11 @@ const CATALOG_ORDER: CatalogKey[] = [
   'enterprise_contact',
 ]
 
+// Feature lines must describe something that exists today. Support tiers
+// ("Priority email support", "Priority support routing"), "Dedicated onboarding
+// path" and "Contract and SLA options" were removed in December 2026 because
+// nothing in the product or the practice delivers them. Do not add them back
+// until they are real.
 const BILLING_CATALOG: Record<CatalogKey, CatalogPack> = {
   starter_50: {
     key: 'starter_50',
@@ -54,7 +59,7 @@ const BILLING_CATALOG: Record<CatalogKey, CatalogPack> = {
     features: [
       '200 credits (one-time purchase)',
       'All core accessibility tools',
-      'Priority email support',
+      'Secure checkout by Dodo Payments',
       'Billing managed inside Accessibility.build',
     ],
   },
@@ -109,8 +114,8 @@ const BILLING_CATALOG: Record<CatalogKey, CatalogPack> = {
     features: [
       '5,000 credits (one-time purchase)',
       'Team-level volume for shared workflows',
+      'Secure checkout by Dodo Payments',
       'Billing managed inside Accessibility.build',
-      'Priority email support',
     ],
   },
   team_15000: {
@@ -128,8 +133,8 @@ const BILLING_CATALOG: Record<CatalogKey, CatalogPack> = {
     features: [
       '15,000 credits (one-time purchase)',
       'High-volume team workflows',
+      'Secure checkout by Dodo Payments',
       'Billing managed inside Accessibility.build',
-      'Priority support routing',
     ],
   },
   enterprise_contact: {
@@ -147,8 +152,6 @@ const BILLING_CATALOG: Record<CatalogKey, CatalogPack> = {
     features: [
       'Custom credit volumes',
       'Procurement and invoicing support',
-      'Dedicated onboarding path',
-      'Contract and SLA options',
     ],
   },
 }

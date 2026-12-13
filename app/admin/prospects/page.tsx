@@ -1,39 +1,65 @@
-import { desc } from 'drizzle-orm'
 import { requireAdmin } from '@/lib/admin-auth'
-import { db } from '@/lib/db'
-import { prospects } from '@/lib/db/schema'
-import { serializeProspect } from '@/lib/prospects'
 import { AdminLayout } from '@/components/admin/admin-layout'
-import { AdminProspectsClient } from '@/components/admin/admin-prospects-client'
-import type { ProspectRecord } from '@/components/admin/prospect-ui'
+import { AdminProspectsClient, type ProspectsListData } from '@/components/admin/admin-prospects-client'
+import {
+  countProspects,
+  listProspectCountries,
+  listProspectPage,
+  listRecentArrivals,
+} from '@/lib/prospects/queries'
+import { PROSPECT_PAGE_SIZE, parseProspectFilters } from '@/lib/prospects/queue'
+import { outreachDailyCap } from '@/lib/prospects/send-guards'
 
 export const metadata = {
   title: 'Prospects | Admin Dashboard',
-  description: 'Researched outreach leads with a verified accessibility finding and a written email',
+  description: 'Inbound leads and researched outreach prospects, each with a drafted email',
   robots: { index: false, follow: false },
 }
 
-export default async function AdminProspectsPage() {
+/**
+ * The prospects queue. Every filter, the sort and the page live in the query
+ * string (lib/prospects/queue.ts) and are applied in the database, so a link,
+ * a refresh or the back button always shows the same list. The admin dashboard
+ * links here with `?tier=inbound&status=new` and `?tier=send-now&status=new`.
+ */
+export default async function AdminProspectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   await requireAdmin('/admin/prospects')
 
-  let rows: ProspectRecord[] = []
+  const filters = parseProspectFilters(await searchParams)
+  const now = new Date()
+
+  let data: ProspectsListData | null = null
   let loadError: string | null = null
 
   try {
-    const records = await db
-      .select()
-      .from(prospects)
-      .orderBy(desc(prospects.score), desc(prospects.createdAt))
-
-    rows = records.map(serializeProspect)
+    const [page, counts, countries, arrivals] = await Promise.all([
+      listProspectPage(filters, now),
+      countProspects(now),
+      listProspectCountries(),
+      listRecentArrivals(now),
+    ])
+    data = {
+      rows: page.rows,
+      total: page.total,
+      pageSize: PROSPECT_PAGE_SIZE,
+      counts,
+      countries,
+      arrivals,
+      cap: outreachDailyCap(process.env),
+      now: now.toISOString(),
+    }
   } catch (error) {
     console.error('Admin prospects page error:', error)
-    loadError = 'The database could not be reached. Check DATABASE_URL and that drizzle/0012_prospects.sql has been applied.'
+    loadError = 'The database could not be reached. Check DATABASE_URL and reload the page.'
   }
 
   return (
     <AdminLayout>
-      <AdminProspectsClient prospects={rows} loadError={loadError} />
+      <AdminProspectsClient filters={filters} data={data} loadError={loadError} />
     </AdminLayout>
   )
 }

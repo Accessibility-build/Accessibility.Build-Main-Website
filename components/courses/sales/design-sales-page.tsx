@@ -230,7 +230,7 @@ export function DesignSalesPage() {
       </div>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent content="color contrast focus visible target size accessible forms design annotations wcag 2.2" title="Related resources" />
+        <RelatedContent excludeUrl={ROUTE} content="color contrast focus visible target size accessible forms design annotations wcag 2.2" title="Related resources" />
       </section>
     </div>
   )

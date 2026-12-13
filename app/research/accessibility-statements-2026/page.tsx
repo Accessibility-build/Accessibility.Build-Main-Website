@@ -240,9 +240,9 @@ export default function StatementsStudyPage() {
           <div className="container-wide py-10 lg:py-14">
             <nav aria-label="Breadcrumb" className="mb-6">
               <ol className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-                <li><Link href="/" className="hover:text-teal-700 dark:hover:text-teal-300">Home</Link></li>
+                <li><Link href="/" className="inline-flex min-h-6 items-center hover:text-teal-700 dark:hover:text-teal-300">Home</Link></li>
                 <li aria-hidden="true">/</li>
-                <li><Link href="/research" className="hover:text-teal-700 dark:hover:text-teal-300">Research</Link></li>
+                <li><Link href="/research" className="inline-flex min-h-6 items-center hover:text-teal-700 dark:hover:text-teal-300">Research</Link></li>
                 <li aria-hidden="true">/</li>
                 <li className="text-slate-900 dark:text-white">Accessibility statements 2026</li>
               </ol>
@@ -395,7 +395,7 @@ export default function StatementsStudyPage() {
             </section>
 
             <div className="mt-14">
-              <RelatedContent content="accessibility statement PSBAR EAA compliance UK public sector checker" title="Related reading" maxItems={4} showDescriptions />
+              <RelatedContent excludeUrl="/research/accessibility-statements-2026" content="accessibility statement PSBAR EAA compliance UK public sector checker" title="Related reading" maxItems={4} showDescriptions />
             </div>
           </div>
         </div>

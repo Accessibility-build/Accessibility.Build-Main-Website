@@ -1026,7 +1026,7 @@ export default function IndiaCompliancePage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/compliance/india"
           content="India accessibility law RPwD Act IS 17802 EN 301 549 WCAG 2.1 accessibility conformance report VPAT checklist audit"
           title="Related Resources"
           maxItems={3}

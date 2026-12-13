@@ -311,7 +311,7 @@ export default function UrlAccessibilityAuditorPage() {
           </div>
 
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/url-accessibility-auditor"
               content="accessibility audit axe-core WCAG compliance testing automated analysis manual testing keyboard focus order screen reader scope checker"
               title="Related Tools & Resources"
               maxItems={3}

@@ -1,12 +1,29 @@
 import { NextRequest, NextResponse } from "next/server"
 import { AxePuppeteer } from "@axe-core/puppeteer"
-import { assertRobotsAllow } from "@/lib/bot/fetch"
-import { identifyPageAsBot } from "@/lib/bot/page"
-import { PublicUrlError } from "@/lib/public-url"
+import { parsePublicUrl } from "@/lib/public-url"
+import { withRenderedPage } from "@/lib/render/browser"
+import { recordUrlToolRun, toolErrorResponse, urlToolRateLimit } from "@/lib/render/route"
 import { OVERLAY_VENDORS, type OverlayVendor } from "@/lib/overlay-vendors"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
+
+// POST { url }. Loads the page in the shared headless Chrome (lib/render/browser.ts), looks for
+// the signatures of known overlay widgets, then runs axe-core on the page as the overlay left it.
+//
+// The page is loaded through withRenderedPage and nothing else: the address is resolved and
+// refused if it is private, every redirect and subresource the page asks for goes through the
+// same check, the browser keeps its same-origin rules, robots.txt is honoured and the request is
+// signed as AccessibilityBuildBot. This route used to launch its own Chrome with web security
+// switched off, which let a hostile page read any HTTP service the function could reach.
+
+/** Per-address hourly limit, the same as the other tools that launch Chrome. */
+const rateLimit = urlToolRateLimit(15)
+/** Overlay widgets inject themselves after load; give them time before looking. */
+const WIDGET_SETTLE_MS = 3_000
+/** axe-core gets what is left of the function's 60 seconds, and never less than this. */
+const RUN_BUDGET_MS = 52_000
+const MIN_AXE_MS = 6_000
 
 // Shape of a single vendor detection result produced inside page.evaluate
 interface OverlayDetection {
@@ -17,172 +34,25 @@ interface OverlayDetection {
   globalVarsFound: string[]
 }
 
-// SSRF protection - block private/internal IPs
-function isPrivateUrl(urlStr: string): boolean {
-  try {
-    const url = new URL(urlStr)
-    const hostname = url.hostname.toLowerCase()
-    const blocked = [
-      "localhost", "127.", "0.0.0.0", "10.", "192.168.", "169.254.",
-      "::1", "fc00:", "fe80:", "[::1]",
-    ]
-    if (blocked.some((b) => hostname.startsWith(b))) return true
-    if (/^172\.(1[6-9]|2\d|3[01])\./.test(hostname)) return true
-    if (!["http:", "https:"].includes(url.protocol)) return true
-    return false
-  } catch {
-    return true
-  }
+interface AxeSummary {
+  /** False when axe-core could not finish on this page; the numbers are then empty, not zero findings. */
+  ran: boolean
+  /** Failing elements, by the severity of the rule they fail. */
+  violations: { critical: number; serious: number; moderate: number; minor: number; total: number }
+  /** Rules with at least one failing element. axe-core reports rules; the counts above are elements. */
+  failingRules: number
+  totalPasses: number
+  accessibilityScore: number
+  topViolations: Array<{ id: string; impact: string; description: string; help: string; helpUrl: string; count: number }>
 }
 
-// Chromium binary URL for serverless (chromium-min downloads at runtime)
-const CHROMIUM_REMOTE_URL =
-  "https://github.com/Sparticuz/chromium/releases/download/v143.0.0/chromium-v143.0.0-pack.x64.tar"
+const IMPACT_ORDER = { critical: 0, serious: 1, moderate: 2, minor: 3 } as const
 
-// Dynamically import chromium-min for serverless
-let chromiumModule: any = null
-
-async function loadChromium() {
-  if (chromiumModule) return chromiumModule
-  try {
-    const mod = await import("@sparticuz/chromium-min")
-    chromiumModule = mod.default || mod
-    return chromiumModule
-  } catch {
-    return null
-  }
-}
-
-async function getBrowserConfig() {
-  const isProduction = process.env.NODE_ENV === "production"
-  const isVercel = process.env.VERCEL === "1"
-
-  if (isProduction && isVercel) {
-    const chromium = await loadChromium()
-    if (chromium) {
-      return {
-        args: [
-          ...chromium.args,
-          "--no-sandbox",
-          "--disable-setuid-sandbox",
-          "--disable-dev-shm-usage",
-          "--disable-gpu",
-          "--disable-web-security",
-          "--memory-pressure-off",
-          "--max_old_space_size=512",
-          "--force-color-profile=srgb",
-        ],
-        defaultViewport: chromium.defaultViewport,
-        executablePath: await chromium.executablePath(CHROMIUM_REMOTE_URL),
-        headless: chromium.headless,
-        timeout: 30000,
-      }
-    }
-  }
-
-  return {
-    headless: true,
-    args: [
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--disable-web-security",
-      "--disable-dev-shm-usage",
-      "--disable-gpu",
-      "--memory-pressure-off",
-      "--force-color-profile=srgb",
-    ],
-    timeout: 30000,
-  }
-}
-
-export async function POST(request: NextRequest) {
-  let browser = null
-
-  try {
-    const body = await request.json()
-    let { url } = body as { url: string }
-
-    if (!url || typeof url !== "string") {
-      return NextResponse.json(
-        { error: "Please provide a valid URL" },
-        { status: 400 }
-      )
-    }
-
-    // Normalize URL
-    url = url.trim()
-    if (!url.startsWith("http://") && !url.startsWith("https://")) {
-      url = `https://${url}`
-    }
-
-    try {
-      new URL(url)
-    } catch {
-      return NextResponse.json(
-        { error: "Invalid URL format" },
-        { status: 400 }
-      )
-    }
-
-    if (isPrivateUrl(url)) {
-      return NextResponse.json(
-        { error: "URLs pointing to private or internal networks are not allowed" },
-        { status: 400 }
-      )
-    }
-
-    // A site whose robots.txt names AccessibilityBuildBot and disallows this page is not loaded.
-    try {
-      await assertRobotsAllow(new URL(url))
-    } catch (robotsError) {
-      if (robotsError instanceof PublicUrlError) {
-        return NextResponse.json({ error: robotsError.message }, { status: robotsError.status })
-      }
-      throw robotsError
-    }
-
-    const startTime = Date.now()
-
-    // Launch browser — use puppeteer-core on Vercel, full puppeteer locally
-    const isVercel = process.env.VERCEL === "1"
-    const config = await getBrowserConfig()
-    let puppeteerModule: any
-    if (isVercel) {
-      puppeteerModule = await import("puppeteer-core")
-    } else {
-      puppeteerModule = await import("puppeteer")
-    }
-    browser = await puppeteerModule.default.launch(config)
-    const page = await browser.newPage()
-
-    await identifyPageAsBot(
-      page,
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-    )
-    await page.setViewport({ width: 1280, height: 800 })
-
-    // Navigate to URL
-    try {
-      await page.goto(url, {
-        waitUntil: "networkidle2",
-        timeout: 30000,
-      })
-    } catch (navErr: any) {
-      if (navErr.message?.includes("net::ERR_")) {
-        return NextResponse.json(
-          { error: `Could not load the URL. The site may be down or blocking automated access.` },
-          { status: 422 }
-        )
-      }
-      throw navErr
-    }
-
-    // Wait a bit for overlay widgets to inject themselves
-    await new Promise((resolve) => setTimeout(resolve, 3000))
-
-    // Detect overlays via page.evaluate
-    const detectionResults: OverlayDetection[] = await page.evaluate(
-      (vendors: Record<string, OverlayVendor>) => {
+/**
+ * Runs inside the page. Looks for each vendor's script URLs, inline script references, element ids
+ * and classes, very high z-index widgets and window globals.
+ */
+function detectOverlays(vendors: Record<string, OverlayVendor>): OverlayDetection[] {
       const detected: Array<{
         vendorKey: string
         scriptUrl: string | null
@@ -290,125 +160,138 @@ export async function POST(request: NextRequest) {
       }
 
       return detected
-      },
-      OVERLAY_VENDORS
-    )
+}
 
-    // Map detection results to response format
-    const overlays = detectionResults.map((d: OverlayDetection) => ({
-      vendor: OVERLAY_VENDORS[d.vendorKey]?.name || d.vendorKey,
-      vendorWebsite: OVERLAY_VENDORS[d.vendorKey]?.website || "",
-      scriptUrl: d.scriptUrl,
-      widgetFound: d.widgetFound,
-      domPatterns: d.domPatterns,
-      globalVarsFound: d.globalVarsFound,
-    }))
+const EMPTY_AXE: AxeSummary = {
+  ran: false,
+  violations: { critical: 0, serious: 0, moderate: 0, minor: 0, total: 0 },
+  failingRules: 0,
+  totalPasses: 0,
+  accessibilityScore: 0,
+  topViolations: [],
+}
 
-    // Run axe-core accessibility scan
-    let violations = { critical: 0, serious: 0, moderate: 0, minor: 0, total: 0 }
-    let topViolations: Array<{
-      id: string
-      impact: string
-      description: string
-      help: string
-      helpUrl: string
-      count: number
-    }> = []
-    let accessibilityScore = 0
-    let totalPasses = 0
+/** axe-core on the page as the overlay left it. Resolves to `ran: false` instead of throwing. */
+async function runAxe(page: ConstructorParameters<typeof AxePuppeteer>[0], budgetMs: number): Promise<AxeSummary> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const axeResults = await Promise.race([
+      new AxePuppeteer(page).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("axe-core ran out of time")), budgetMs)
+      }),
+    ]).finally(() => clearTimeout(timer))
 
-    try {
-      const axeResults = await new AxePuppeteer(page)
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-        .analyze()
-
-      // Count violations by severity
-      for (const v of axeResults.violations) {
-        const impact = v.impact as "critical" | "serious" | "moderate" | "minor"
-        if (impact in violations) {
-          violations[impact] += v.nodes.length
-        }
-        violations.total += v.nodes.length
-      }
-
-      totalPasses = axeResults.passes.length
-
-      // Calculate score
-      const totalChecks = axeResults.violations.length + axeResults.passes.length
-      if (totalChecks > 0) {
-        const weightedViolations =
-          violations.critical * 10 +
-          violations.serious * 5 +
-          violations.moderate * 2 +
-          violations.minor * 1
-        accessibilityScore = Math.max(
-          0,
-          Math.round(100 - (weightedViolations / (totalChecks + weightedViolations)) * 100)
-        )
-      }
-
-      // Get top 5 violations
-      topViolations = axeResults.violations
-        .sort((a, b) => {
-          const impactOrder = { critical: 0, serious: 1, moderate: 2, minor: 3 }
-          return (impactOrder[a.impact as keyof typeof impactOrder] ?? 4) -
-            (impactOrder[b.impact as keyof typeof impactOrder] ?? 4)
-        })
-        .slice(0, 5)
-        .map((v) => ({
-          id: v.id,
-          impact: v.impact || "moderate",
-          description: v.description,
-          help: v.help,
-          helpUrl: v.helpUrl,
-          count: v.nodes.length,
-        }))
-    } catch {
-      // axe-core may fail on some pages
+    const violations = { critical: 0, serious: 0, moderate: 0, minor: 0, total: 0 }
+    for (const rule of axeResults.violations) {
+      const impact = rule.impact as keyof typeof IMPACT_ORDER
+      if (impact in IMPACT_ORDER) violations[impact] += rule.nodes.length
+      violations.total += rule.nodes.length
     }
 
-    const scanDuration = Date.now() - startTime
+    const totalChecks = axeResults.violations.length + axeResults.passes.length
+    const weighted = violations.critical * 10 + violations.serious * 5 + violations.moderate * 2 + violations.minor
+    const accessibilityScore = totalChecks > 0 ? Math.max(0, Math.round(100 - (weighted / (totalChecks + weighted)) * 100)) : 0
 
-    // Get page title
-    const pageTitle = await page.title()
+    const topViolations = [...axeResults.violations]
+      .sort(
+        (a, b) =>
+          (IMPACT_ORDER[a.impact as keyof typeof IMPACT_ORDER] ?? 4) - (IMPACT_ORDER[b.impact as keyof typeof IMPACT_ORDER] ?? 4),
+      )
+      .slice(0, 5)
+      .map((rule) => ({
+        id: rule.id,
+        impact: rule.impact || "moderate",
+        description: rule.description,
+        help: rule.help,
+        helpUrl: rule.helpUrl,
+        count: rule.nodes.length,
+      }))
 
-    await browser.close()
-    browser = null
+    return {
+      ran: true,
+      violations,
+      failingRules: axeResults.violations.length,
+      totalPasses: axeResults.passes.length,
+      accessibilityScore,
+      topViolations,
+    }
+  } catch (error) {
+    // axe-core cannot finish on some pages. Say so in the result; the overlay detection still stands.
+    console.error("[Overlay Detector] axe-core did not finish:", error)
+    return EMPTY_AXE
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const limited = await rateLimit(request)
+  if (limited) return limited
+
+  const started = Date.now()
+  let url: URL | null = null
+  try {
+    const body = await request.json().catch(() => ({}))
+    url = await parsePublicUrl(body?.url)
+    const target = url
+
+    const scan = await withRenderedPage(
+      target,
+      { viewport: { width: 1280, height: 800 }, settleMs: WIDGET_SETTLE_MS, navigationTimeoutMs: 20_000 },
+      async ({ page, title, finalUrl }) => {
+        const detections = (await page.evaluate(detectOverlays, OVERLAY_VENDORS)) as OverlayDetection[]
+        const axe = await runAxe(
+          page as unknown as ConstructorParameters<typeof AxePuppeteer>[0],
+          Math.max(MIN_AXE_MS, started + RUN_BUDGET_MS - Date.now()),
+        )
+        return { detections, axe, title, finalUrl }
+      },
+    )
+
+    const overlays = scan.detections.map((detection) => ({
+      vendor: OVERLAY_VENDORS[detection.vendorKey]?.name || detection.vendorKey,
+      vendorWebsite: OVERLAY_VENDORS[detection.vendorKey]?.website || "",
+      scriptUrl: detection.scriptUrl,
+      widgetFound: detection.widgetFound,
+      domPatterns: detection.domPatterns,
+      globalVarsFound: detection.globalVarsFound,
+    }))
+    const scanDuration = Date.now() - started
+
+    recordUrlToolRun(request, {
+      tool: "overlay_detector",
+      url,
+      ok: true,
+      durationMs: scanDuration,
+      properties: { overlays: overlays.length, axe_ran: scan.axe.ran, failing_rules: scan.axe.failingRules },
+    })
 
     return NextResponse.json(
       {
-        url,
-        pageTitle,
+        url: target.toString(),
+        finalUrl: scan.finalUrl,
+        pageTitle: scan.title,
         overlayDetected: overlays.length > 0,
         overlays,
-        accessibilityScore,
-        totalPasses,
-        violations,
-        topViolations,
+        axeRan: scan.axe.ran,
+        accessibilityScore: scan.axe.accessibilityScore,
+        totalPasses: scan.axe.totalPasses,
+        failingRules: scan.axe.failingRules,
+        violations: scan.axe.violations,
+        topViolations: scan.axe.topViolations,
         scanDuration,
       },
-      {
-        status: 200,
-        headers: { "Cache-Control": "no-store, max-age=0" },
-      }
+      { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } },
     )
   } catch (error) {
-    console.error("[Overlay Detector] Scan failed:", error)
-    const message = error instanceof Error ? error.message : "Unknown error"
-    return NextResponse.json(
-      {
-        error: `Scan failed: ${message}`,
-        details: message,
-      },
-      { status: 500 }
-    )
-  } finally {
-    if (browser) {
-      try {
-        await browser.close()
-      } catch {
-        // Ignore cleanup errors
-      }
-    }
+    recordUrlToolRun(request, {
+      tool: "overlay_detector",
+      url,
+      ok: false,
+      durationMs: Date.now() - started,
+      error: error instanceof Error ? error.message.slice(0, 200) : "unknown",
+    })
+    // Only messages written for visitors (PublicUrlError) are passed on; anything else is logged
+    // and answered with the fixed sentence.
+    return toolErrorResponse(error, "The overlay scan failed. Please try again.")
   }
 }

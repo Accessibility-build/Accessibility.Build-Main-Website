@@ -801,7 +801,7 @@ export default function WCAG257Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-5-7"
             content="dragging movements drag and drop single pointer alternative sortable list kanban slider reorder pointer input motor disability touch accessibility WCAG 2.2 2.5.7 keyboard accessibility target size"
             maxItems={6}
           />

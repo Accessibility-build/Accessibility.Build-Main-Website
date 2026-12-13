@@ -18,6 +18,59 @@ import {
 import { Button } from "@/components/ui/button"
 import { BreadcrumbStructuredData, FAQStructuredData } from "@/components/seo/structured-data"
 import { PageByline } from "@/components/seo/page-byline"
+import { SourcesList } from "@/components/compliance/sources-list"
+import { lawsuitsByIndustry } from "@/lib/data/lawsuit-statistics"
+import { FEDERAL_WEBSITE_LAWSUITS, US_DISABILITY } from "@/lib/data/site-facts"
+import { deadlineSource, lawSource, siteSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
+import { getWcagVersionRows } from "@/lib/data/wcag-version-by-law"
+
+// Figures on this page are read from the lawsuit tracker and the disability
+// dataset, so they follow those files when they are restamped.
+const financeLawsuitShare = lawsuitsByIndustry.find((row) => row.industry === "Banking & Finance")
+if (!financeLawsuitShare) {
+  throw new Error("finance page: lawsuitsByIndustry is missing the Banking & Finance row")
+}
+
+// UsableNet's combined federal plus New York and California state count for 2025.
+const combinedSuits2025 = FEDERAL_WEBSITE_LAWSUITS.combinedFederalStateLabel
+
+// What the European Accessibility Act names as its technical benchmark, from the
+// single table in lib/data/wcag-version-by-law.ts (it switches on citation day).
+const eaaStandardNote = getWcagVersionRows(["eu-eaa"])[0].note
+
+// URLs below are the ones already cited for the same statute or figure on
+// /compliance/eaa-ireland, /compliance/uk, /research/accessibility-lawsuits and
+// /research/web-accessibility-statistics.
+const sources: PageSource[] = [
+  lawSource("eu-eaa", "European Commission, European Accessibility Act"),
+  {
+    label: "S.I. No. 636/2023, European Union (Accessibility Requirements of Products and Services) Regulations 2023 (Irish Statute Book)",
+    href: "https://www.irishstatutebook.ie/eli/2023/si/636/made/en/print",
+    note: "The Irish regulators and penalties",
+  },
+  deadlineSource("eu-eaa-transition-end", "Directive (EU) 2019/882, Article 32 (EUR-Lex)", "The transition periods, including self-service terminals"),
+  { ...SHARED_SOURCES.ndaIrelandEn301549, note: "On the Official Journal citation of EN 301 549 V4.1.1" },
+  {
+    label: "Equality Act 2010, section 20: duty to make adjustments (legislation.gov.uk)",
+    href: "https://www.legislation.gov.uk/ukpga/2010/15/section/20",
+  },
+  deadlineSource("uk-services-code-2026", "GOV.UK, Equality Act 2010 Code of Practice for services, public functions and associations (2026)"),
+  lawSource("ada-title-iii", "ADA.gov, introduction to the ADA"),
+  {
+    label: "UsableNet, 2025 year-end report on web accessibility lawsuits",
+    href: "https://info.usablenet.com/2025-year-end-report-on-web-accessibility-lawsuits",
+    note: "Source of the industry shares and the combined federal and state count",
+  },
+  {
+    label: "WebAIM, The WebAIM Million",
+    href: "https://webaim.org/projects/million/",
+    note: "Source of the 95.9% figure. © WebAIM",
+  },
+  { ...SHARED_SOURCES.cdcDisabilityData, note: "Source of the US disability prevalence figure" },
+  siteSource("/compliance/eaa-ireland", "EAA in Ireland: regulators and penalties (Accessibility.build)"),
+  SHARED_SOURCES.eaaPenalties,
+  SHARED_SOURCES.lawsuitTracker,
+]
 
 export const metadata = {
   title: "Banking & Financial Services Accessibility",
@@ -65,13 +118,11 @@ const stats = [
   },
   {
     value: "1 in 4",
-    label:
-      "US adults lives with a disability (28.7% per CDC data), and banking is an essential service nobody can simply opt out of",
+    label: `US adults lives with a disability (${US_DISABILITY.percentLabel} per CDC data), and banking is an essential service nobody can simply opt out of`,
   },
   {
-    value: "~1.2%",
-    label:
-      "of the roughly 5,000 US federal and state digital accessibility lawsuits reported for 2025 targeted banking and finance: a small share of volume, but high-stakes defendants",
+    value: `${financeLawsuitShare.percentage}%`,
+    label: `of the ${combinedSuits2025} US federal and state digital accessibility lawsuits UsableNet counted for 2025 targeted banking and finance: a small share of volume, but high-stakes defendants`,
   },
   {
     value: "95.9%",
@@ -84,8 +135,7 @@ const legalExposure = [
   {
     icon: Gavel,
     title: "The European Accessibility Act reaches consumer banking",
-    description:
-      "The EAA explicitly covers consumer banking services, and it also captures payment terminals and ATMs as self-service terminals. Obligations apply since 28 June 2025 for services provided to consumers in the EU, so any bank, insurer, or fintech serving EU consumers is already inside the enforcement window. Enforcement runs through national regulators: in Ireland, S.I. No. 636/2023 designates the Central Bank of Ireland as the regulator for the accessibility of consumer banking services, and Irish penalties are criminal, with fines of up to EUR 60,000 and/or up to 18 months imprisonment on indictment. Conformity is demonstrated against EN 301 549, the European standard that incorporates WCAG.",
+    description: `The EAA explicitly covers consumer banking services, and it also captures payment terminals and ATMs as self-service terminals. Obligations apply since 28 June 2025 for services provided to consumers in the EU, so any bank, insurer, or fintech serving EU consumers is already inside the enforcement window. Enforcement runs through national regulators: in Ireland, S.I. No. 636/2023 designates the Central Bank of Ireland as the regulator for the accessibility of consumer banking services, and Irish penalties are criminal, with fines of up to EUR 60,000 and/or up to 18 months imprisonment on indictment. In practice the technical benchmark is EN 301 549, the European standard that incorporates WCAG. ${eaaStandardNote}`,
   },
   {
     icon: Scale,
@@ -96,8 +146,7 @@ const legalExposure = [
   {
     icon: Landmark,
     title: "US: ADA Title III lawsuits name banks and credit unions",
-    description:
-      "Banks and credit unions are regular defendants in ADA Title III website lawsuits. Banking and finance made up about 1.2% of the roughly 5,000 combined federal and state digital accessibility lawsuits reported for 2025, per UsableNet-derived data on our lawsuit tracker. That is a small share of overall volume, but the defendants are high stakes: financial institutions hold sensitive customer relationships, operate under regulator scrutiny, and cannot easily argue their websites are peripheral to the services they provide.",
+    description: `Banks and credit unions are regular defendants in ADA Title III website lawsuits. Banking and finance made up about ${financeLawsuitShare.percentage}% of the ${combinedSuits2025} combined federal and state digital accessibility lawsuits UsableNet counted for 2025, as shown on our lawsuit tracker. That is a small share of overall volume, but the defendants are high stakes: financial institutions hold sensitive customer relationships, operate under regulator scrutiny, and cannot easily argue their websites are peripheral to the services they provide.`,
   },
   {
     icon: CreditCard,
@@ -202,8 +251,7 @@ const faqs = [
   },
   {
     question: "What accessibility standard should a bank target?",
-    answer:
-      "Target WCAG 2.2 Level AA. For the EAA, conformity is demonstrated against EN 301 549, the European standard that incorporates WCAG, so building to WCAG 2.2 AA positions you for European enforcement while also addressing the criteria US courts and UK regulators look to in practice. WCAG 2.2 matters specifically for banking because it added Accessible Authentication, which targets exactly the login and 2FA patterns financial services rely on.",
+    answer: `Target WCAG 2.2 Level AA. For the EAA, the technical benchmark in practice is EN 301 549, the European standard that incorporates WCAG. ${eaaStandardNote} Building to WCAG 2.2 AA therefore covers both the V3.2.1 and the V4.1.1 editions, while also addressing the criteria US courts and UK regulators look to in practice. WCAG 2.2 matters specifically for banking because it added Accessible Authentication, which targets exactly the login and 2FA patterns financial services rely on.`,
   },
   {
     question: "Are banking apps covered, or just websites?",
@@ -222,8 +270,7 @@ const faqs = [
   },
   {
     question: "Does US law require our bank's website to be accessible?",
-    answer:
-      "Banks and credit unions are regular defendants in ADA Title III website lawsuits, and courts have repeatedly allowed such claims to proceed against financial institutions. Banking and finance accounted for about 1.2% of the roughly 5,000 combined federal and state digital accessibility lawsuits reported for 2025, a small slice of volume but one where defendants have deep pockets, regulated reputations, and essential-service customer relationships. Waiting for a demand letter is the most expensive way to find out.",
+    answer: `No federal regulation sets a web standard for private businesses under ADA Title III, but banks and credit unions are regular defendants in Title III website lawsuits, and courts and settlements commonly use WCAG 2.1 AA as the benchmark. Banking and finance accounted for about ${financeLawsuitShare.percentage}% of the ${combinedSuits2025} combined federal and state digital accessibility lawsuits UsableNet counted for 2025, a small slice of volume but one where defendants have deep pockets, regulated reputations, and essential-service customer relationships. Waiting for a demand letter is the most expensive way to find out.`,
   },
 ]
 
@@ -290,7 +337,7 @@ export default function FinanceIndustryPage() {
         <h2 className="text-3xl font-bold mb-6">Why accessibility matters in banking and finance</h2>
         <div className="space-y-4 text-muted-foreground">
           <p>
-            One in four US adults lives with a disability, 28.7% per CDC data on our{" "}
+            One in four US adults lives with a disability, {US_DISABILITY.percentLabel} per CDC data on our{" "}
             <Link href="/research/disability-statistics" className="text-primary underline underline-offset-2 hover:decoration-2">
               disability statistics research
             </Link>
@@ -503,6 +550,12 @@ export default function FinanceIndustryPage() {
           ))}
         </div>
       </section>
+
+      <SourcesList
+        sources={sources}
+        intro="The EAA scope and dates, the Irish regulator and penalties, the Equality Act duty, and the figures on this page come from these documents and datasets."
+        className="max-w-4xl mx-auto mb-16"
+      />
 
       {/* CTA */}
       <div className="max-w-4xl mx-auto bg-primary/5 rounded-2xl p-8 border border-primary/20">

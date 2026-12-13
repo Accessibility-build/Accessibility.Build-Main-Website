@@ -25,6 +25,7 @@ import {
 import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
 
 const pageTitle = "JAWS Screen Reader Testing: The Complete Guide (2026)"
 const pageDescription =
@@ -312,8 +313,13 @@ export default function JawsScreenReaderTestingGuidePage() {
                   <Link href="/guides/axe-vs-wave" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     axe and WAVE
                   </Link>{" "}
-                  catch roughly a third of issues; the rest needs a human
-                  listening. This guide is the JAWS-specific companion to our{" "}
+                  find only part of what is wrong: in our{" "}
+                  <Link href={AUTOMATED_COVERAGE.benchmarkRoute} className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    four-tool benchmark
+                  </Link>
+                  , each checker found {AUTOMATED_COVERAGE.benchmarkRange} of
+                  the seeded defects. The rest needs a human listening. This
+                  guide is the JAWS-specific companion to our{" "}
                   <Link href="/guides/voiceover-screen-reader-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     VoiceOver testing guide
                   </Link>
@@ -1029,7 +1035,7 @@ export default function JawsScreenReaderTestingGuidePage() {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/jaws-screen-reader-testing"
                 content="jaws screen reader testing windows freedom scientific jaws key insert capslock virtual cursor forms mode quick navigation keys headings list links list speech history accessible name role value status messages aria live region wcag 4.1.2 4.1.3 1.3.1 keyboard accessibility screen reader nvda voiceover"
                 title="Related Guides & Tools"
                 maxItems={6}

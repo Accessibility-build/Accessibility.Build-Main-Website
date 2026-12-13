@@ -33,7 +33,13 @@ function placeholderCut(input: HTMLInputElement | null, mirror: HTMLElement | nu
   return mirror.getBoundingClientRect().width > room + 1
 }
 
-/** Real canvas text: it is pixels, so no style override can respace it. */
+// One string for the pixels and for the text alternative, so the two cannot drift apart.
+const CANVAS_TEXT = "Sales up 12% this quarter"
+
+/**
+ * Real canvas text: it is pixels, so no style override can respace it.
+ * Drawn once and never animated, so there is no motion for prefers-reduced-motion to stop.
+ */
 function CanvasLabel() {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -50,9 +56,9 @@ function CanvasLabel() {
     ctx.fill()
     ctx.fillStyle = "#1c1917"
     ctx.font = "600 14px system-ui, sans-serif"
-    ctx.fillText("Sales up 12% this quarter", 12, 27)
+    ctx.fillText(CANVAS_TEXT, 12, 27)
   }, [])
-  return <canvas ref={ref} role="img" aria-label="Sales up 12% this quarter" className="h-11 w-[240px] max-w-full" />
+  return <canvas ref={ref} role="img" aria-label={CANVAS_TEXT} className="h-11 w-[240px] max-w-full" />
 }
 
 type Verdict = "Clipped" | "Overlapped" | "Cut off" | "Fits" | "Not covered" | ""
@@ -197,12 +203,13 @@ export function FailureCases() {
       >
         Apply WCAG text spacing to these examples
       </button>
-      <ol className="grid gap-5 md:grid-cols-2">
+      {/* grid-cols-1 and min-w-0: without them the 16rem example below sets the column width and the page scrolls sideways at 320px. */}
+      <ol className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {CASES.map((c, i) => {
           const verdict = v[c.id] ?? ""
           const bad = verdict && verdict !== "Fits" && verdict !== "Not covered"
           return (
-            <li key={c.id} className="flex flex-col gap-4 rounded-2xl border border-stone-300 bg-white p-5 dark:border-stone-700 dark:bg-stone-900">
+            <li key={c.id} className="flex min-w-0 flex-col gap-4 rounded-2xl border border-stone-300 bg-white p-5 dark:border-stone-700 dark:bg-stone-900">
               <div>
                 <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#9d174d] dark:text-pink-300">
                   {c.kind} · {String(i + 1).padStart(2, "0")}
@@ -211,7 +218,9 @@ export function FailureCases() {
                 <p className="mt-2 text-stone-700 dark:text-stone-300">{c.body}</p>
               </div>
               <div className="mt-auto space-y-2">
-                <div className={cn("rounded-xl bg-stone-50 p-3 dark:bg-stone-950", on && styles.spaced)}>{c.demo}</div>
+                {/* Under 375px the panel runs to the card's edges, which leaves 262px inside at a 320px
+                    screen: room for the widest example (16rem) at its full size, so the verdicts stay true. */}
+                <div className={cn("-mx-5 bg-stone-50 p-3 xs2:mx-0 xs2:rounded-xl dark:bg-stone-950", on && styles.spaced)}>{c.demo}</div>
                 <p className="flex justify-between text-sm">
                   <span className="text-stone-700 dark:text-stone-300">With spacing {on ? "on" : "off"}</span>
                   <span

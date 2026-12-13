@@ -115,7 +115,7 @@ const faqs = [
   {
     question: "Is testing on a real device necessary, or are emulators enough?",
     answer:
-      "Emulators and automated scanners are a useful first pass, but they cannot reproduce the real experience. VoiceOver and TalkBack gesture models, focus order under a real screen reader, the feel of a 44pt target under a thumb, and how the layout behaves at the largest Dynamic Type or font-scale setting all need a physical device. The reliable workflow is: run an automated audit (Xcode's Accessibility Inspector, Android's Accessibility Scanner, or axe DevTools and Lighthouse for mobile web) to catch missing names and contrast issues, then do a manual pass on a real phone with the screen reader on, the font size cranked up, and the device rotated. Automated tools find roughly a third of issues; the manual pass finds the rest.",
+      "Emulators and automated scanners are a useful first pass, but they cannot reproduce the real experience. VoiceOver and TalkBack gesture models, focus order under a real screen reader, the feel of a 44pt target under a thumb, and how the layout behaves at the largest Dynamic Type or font-scale setting all need a physical device. The reliable workflow is: run an automated audit (Xcode's Accessibility Inspector, Android's Accessibility Scanner, or axe DevTools and Lighthouse for mobile web) to catch missing names and contrast issues, then do a manual pass on a real phone with the screen reader on, the font size cranked up, and the device rotated. Automated tools find only part of what is wrong; the manual pass finds the rest.",
   },
   {
     question: "How is mobile web accessibility different from native app accessibility?",
@@ -481,8 +481,13 @@ export default function MobileAccessibilityGuidePage() {
                 </p>
                 <ul className="text-muted-foreground leading-relaxed mb-4 list-disc pl-6 space-y-1">
                   <li>
-                    <strong className="text-slate-900 dark:text-white">WCAG 2.5.8 Target Size (Minimum), AA</strong>{" "}
-                    &mdash; the legal floor: 24&times;24 CSS pixels, with
+                    <strong className="text-slate-900 dark:text-white">WCAG 2.5.8 Target Size (Minimum), AA:</strong>{" "}
+                    the conformance floor, new in WCAG 2.2 (laws that name
+                    WCAG 2.1 or 2.0 do not include it; see{" "}
+                    <Link href="/compliance" className="underline underline-offset-2 hover:decoration-2">
+                      which version each law names
+                    </Link>
+                    ). It asks for 24&times;24 CSS pixels, with
                     exceptions for targets that have{" "}
                     <strong className="text-slate-900 dark:text-white">enough spacing</strong>{" "}
                     around them, inline links inside a sentence, and cases where
@@ -994,7 +999,12 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                   Use a two-layer workflow: automated tools to catch the
                   mechanical failures fast, then a manual pass on a real device
                   for everything a tool cannot judge. Automated checks find
-                  roughly a third of issues; the manual pass finds the rest.
+                  only part of what is wrong (our{" "}
+                  <Link href="/research/accessibility-testing-tools-benchmark">
+                    testing tools benchmark
+                  </Link>{" "}
+                  measures how much four web checkers found on one test page);
+                  the manual pass finds the rest.
                 </p>
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
                   Automated

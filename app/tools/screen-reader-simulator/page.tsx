@@ -262,7 +262,7 @@ export default function ScreenReaderSimulatorPage() {
             </div>
 
             <div className="mt-14">
-              <RelatedContent
+              <RelatedContent excludeUrl="/tools/screen-reader-simulator"
                 content="screen reader testing accessibility tree headings landmarks link text accessible name NVDA VoiceOver WCAG 1.3.1 2.4.4 2.4.6 4.1.2"
                 title="Related reading"
                 maxItems={4}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,10 +14,38 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+import { Badge, badgeVariants } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Copy, Info, Check, RefreshCw, Palette, Eye, Zap } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  Eye,
+  Info,
+  Palette,
+  RefreshCw,
+  Zap,
+} from "lucide-react";
 import { apcaContrast } from "@/lib/color/apca";
+import {
+  APCA_TARGETS,
+  WCAG_TARGETS,
+  apcaResult,
+  formatMeasured,
+  metLabel,
+  targetsFor,
+  wcagResult,
+  type ContrastMetric,
+} from "@/lib/color/contrast-result";
+import {
+  buildRecommendations,
+  readyMadePairs,
+  type Recommendation,
+  type RecommendationGroup,
+} from "@/lib/color/contrast-suggest";
+import { compositeOver, contrastRatioWCAG } from "@/lib/color/oklch";
+import { parseColorInput, rgbBytesToHex } from "@/lib/color/parse-input";
+import { cn } from "@/lib/utils";
 
 
 /**
@@ -43,23 +71,78 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
     : { r: 0, g: 0, b: 0 };
 }
 
+/**
+ * One colour field: what is in the text box, plus the last colour that could be read from it.
+ * The text may be empty or half typed; `hex` never is, so the result, the preview and the
+ * native colour picker always have a real colour to work with. Unreadable text used to be
+ * measured as black without a word.
+ */
+interface ColorField {
+  text: string;
+  /** "#rrggbb", lower case. */
+  hex: string;
+  /** 0 to 1, from 8-digit hex or the alpha part of rgb() and hsl(). */
+  alpha: number;
+  status: "ok" | "empty" | "invalid";
+}
+
+const solidField = (hex: string): ColorField => ({
+  text: hex,
+  hex,
+  alpha: 1,
+  status: "ok",
+});
+
+/** Read typed or pasted text. Text that cannot be read keeps the previous colour and says why. */
+const typedField = (previous: ColorField, text: string): ColorField => {
+  const parsed = parseColorInput(text);
+  if (!parsed.ok) return { ...previous, text, status: parsed.reason };
+  return { text, hex: parsed.hex, alpha: parsed.alpha, status: "ok" };
+};
+
+const alphaByte = (alpha: number) =>
+  Math.round(alpha * 255)
+    .toString(16)
+    .padStart(2, "0");
+
+const RECOMMENDATION_GROUPS: {
+  id: RecommendationGroup;
+  heading: string;
+  dot: string;
+}[] = [
+  {
+    id: "keep-background",
+    heading: "Keep background, adjust text color",
+    dot: "bg-blue-500",
+  },
+  {
+    id: "keep-foreground",
+    heading: "Keep text color, adjust background",
+    dot: "bg-green-500",
+  },
+  { id: "alternative", heading: "Other pairs that pass", dot: "bg-orange-500" },
+];
+
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
 export default function ContrastCheckerPage() {
-  const [foreground, setForeground] = useState("#000000");
-  const [background, setBackground] = useState("#FFFFFF");
-  const [contrastRatio, setContrastRatio] = useState(21);
-  const [wcagAA, setWcagAA] = useState(true);
-  const [wcagAAA, setWcagAAA] = useState(true);
+  const [fgField, setFgField] = useState<ColorField>(() => solidField("#000000"));
+  const [bgField, setBgField] = useState<ColorField>(() => solidField("#ffffff"));
   const [copied, setCopied] = useState(false);
   const [contrastMethod, setContrastMethod] = useState<"wcag22" | "apca">("wcag22");
   const [textSize, setTextSize] = useState<"normal" | "large">("normal");
 
-  // RGB values for sliders
-  const [foregroundRGB, setForegroundRGB] = useState({ r: 0, g: 0, b: 0 });
-  const [backgroundRGB, setBackgroundRGB] = useState({
-    r: 255,
-    g: 255,
-    b: 255,
-  });
+  // A background is measured as a solid colour: alpha typed for it is ignored and the field says
+  // so. A translucent foreground is flattened onto the background first, which is what a browser
+  // paints and so what a reader sees.
+  const background = bgField.hex;
+  const foreground =
+    fgField.alpha < 1
+      ? compositeOver(fgField.hex, fgField.alpha, background)
+      : fgField.hex;
+
+  const setForeground = (hex: string) => setFgField(solidField(hex));
+  const setBackground = (hex: string) => setBgField(solidField(hex));
 
   // Shareable links: /tools/contrast-checker?fg=1f2937&bg=ffffff (with or without #).
   // Search Console shows people pasting colour pairs into the query ("color contrast checker
@@ -67,106 +150,109 @@ export default function ContrastCheckerPage() {
   const [urlReady, setUrlReady] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const read = (key: string) => {
-      const raw = params.get(key)?.trim().replace(/^#/, "");
-      return raw && /^([a-f\d]{3}|[a-f\d]{6})$/i.test(raw) ? `#${raw.toUpperCase()}` : null;
+    const read = (key: string, previous: ColorField) => {
+      const raw = params.get(key)?.trim();
+      if (!raw) return previous;
+      const parsed = parseColorInput(raw);
+      if (!parsed.ok || parsed.format !== "hex") return previous;
+      return parsed.alpha < 1
+        ? typedField(previous, `${parsed.hex}${alphaByte(parsed.alpha)}`)
+        : solidField(parsed.hex);
     };
-    const fg = read("fg");
-    const bg = read("bg");
-    if (fg) setForeground(fg);
-    if (bg) setBackground(bg);
-    setUrlReady(true);
+    const timer = window.setTimeout(() => {
+      setFgField((previous) => read("fg", previous));
+      setBgField((previous) => read("bg", previous));
+      setUrlReady(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
     if (!urlReady) return;
-    if (!/^#([a-f\d]{3}|[a-f\d]{6})$/i.test(foreground) || !/^#([a-f\d]{3}|[a-f\d]{6})$/i.test(background)) return;
     const url = new URL(window.location.href);
-    url.searchParams.set("fg", foreground.replace("#", "").toLowerCase());
-    url.searchParams.set("bg", background.replace("#", "").toLowerCase());
+    url.searchParams.set(
+      "fg",
+      `${fgField.hex.slice(1)}${fgField.alpha < 1 ? alphaByte(fgField.alpha) : ""}`
+    );
+    url.searchParams.set("bg", background.slice(1));
     window.history.replaceState(window.history.state, "", url);
-  }, [foreground, background, urlReady]);
+  }, [fgField.hex, fgField.alpha, background, urlReady]);
 
+  // Both readings come from the unrounded measurement. The figure on screen is truncated, never
+  // rounded up: 4.4996:1 fails 4.5:1 and used to be printed as "4.5:1" beside "Not met".
+  const metric: ContrastMetric = contrastMethod === "wcag22" ? "wcag" : "apca";
+  const wcag = useMemo(
+    () => wcagResult(contrastRatioWCAG(foreground, background), textSize),
+    [foreground, background, textSize]
+  );
   // APCA Lc from the shared, spec-following implementation in lib/color/apca.ts. Takes hex
   // colours because APCA uses its own screen-luminance model, not WCAG 2 relative luminance.
   // The local version this replaced reused WCAG luminance with the wrong exponents and
   // offsets. Reference values: #000 on #fff = 106.0, #fff on #000 = -107.9.
-  const calculateAPCA = (textHex: string, bgHex: string) =>
-    Math.round(apcaContrast(textHex, bgHex) * 10) / 10;
+  // APCA is presented as experimental guidance, not a WCAG 3 conformance result.
+  const apca = useMemo(
+    () => apcaResult(apcaContrast(foreground, background), textSize),
+    [foreground, background, textSize]
+  );
+  const wcagAA = metric === "wcag" ? wcag.aa : apca.primary;
+  const wcagAAA = metric === "wcag" ? wcag.aaa : apca.enhanced;
+  const measured = metric === "wcag" ? `${wcag.display}:1` : `${apca.display} Lc`;
 
-  // Calculate contrast ratio
+  // One polite status message for everything that changes without a page load.
+  const [announcement, setAnnouncement] = useState("");
+  const announce = (message: string) =>
+    // A live region stays silent when its text does not change, so a repeat gets a
+    // non-breaking space (character 160) appended to make it a new string.
+    setAnnouncement((previous) =>
+      previous === message ? message + String.fromCharCode(160) : message
+    );
+
+  // The result changes as colours are typed or dragged, so it is announced once the changes
+  // pause. The state the page opened with is not news and is never announced.
+  const summary = useMemo(() => {
+    const met = (value: boolean) => (value ? "met" : "not met");
+    const parts: string[] = [];
+    if (fgField.status === "invalid") {
+      parts.push(`Foreground value not recognized, still using ${fgField.hex}.`);
+    }
+    if (bgField.status === "invalid") {
+      parts.push(`Background value not recognized, still using ${background}.`);
+    }
+    parts.push(`${foreground} on ${background}.`);
+    if (metric === "wcag") {
+      parts.push(
+        `Contrast ratio ${wcag.display} to 1.`,
+        `AA for ${textSize} text ${met(wcag.aa)}.`,
+        `AAA for ${textSize} text ${met(wcag.aaa)}.`,
+        `Non-text contrast, 3 to 1, ${met(wcag.nonText)}.`
+      );
+    } else {
+      parts.push(
+        `APCA estimate ${apca.display} Lc.`,
+        `Primary target for ${textSize} text ${met(apca.primary)}.`,
+        `Enhanced target ${met(apca.enhanced)}.`
+      );
+    }
+    return parts.join(" ");
+  }, [fgField.status, fgField.hex, bgField.status, foreground, background, metric, wcag, apca, textSize]);
+
+  const lastSummary = useRef<string | null>(null);
   useEffect(() => {
-    const calculateContrastRatio = () => {
-      // Convert hex to RGB
-      // Calculate relative luminance
-      const calculateLuminance = (rgb: { r: number; g: number; b: number }) => {
-        const { r, g, b } = rgb;
-        const rsrgb = r / 255;
-        const gsrgb = g / 255;
-        const bsrgb = b / 255;
+    if (!urlReady) return;
+    if (lastSummary.current === null) {
+      lastSummary.current = summary;
+      return;
+    }
+    if (lastSummary.current === summary) return;
+    const timer = window.setTimeout(() => {
+      lastSummary.current = summary;
+      setAnnouncement(summary);
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [summary, urlReady]);
 
-        const r1 =
-          rsrgb <= 0.03928
-            ? rsrgb / 12.92
-            : Math.pow((rsrgb + 0.055) / 1.055, 2.4);
-        const g1 =
-          gsrgb <= 0.03928
-            ? gsrgb / 12.92
-            : Math.pow((gsrgb + 0.055) / 1.055, 2.4);
-        const b1 =
-          bsrgb <= 0.03928
-            ? bsrgb / 12.92
-            : Math.pow((bsrgb + 0.055) / 1.055, 2.4);
-
-        return 0.2126 * r1 + 0.7152 * g1 + 0.0722 * b1;
-      };
-
-      const fgRGB = hexToRgb(foreground);
-      const bgRGB = hexToRgb(background);
-
-      const fgLuminance = calculateLuminance(fgRGB);
-      const bgLuminance = calculateLuminance(bgRGB);
-
-      if (contrastMethod === "wcag22") {
-        const ratio =
-          (Math.max(fgLuminance, bgLuminance) + 0.05) /
-          (Math.min(fgLuminance, bgLuminance) + 0.05);
-        setContrastRatio(Math.round(ratio * 100) / 100);
-
-        // Check WCAG 2.2 compliance
-        if (textSize === "normal") {
-          setWcagAA(ratio >= 4.5);
-          setWcagAAA(ratio >= 7);
-        } else {
-          setWcagAA(ratio >= 3);
-          setWcagAAA(ratio >= 4.5);
-        }
-      } else {
-        // APCA is presented as experimental guidance, not a WCAG 3 conformance result.
-        const apcaScore = calculateAPCA(foreground, background);
-        setContrastRatio(Math.abs(apcaScore));
-
-        // Simplified readability targets used only as guidance.
-        if (textSize === "normal") {
-          setWcagAA(Math.abs(apcaScore) >= 60);
-          setWcagAAA(Math.abs(apcaScore) >= 75);
-        } else {
-          setWcagAA(Math.abs(apcaScore) >= 45);
-          setWcagAAA(Math.abs(apcaScore) >= 60);
-        }
-      }
-    };
-
-    calculateContrastRatio();
-  }, [foreground, background, contrastMethod, textSize]);
-
-  // Update RGB values when hex changes
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      setForegroundRGB(hexToRgb(foreground));
-      setBackgroundRGB(hexToRgb(background));
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [foreground, background]);
+  // RGB values for sliders, read from the colours themselves
+  const foregroundRGB = useMemo(() => hexToRgb(fgField.hex), [fgField.hex]);
+  const backgroundRGB = useMemo(() => hexToRgb(background), [background]);
 
   // Update hex when RGB changes
   const updateForegroundFromRGB = (newRGB: {
@@ -174,10 +260,7 @@ export default function ContrastCheckerPage() {
     g: number;
     b: number;
   }) => {
-    const { r, g, b } = newRGB;
-    setForeground(
-      `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`
-    );
+    setForeground(rgbBytesToHex(newRGB.r, newRGB.g, newRGB.b));
   };
 
   const updateBackgroundFromRGB = (newRGB: {
@@ -185,478 +268,113 @@ export default function ContrastCheckerPage() {
     g: number;
     b: number;
   }) => {
-    const { r, g, b } = newRGB;
-    setBackground(
-      `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`
-    );
+    setBackground(rgbBytesToHex(newRGB.r, newRGB.g, newRGB.b));
   };
 
-  // Validate hex color
-  const isValidHex = (hex: string) => {
-    return /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(hex);
+  // The line under a colour field: an error for text that cannot be read, otherwise a note
+  // when the field is empty or carries an alpha channel.
+  const fieldNote = (
+    which: "foreground" | "background",
+    field: ColorField
+  ): { tone: "error" | "note"; text: string } | null => {
+    if (field.status === "invalid") {
+      const typed = field.text.trim();
+      const shown = typed.length > 24 ? `${typed.slice(0, 24)}...` : typed;
+      return {
+        tone: "error",
+        text: `"${shown}" is not a color this tool can read. Use hex, rgb() or hsl(). Results still use ${field.hex}.`,
+      };
+    }
+    if (field.status === "empty") {
+      return {
+        tone: "note",
+        text: `Enter a color. Results still use ${field.hex}.`,
+      };
+    }
+    if (field.alpha < 1) {
+      const percent = Math.round(field.alpha * 100);
+      return {
+        tone: "note",
+        text:
+          which === "foreground"
+            ? `${percent}% opaque. Measured as ${foreground}, the color it makes over the background.`
+            : `Alpha is ignored for a background. Measured as solid ${field.hex}.`,
+      };
+    }
+    return null;
   };
+  const fgNote = fieldNote("foreground", fgField);
+  const bgNote = fieldNote("background", bgField);
+
+  // Leaving a field tidies what was typed into plain hex ("1a73e8" becomes "#1a73e8").
+  // A colour with alpha keeps its text, because the hex alone would lose the alpha.
+  const tidyField = (field: ColorField): ColorField =>
+    field.status === "ok" && field.alpha === 1 ? solidField(field.hex) : field;
 
   // Copy color combination
   const copyColorCombination = () => {
-    const versionText =
-      contrastMethod === "wcag22" ? `${contrastRatio}:1` : `${contrastRatio} Lc`;
-    const standard = contrastMethod === "wcag22" ? "WCAG 2.2 contrast ratio" : "Experimental APCA estimate";
-    const text = `Foreground: ${foreground}\nBackground: ${background}\n${standard}: ${versionText}\nText Size: ${textSize}\nPrimary target: ${wcagAA ? "Met" : "Not met"}\nEnhanced target: ${wcagAAA ? "Met" : "Not met"}`;
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  // Helper functions for color calculations (hexToRgb is defined at module level)
-  const getLuminance = (r: number, g: number, b: number) => {
-    const [rs, gs, bs] = [r, g, b].map((c) => {
-      c = c / 255;
-      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-    });
-    return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
-  };
-
-  // Color scheme types
-  const [showRecommendations, setShowRecommendations] =
-    useState<boolean>(false);
-
-  // Calculate exact foreground color needed for target contrast ratio
-  const calculateTargetForeground = (
-    bgColor: string,
-    targetRatio: number,
-    isDark: boolean = true
-  ) => {
-    const bgRgb = hexToRgb(bgColor);
-    if (!bgRgb) return null;
-
-    const bgLum = getLuminance(bgRgb.r, bgRgb.g, bgRgb.b);
-
-    // Calculate required luminance for target ratio
-    let targetLum: number;
-    if (isDark) {
-      // For dark text: (bgLum + 0.05) / (targetLum + 0.05) = targetRatio
-      targetLum = (bgLum + 0.05) / targetRatio - 0.05;
-    } else {
-      // For light text: (targetLum + 0.05) / (bgLum + 0.05) = targetRatio
-      targetLum = targetRatio * (bgLum + 0.05) - 0.05;
-    }
-
-    // Clamp luminance between 0 and 1
-    targetLum = Math.max(0, Math.min(1, targetLum));
-
-    // Convert luminance back to RGB (approximate grayscale)
-    const gamma = 2.4;
-    let value =
-      targetLum <= 0.03928
-        ? targetLum * 12.92
-        : Math.pow((targetLum + 0.055) / 1.055, 1 / gamma);
-    value = Math.round(value * 255);
-
-    const hex = `#${value.toString(16).padStart(2, "0")}${value.toString(16).padStart(2, "0")}${value.toString(16).padStart(2, "0")}`;
-    return hex;
-  };
-
-  // Generate accessible foreground colors for a given background
-  const generateAccessibleForegrounds = (bgColor: string) => {
-    const bgRgb = hexToRgb(bgColor);
-    if (!bgRgb) return [];
-
-    const bgLum = getLuminance(bgRgb.r, bgRgb.g, bgRgb.b);
-    const targetRatio = textSize === "normal" ? 4.5 : 3.0;
-    const suggestions: Array<{
-      fg: string;
-      bg: string;
-      name: string;
-      ratio: number;
-      apca: number;
-    }> = [];
-
-    // Calculate exact colors for target ratios
-    const exactDark = calculateTargetForeground(bgColor, targetRatio, true);
-    const exactLight = calculateTargetForeground(bgColor, targetRatio, false);
-    const exactAAA = calculateTargetForeground(
-      bgColor,
-      textSize === "normal" ? 7.0 : 4.5,
-      true
-    );
-
-    // Add calculated exact matches
-    if (exactDark) {
-      const darkRgb = hexToRgb(exactDark);
-      if (darkRgb) {
-        const darkLum = getLuminance(darkRgb.r, darkRgb.g, darkRgb.b);
-        const ratio =
-          (Math.max(bgLum, darkLum) + 0.05) / (Math.min(bgLum, darkLum) + 0.05);
-        suggestions.push({
-          fg: exactDark,
-          bg: bgColor,
-          name: `Exact ${targetRatio.toFixed(1)}:1 dark text`,
-          ratio,
-          apca: Math.abs(calculateAPCA(exactDark, bgColor)),
-        });
-      }
-    }
-
-    if (exactLight && exactLight !== exactDark) {
-      const lightRgb = hexToRgb(exactLight);
-      if (lightRgb) {
-        const lightLum = getLuminance(lightRgb.r, lightRgb.g, lightRgb.b);
-        const ratio =
-          (Math.max(bgLum, lightLum) + 0.05) /
-          (Math.min(bgLum, lightLum) + 0.05);
-        suggestions.push({
-          fg: exactLight,
-          bg: bgColor,
-          name: `Exact ${targetRatio.toFixed(1)}:1 light text`,
-          ratio,
-          apca: Math.abs(calculateAPCA(exactLight, bgColor)),
-        });
-      }
-    }
-
-    if (exactAAA && exactAAA !== exactDark) {
-      const aaaRgb = hexToRgb(exactAAA);
-      if (aaaRgb) {
-        const aaaLum = getLuminance(aaaRgb.r, aaaRgb.g, aaaRgb.b);
-        const ratio =
-          (Math.max(bgLum, aaaLum) + 0.05) / (Math.min(bgLum, aaaLum) + 0.05);
-        suggestions.push({
-          fg: exactAAA,
-          bg: bgColor,
-          name: `AAA compliant text`,
-          ratio,
-          apca: Math.abs(calculateAPCA(exactAAA, bgColor)),
-        });
-      }
-    }
-
-    // Add pure black/white if they meet requirements
-    const blackRatio =
-      (Math.max(bgLum, 0) + 0.05) / (Math.min(bgLum, 0) + 0.05);
-    const whiteRatio =
-      (Math.max(bgLum, 1) + 0.05) / (Math.min(bgLum, 1) + 0.05);
-
-    if (
-      blackRatio >= targetRatio &&
-      !suggestions.find((s) => s.fg === "#000000")
-    ) {
-      suggestions.push({
-        fg: "#000000",
-        bg: bgColor,
-        name: "Pure black text",
-        ratio: blackRatio,
-        apca: Math.abs(calculateAPCA("#000000", bgColor)),
-      });
-    }
-
-    if (
-      whiteRatio >= targetRatio &&
-      !suggestions.find((s) => s.fg === "#ffffff")
-    ) {
-      suggestions.push({
-        fg: "#ffffff",
-        bg: bgColor,
-        name: "Pure white text",
-        ratio: whiteRatio,
-        apca: Math.abs(calculateAPCA("#ffffff", bgColor)),
-      });
-    }
-
-    return suggestions.slice(0, 3);
-  };
-
-  // Calculate exact background color needed for target contrast ratio
-  const calculateTargetBackground = (
-    fgColor: string,
-    targetRatio: number,
-    isLight: boolean = true
-  ) => {
-    const fgRgb = hexToRgb(fgColor);
-    if (!fgRgb) return null;
-
-    const fgLum = getLuminance(fgRgb.r, fgRgb.g, fgRgb.b);
-
-    // Calculate required luminance for target ratio
-    let targetLum: number;
-    if (isLight) {
-      // For light background: (targetLum + 0.05) / (fgLum + 0.05) = targetRatio
-      targetLum = targetRatio * (fgLum + 0.05) - 0.05;
-    } else {
-      // For dark background: (fgLum + 0.05) / (targetLum + 0.05) = targetRatio
-      targetLum = (fgLum + 0.05) / targetRatio - 0.05;
-    }
-
-    // Clamp luminance between 0 and 1
-    targetLum = Math.max(0, Math.min(1, targetLum));
-
-    // Convert luminance back to RGB (approximate grayscale)
-    const gamma = 2.4;
-    let value =
-      targetLum <= 0.03928
-        ? targetLum * 12.92
-        : Math.pow((targetLum + 0.055) / 1.055, 1 / gamma);
-    value = Math.round(value * 255);
-
-    const hex = `#${value.toString(16).padStart(2, "0")}${value.toString(16).padStart(2, "0")}${value.toString(16).padStart(2, "0")}`;
-    return hex;
-  };
-
-  // Generate accessible background colors for a given foreground
-  const generateAccessibleBackgrounds = (fgColor: string) => {
-    const fgRgb = hexToRgb(fgColor);
-    if (!fgRgb) return [];
-
-    const fgLum = getLuminance(fgRgb.r, fgRgb.g, fgRgb.b);
-    const targetRatio = textSize === "normal" ? 4.5 : 3.0;
-    const suggestions: Array<{
-      fg: string;
-      bg: string;
-      name: string;
-      ratio: number;
-      apca: number;
-    }> = [];
-
-    // Calculate exact colors for target ratios
-    const exactLight = calculateTargetBackground(fgColor, targetRatio, true);
-    const exactDark = calculateTargetBackground(fgColor, targetRatio, false);
-    const exactAAA = calculateTargetBackground(
-      fgColor,
-      textSize === "normal" ? 7.0 : 4.5,
-      true
-    );
-
-    // Add calculated exact matches
-    if (exactLight) {
-      const lightRgb = hexToRgb(exactLight);
-      if (lightRgb) {
-        const lightLum = getLuminance(lightRgb.r, lightRgb.g, lightRgb.b);
-        const ratio =
-          (Math.max(fgLum, lightLum) + 0.05) /
-          (Math.min(fgLum, lightLum) + 0.05);
-        suggestions.push({
-          fg: fgColor,
-          bg: exactLight,
-          name: `Exact ${targetRatio.toFixed(1)}:1 light background`,
-          ratio,
-          apca: Math.abs(calculateAPCA(fgColor, exactLight)),
-        });
-      }
-    }
-
-    if (exactDark && exactDark !== exactLight) {
-      const darkRgb = hexToRgb(exactDark);
-      if (darkRgb) {
-        const darkLum = getLuminance(darkRgb.r, darkRgb.g, darkRgb.b);
-        const ratio =
-          (Math.max(fgLum, darkLum) + 0.05) / (Math.min(fgLum, darkLum) + 0.05);
-        suggestions.push({
-          fg: fgColor,
-          bg: exactDark,
-          name: `Exact ${targetRatio.toFixed(1)}:1 dark background`,
-          ratio,
-          apca: Math.abs(calculateAPCA(fgColor, exactDark)),
-        });
-      }
-    }
-
-    if (exactAAA && exactAAA !== exactLight) {
-      const aaaRgb = hexToRgb(exactAAA);
-      if (aaaRgb) {
-        const aaaLum = getLuminance(aaaRgb.r, aaaRgb.g, aaaRgb.b);
-        const ratio =
-          (Math.max(fgLum, aaaLum) + 0.05) / (Math.min(fgLum, aaaLum) + 0.05);
-        suggestions.push({
-          fg: fgColor,
-          bg: exactAAA,
-          name: `AAA compliant background`,
-          ratio,
-          apca: Math.abs(calculateAPCA(fgColor, exactAAA)),
-        });
-      }
-    }
-
-    // Add pure white/black if they meet requirements
-    const whiteRatio =
-      (Math.max(fgLum, 1) + 0.05) / (Math.min(fgLum, 1) + 0.05);
-    const blackRatio =
-      (Math.max(fgLum, 0) + 0.05) / (Math.min(fgLum, 0) + 0.05);
-
-    if (
-      whiteRatio >= targetRatio &&
-      !suggestions.find((s) => s.bg === "#ffffff")
-    ) {
-      suggestions.push({
-        fg: fgColor,
-        bg: "#ffffff",
-        name: "Pure white background",
-        ratio: whiteRatio,
-        apca: Math.abs(calculateAPCA(fgColor, "#ffffff")),
-      });
-    }
-
-    if (
-      blackRatio >= targetRatio &&
-      !suggestions.find((s) => s.bg === "#000000")
-    ) {
-      suggestions.push({
-        fg: fgColor,
-        bg: "#000000",
-        name: "Pure black background",
-        ratio: blackRatio,
-        apca: Math.abs(calculateAPCA(fgColor, "#000000")),
-      });
-    }
-
-    return suggestions.slice(0, 3);
-  };
-
-  // Generate color recommendations based on scheme
-  const generateColorRecommendations = (
-    currentFg: string,
-    currentBg: string
-  ) => {
-    const recommendations: Array<{
-      fg: string;
-      bg: string;
-      name: string;
-      ratio?: number;
-      apca?: number;
-      category?: string;
-    }> = [];
-
-    // First approach: Keep background same, adjust foreground
-    const fgSuggestions = generateAccessibleForegrounds(currentBg);
-    fgSuggestions.forEach((suggestion) => {
-      recommendations.push({
-        ...suggestion,
-        category: "Keep Background",
-      });
-    });
-
-    // Second approach: Keep foreground same, adjust background
-    const bgSuggestions = generateAccessibleBackgrounds(currentFg);
-    bgSuggestions.forEach((suggestion) => {
-      recommendations.push({
-        ...suggestion,
-        category: "Keep Foreground",
-      });
-    });
-
-    // Third approach: Alternative combinations (always show some alternatives)
-    const alternatives = [
-      {
-        fg: "#000000",
-        bg: "#FFFFFF",
-        name: "Black on white (classic)",
-        category: "Alternative",
-      },
-      {
-        fg: "#FFFFFF",
-        bg: "#000000",
-        name: "White on black (classic)",
-        category: "Alternative",
-      },
-      {
-        fg: "#1f2937",
-        bg: "#f9fafb",
-        name: "Dark gray on light gray",
-        category: "Alternative",
-      },
-      {
-        fg: "#ffffff",
-        bg: "#1f2937",
-        name: "White on dark gray",
-        category: "Alternative",
-      },
-      {
-        fg: "#1e40af",
-        bg: "#eff6ff",
-        name: "Blue on light blue",
-        category: "Alternative",
-      },
-      {
-        fg: "#dc2626",
-        bg: "#fef2f2",
-        name: "Red on light red",
-        category: "Alternative",
-      },
+    const standard = metric === "wcag" ? "WCAG 2.2 contrast ratio" : "Experimental APCA estimate";
+    const lines = [
+      `Foreground: ${foreground}`,
+      `Background: ${background}`,
+      `${standard}: ${measured}`,
+      `Text Size: ${textSize}`,
+      `Primary target: ${metLabel(wcagAA)}`,
+      `Enhanced target: ${metLabel(wcagAAA)}`,
     ];
-
-    // Calculate ratios for alternatives
-    alternatives.forEach((alt) => {
-      const fgRgb = hexToRgb(alt.fg);
-      const bgRgb = hexToRgb(alt.bg);
-
-      if (fgRgb && bgRgb) {
-        const fgLum = getLuminance(fgRgb.r, fgRgb.g, fgRgb.b);
-        const bgLum = getLuminance(bgRgb.r, bgRgb.g, bgRgb.b);
-        const ratio =
-          (Math.max(fgLum, bgLum) + 0.05) / (Math.min(fgLum, bgLum) + 0.05);
-        const apca = Math.abs(calculateAPCA(alt.fg, alt.bg));
-
-        recommendations.push({
-          ...alt,
-          ratio,
-          apca,
-        });
-      }
-    });
-
-    // Sort by category priority and then by contrast ratio
-    return recommendations
-      .filter(
-        (rec) => rec.ratio && rec.ratio >= (textSize === "normal" ? 4.5 : 3.0)
-      )
-      .sort((a, b) => {
-        // Priority: Keep Background > Keep Foreground > Alternative
-        const categoryOrder = {
-          "Keep Background": 0,
-          "Keep Foreground": 1,
-          Alternative: 2,
-        };
-        const aPriority =
-          categoryOrder[a.category as keyof typeof categoryOrder] || 3;
-        const bPriority =
-          categoryOrder[b.category as keyof typeof categoryOrder] || 3;
-
-        if (aPriority !== bPriority) return aPriority - bPriority;
-        return (b.ratio || 0) - (a.ratio || 0); // Then by highest contrast
-      })
-      .slice(0, 9); // Increase limit to show more recommendations
+    if (metric === "wcag") {
+      lines.push(`Non-text contrast (3:1): ${metLabel(wcag.nonText)}`);
+    }
+    navigator.clipboard.writeText(lines.join("\n")).then(
+      () => {
+        setCopied(true);
+        announce("Results copied.");
+        setTimeout(() => setCopied(false), 2000);
+      },
+      () => announce("Copy failed. Your browser blocked clipboard access.")
+    );
   };
 
-  // Generate accessible color suggestions
+  // null follows the result: the list opens by itself while the pair misses its target. A press
+  // on the toggle is an explicit choice and holds until a suggestion is applied.
+  const [showRecommendations, setShowRecommendations] = useState<
+    boolean | null
+  >(null);
+  const recommendationsOpen = showRecommendations ?? !wcagAA;
+  const recommendationsToggleRef = useRef<HTMLButtonElement>(null);
+
+  // Built in lib/color/contrast-suggest.ts, where every row is re-measured before it is
+  // returned. The grey offered for 7:1 on white used to be #737373, which is 4.74:1.
+  const recommendations = useMemo(
+    () =>
+      recommendationsOpen
+        ? buildRecommendations({ fg: foreground, bg: background, textSize, metric })
+        : [],
+    [recommendationsOpen, foreground, background, textSize, metric]
+  );
+
+  // A ready-made pair that passes the current target. The list is measured first: two of the
+  // pairs this button used to pick from (red on light red, green on light green) fail 4.5:1.
   const generateAccessibleColors = () => {
-    const suggestions = [
-      { fg: "#000000", bg: "#FFFFFF", name: "Classic Black on White" },
-      { fg: "#FFFFFF", bg: "#000000", name: "Classic White on Black" },
-      { fg: "#1f2937", bg: "#f9fafb", name: "Dark Gray on Light Gray" },
-      { fg: "#0f172a", bg: "#e2e8f0", name: "Slate Dark on Light" },
-      { fg: "#1e40af", bg: "#dbeafe", name: "Blue on Light Blue" },
-      { fg: "#dc2626", bg: "#fef2f2", name: "Red on Light Red" },
-      { fg: "#059669", bg: "#ecfdf5", name: "Green on Light Green" },
-      { fg: "#7c2d12", bg: "#fed7aa", name: "Brown on Light Orange" },
-    ];
-
-    const randomSuggestion =
-      suggestions[Math.floor(Math.random() * suggestions.length)];
-    setForeground(randomSuggestion.fg);
-    setBackground(randomSuggestion.bg);
+    const passing = readyMadePairs(metric, targetsFor(metric, textSize).primary);
+    const fresh = passing.filter(
+      (pair) => pair.fg !== foreground || pair.bg !== background
+    );
+    const pool = fresh.length > 0 ? fresh : passing;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (!pick) return;
+    setForeground(pick.fg);
+    setBackground(pick.bg);
   };
 
   // Apply recommended color combination
-  const applyRecommendation = (fg: string, bg: string) => {
-    setForeground(fg);
-    setBackground(bg);
-    setShowRecommendations(false);
-  };
-
-  // Get smart recommendations based on current colors
-  const getSmartRecommendations = () => {
-    if (!wcagAA || showRecommendations) {
-      return generateColorRecommendations(foreground, background);
-    }
-    return [];
+  const applyRecommendation = (rec: Recommendation) => {
+    setForeground(rec.fg);
+    setBackground(rec.bg);
+    setShowRecommendations(null);
+    // The row that was pressed is about to leave the page, which used to drop focus to the
+    // top of the document. The toggle stays mounted, so focus goes there.
+    recommendationsToggleRef.current?.focus();
   };
 
   // Swap colors
@@ -681,13 +399,17 @@ export default function ContrastCheckerPage() {
 
   return (
     <div className="container-wide py-12">
+      {/* The ratio and its pass or fail lines used to change in silence. */}
+      <div role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </div>
+
       {/* Heading */}
       <div className="max-w-4xl mx-auto text-center mb-12">
         <div
           className="
       flex gap-3 mb-4 max-w-full
 
-      /* stack on xs-xs3 */
       xs:flex-col xs:items-start xs:gap-2 xs:text-left
       
       md:!flex-row md:items-center
@@ -737,10 +459,8 @@ export default function ContrastCheckerPage() {
           className="
       flex gap-4 mb-8 min-w-0
 
-      /* stack on xs-xs3 */
       xs:flex-col xs:items-start xs:gap-3 xs:w-full
 
-      /* row on md+ */
       md:!flex-row md:justify-center
     "
         >
@@ -753,18 +473,31 @@ export default function ContrastCheckerPage() {
               Contrast method:
             </Label>
 
-            <div className="flex items-center space-x-2 flex-wrap min-w-0">
-              <Badge
+            {/* These were <Badge onClick> divs: no role, no keyboard access, no state. */}
+            <div
+              role="group"
+              aria-label="Contrast method"
+              className="flex items-center space-x-2 flex-wrap min-w-0"
+            >
+              <button
+                type="button"
+                aria-pressed={contrastMethod === "wcag22"}
+                aria-label="WCAG 2.2"
                 onClick={() => setContrastMethod("wcag22")}
-                variant={contrastMethod === "wcag22" ? "default" : "secondary"}
-                className="cursor-pointer shrink-0"
+                className={cn(
+                  badgeVariants({
+                    variant: contrastMethod === "wcag22" ? "default" : "secondary",
+                  }),
+                  "min-h-[24px] min-w-[24px] justify-center cursor-pointer shrink-0"
+                )}
               >
                 2.2
-              </Badge>
+              </button>
 
               <div className="shrink-0">
                 <Switch
                   id="wcag-version"
+                  aria-label="Contrast method: use APCA instead of WCAG 2.2"
                   checked={contrastMethod === "apca"}
                   onCheckedChange={(checked) =>
                     setContrastMethod(checked ? "apca" : "wcag22")
@@ -772,13 +505,19 @@ export default function ContrastCheckerPage() {
                 />
               </div>
 
-              <Badge
+              <button
+                type="button"
+                aria-pressed={contrastMethod === "apca"}
                 onClick={() => setContrastMethod("apca")}
-                variant={contrastMethod === "apca" ? "default" : "secondary"}
-                className="cursor-pointer shrink-0 inline-flex items-center"
+                className={cn(
+                  badgeVariants({
+                    variant: contrastMethod === "apca" ? "default" : "secondary",
+                  }),
+                  "min-h-[24px] min-w-[24px] justify-center cursor-pointer shrink-0"
+                )}
               >
-                APCA <Zap className="h-3 w-3 ml-1" />
-              </Badge>
+                APCA <Zap className="h-3 w-3 ml-1" aria-hidden="true" />
+              </button>
             </div>
           </div>
 
@@ -791,18 +530,30 @@ export default function ContrastCheckerPage() {
               Text Size:
             </Label>
 
-            <div className="flex items-center space-x-2 flex-wrap min-w-0">
-              <Badge
+            <div
+              role="group"
+              aria-label="Text size"
+              className="flex items-center space-x-2 flex-wrap min-w-0"
+            >
+              <button
+                type="button"
+                aria-pressed={textSize === "normal"}
+                aria-label="Normal text"
                 onClick={() => setTextSize("normal")}
-                variant={textSize === "normal" ? "default" : "secondary"}
-                className="cursor-pointer shrink-0"
+                className={cn(
+                  badgeVariants({
+                    variant: textSize === "normal" ? "default" : "secondary",
+                  }),
+                  "min-h-[24px] min-w-[24px] justify-center cursor-pointer shrink-0"
+                )}
               >
                 Normal
-              </Badge>
+              </button>
 
               <div className="shrink-0">
                 <Switch
                   id="text-size"
+                  aria-label="Text size: large text"
                   checked={textSize === "large"}
                   onCheckedChange={(checked) =>
                     setTextSize(checked ? "large" : "normal")
@@ -810,13 +561,20 @@ export default function ContrastCheckerPage() {
                 />
               </div>
 
-              <Badge
+              <button
+                type="button"
+                aria-pressed={textSize === "large"}
+                aria-label="Large text"
                 onClick={() => setTextSize("large")}
-                variant={textSize === "large" ? "default" : "secondary"}
-                className="cursor-pointer shrink-0"
+                className={cn(
+                  badgeVariants({
+                    variant: textSize === "large" ? "default" : "secondary",
+                  }),
+                  "min-h-[24px] min-w-[24px] justify-center cursor-pointer shrink-0"
+                )}
               >
                 Large
-              </Badge>
+              </button>
             </div>
           </div>
         </div>
@@ -830,7 +588,7 @@ export default function ContrastCheckerPage() {
             <CardHeader>
               <CardTitle>Color Picker</CardTitle>
               <CardDescription>
-                Adjust colors using hex values or RGB sliders.
+                Type or paste a color, or adjust it with the RGB sliders.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -848,26 +606,42 @@ export default function ContrastCheckerPage() {
                         <input
                           type="color"
                           aria-label="Choose foreground color"
-                          value={foreground}
+                          value={fgField.hex}
                           onChange={(e) => setForeground(e.target.value)}
                           className="h-10 w-10 rounded-l-md border cursor-pointer"
                         />
                         <Input
                           id="foreground-hex"
-                          value={foreground}
+                          value={fgField.text}
                           onChange={(e) => {
                             const value = e.target.value;
-                            if (value.startsWith("#") && value.length <= 7) {
-                              setForeground(value);
-                            }
+                            setFgField((previous) => typedField(previous, value));
                           }}
+                          onBlur={() => setFgField(tidyField)}
+                          aria-invalid={fgField.status === "invalid" || undefined}
+                          aria-describedby={
+                            fgNote
+                              ? "color-format-hint foreground-hex-note"
+                              : "color-format-hint"
+                          }
+                          autoComplete="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
                           className="rounded-l-none font-mono"
                           placeholder="#000000"
                         />
                       </div>
-                      {!isValidHex(foreground) && (
-                        <p className="text-sm text-destructive">
-                          Invalid hex color format
+                      {fgNote && (
+                        <p
+                          id="foreground-hex-note"
+                          className={cn(
+                            "text-sm",
+                            fgNote.tone === "error"
+                              ? "text-destructive"
+                              : "text-muted-foreground"
+                          )}
+                        >
+                          {fgNote.text}
                         </p>
                       )}
                     </div>
@@ -884,24 +658,47 @@ export default function ContrastCheckerPage() {
                         />
                         <Input
                           id="background-hex"
-                          value={background}
+                          value={bgField.text}
                           onChange={(e) => {
                             const value = e.target.value;
-                            if (value.startsWith("#") && value.length <= 7) {
-                              setBackground(value);
-                            }
+                            setBgField((previous) => typedField(previous, value));
                           }}
+                          onBlur={() => setBgField(tidyField)}
+                          aria-invalid={bgField.status === "invalid" || undefined}
+                          aria-describedby={
+                            bgNote
+                              ? "color-format-hint background-hex-note"
+                              : "color-format-hint"
+                          }
+                          autoComplete="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
                           className="rounded-l-none font-mono"
-                          placeholder="#FFFFFF"
+                          placeholder="#ffffff"
                         />
                       </div>
-                      {!isValidHex(background) && (
-                        <p className="text-sm text-destructive">
-                          Invalid hex color format
+                      {bgNote && (
+                        <p
+                          id="background-hex-note"
+                          className={cn(
+                            "text-sm",
+                            bgNote.tone === "error"
+                              ? "text-destructive"
+                              : "text-muted-foreground"
+                          )}
+                        >
+                          {bgNote.text}
                         </p>
                       )}
                     </div>
                   </div>
+                  <p
+                    id="color-format-hint"
+                    className="text-sm text-muted-foreground"
+                  >
+                    Accepts hex with or without the # (1a73e8, #fff), rgb()
+                    and hsl().
+                  </p>
                 </TabsContent>
 
                 <TabsContent value="rgb" className="space-y-6">
@@ -922,7 +719,6 @@ export default function ContrastCheckerPage() {
                           value={[foregroundRGB.r]}
                           onValueChange={(value) => {
                             const newRGB = { ...foregroundRGB, r: value[0] };
-                            setForegroundRGB(newRGB);
                             updateForegroundFromRGB(newRGB);
                           }}
                           className="[&_[role=slider]]:bg-red-500"
@@ -943,7 +739,6 @@ export default function ContrastCheckerPage() {
                           value={[foregroundRGB.g]}
                           onValueChange={(value) => {
                             const newRGB = { ...foregroundRGB, g: value[0] };
-                            setForegroundRGB(newRGB);
                             updateForegroundFromRGB(newRGB);
                           }}
                           className="[&_[role=slider]]:bg-green-500"
@@ -964,7 +759,6 @@ export default function ContrastCheckerPage() {
                           value={[foregroundRGB.b]}
                           onValueChange={(value) => {
                             const newRGB = { ...foregroundRGB, b: value[0] };
-                            setForegroundRGB(newRGB);
                             updateForegroundFromRGB(newRGB);
                           }}
                           className="[&_[role=slider]]:bg-blue-500"
@@ -990,7 +784,6 @@ export default function ContrastCheckerPage() {
                           value={[backgroundRGB.r]}
                           onValueChange={(value) => {
                             const newRGB = { ...backgroundRGB, r: value[0] };
-                            setBackgroundRGB(newRGB);
                             updateBackgroundFromRGB(newRGB);
                           }}
                           className="[&_[role=slider]]:bg-red-500"
@@ -1011,7 +804,6 @@ export default function ContrastCheckerPage() {
                           value={[backgroundRGB.g]}
                           onValueChange={(value) => {
                             const newRGB = { ...backgroundRGB, g: value[0] };
-                            setBackgroundRGB(newRGB);
                             updateBackgroundFromRGB(newRGB);
                           }}
                           className="[&_[role=slider]]:bg-green-500"
@@ -1032,7 +824,6 @@ export default function ContrastCheckerPage() {
                           value={[backgroundRGB.b]}
                           onValueChange={(value) => {
                             const newRGB = { ...backgroundRGB, b: value[0] };
-                            setBackgroundRGB(newRGB);
                             updateBackgroundFromRGB(newRGB);
                           }}
                           className="[&_[role=slider]]:bg-blue-500"
@@ -1047,10 +838,8 @@ export default function ContrastCheckerPage() {
                 className="
     flex justify-between mt-6
 
-    /* xs-xs3: stack into a column */
     flex-col items-start gap-3
 
-    /* md+: row */
     md:!flex-row md:justify-between md:items-center
   "
               >
@@ -1070,7 +859,6 @@ export default function ContrastCheckerPage() {
       flex gap-2
       flex-wrap w-full justify-start
 
-      /* md+ */
       md:!flex-nowrap md:w-auto md:justify-end
     "
                 >
@@ -1296,11 +1084,7 @@ export default function ContrastCheckerPage() {
 
             <CardContent>
               <div className="text-center mb-6">
-                <div className="text-5xl font-bold mb-2">
-                  {contrastMethod === "wcag22"
-                    ? `${contrastRatio}:1`
-                    : `${contrastRatio} Lc`}
-                </div>
+                <div className="text-5xl font-bold mb-2">{measured}</div>
                 <div className="text-sm text-muted-foreground">
                   {contrastMethod === "wcag22" ? "Contrast Ratio" : "APCA Estimate"}
                 </div>
@@ -1315,7 +1099,11 @@ export default function ContrastCheckerPage() {
                 <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
                   <div className="flex items-center gap-2">
                     <div
-                      className={`h-3 w-3 rounded-full ${wcagAA ? "bg-green-500" : "bg-red-500"}`}
+                      aria-hidden="true"
+                      className={cn(
+                        "h-3 w-3 rounded-full",
+                        wcagAA ? "bg-green-500" : "bg-red-500"
+                      )}
                     />
                     <span className="font-medium">
                       {contrastMethod === "wcag22" ? "AA Level" : "Primary target"} (
@@ -1323,14 +1111,18 @@ export default function ContrastCheckerPage() {
                     </span>
                   </div>
                   <Badge variant={wcagAA ? "default" : "destructive"}>
-                    {wcagAA ? "Met" : "Not met"}
+                    {metLabel(wcagAA)}
                   </Badge>
                 </div>
 
                 <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
                   <div className="flex items-center gap-2">
                     <div
-                      className={`h-3 w-3 rounded-full ${wcagAAA ? "bg-green-500" : "bg-red-500"}`}
+                      aria-hidden="true"
+                      className={cn(
+                        "h-3 w-3 rounded-full",
+                        wcagAAA ? "bg-green-500" : "bg-red-500"
+                      )}
                     />
                     <span className="font-medium">
                       {contrastMethod === "wcag22" ? "AAA Level" : "Enhanced target"} (
@@ -1338,9 +1130,39 @@ export default function ContrastCheckerPage() {
                     </span>
                   </div>
                   <Badge variant={wcagAAA ? "default" : "destructive"}>
-                    {wcagAAA ? "Met" : "Not met"}
+                    {metLabel(wcagAAA)}
                   </Badge>
                 </div>
+
+                {/* WCAG 1.4.11: the same pair used for an icon, an input border or a focus
+                    ring needs 3:1, whatever the text size. APCA has no equivalent row. */}
+                {contrastMethod === "wcag22" && (
+                  <div className="flex items-center justify-between gap-3 p-3 rounded-lg bg-muted/30">
+                    <div className="flex items-start gap-2">
+                      <div
+                        aria-hidden="true"
+                        className={cn(
+                          "mt-1.5 h-3 w-3 shrink-0 rounded-full",
+                          wcag.nonText ? "bg-green-500" : "bg-red-500"
+                        )}
+                      />
+                      <span>
+                        <span className="block font-medium">
+                          Non-text contrast (1.4.11)
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          Icons, input borders and focus indicators
+                        </span>
+                      </span>
+                    </div>
+                    <Badge
+                      variant={wcag.nonText ? "default" : "destructive"}
+                      className="shrink-0"
+                    >
+                      {metLabel(wcag.nonText)}
+                    </Badge>
+                  </div>
+                )}
 
                 {/* Thresholds info */}
                 <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
@@ -1353,23 +1175,24 @@ export default function ContrastCheckerPage() {
                     {contrastMethod === "wcag22" ? (
                       <>
                         <div>
-                          • AA Level: {textSize === "normal" ? "4.5:1" : "3:1"}{" "}
-                          minimum
+                          • AA Level: {WCAG_TARGETS.aa[textSize]}:1 minimum
                         </div>
                         <div>
-                          • AAA Level: {textSize === "normal" ? "7:1" : "4.5:1"}{" "}
-                          minimum
+                          • AAA Level: {WCAG_TARGETS.aaa[textSize]}:1 minimum
+                        </div>
+                        <div>
+                          • Non-text contrast: {WCAG_TARGETS.nonText}:1 minimum
                         </div>
                       </>
                     ) : (
                       <>
                         <div>
-                          • Primary target:{" "}
-                          {textSize === "normal" ? "60Lc" : "45Lc"} minimum
+                          • Primary target: {APCA_TARGETS.primary[textSize]}Lc
+                          minimum
                         </div>
                         <div>
-                          • Enhanced target:{" "}
-                          {textSize === "normal" ? "75Lc" : "60Lc"} minimum
+                          • Enhanced target: {APCA_TARGETS.enhanced[textSize]}Lc
+                          minimum
                         </div>
                       </>
                     )}
@@ -1412,196 +1235,122 @@ export default function ContrastCheckerPage() {
               </CardTitle>
               <CardDescription>
                 {!wcagAA
-                  ? "Your current combination doesn't meet accessibility standards. Try these alternatives:"
+                  ? "Your current combination misses its target. Each suggestion keeps your hue where it can and is re-measured before it is listed."
                   : "Explore different color schemes while maintaining accessibility."}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {/* Show recommendations button if not failing */}
-              {wcagAA && !showRecommendations && (
-                <div className="text-center py-4">
-                  <Button
-                    variant="outline"
-                    onClick={() => setShowRecommendations(true)}
-                    className="w-full h-auto whitespace-normal py-2 px-2"
-                  >
-                    <Palette className="h-4 w-4 mr-2 flex-shrink-0" />
-                    Show Color Recommendations
-                  </Button>
-                </div>
-              )}
+              {/* The toggle stays mounted. It used to unmount when pressed, which dropped
+                  keyboard focus to the top of the document. */}
+              <Button
+                ref={recommendationsToggleRef}
+                variant="outline"
+                aria-expanded={recommendationsOpen}
+                aria-controls="contrast-recommendations"
+                onClick={() => setShowRecommendations(!recommendationsOpen)}
+                className="w-full h-auto whitespace-normal justify-between py-2 px-3 text-left"
+              >
+                <span className="flex items-center">
+                  <Palette className="h-4 w-4 mr-2 flex-shrink-0" />
+                  Suggested color pairs
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 flex-shrink-0 transition-transform",
+                    recommendationsOpen && "rotate-180"
+                  )}
+                />
+              </Button>
 
               {/* Recommendations Grid */}
-              {(!wcagAA || showRecommendations) && (
-                <div className="space-y-4">
-                  {(() => {
-                    const recommendations = getSmartRecommendations();
-                    const groupedRecs = recommendations.reduce(
-                      (groups, rec) => {
-                        const category = rec.category || "Alternative";
-                        if (!groups[category]) groups[category] = [];
-                        groups[category].push(rec);
-                        return groups;
-                      },
-                      {} as Record<string, typeof recommendations>
+              <div
+                id="contrast-recommendations"
+                hidden={!recommendationsOpen}
+                className="mt-4 space-y-4"
+              >
+                {recommendationsOpen &&
+                  RECOMMENDATION_GROUPS.map((group) => {
+                    const recs = recommendations.filter(
+                      (rec) => rec.group === group.id
                     );
+                    if (recs.length === 0) return null;
 
-                    return Object.entries(groupedRecs).map(
-                      ([category, recs]) => (
-                        <div key={category} className="space-y-2">
-                          <h4 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                            {category === "Keep Background" && (
-                              <>
-                                <div className="h-2 w-2 rounded-full bg-blue-500" />
-                                Keep Background, Adjust Text Color
-                              </>
-                            )}
-                            {category === "Keep Foreground" && (
-                              <>
-                                <div className="h-2 w-2 rounded-full bg-green-500" />
-                                Keep Text Color, Adjust Background
-                              </>
-                            )}
-                            {category === "Alternative" && (
-                              <>
-                                <div className="h-2 w-2 rounded-full bg-orange-500" />
-                                Try These Similar Combinations
-                              </>
-                            )}
-                          </h4>
+                    return (
+                      <div key={group.id} className="space-y-2">
+                        <h4 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            className={cn("h-2 w-2 rounded-full", group.dot)}
+                          />
+                          {group.heading}
+                        </h4>
 
-                          <div className="space-y-2">
-                            {recs.slice(0, 3).map((rec, index) => {
-                              const meetsAA =
-                                contrastMethod === "wcag22"
-                                  ? (rec.ratio || 0) >=
-                                    (textSize === "normal" ? 4.5 : 3)
-                                  : (rec.apca || 0) >=
-                                    (textSize === "normal" ? 60 : 45);
+                        <ul className="space-y-2">
+                          {recs.map((rec) => {
+                            const level =
+                              contrastMethod === "wcag22"
+                                ? rec.meetsEnhanced
+                                  ? "AAA"
+                                  : "AA"
+                                : rec.meetsEnhanced
+                                  ? "Enhanced target"
+                                  : "Primary target";
 
-                              const meetsAAA =
-                                contrastMethod === "wcag22"
-                                  ? (rec.ratio || 0) >=
-                                    (textSize === "normal" ? 7 : 4.5)
-                                  : (rec.apca || 0) >=
-                                    (textSize === "normal" ? 75 : 60);
-
-                              return (
-                                <div
-                                  key={`${category}-${index}`}
-                                  className="
-    flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors
-    /* xs-xs2: stack column */
-    max-xs:flex-col max-xs:items-start max-xs:justify-start max-xs:gap-3
-    max-xs2:flex-col max-xs2:items-start max-xs2:justify-start max-xs2:gap-3
-    /* xs3+ and md+: row */
-    md:!flex-row md:items-center md:justify-between md:gap-4
-  "
-                                  onClick={() =>
-                                    applyRecommendation(rec.fg, rec.bg)
-                                  }
+                            // One real button per row. Its name is its own text, for
+                            // example "Apply #595959 on #ffffff, 7.00:1, gray text at the
+                            // 7:1 limit, AAA", so what is seen is what is announced.
+                            return (
+                              <li key={rec.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => applyRecommendation(rec)}
+                                  className="flex w-full flex-wrap items-center gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                 >
-                                  {/* LEFT: preview + text */}
-                                  <div className="flex items-center gap-3 min-w-0 w-full">
-                                    {/* Color Preview */}
-                                    <div className="flex-shrink-0">
-                                      <div
-                                        className="h-8 w-8 rounded-l-md border border-r-0"
-                                        style={{ backgroundColor: rec.bg }}
-                                      />
-                                      <div
-                                        className="h-8 w-8 rounded-r-md border border-l-0 flex items-center justify-center text-xs font-bold -mt-8"
-                                        style={{
-                                          backgroundColor: rec.bg,
-                                          color: rec.fg,
-                                        }}
-                                      >
-                                        Aa
-                                      </div>
-                                    </div>
-
-                                    {/* Title + ratio */}
-                                    <div className="min-w-0 flex-1">
-                                      <div className="font-medium text-sm whitespace-normal break-words">
-                                        {rec.name}
-                                      </div>
-
-                                      <div className="text-xs text-muted-foreground mt-1">
-                                        {contrastMethod === "wcag22"
-                                          ? `${rec.ratio?.toFixed(1)}:1 ratio`
-                                          : `${rec.apca?.toFixed(0)}Lc score`}
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  {/* RIGHT: badges + actions */}
-                                  <div
-                                    className="
-      flex items-center gap-2 flex-shrink-0
-      max-xs:w-full max-xs:justify-start max-xs:mt-2
-      max-xs2:w-full max-xs2:justify-start max-xs2:mt-2
-    "
+                                  <span
+                                    aria-hidden="true"
+                                    className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md border text-xs font-bold"
+                                    style={{
+                                      backgroundColor: rec.bg,
+                                      color: rec.fg,
+                                    }}
                                   >
-                                    {meetsAAA && (
-                                      <Badge
-                                        variant="default"
-                                        className="text-xs"
-                                      >
-                                        {contrastMethod === "wcag22"
-                                          ? "AAA"
-                                          : "Enhanced target"}
-                                      </Badge>
-                                    )}
-                                    {meetsAA && !meetsAAA && (
-                                      <Badge
-                                        variant="secondary"
-                                        className="text-xs"
-                                      >
-                                        {contrastMethod === "wcag22"
-                                          ? "AA"
-                                          : "Primary target"}
-                                      </Badge>
-                                    )}
-                                    {!meetsAA && (
-                                      <Badge
-                                        variant="destructive"
-                                        className="text-xs"
-                                      >
-                                        {contrastMethod === "wcag22" ? "Fail" : "Below target"}
-                                      </Badge>
-                                    )}
+                                    Aa
+                                  </span>
 
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      className="ml-0"
-                                    >
-                                      <RefreshCw className="h-3 w-3" />
-                                    </Button>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block font-mono text-sm font-medium break-words">
+                                      <span className="sr-only">Apply </span>
+                                      {rec.fg} on {rec.bg}
+                                      <span className="sr-only">, </span>
+                                    </span>
+                                    <span className="mt-1 block text-xs text-muted-foreground">
+                                      {formatMeasured(rec.metric, rec.value)},{" "}
+                                      {lowerFirst(rec.title)}
+                                      <span className="sr-only">, </span>
+                                    </span>
+                                  </span>
+
+                                  <span
+                                    className={cn(
+                                      badgeVariants({
+                                        variant: rec.meetsEnhanced
+                                          ? "default"
+                                          : "secondary",
+                                      }),
+                                      "flex-shrink-0 text-xs"
+                                    )}
+                                  >
+                                    {level}
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
                     );
-                  })()}
-
-                  {showRecommendations && (
-                    <div className="text-center pt-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setShowRecommendations(false)}
-                        className="h-auto whitespace-normal px-2"
-                      >
-                        Hide Recommendations
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
+                  })}
+              </div>
             </CardContent>
           </Card>
 

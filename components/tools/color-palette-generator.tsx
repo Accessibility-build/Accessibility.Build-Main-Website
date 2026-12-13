@@ -1,18 +1,19 @@
 "use client"
 
-import { useState, useEffect, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { 
-  Palette, 
-  RefreshCw, 
-  Copy, 
-  Download, 
-  CheckCircle, 
+import {
+  Palette,
+  Copy,
+  Download,
+  CheckCircle,
+  Link2,
   Shuffle,
   Sparkles,
   Eye,
@@ -26,24 +27,29 @@ import {
 } from "lucide-react"
 import { SiteScanHandoff } from "@/components/tools/site-scan-handoff"
 import { CVDFilterDefs } from "@/components/tools/palette-studio/cvd-defs"
+import { formatRatio } from "@/lib/color/contrast-result"
 import { CVD_LABELS, CVD_TYPES, cvdCssFilter, type CVDType } from "@/lib/color/cvd"
+import {
+  generateHarmonyPalette,
+  hexToHsl,
+  hslToHex,
+  isColorHarmony,
+  type ColorHarmony,
+  type HarmonyPalette,
+  type ShadeData,
+} from "@/lib/color/harmony-palette"
+import { normalizeHexInput } from "@/lib/color/parse-input"
 
-interface ColorData {
-  hex: string
-  hsl: { h: number; s: number; l: number }
-  rgb: { r: number; g: number; b: number }
-  name: string
-  role: string
-}
+// The palette maths lives in lib/color/harmony-palette.ts so it can be tested
+// (scripts/tools/test-color-tools.mts): the base color stays exactly as entered, shades are
+// never duplicated, and input that is not a hex color never reaches a swatch.
+type ColorData = ShadeData
+type ColorPalette = HarmonyPalette
 
-interface ColorPalette {
-  primary: ColorData[]
-  secondary: ColorData[]
-  accent: ColorData[]
-  neutral: ColorData[]
-  name: string
-  harmony: string
-}
+const DEFAULT_BASE = "#3b82f6"
+const DEFAULT_HARMONY: ColorHarmony = "complementary"
+
+const harmonyLabel = (harmony: string) => harmony.charAt(0).toUpperCase() + harmony.slice(1)
 
 interface PreviewTokens {
   mode: "light" | "dark"
@@ -72,76 +78,31 @@ interface PreviewTokens {
   disabledForeground: string
 }
 
-type ColorHarmony = 'complementary' | 'analogous' | 'triadic' | 'monochromatic' | 'split-complementary' | 'tetradic'
-
 export default function ColorPaletteGenerator() {
-  const [baseColor, setBaseColor] = useState("#3b82f6")
-  const [harmony, setHarmony] = useState<ColorHarmony>("complementary")
-  const [palette, setPalette] = useState<ColorPalette | null>(null)
-  const [isGenerating, setIsGenerating] = useState(false)
+  // baseColor is always a real "#rrggbb" color. baseInput is whatever is in the text field,
+  // which may be empty or half typed.
+  const [baseColor, setBaseColor] = useState(DEFAULT_BASE)
+  const [baseInput, setBaseInput] = useState(DEFAULT_BASE)
+  const [baseError, setBaseError] = useState(false)
+  const [harmony, setHarmony] = useState<ColorHarmony>(DEFAULT_HARMONY)
+  // Built during render, so the default palette is in the server HTML and nothing below the
+  // controls moves when the page hydrates.
+  const [palette, setPalette] = useState<ColorPalette | null>(() =>
+    generateHarmonyPalette(DEFAULT_BASE, DEFAULT_HARMONY)
+  )
   const [copied, setCopied] = useState<string | null>(null)
   // Color vision preview: Search Console (Nov 2026) shows "color blind friendly palette
   // generator" at 11.8 and "color blind palette generator" at 19, and the tool had no way to
   // see a palette through a color vision deficiency. Uses the Machado 2009 SVG filters.
   const [cvd, setCvd] = useState<CVDType>("normal")
+  const baseInputRef = useRef<HTMLInputElement>(null)
 
-  // Color conversion utilities
-  const hexToHsl = (hex: string): { h: number; s: number; l: number } => {
-    const r = parseInt(hex.slice(1, 3), 16) / 255
-    const g = parseInt(hex.slice(3, 5), 16) / 255
-    const b = parseInt(hex.slice(5, 7), 16) / 255
-
-    const max = Math.max(r, g, b)
-    const min = Math.min(r, g, b)
-    let h = 0, s = 0
-    const l = (max + min) / 2
-
-    if (max !== min) {
-      const d = max - min
-      s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
-      
-      switch (max) {
-        case r: h = (g - b) / d + (g < b ? 6 : 0); break
-        case g: h = (b - r) / d + 2; break
-        case b: h = (r - g) / d + 4; break
-      }
-      h /= 6
-    }
-
-    return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) }
-  }
-
-  const hslToHex = (h: number, s: number, l: number): string => {
-    h = h % 360
-    s = s / 100
-    l = l / 100
-
-    const c = (1 - Math.abs(2 * l - 1)) * s
-    const x = c * (1 - Math.abs((h / 60) % 2 - 1))
-    const m = l - c / 2
-
-    let r = 0, g = 0, b = 0
-
-    if (0 <= h && h < 60) {
-      r = c; g = x; b = 0
-    } else if (60 <= h && h < 120) {
-      r = x; g = c; b = 0
-    } else if (120 <= h && h < 180) {
-      r = 0; g = c; b = x
-    } else if (180 <= h && h < 240) {
-      r = 0; g = x; b = c
-    } else if (240 <= h && h < 300) {
-      r = x; g = 0; b = c
-    } else if (300 <= h && h < 360) {
-      r = c; g = 0; b = x
-    }
-
-    r = Math.round((r + m) * 255)
-    g = Math.round((g + m) * 255)
-    b = Math.round((b + m) * 255)
-
-    return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`
-  }
+  // One polite status message: "Palette generated", "Copied #052861", "Copied CSS".
+  const [status, setStatus] = useState("")
+  const announce = (message: string) =>
+    // A live region stays silent when its text does not change, so a repeat gets a
+    // non-breaking space (character 160) appended to make it a new string.
+    setStatus((previous) => (previous === message ? message + String.fromCharCode(160) : message))
 
   const hexToRgb = (hex: string): { r: number; g: number; b: number } => {
     const r = parseInt(hex.slice(1, 3), 16)
@@ -170,131 +131,105 @@ export default function ColorPaletteGenerator() {
     return (brightest + 0.05) / (darkest + 0.05)
   }
 
-  const generateColorName = (hex: string): string => {
-    const hsl = hexToHsl(hex)
-    const hue = hsl.h
-    const sat = hsl.s
-    const light = hsl.l
-
-    let hueName = ''
-    if (hue < 15 || hue >= 345) hueName = 'Red'
-    else if (hue < 45) hueName = 'Orange'
-    else if (hue < 75) hueName = 'Yellow'
-    else if (hue < 165) hueName = 'Green'
-    else if (hue < 195) hueName = 'Cyan'
-    else if (hue < 255) hueName = 'Blue'
-    else if (hue < 285) hueName = 'Purple'
-    else if (hue < 315) hueName = 'Magenta'
-    else hueName = 'Pink'
-
-    let lightness = ''
-    if (light < 20) lightness = 'Very Dark'
-    else if (light < 40) lightness = 'Dark'
-    else if (light < 60) lightness = 'Medium'
-    else if (light < 80) lightness = 'Light'
-    else lightness = 'Very Light'
-
-    let saturation = ''
-    if (sat < 20) saturation = 'Muted'
-    else if (sat < 60) saturation = 'Soft'
-    else if (sat < 80) saturation = 'Vivid'
-    else saturation = 'Bright'
-
-    return `${lightness} ${saturation} ${hueName}`
+  // The palette on screen always has a share link: /tools/color-palette-generator?color=3b82f6&harmony=triadic
+  const shareUrl = (base: string, kind: ColorHarmony) => {
+    const url = new URL(window.location.href)
+    url.searchParams.set("color", base.slice(1))
+    url.searchParams.set("harmony", kind)
+    return url
   }
 
-  const generateHarmonyColors = (baseHex: string, harmonyType: ColorHarmony): string[] => {
-    const hsl = hexToHsl(baseHex)
-    const colors = [baseHex]
+  // A shared link opens on its palette. Nothing is announced: it is the state the page loads in.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const color = normalizeHexInput(params.get("color") ?? "")
+    const kindParam = params.get("harmony")
+    const kind = isColorHarmony(kindParam) ? kindParam : null
+    if (!color && !kind) return
 
-    switch (harmonyType) {
-      case 'complementary':
-        colors.push(hslToHex((hsl.h + 180) % 360, hsl.s, hsl.l))
-        break
-      
-      case 'analogous':
-        colors.push(hslToHex((hsl.h + 30) % 360, hsl.s, hsl.l))
-        colors.push(hslToHex((hsl.h - 30 + 360) % 360, hsl.s, hsl.l))
-        break
-      
-      case 'triadic':
-        colors.push(hslToHex((hsl.h + 120) % 360, hsl.s, hsl.l))
-        colors.push(hslToHex((hsl.h + 240) % 360, hsl.s, hsl.l))
-        break
-      
-      case 'split-complementary':
-        colors.push(hslToHex((hsl.h + 150) % 360, hsl.s, hsl.l))
-        colors.push(hslToHex((hsl.h + 210) % 360, hsl.s, hsl.l))
-        break
-      
-      case 'tetradic':
-        colors.push(hslToHex((hsl.h + 90) % 360, hsl.s, hsl.l))
-        colors.push(hslToHex((hsl.h + 180) % 360, hsl.s, hsl.l))
-        colors.push(hslToHex((hsl.h + 270) % 360, hsl.s, hsl.l))
-        break
-      
-      case 'monochromatic':
-        // Generate different shades and tints
-        colors.push(hslToHex(hsl.h, hsl.s, Math.max(10, hsl.l - 30)))
-        colors.push(hslToHex(hsl.h, hsl.s, Math.min(90, hsl.l + 30)))
-        break
+    const timer = window.setTimeout(() => {
+      const base = color ?? DEFAULT_BASE
+      const nextHarmony = kind ?? DEFAULT_HARMONY
+      setBaseColor(base)
+      setBaseInput(base)
+      setHarmony(nextHarmony)
+      setPalette(generateHarmonyPalette(base, nextHarmony))
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  // Every way of choosing a valid base color goes through here, so the picker, the text
+  // field and the palette can never disagree.
+  const chooseBaseColor = (hex: string) => {
+    setBaseColor(hex)
+    setBaseInput(hex)
+    setBaseError(false)
+  }
+
+  const handleBaseInput = (value: string) => {
+    setBaseInput(value)
+    const hex = normalizeHexInput(value)
+    if (hex) {
+      setBaseColor(hex)
+      setBaseError(false)
     }
-
-    return colors
   }
 
-  const generateShades = (baseHex: string, count: number = 5): ColorData[] => {
-    const hsl = hexToHsl(baseHex)
-    const shades: ColorData[] = []
-    
-    for (let i = 0; i < count; i++) {
-      const lightness = Math.max(10, Math.min(90, hsl.l + (i - 2) * 20))
-      const hex = hslToHex(hsl.h, hsl.s, lightness)
-      const rgb = hexToRgb(hex)
-      const newHsl = hexToHsl(hex)
-      
-      shades.push({
-        hex,
-        hsl: newHsl,
-        rgb,
-        name: generateColorName(hex),
-        role: i === 2 ? 'base' : i < 2 ? 'dark' : 'light'
-      })
+  // Checked when the field is left, not on every keystroke: "#3b" is not an error, it is
+  // somebody still typing. An empty field is only an error once Generate is pressed.
+  const handleBaseBlur = () => {
+    const hex = normalizeHexInput(baseInput)
+    if (hex) {
+      setBaseInput(hex)
+      setBaseError(false)
+    } else if (baseInput.trim() !== "") {
+      setBaseError(true)
+      announce("Base color not recognized. Enter a hex color such as #3b82f6.")
     }
-    
-    return shades
   }
 
+  // Runs at once. There used to be an 800 ms pretend delay here with the button disabled,
+  // which threw keyboard focus back to the top of the document on every press.
   const generatePalette = () => {
-    setIsGenerating(true)
-    
-    // Simulate some processing time for better UX
-    setTimeout(() => {
-      const harmonyColors = generateHarmonyColors(baseColor, harmony)
-      
-      const newPalette: ColorPalette = {
-        name: `${harmony.charAt(0).toUpperCase() + harmony.slice(1)} Palette`,
-        harmony: harmony,
-        primary: generateShades(harmonyColors[0] || baseColor),
-        secondary: harmonyColors[1] ? generateShades(harmonyColors[1]) : generateShades(hslToHex(hexToHsl(baseColor).h, 50, 50)),
-        accent: harmonyColors[2] ? generateShades(harmonyColors[2]) : generateShades(hslToHex((hexToHsl(baseColor).h + 60) % 360, 70, 60)),
-        neutral: generateShades('#6b7280') // Gray neutral
-      }
-      
-      setPalette(newPalette)
-      setIsGenerating(false)
-    }, 800)
+    const base = normalizeHexInput(baseInput)
+    const nextPalette = base ? generateHarmonyPalette(base, harmony) : null
+    if (!base || !nextPalette) {
+      setBaseError(true)
+      baseInputRef.current?.focus()
+      return
+    }
+
+    chooseBaseColor(base)
+    setPalette(nextPalette)
+    window.history.replaceState(window.history.state, "", shareUrl(base, harmony))
+    announce(`Palette generated: ${harmonyLabel(harmony)} from ${base}.`)
   }
 
-  const copyColor = (hex: string) => {
-    navigator.clipboard.writeText(hex)
-    setCopied(hex)
+  const flagCopied = (key: string) => {
+    setCopied(key)
     setTimeout(() => setCopied(null), 2000)
+  }
+
+  const copyText = (text: string, key: string, message: string) => {
+    navigator.clipboard.writeText(text).then(
+      () => {
+        flagCopied(key)
+        announce(message)
+      },
+      () => announce("Copy failed. Your browser blocked clipboard access.")
+    )
+  }
+
+  const copyColor = (hex: string) => copyText(hex, hex, `Copied ${hex}`)
+
+  const copyShareLink = () => {
+    if (!palette) return
+    copyText(shareUrl(palette.base, palette.harmony).toString(), "share", "Copied share link")
   }
 
   const copyPalette = () => {
     if (!palette) return
-    
+
     const cssVars = `
 /* ${palette.name} */
 :root {
@@ -312,9 +247,7 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
 }
     `.trim()
 
-    navigator.clipboard.writeText(cssVars)
-    setCopied('palette')
-    setTimeout(() => setCopied(null), 2000)
+    copyText(cssVars, 'palette', "Copied CSS")
   }
 
   const exportPalette = (format: string) => {
@@ -362,13 +295,16 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
     a.download = `${filename}.${format}`
     a.click()
     URL.revokeObjectURL(url)
+    announce(`Downloaded ${filename}.${format}`)
   }
 
   const randomizeBaseColor = () => {
     const randomHue = Math.floor(Math.random() * 360)
     const randomSat = 60 + Math.floor(Math.random() * 40) // 60-100%
     const randomLight = 40 + Math.floor(Math.random() * 30) // 40-70%
-    setBaseColor(hslToHex(randomHue, randomSat, randomLight))
+    const hex = hslToHex(randomHue, randomSat, randomLight)
+    chooseBaseColor(hex)
+    announce(`Base color set to ${hex}`)
   }
 
   const getReadableTextColor = (backgroundColor: string): string => {
@@ -467,7 +403,8 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
           color: tokens.foreground
         }}
       >
-        {label}: {ratio.toFixed(1)}:1 {getContrastLevel(foreground, background)}
+        {/* Truncated, not rounded: 4.46:1 must not read "4.5:1" beside a level below AA. */}
+        {label}: {formatRatio(ratio)}:1 {getContrastLevel(foreground, background)}
       </span>
     )
   }
@@ -642,9 +579,10 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
               </div>
             </div>
 
+            {/* A picture of a success message, not a live region: the tool's one real status
+                region is at the top of the component. */}
             <div
               className="rounded-lg border border-l-4 p-4"
-              role="status"
               style={{
                 ...raisedStyle,
                 borderLeftColor: tokens.success
@@ -653,9 +591,9 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
               <div className="flex gap-3">
                 <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" style={{ color: tokens.success }} aria-hidden="true" />
                 <div>
-                  <p className="text-sm font-semibold">Accessible palette ready</p>
+                  <p className="text-sm font-semibold">Success state</p>
                   <p className="text-sm" style={{ color: tokens.muted }}>
-                    Use these tokens for readable alerts, status messages, and inline feedback.
+                    How alerts, status messages, and inline feedback look with these colors.
                   </p>
                 </div>
               </div>
@@ -769,12 +707,14 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
       <h3 className="font-semibold mb-3 text-lg">{title}</h3>
       <div className="space-y-3">
         {colors.map((color, index) => (
+          // No aria-label: it used to replace everything below, so the color name, HSL and RGB
+          // never reached a screen reader and the name did not match the visible text. The
+          // name is now the visible text with a hidden "Copy" in front.
           <button
             key={`${title}-${color.hex}-${index}`}
             type="button"
             className="group relative w-full overflow-hidden rounded-lg border text-left transition-all hover:ring-2 hover:ring-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             onClick={() => copyColor(color.hex)}
-            aria-label={`Copy ${color.hex} from the ${title} palette`}
           >
             <span
               className="block h-16 w-full"
@@ -782,17 +722,23 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
               aria-hidden="true"
             />
             <span className="block p-3">
-              <span className="flex items-center justify-between">
+              <span className="flex items-center justify-between gap-2">
                 <span>
-                  <span className="block font-mono text-sm font-medium">{color.hex}</span>
-                  <span className="block text-xs text-muted-foreground">{color.name}</span>
+                  <span className="block font-mono text-sm font-medium">
+                    <span className="sr-only">Copy </span>
+                    {color.hex}
+                  </span>{" "}
+                  <span className="block text-xs text-muted-foreground">
+                    {color.name}
+                    {color.role === "base" && ", base color"}
+                  </span>
                 </span>
                 {copied === color.hex && (
-                  <CheckCircle className="h-4 w-4 text-green-600" aria-hidden="true" />
+                  <CheckCircle className="h-4 w-4 shrink-0 text-green-600" aria-hidden="true" />
                 )}
-              </span>
+              </span>{" "}
               <span className="mt-2 block text-xs text-muted-foreground">
-                <span className="block">HSL: {color.hsl.h}°, {color.hsl.s}%, {color.hsl.l}%</span>
+                <span className="block">HSL: {color.hsl.h}°, {color.hsl.s}%, {color.hsl.l}%</span>{" "}
                 <span className="block">RGB: {color.rgb.r}, {color.rgb.g}, {color.rgb.b}</span>
               </span>
             </span>
@@ -802,19 +748,12 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
     </div>
   )
 
-  // Generate initial palette
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      generatePalette()
-    }, 0)
-
-    return () => window.clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
   return (
     <div className="max-w-6xl mx-auto">
       <h2 className="sr-only">Color palette generation workspace</h2>
+      <div role="status" aria-live="polite" className="sr-only">
+        {status}
+      </div>
       {/* Controls */}
       <Card className="mb-8">
         <CardHeader>
@@ -823,7 +762,7 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
             Generate Color Palette
           </CardTitle>
           <CardDescription>
-            Create accessible color palettes using color theory principles
+            Build a palette from one base color using color theory, then check it in the live preview
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -835,15 +774,25 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
                   id="base-color"
                   type="color"
                   value={baseColor}
-                  onChange={(e) => setBaseColor(e.target.value)}
+                  onChange={(e) => chooseBaseColor(e.target.value)}
                   className="w-20 h-10 p-1 border rounded"
                 />
                 <Input
+                  ref={baseInputRef}
                   type="text"
                   aria-label="Base color hex code"
-                  value={baseColor}
-                  onChange={(e) => setBaseColor(e.target.value)}
-                  className="flex-1"
+                  aria-invalid={baseError || undefined}
+                  aria-describedby={baseError ? "base-color-error" : undefined}
+                  value={baseInput}
+                  onChange={(e) => handleBaseInput(e.target.value)}
+                  onBlur={handleBaseBlur}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") generatePalette()
+                  }}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  className="flex-1 font-mono"
                   placeholder="#3b82f6"
                 />
                 <Button
@@ -851,16 +800,23 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
                   size="icon"
                   onClick={randomizeBaseColor}
                   title="Random color"
+                  aria-label="Random color"
+                  className="shrink-0"
                 >
                   <Shuffle className="h-4 w-4" />
                 </Button>
               </div>
+              {baseError && (
+                <p id="base-color-error" className="text-sm text-destructive">
+                  Enter a hex color such as #3b82f6 or #fff. Color names and rgb() values are not accepted here.
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="harmony">Color Harmony</Label>
               <Select value={harmony} onValueChange={(value) => setHarmony(value as ColorHarmony)}>
-                <SelectTrigger className="bg-background" aria-label="Color harmony">
+                <SelectTrigger id="harmony" className="bg-background" aria-label="Color harmony">
                   <SelectValue placeholder="Select harmony" />
                 </SelectTrigger>
                 <SelectContent className="bg-background border">
@@ -875,22 +831,12 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
             </div>
 
             <div className="flex items-end gap-2">
-              <Button 
+              <Button
                 onClick={generatePalette}
-                disabled={isGenerating}
                 className="flex-1"
               >
-                {isGenerating ? (
-                  <>
-                    <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="mr-2 h-4 w-4" />
-                    Generate
-                  </>
-                )}
+                <Sparkles className="mr-2 h-4 w-4" />
+                Generate
               </Button>
             </div>
           </div>
@@ -909,10 +855,10 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
                     {palette.name}
                   </CardTitle>
                   <CardDescription>
-                    {palette.harmony.charAt(0).toUpperCase() + palette.harmony.slice(1)} color harmony
+                    {harmonyLabel(palette.harmony)} color harmony from {palette.base}
                   </CardDescription>
                 </div>
-                <div className="flex gap-2 w-full md:w-auto">
+                <div className="flex flex-wrap gap-2 w-full md:w-auto">
                   <Button
                     variant="outline"
                     onClick={copyPalette}
@@ -931,10 +877,26 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
                   </Button>
                   <Button
                     variant="outline"
+                    onClick={copyShareLink}
+                  >
+                    {copied === 'share' ? (
+                      <>
+                        <CheckCircle className="mr-2 h-4 w-4 text-green-600" />
+                        Link copied
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="mr-2 h-4 w-4" />
+                        Copy share link
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    variant="outline"
                     onClick={() => exportPalette('json')}
                   >
                     <Download className="mr-2 h-4 w-4" />
-                    Export
+                    Export JSON
                   </Button>
                 </div>
               </div>
@@ -1036,6 +998,16 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
                   <span>Copy CSS</span>
                 </Button>
               </div>
+              <p className="mt-4 text-sm text-muted-foreground">
+                Want the reasoning behind these checks?{" "}
+                <Link
+                  href="/courses/accessible-design"
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  Accessible Design for Designers
+                </Link>
+                , our online course, covers color and contrast alongside typography, focus states and forms. It is still in development.
+              </p>
             </CardContent>
           </Card>
 

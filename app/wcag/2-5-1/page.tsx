@@ -635,7 +635,7 @@ export default function WCAG251Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-5-1"
             content="pointer gestures multipoint gestures path-based gestures pinch to zoom swipe carousel single pointer alternative touch accessibility motor disability input modalities dragging movements pointer cancellation WCAG 2.5.1 Level A"
             maxItems={6}
           />

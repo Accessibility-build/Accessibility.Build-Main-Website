@@ -90,7 +90,7 @@ export function Inspector() {
   }, [v.target, v.aa, v.aaa])
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-5">
         <fieldset>
           <legend className="text-sm font-semibold text-slate-900 dark:text-white">Hit area</legend>

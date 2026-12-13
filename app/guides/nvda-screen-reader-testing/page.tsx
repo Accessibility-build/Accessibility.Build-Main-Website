@@ -25,6 +25,7 @@ import {
 import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
 
 const pageTitle = "NVDA Screen Reader Testing: The Complete Guide"
 const pageDescription =
@@ -282,10 +283,15 @@ export default function NvdaScreenReaderTestingGuidePage() {
                   <Link href="/guides/axe-vs-wave" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     axe and WAVE
                   </Link>{" "}
-                  catch roughly a third of issues; the rest — does this actually
-                  make sense when read aloud? — needs a human listening with a
-                  real screen reader. This guide is the NVDA-specific companion
-                  to our{" "}
+                  find only part of what is wrong: in our{" "}
+                  <Link href={AUTOMATED_COVERAGE.benchmarkRoute} className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    four-tool benchmark
+                  </Link>
+                  , each checker found {AUTOMATED_COVERAGE.benchmarkRange} of
+                  the seeded defects. The rest, such as whether a page makes
+                  sense when read aloud, needs a human listening with a real
+                  screen reader. This guide is the NVDA-specific companion to
+                  our{" "}
                   <Link href="/guides/jaws-screen-reader-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     JAWS testing guide
                   </Link>
@@ -888,7 +894,7 @@ export default function NvdaScreenReaderTestingGuidePage() {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/nvda-screen-reader-testing"
                 content="nvda screen reader testing browse mode focus mode nvda modifier key elements list keyboard commands cheat sheet accessible name role value status messages aria live region wcag 4.1.2 4.1.3 1.1.1 keyboard accessibility screen reader"
                 title="Related Guides & Tools"
                 maxItems={6}

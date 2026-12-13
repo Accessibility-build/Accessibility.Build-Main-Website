@@ -25,6 +25,80 @@ import {
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { SourcesList } from "@/components/compliance/sources-list"
+import { AUDIT_MARKET_PRICE, AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { keyRulings, may2026RegulatorySnapshot } from "@/lib/data/lawsuit-statistics"
+import { lawSource, rulingSource, siteSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
+import { serviceStartingPrices } from "@/lib/service-pricing"
+
+// Facts on this page come from the site's own trackers, so they follow the data:
+// - FTC order: the "FTC final order against accessiBe" row of keyRulings in
+//   lib/data/lawsuit-statistics.ts (proposed 3 January 2025, approved 22 April
+//   2025, $1 million).
+// - Widget counts: the UsableNet items of may2026RegulatorySnapshot in the same
+//   file, printed as written there.
+// - UserWay class action: our 26 May 2026 article
+//   (scripts/blog-new/overlay-lawsuits-2026-userway-class-action.mjs) and the two
+//   sources it cites. Nothing later than that article is in the repo.
+// - State government overlay study and the UsableNet tracker link: the evidence
+//   list on /tools/overlay-detector.
+const ftcOrderRow = keyRulings.find((ruling) => ruling.caseName.includes("accessiBe"))
+if (!ftcOrderRow) {
+  throw new Error('accessibility-overlays: no "accessiBe" row in keyRulings (lib/data/lawsuit-statistics.ts)')
+}
+// Re-bound after the guard so the narrowed type holds inside the page component.
+const ftcOrder = ftcOrderRow
+const ftcOrderDate = new Date(`${ftcOrder.date}T00:00:00Z`).toLocaleDateString("en-GB", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+})
+const FTC_ORDER_PROPOSED = "3 January 2025"
+
+const trackerCheckedOn = new Date(`${may2026RegulatorySnapshot.asOfDate}T00:00:00Z`).toLocaleDateString("en-GB", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+})
+const usableNetMonthly = may2026RegulatorySnapshot.items.find((item) => item.label.startsWith("UsableNet counted"))
+// The "roughly 20%" mid-year widget share printed below is from the item
+// "UsableNet projects roughly 6,000+ combined filings for 2026" in the same snapshot.
+
+const USABLENET_TRACKER_URL = "https://info.usablenet.com/ada-website-compliance-lawsuit-tracker"
+const STATE_OVERLAY_STUDY_URL = "https://www.lflegal.com/2026/10/guest-article-overlays/"
+const USERWAY_LFLEGAL_URL = "https://www.lflegal.com/2025/02/userway-overlay-lawsuit/"
+const USERWAY_TITLE2_URL = "https://title2.info/article/the-userway-overlay-lawsuit/"
+const USERWAY_ARTICLE_ROUTE = "/blog/overlay-lawsuits-2026-userway-class-action"
+
+const ownAuditFrom = `$${serviceStartingPrices.audits.toLocaleString("en-US")}`
+const ownRemediationFrom = `$${serviceStartingPrices.remediation.toLocaleString("en-US")}`
+
+const textLink = "text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"
+
+const pageSources: PageSource[] = [
+  rulingSource("accessiBe", `FTC approves final order requiring accessiBe to pay $1 million (FTC press release, ${ftcOrderDate})`),
+  {
+    label: "UsableNet, ADA website compliance lawsuit tracker",
+    href: USABLENET_TRACKER_URL,
+    note: "Monthly filing counts, including defendants that were running a third-party widget",
+  },
+  SHARED_SOURCES.usableNetMidYear2026,
+  {
+    label: "Why Accessibility Overlays Don't Work: Findings from U.S. State Government Websites (Law Office of Lainey Feingold, guest article, 28 October 2026)",
+    href: STATE_OVERLAY_STUDY_URL,
+  },
+  { label: "Law Office of Lainey Feingold, on the UserWay overlay lawsuit", href: USERWAY_LFLEGAL_URL },
+  { label: "Title2.info, the UserWay overlay lawsuit", href: USERWAY_TITLE2_URL },
+  siteSource(USERWAY_ARTICLE_ROUTE, "The UserWay class action, our article of 26 May 2026 (Accessibility.build)"),
+  lawSource("section-508", "Section508.gov", "The Revised 508 Standards incorporate WCAG 2.0 Level AA"),
+  SHARED_SOURCES.toolsBenchmark,
+  SHARED_SOURCES.dequeCoverageStudy,
+  siteSource("/cases/robles-v-dominos", "Robles v. Domino's Pizza case study (Accessibility.build)"),
+  SHARED_SOURCES.lawsuitTracker,
+  SHARED_SOURCES.auditCostGuide,
+]
 
 export const metadata: Metadata = {
   title:
@@ -95,8 +169,7 @@ const faqItems = [
   },
   {
     question: "Can I get sued for using an overlay?",
-    answer:
-      "Yes. Websites using accessibility overlays have been named in hundreds of ADA lawsuits. Courts have consistently ruled that the presence of an overlay does not constitute compliance with the ADA or WCAG standards. In some cases, the overlay itself introduced additional barriers that strengthened the plaintiff's case.",
+    answer: `Yes. An overlay leaves the barriers in the page, so it leaves the legal exposure too, and no product can guarantee that a website is immune from a lawsuit. UsableNet's lawsuit tracker reports each month how many newly sued defendants were running a third-party accessibility widget; the latest count is in the legal risks section of this guide. Regulators have acted against the marketing as well: on ${ftcOrderDate} the US Federal Trade Commission approved a final order requiring overlay vendor accessiBe to pay $1 million over claims that its AI tool could make any website WCAG compliant. In February 2026 a federal magistrate judge recommended that key parts of a customer's class action against UserWay proceed.`,
   },
   {
     question: "How do I remove an overlay from my site?",
@@ -115,8 +188,7 @@ const faqItems = [
   },
   {
     question: "How much does real accessibility remediation cost?",
-    answer:
-      "Costs vary widely depending on site complexity. A basic audit for a small site might cost $3,000 to $10,000, while enterprise-level remediation can range from $25,000 to $100,000 or more. However, building accessibility into your development process from the start is far more cost-effective than retroactive fixes. Training your team in accessible development practices is one of the best long-term investments.",
+    answer: `It starts with an audit, and audit prices are published. ${AUDIT_MARKET_PRICE.sentence} Our own fixed-price WCAG 2.2 AA audits start at ${ownAuditFrom}. Remediation is priced separately because it depends on what the audit finds: our remediation support starts at ${ownRemediationFrom}, and we know of no reliable published market range for remediation, so this guide does not quote one. Each published audit price and its source is listed in our audit cost guide at accessibility.build/guides/accessibility-audit-cost.`,
   },
 ]
 
@@ -297,11 +369,21 @@ export default function AccessibilityOverlaysGuidePage() {
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                      Automated tools can only catch approximately 30-40% of
-                      WCAG issues. The majority of accessibility barriers
-                      require human judgment to identify, including problems
-                      with reading order, meaningful alternative text, and
-                      logical content structure.
+                      An overlay can only repair what software can detect,
+                      and automated detection finds part of the problem.{" "}
+                      {AUTOMATED_COVERAGE.sentence}{" "}
+                      {AUTOMATED_COVERAGE.byVolumeCaveat} Reading order,
+                      meaningful alternative text and logical content
+                      structure are among the things a person has to check.
+                      See the{" "}
+                      <Link href={AUTOMATED_COVERAGE.benchmarkRoute} className={textLink}>
+                        testing tools benchmark
+                      </Link>{" "}
+                      and{" "}
+                      <a href={AUTOMATED_COVERAGE.dequeUrl} className={textLink}>
+                        Deque&apos;s study
+                      </a>
+                      .
                     </p>
                   </CardContent>
                 </Card>
@@ -366,6 +448,22 @@ export default function AccessibilityOverlaysGuidePage() {
                   </CardContent>
                 </Card>
               </div>
+              <p className="text-muted-foreground leading-relaxed mt-8">
+                The new barriers are documented. A{" "}
+                <a href={STATE_OVERLAY_STUDY_URL} className={textLink}>
+                  study of US state government websites
+                </a>
+                , published on 28 October 2026 as a guest article on Lainey
+                Feingold&apos;s site by Alison Walden and Matt Vitale of
+                Publicis Sapient, found seven states using overlays from five
+                companies. When the authors tested the overlay features,
+                several made things worse: a low-vision mode sometimes reduced
+                contrast, enlarged text covered other controls, a
+                &ldquo;simplify page&rdquo; mode kept link text but stopped
+                the links working, one overlay could not be operated by
+                keyboard, and one &ldquo;blind&rdquo; profile started reading
+                aloud over the user&apos;s own screen reader.
+              </p>
             </div>
           </section>
 
@@ -378,28 +476,109 @@ export default function AccessibilityOverlaysGuidePage() {
               </h2>
               <div className="prose prose-slate dark:prose-invert max-w-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Using an accessibility overlay does not protect your
-                  organization from legal liability. In fact, the presence of
-                  an overlay may increase your legal risk. Courts have
-                  repeatedly ruled that overlays do not constitute ADA
-                  compliance.
+                  An overlay does not protect an organization from an
+                  accessibility lawsuit. No product can guarantee that a
+                  website is accessible or immune from a claim, and three
+                  things on the public record show how that plays out: sites
+                  running widgets are still sued, a regulator has acted
+                  against a vendor&apos;s compliance claims, and a customer is
+                  suing a vendor over its legal protection promise.
+                </p>
+
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white mt-8 mb-3">
+                  Sites with widgets are still sued
+                </h3>
+                {usableNetMonthly ? (
+                  <p className="text-muted-foreground leading-relaxed mb-4">
+                    From our{" "}
+                    <Link href="/research/accessibility-lawsuits" className={textLink}>
+                      lawsuit tracker
+                    </Link>
+                    , checked on {trackerCheckedOn}: {usableNetMonthly.detail} The counts
+                    come from{" "}
+                    <a href={USABLENET_TRACKER_URL} className={textLink}>
+                      UsableNet&apos;s tracker
+                    </a>
+                    .
+                  </p>
+                ) : null}
+                <p className="text-muted-foreground leading-relaxed mb-4">
+                  The half-year picture is similar.{" "}
+                  <a href={SHARED_SOURCES.usableNetMidYear2026.href} className={textLink}>
+                    UsableNet&apos;s mid-year 2026 report
+                  </a>{" "}
+                  found that roughly 20% of the companies sued for digital
+                  accessibility had an accessibility widget or overlay
+                  installed.
+                </p>
+
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white mt-8 mb-3">
+                  The FTC order against accessiBe
+                </h3>
+                <p className="text-muted-foreground leading-relaxed mb-4">
+                  On {ftcOrderDate} the US Federal Trade Commission{" "}
+                  <a href={ftcOrder.sourceUrl} className={textLink}>
+                    approved a final order
+                  </a>{" "}
+                  requiring overlay vendor accessiBe to pay $1 million. The
+                  order, first proposed on {FTC_ORDER_PROPOSED}, followed
+                  claims that the company&apos;s AI tool could make any
+                  website WCAG compliant, and reviews that were presented as
+                  independent. It bars accessiBe from claiming that its
+                  automated products can make a website WCAG compliant, or
+                  keep it compliant, without evidence to support the claim.
+                </p>
+
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white mt-8 mb-3">
+                  The UserWay class action
+                </h3>
+                <p className="text-muted-foreground leading-relaxed mb-4">
+                  Bloomsybox, a small online flower delivery business, filed a
+                  class action against overlay vendor UserWay. According to
+                  the complaint, Bloomsybox subscribed to the overlay in 2023
+                  and was served with an ADA website accessibility lawsuit
+                  about six months later. The complaint says the overlay had
+                  not fixed problems such as missing alternative text and
+                  broken keyboard navigation, and that the advertised
+                  &ldquo;$1 million legal protection&rdquo; did not stop the
+                  business being sued. It claims breach of contract,
+                  violation of the Delaware Consumer Fraud Act, violation of
+                  the Magnuson-Moss Warranty Act and negligent
+                  misrepresentation.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  In landmark cases such as <strong>Robles v. Domino's
-                  Pizza</strong>, courts established that websites must be
-                  accessible under the ADA. Subsequent cases, including
-                  suits involving overlay-equipped websites, have confirmed
-                  that the mere presence of a widget is not a valid defense.
-                  In <strong>Murphy v. Eyebobs</strong>, the court found
-                  accessibility barriers persisted despite the defendant's use
-                  of an overlay product.
+                  In February 2026, after UserWay moved to dismiss, a federal
+                  magistrate judge recommended that key parts of the case
+                  proceed. A recommendation of that kind does not decide the
+                  merits, and these are allegations, not findings. That was
+                  the position when we covered the case on 26 May 2026 in{" "}
+                  <Link href={USERWAY_ARTICLE_ROUTE} className={textLink}>
+                    our article on the UserWay class action
+                  </Link>
+                  ; the accounts by{" "}
+                  <a href={USERWAY_LFLEGAL_URL} className={textLink}>
+                    Lainey Feingold
+                  </a>{" "}
+                  and{" "}
+                  <a href={USERWAY_TITLE2_URL} className={textLink}>
+                    Title2.info
+                  </a>{" "}
+                  have the detail.
                 </p>
+
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white mt-8 mb-3">
+                  Where the duty comes from
+                </h3>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  According to data tracked by accessibility law firms,
-                  hundreds of ADA digital accessibility lawsuits have been
-                  filed against websites actively using overlay products. In
-                  many of these cases, the overlay itself created additional
-                  barriers that strengthened the plaintiff's claims.
+                  The duty to make a website usable does not depend on which
+                  tools are installed. In{" "}
+                  <Link href="/cases/robles-v-dominos" className={textLink}>
+                    Robles v. Domino&apos;s Pizza
+                  </Link>
+                  , the Ninth Circuit ruled in 2019 that the ADA applies to
+                  Domino&apos;s website and mobile app. A widget does not
+                  change the code that assistive technology reads, and that
+                  code is what a tester or a claimant will look at.
                 </p>
                 <div className="rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/20 p-4 mt-6">
                   <div className="flex items-start gap-3">
@@ -443,7 +622,17 @@ export default function AccessibilityOverlaysGuidePage() {
                       comprehensive audit combining automated scanning with
                       manual expert testing. A thorough audit identifies the
                       full range of barriers, not just the subset that tools
-                      can detect.
+                      can detect. Published prices for a small business site
+                      run from roughly {AUDIT_MARKET_PRICE.smallSiteRange};
+                      our{" "}
+                      <Link href={AUDIT_MARKET_PRICE.sourceRoute} className={textLink}>
+                        audit cost guide
+                      </Link>{" "}
+                      lists each one with its source, and our own{" "}
+                      <Link href="/services/accessibility-audits" className={textLink}>
+                        fixed-price audits
+                      </Link>{" "}
+                      start at {ownAuditFrom}.
                     </p>
                   </div>
                 </li>
@@ -574,10 +763,20 @@ export default function AccessibilityOverlaysGuidePage() {
             </div>
           </section>
 
+          {/* Sources */}
+          <div className="pb-12 px-4 sm:px-6">
+            <div className="container mx-auto max-w-4xl">
+              <SourcesList
+                sources={pageSources}
+                intro={`Lawsuit and enforcement figures are the ones in our lawsuit tracker, last checked on ${trackerCheckedOn}. The UserWay case is as we reported it on 26 May 2026.`}
+              />
+            </div>
+          </div>
+
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessibility-overlays"
                 content="accessibility overlay audit compliance alternative"
                 title="Related Tools & Resources"
                 maxItems={6}

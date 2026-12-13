@@ -237,7 +237,7 @@ export default function ImageColorPickerPage() {
           </div>
 
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/image-color-picker"
               content="color picker image extraction design tools palette generator contrast checker WCAG 1.4.3 non-text contrast"
               title="Related Tools & Resources"
               maxItems={3}

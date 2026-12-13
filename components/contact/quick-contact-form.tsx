@@ -2,62 +2,50 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useForm } from "@formspree/react"
-import posthog from "posthog-js"
+import { capture } from "@/lib/analytics/capture"
 import { CheckCircle2, Loader2, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { company } from "@/lib/company"
+import {
+  contactReasons as reasons,
+  initialReason,
+  needsFiles,
+  reasonLabel as labelForReason,
+  sendFilesHint,
+  type ContactReason,
+  type EnquiryContext,
+} from "@/components/contact/enquiry-context"
+import { normalizeInputUrl } from "@/lib/url-safety"
 
-/**
- * Five one-click reasons, in plain language, replacing the old seven-option
- * admin taxonomy ("Editorial correction or source update", "Account or
- * billing"). Routing still works, but choosing costs a click rather than
- * reading a dropdown of internal categories. "general" is the default so the
- * field never blocks a submit.
- */
-const reasons = [
-  ["general", "General question"],
-  ["project", "Project or audit enquiry"],
-  ["tool-support", "Tool support"],
-  ["accessibility-feedback", "Accessibility barrier"],
-  ["privacy-billing", "Privacy or billing"],
-] as const
-
-const reasonAliases: Record<string, string> = {
-  support: "tool-support",
-  tool: "tool-support",
-  billing: "privacy-billing",
-  account: "privacy-billing",
-  privacy: "privacy-billing",
-  accessibility: "accessibility-feedback",
-  correction: "general",
-  editorial: "general",
-  partnership: "general",
-  media: "general",
-  speaking: "general",
-  general: "general",
-  project: "project",
-  audit: "project",
-}
+// The five one-click reasons live in enquiry-context.ts, shared with
+// /api/contact. They replaced the old seven-option admin taxonomy ("Editorial
+// correction or source update", "Account or billing"): routing still works, but
+// choosing costs a click rather than reading a dropdown of internal categories.
 
 type FieldName = "name" | "email" | "message"
 
 type QuickContactFormProps = {
-  requestedTopic?: string
+  /**
+   * What the sender had selected on the page they came from (service, package,
+   * PDF page band, credit plan, topic). Read from the URL by <ContactForm>.
+   */
+  context?: EnquiryContext
+  /** The same selection as one readable line, e.g. "Product Audit (Accessibility audit)". */
+  about?: string | null
 }
 
-export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
-  const [submission, handleSubmit] = useForm("xpwdbywd")
+const noContext: EnquiryContext = {}
 
-  const [reason, setReason] = useState(() => {
-    if (!requestedTopic) return "general"
-    const normalized = requestedTopic.toLowerCase()
-    return reasons.some(([value]) => value === normalized)
-      ? normalized
-      : reasonAliases[normalized] || "general"
-  })
+export function QuickContactForm({ context = noContext, about = null }: QuickContactFormProps) {
+  // Formspree is the second route: it is used only when /api/contact fails.
+  const [submission, handleSubmit] = useForm("xpwdbywd")
+  const [sending, setSending] = useState(false)
+  const [sent, setSent] = useState(false)
+
+  const [reason, setReason] = useState<ContactReason>(() => initialReason(context))
   // One object rather than five useStates, so re-validation can be handed the
   // NEW values synchronously. Validating straight after a setState reads the
   // previous render's value, which left an error (and aria-invalid) stuck on
@@ -70,6 +58,20 @@ export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
     pageUrl: "",
   })
   const { name, email, message, organization, pageUrl } = values
+
+  // A scan result links here with the scanned site handed over in sessionStorage (never in the URL),
+  // so the enquiry starts with the website already filled in. Read once, then cleared.
+  useEffect(() => {
+    try {
+      const handedOver = window.sessionStorage.getItem("a11y:contact-website")
+      if (!handedOver) return
+      window.sessionStorage.removeItem("a11y:contact-website")
+      setValues((current) => (current.pageUrl.trim() ? current : { ...current, pageUrl: handedOver.slice(0, 2048) }))
+    } catch {
+      // Storage can be unavailable (private browsing); the field simply stays empty.
+    }
+  }, [])
+  const [legalDeadline, setLegalDeadline] = useState(false)
 
   const [errors, setErrors] = useState<Partial<Record<FieldName | "url", string>>>({})
   // Validation timing, per the site's own accessible-form-validation guide:
@@ -90,22 +92,20 @@ export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
     }
   }, [pendingSummaryFocus])
 
-  const reasonLabel = reasons.find(([value]) => value === reason)?.[1] || "General question"
+  const reasonLabel = labelForReason(reason)
 
   const validate = (v: typeof values) => {
     const next: Partial<Record<FieldName | "url", string>> = {}
-    if (!v.name.trim()) next.name = "Enter your name so we know who we are replying to."
+    if (!v.name.trim()) next.name = "Enter your name so I know who I am replying to."
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim()))
-      next.email = "Enter an email address we can reply to."
+      next.email = "Enter an email address I can reply to."
     if (v.message.trim().length < 10)
       next.message = "Add a sentence or two about what you need."
     if (v.pageUrl.trim()) {
-      try {
-        const parsed = new URL(v.pageUrl.trim())
-        if (!(["http:", "https:"] as string[]).includes(parsed.protocol)) throw new Error("bad protocol")
-      } catch {
-        next.url = "Enter a full URL starting with https://"
-      }
+      // "example.com" is fine: the scheme is added for the sender.
+      const parsed = normalizeInputUrl(v.pageUrl)
+      if (!parsed || !parsed.hostname.includes("."))
+        next.url = "Enter a website address like example.com, or leave it blank."
     }
     return next
   }
@@ -130,43 +130,96 @@ export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
       return
     }
 
-    posthog.capture("contact_form_submitted", {
+    capture("contact_form_submitted", {
       form_type: "quick_message",
       topic: reason,
       has_organization: organization.trim().length > 0,
+      has_website: pageUrl.trim().length > 0,
+      has_selection: Boolean(about),
+      legal_deadline: legalDeadline,
       message_length: message.trim().length,
     })
 
-    const honeypot = new FormData(event.currentTarget).get("_gotcha")
+    const honeypotValue = new FormData(event.currentTarget).get("_gotcha")
+    const honeypot = typeof honeypotValue === "string" ? honeypotValue : ""
+    setSending(true)
+
+    // First route: the site's own endpoint, which saves the enquiry as an
+    // inbound lead and emails me with the sender as reply-to.
+    let delivered = false
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          form: "quick",
+          topic: reason,
+          name: name.trim(),
+          email: email.trim(),
+          message: message.trim(),
+          organization: organization.trim(),
+          website: pageUrl.trim(),
+          legalDeadline,
+          context: {
+            service: context.service,
+            package: context.package,
+            band: context.band,
+            plan: context.plan,
+          },
+          _gotcha: honeypot,
+        }),
+      })
+      delivered = response.ok
+    } catch {
+      delivered = false
+    }
+
+    if (delivered) {
+      setSent(true)
+      setSending(false)
+      return
+    }
+
+    // Second route: Formspree, so an outage on our side never loses a message.
     const form = new FormData()
     form.append("form_type", "Accessibility.build contact message")
-    form.append("_subject", `${reasonLabel} from ${name.trim()}`)
+    form.append("_subject", `${about ?? reasonLabel} from ${name.trim()}`)
     form.append("reason", reasonLabel)
+    form.append("about", about ?? "Nothing selected")
     form.append("name", name.trim())
     form.append("email", email.trim())
     form.append("organization", organization.trim() || "Not supplied")
-    form.append("page_or_reference_url", pageUrl.trim() || "Not supplied")
+    form.append("website", pageUrl.trim() || "Not supplied")
+    form.append("legal_deadline_or_demand_letter", legalDeadline ? "Yes" : "Not ticked")
     form.append("message", message.trim())
-    form.append("_gotcha", typeof honeypot === "string" ? honeypot : "")
+    form.append("_gotcha", honeypot)
     await handleSubmit(form)
+    setSending(false)
   }
 
-  if (submission.succeeded) {
+  const submitting = sending || submission.submitting
+
+  if (sent || submission.succeeded) {
     return (
       <div className="py-12 text-center" role="status">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950/50">
           <CheckCircle2 className="h-8 w-8 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
         </span>
         <h3 className="mt-5 text-2xl font-semibold text-slate-950 dark:text-white">
-          Thanks, that reached us.
+          Thanks, that reached me.
         </h3>
         <p className="mx-auto mt-3 max-w-sm leading-7 text-muted-foreground">
-          You will get a reply from the {company.brandName} team {company.responseTime.toLowerCase()}. If it is urgent, email{" "}
+          I will reply {company.responseTime.toLowerCase()}. If it is urgent, email{" "}
           <a href={`mailto:${company.email}`} className="font-medium text-foreground underline">
             {company.email}
           </a>
           .
         </p>
+        {needsFiles(context) && (
+          <p className="mx-auto mt-3 max-w-sm leading-7 text-muted-foreground">
+            To send your documents, reply to my email with the files or a share link.
+          </p>
+        )}
         <Button
           type="button"
           variant="outline"
@@ -179,9 +232,9 @@ export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
     )
   }
 
-  const errorList = (["name", "email", "message", "url"] as const)
+  const errorList = (["name", "email", "url", "message"] as const)
     .filter((key) => errors[key])
-    .map((key) => ({ key, id: key === "url" ? "contact-page-url" : `contact-${key}`, text: errors[key] as string }))
+    .map((key) => ({ key, id: key === "url" ? "contact-website" : `contact-${key}`, text: errors[key] as string }))
 
   const describedBy = (field: FieldName | "url", extra?: string) => {
     const ids = [extra, errors[field] ? `${field}-error` : undefined].filter(Boolean)
@@ -290,9 +343,39 @@ export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
           )}
         </div>
 
+        {/* Visible, not tucked into the optional block below: the site is the
+            first thing I look at, and a domain is what ties the enquiry to an
+            organisation in the lead list. Still optional. */}
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor="contact-website">Website (optional)</Label>
+          <Input
+            id="contact-website"
+            name="website"
+            type="text"
+            inputMode="url"
+            autoComplete="url"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="example.com"
+            value={pageUrl}
+            onChange={(event) => setField("pageUrl", event.target.value)}
+            aria-invalid={errors.url ? true : undefined}
+            aria-describedby={describedBy("url", "website-hint")}
+          />
+          {errors.url ? (
+            <p id="url-error" className="text-sm text-red-700 dark:text-red-300">
+              {errors.url}
+            </p>
+          ) : (
+            <p id="website-hint" className="text-sm text-muted-foreground">
+              The site or page this is about, if there is one.
+            </p>
+          )}
+        </div>
+
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="contact-message">
-            How can we help? <span className="text-red-600 dark:text-red-400">*</span>
+            How can I help? <span className="text-red-600 dark:text-red-400">*</span>
           </Label>
           <Textarea
             id="contact-message"
@@ -311,51 +394,53 @@ export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
             </p>
           ) : (
             <p id="message-hint" className="text-sm text-muted-foreground">
-              No need to write a brief. We will ask if we need more.
+              No need to write a brief. I will ask if I need more.
+              {needsFiles(context) ? ` ${sendFilesHint}` : ""}
             </p>
           )}
         </div>
       </div>
 
-      {/* Optional extras, collapsed by default so the form reads as three
-          fields. Native <details> per the site's own disclosure guidance. */}
+      {/* Stored with the enquiry so I can see it at a glance. It makes no
+          promise about a faster reply, and the label does not suggest one. */}
+      <label
+        htmlFor="contact-legal-deadline"
+        className="flex cursor-pointer items-start gap-3 rounded-lg border border-input px-4 py-3 text-sm text-slate-900 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 dark:text-slate-200"
+      >
+        <input
+          id="contact-legal-deadline"
+          name="legal_deadline"
+          type="checkbox"
+          checked={legalDeadline}
+          onChange={(event) => setLegalDeadline(event.target.checked)}
+          className="mt-0.5 h-5 w-5 shrink-0 rounded border-input accent-teal-800 focus-visible:outline-none dark:accent-teal-500"
+        />
+        <span className="leading-6">
+          I have a legal deadline or have received a demand letter{" "}
+          <span className="text-muted-foreground">(optional)</span>
+        </span>
+      </label>
+
+      {/* The one remaining extra, collapsed so the form still reads as short.
+          Native <details> per the site's own disclosure guidance. */}
       <details className="group rounded-lg border border-input bg-muted/30 px-4 py-3">
         <summary className="cursor-pointer list-none text-sm font-medium text-slate-900 dark:text-slate-200">
           <span className="inline-flex items-center gap-2">
             <span aria-hidden="true" className="transition-transform group-open:rotate-90">
               &#9656;
             </span>
-            Add a few details (optional)
+            Add your organization (optional)
           </span>
         </summary>
-        <div className="mt-4 grid gap-5 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="contact-organization">Organization</Label>
-            <Input
-              id="contact-organization"
-              autoComplete="organization"
-              value={organization}
-              onChange={(event) => setField("organization", event.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="contact-page-url">Relevant page URL</Label>
-            <Input
-              id="contact-page-url"
-              type="url"
-              inputMode="url"
-              placeholder="https://"
-              value={pageUrl}
-              onChange={(event) => setField("pageUrl", event.target.value)}
-              aria-invalid={errors.url ? true : undefined}
-              aria-describedby={describedBy("url")}
-            />
-            {errors.url && (
-              <p id="url-error" className="text-sm text-red-700 dark:text-red-300">
-                {errors.url}
-              </p>
-            )}
-          </div>
+        <div className="mt-4 space-y-2">
+          <Label htmlFor="contact-organization">Organization</Label>
+          <Input
+            id="contact-organization"
+            name="organization"
+            autoComplete="organization"
+            value={organization}
+            onChange={(event) => setField("organization", event.target.value)}
+          />
         </div>
       </details>
 
@@ -364,17 +449,17 @@ export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
           role="alert"
           className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200"
         >
-          That did not send, and the fault is probably ours. Please email{" "}
+          That did not send, and the fault is probably mine. Please email{" "}
           <a href={`mailto:${company.email}`} className="font-medium underline">
             {company.email}
           </a>{" "}
-          instead and we will pick it up.
+          instead and I will pick it up.
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-4 pt-2">
-        <Button type="submit" size="lg" disabled={submission.submitting} className="gap-2">
-          {submission.submitting ? (
+        <Button type="submit" size="lg" disabled={submitting} className="gap-2">
+          {submitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               Sending
@@ -395,6 +480,7 @@ export function QuickContactForm({ requestedTopic }: QuickContactFormProps) {
         type="text"
         name="_gotcha"
         tabIndex={-1}
+        aria-label="Leave this field empty"
         autoComplete="off"
         className="hidden"
         aria-hidden="true"

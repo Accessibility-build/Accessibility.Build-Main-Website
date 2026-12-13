@@ -5,6 +5,7 @@ import { ServiceHero } from "@/components/services/service-hero"
 import { ProcessSteps } from "@/components/services/process-steps"
 import { FAQSection } from "@/components/services/faq-section"
 import { ServicePricing } from "@/components/services/service-pricing"
+import { ServiceProof } from "@/components/services/service-proof"
 import { TriggerFacts, TriggerSources } from "@/components/services/trigger-facts"
 import { ServiceStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { Button } from "@/components/ui/button"
@@ -14,7 +15,7 @@ const pricing = servicePricing.aoda
 const path = "/services/aoda-compliance"
 const title = "AODA Website Compliance"
 const pageDescription =
-  "AODA website audits against WCAG 2.0 AA and the documents behind your 2026 compliance report, for Ontario organizations. Fixed prices in Canadian dollars from CA$1,190."
+  "AODA website audits against WCAG 2.0 AA and the documents behind your 2026 compliance report, for Ontario organizations. Fixed prices from CA$1,190."
 const ogImage = `/api/og?title=${encodeURIComponent(title)}&section=Services`
 
 export const metadata: Metadata = {
@@ -181,6 +182,8 @@ export default function AodaCompliancePage() {
         </div>
         <ProcessSteps steps={process} />
       </section>
+
+      <ServiceProof />
 
       <ServicePricing pricing={pricing} />
 

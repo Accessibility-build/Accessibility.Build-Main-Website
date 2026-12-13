@@ -16,11 +16,13 @@ const sections = [
     { id: 'issues', label: 'Common Mistakes', icon: AlertTriangle, color: 'bg-red-500', textColor: 'text-red-600' },
 ];
 
+// 700 shades: white text is at least 5.01:1 on every stop (green-700 is the lowest). The 500 shades
+// were as low as 2.27:1 (white on green-500), under the 4.5:1 the slide descriptions need.
 const slides = [
-    { id: 1, title: 'Accessible Design', description: 'Building for everyone', color: 'from-blue-500 to-cyan-500' },
-    { id: 2, title: 'Keyboard Navigation', description: 'Full control without a mouse', color: 'from-violet-500 to-purple-500' },
-    { id: 3, title: 'Screen Reader Support', description: 'Meaningful announcements', color: 'from-rose-500 to-pink-500' },
-    { id: 4, title: 'Motion Preferences', description: 'Respecting user choices', color: 'from-emerald-500 to-green-500' },
+    { id: 1, title: 'Accessible Design', description: 'Building for everyone', color: 'from-blue-700 to-cyan-700' },
+    { id: 2, title: 'Keyboard Navigation', description: 'Full control without a mouse', color: 'from-violet-700 to-purple-700' },
+    { id: 3, title: 'Screen Reader Support', description: 'Meaningful announcements', color: 'from-rose-700 to-pink-700' },
+    { id: 4, title: 'Motion Preferences', description: 'Respecting user choices', color: 'from-emerald-700 to-green-700' },
 ];
 
 export default function CarouselsPatternPage() {
@@ -31,7 +33,7 @@ export default function CarouselsPatternPage() {
 
             <div className="pt-8 pb-6 px-4 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
                 <div className="max-w-6xl mx-auto">
-                    <Link href="/learn" className="inline-flex items-center gap-2 text-muted-foreground hover:text-rose-600 transition-colors mb-4 group text-sm">
+                    <Link href="/learn" className="inline-flex items-center gap-2 text-muted-foreground hover:text-rose-700 dark:hover:text-rose-300 transition-colors mb-4 group text-sm">
                         <ChevronRightIcon className="w-4 h-4 rotate-180 group-hover:-translate-x-1 transition-transform" /> Back to Learn Hub
                     </Link>
                     <div className="flex items-center gap-4">
@@ -105,9 +107,9 @@ function SectionHeader({ title, description }: { title: string; description: str
 
 function KeyPoint({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
     return (
-        <div className="flex gap-4 p-4 bg-card rounded-xl border border-border shadow-sm">
+        <div className="flex min-w-0 gap-4 p-4 bg-card rounded-xl border border-border shadow-sm">
             <div className="p-2 bg-rose-100 rounded-lg h-fit"><Icon className="w-5 h-5 text-rose-600" /></div>
-            <div><h3 className="font-semibold text-foreground mb-1">{title}</h3><p className="text-sm text-muted-foreground">{children}</p></div>
+            <div className="min-w-0"><h3 className="font-semibold text-foreground mb-1">{title}</h3><p className="text-sm text-muted-foreground">{children}</p></div>
         </div>
     );
 }
@@ -161,7 +163,7 @@ function AccessibleCarousel({ autoPlay = false }: { autoPlay?: boolean }) {
                         <div key={slide.id} role="group" aria-roledescription="slide" aria-label={`${idx + 1} of ${slides.length}`}
                             className={cn("min-w-full p-8 h-48 flex flex-col justify-center bg-gradient-to-r", slide.color)} aria-hidden={idx !== currentSlide}>
                             <h3 className="text-2xl font-bold text-white mb-2">{slide.title}</h3>
-                            <p className="text-white/80">{slide.description}</p>
+                            <p className="text-white">{slide.description}</p>
                         </div>
                     ))}
                 </div>
@@ -200,7 +202,7 @@ function CarouselBasicsSection() {
     return (
         <div className="space-y-10">
             <SectionHeader title="Carousel Fundamentals" description="Carousels (or sliders) show multiple pieces of content in a rotating sequence. The key ARIA roles are region, group for slides, and live regions for announcements." />
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <KeyPoint icon={GalleryHorizontal} title="role='region'">Wrap the carousel in a region with aria-roledescription="carousel" to identify it as a carousel widget.</KeyPoint>
                 <KeyPoint icon={Info} title="Slide Groups">Each slide should be role="group" with aria-roledescription="slide" and label like "1 of 4".</KeyPoint>
                 <KeyPoint icon={Users} title="Live Announcements">Use aria-live="polite" to announce slide changes: "Slide 2 of 4: Title".</KeyPoint>
@@ -247,7 +249,7 @@ function ControlsSection() {
     return (
         <div className="space-y-10">
             <SectionHeader title="Controls & Indicators" description="Carousels need Previous/Next buttons, a Play/Pause control for auto-play, and slide indicators. All controls must have accessible labels." />
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <KeyPoint icon={ChevronLeft} title="Previous/Next Buttons">Use clear aria-labels like "Previous slide" and "Next slide". Don't rely on icons alone.</KeyPoint>
                 <KeyPoint icon={Pause} title="Play/Pause Control">If auto-play is enabled, users MUST be able to pause it. This is a WCAG requirement.</KeyPoint>
                 <KeyPoint icon={Circle} title="Slide Indicators">Dot indicators should have role="tablist" with each dot as role="tab" and aria-selected for current.</KeyPoint>
@@ -261,7 +263,7 @@ function ControlsSection() {
                     <Button variant="outline" className="gap-2"><Play className="w-4 h-4" /> <span className="sr-only">Start auto-play</span></Button>
                     <Button variant="outline" className="gap-2"><span className="sr-only">Next slide</span><ChevronRight className="w-4 h-4" /></Button>
                 </div>
-                <p className="text-sm text-violet-700 mt-4">⬆️ These buttons have <code>sr-only</code> text inside for screen readers</p>
+                <p className="text-sm text-violet-700 mt-4">The buttons above have <code>sr-only</code> text inside for screen readers</p>
             </div>
 
             <CodeBlock title="Accessible Controls" code={`<!-- Previous/Next -->
@@ -306,7 +308,7 @@ function KeyboardNavSection() {
                 </table>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <KeyPoint icon={Keyboard} title="Pause on Interaction">When a user presses an arrow key or clicks a control, pause auto-play. They're actively navigating.</KeyPoint>
                 <KeyPoint icon={Monitor} title="Pause on Hover/Focus">Consider pausing auto-play when the carousel has focus or mouse hover, so users can read content.</KeyPoint>
             </div>
@@ -368,7 +370,7 @@ function ReducedMotionSection() {
                 </p>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <KeyPoint icon={Settings} title="Disable Auto-Play">When prefers-reduced-motion is enabled, disable auto-play entirely. Let users control navigation manually.</KeyPoint>
                 <KeyPoint icon={Zap} title="Reduce Transitions">Replace sliding animations with instant cuts, or use very subtle fade effects instead of motion.</KeyPoint>
             </div>

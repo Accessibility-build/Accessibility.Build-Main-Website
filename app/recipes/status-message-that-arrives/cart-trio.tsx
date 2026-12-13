@@ -133,7 +133,7 @@ export function CartTrio() {
   return (
     <div className="space-y-5">
       <SpeakAloud />
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {WAYS.map((w) => (
           <Basket key={w.way} {...w} />
         ))}

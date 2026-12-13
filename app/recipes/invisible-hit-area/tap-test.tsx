@@ -49,7 +49,7 @@ export function TapTest() {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-5">
         <p className="text-slate-700 dark:text-slate-300">
           Fingers do not land exactly where people aim. Each simulated tap aims at the centre of the icon and lands a little off,

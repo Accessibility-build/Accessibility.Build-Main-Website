@@ -27,8 +27,8 @@ export const metadata: Metadata = {
     "accessibility declaration"
   ],
   openGraph: {
-    title: "Accessibility Statement Generator - Free WCAG Compliant Tool",
-    description: "Generate accessibility statements from scan results or manual inputs. Export to HTML, Markdown, PDF, or plain text.",
+    title: "Accessibility Statement Generator: UK, EU and EAA Formats",
+    description: "Draft an accessibility statement in the UK public sector, EU, European Accessibility Act or general format. Export to HTML, Markdown, PDF, or plain text.",
     type: "website",
     url: "https://accessibility.build/tools/accessibility-statement-generator",
     images: [
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Accessibility Statement Generator - Free Tool",
-    description: "Generate WCAG 2.2 accessibility statements from scan results and export in multiple formats.",
+    description: "Draft an accessibility statement in the UK, EU, European Accessibility Act or general format, and export it in four file formats.",
     images: ["https://accessibility.build/images/tools/statement-generator-og.png"]
   },
   alternates: {
@@ -82,7 +82,7 @@ const faqs: FaqItem[] = [
   {
     question: "What conformance wording should I use?",
     answer:
-      "The EU model statement uses three levels of claim and they are a good vocabulary to borrow even outside the EU. \"Fully conformant\" means the content meets the standard completely, with no exceptions. \"Partially conformant\" means most of the content conforms but some parts do not. \"Not conformant\" means the content largely does not meet the standard. Most real sites are partially conformant, and saying so is the honest and defensible position. Only claim full conformance if you have actually tested every page and pattern against every applicable criterion, because a false claim is worse than an honest partial one.",
+      "Use the wording your format prescribes. The UK and EU model statements use three claims: \"fully compliant\", \"partially compliant\" and \"not compliant\". WCAG's own word is \"conformant\", so a general statement says \"fully conformant\", \"partially conformant\" or \"not conformant\". The generator picks the right set from the format you choose. In every format, \"fully\" means the content meets the standard completely, with no exceptions, \"partially\" means some content meets it and some does not, and \"not\" means the content largely does not meet it. Most real sites sit at partially, and saying so is the honest and defensible position. Only claim \"fully\" if you have actually tested every page and pattern against every applicable criterion, because a false claim is worse than an honest partial one.",
   },
   {
     question: "Can I claim full WCAG conformance based on an automated scan?",
@@ -102,7 +102,17 @@ const faqs: FaqItem[] = [
   {
     question: "Is this tool free?",
     answer:
-      "Yes, the accessibility statement generator is completely free, with no account or payment required. Nothing you enter is needed for it to work beyond producing your draft.",
+      "Yes. It is free and needs no account or payment. What you type is saved in your own browser so a refresh does not lose it, and the Clear form button removes it. You only need to sign in if you want to import one of your own URL scans.",
+  },
+  {
+    question: "Which format should I choose?",
+    answer:
+      "Choose the one your law prescribes. UK public sector bodies follow the GOV.UK model statement under the Public Sector Bodies Accessibility Regulations 2018, and the generator names the enforcement body for you from where your users are. Public sector bodies in the EU follow the model statement in Commission Implementing Decision (EU) 2018/1523, and you supply your national law and enforcement body because they differ by country. Private sector services covered by the European Accessibility Act give the information listed in Annex V of Directive (EU) 2019/882, including a description of the service and how it meets the requirements. If none of those applies, the general format uses WCAG's own wording. Whichever you choose, anything the format requires and you have not supplied is listed as still needed and marked in the draft.",
+  },
+  {
+    question: "Does importing a scan fill in the statement for me?",
+    answer:
+      "No, and that is deliberate. An import adds one line to the assessment methods saying that an automated test was run, on how many pages and on what date. It does not tick manual testing methods, it does not list problems for you, and it never sets the status to fully compliant, because an automated scan cannot establish compliance. If you have not chosen a status yet, the import starts you at partially with a note explaining why, and you can change it.",
   },
 ]
 
@@ -111,7 +121,7 @@ export default function AccessibilityStatementGeneratorPage() {
     <>
       <AccessibilityToolStructuredData
         name="Accessibility Statement Generator"
-        description="Generate professional accessibility statements from your scan results or manual inputs. Create HTML, Markdown, PDF, or plain text statements."
+        description="Draft an accessibility statement in the UK public sector, EU Web Accessibility Directive, European Accessibility Act or general format, and export it as HTML, Markdown, PDF, or plain text."
         url="https://accessibility.build/tools/accessibility-statement-generator"
         applicationCategory="DeveloperApplication"
         operatingSystem="Web Browser"
@@ -134,21 +144,22 @@ export default function AccessibilityStatementGeneratorPage() {
               Accessibility Statement Generator
             </h1>
             <p className="text-xl text-muted-foreground mb-8">
-              Create structured accessibility statement drafts based on WCAG 2.2 guidance.
-              Import scan results instantly or build manually, then export to HTML, Markdown, PDF, or plain text.
+              Draft an accessibility statement in the format your law expects: UK public sector, EU Web
+              Accessibility Directive, European Accessibility Act, or a general WCAG statement. The tool words
+              what you enter and marks anything still missing. It does not test your site or make it compliant.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-green-500" />
-                <span>WCAG 2.2 Structure</span>
+                <CheckCircle className="w-4 h-4 text-green-500" aria-hidden="true" />
+                <span>UK, EU and EAA formats</span>
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-blue-500" />
-                <span>Multiple Export Formats</span>
+                <CheckCircle className="w-4 h-4 text-blue-500" aria-hidden="true" />
+                <span>HTML, Markdown, PDF and text</span>
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-purple-500" />
-                <span>Free to Use</span>
+                <CheckCircle className="w-4 h-4 text-purple-500" aria-hidden="true" />
+                <span>Free, no account</span>
               </div>
             </div>
           </div>
@@ -158,34 +169,37 @@ export default function AccessibilityStatementGeneratorPage() {
           <div className="grid md:grid-cols-3 gap-6 mb-12">
             <Card>
               <CardHeader>
-                <FileText className="w-8 h-8 text-blue-600 mb-2" />
-                <CardTitle className="text-lg">Step-by-Step Wizard</CardTitle>
+                <FileText className="w-8 h-8 text-blue-600 mb-2" aria-hidden="true" />
+                <CardTitle className="text-lg">Five Steps, Nothing Assumed</CardTitle>
               </CardHeader>
               <CardContent>
                 <CardDescription>
-                  Guided 4-step process with optional scan import to collect everything needed for your statement
+                  Rules, status, non-accessible content, feedback and dates, then a preview. Anything your format
+                  requires and you have not supplied is listed as still needed and marked in the draft.
                 </CardDescription>
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
-                <Download className="w-8 h-8 text-green-600 mb-2" />
-                <CardTitle className="text-lg">Multiple Formats</CardTitle>
+                <Download className="w-8 h-8 text-green-600 mb-2" aria-hidden="true" />
+                <CardTitle className="text-lg">Four File Formats</CardTitle>
               </CardHeader>
               <CardContent>
                 <CardDescription>
-                  Export to HTML (ready to embed), Markdown, PDF, or plain text format
+                  Export to HTML, Markdown, PDF, or plain text. Dates are written out in words, and everything
+                  you type is escaped so names with symbols print correctly.
                 </CardDescription>
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
-                <Code className="w-8 h-8 text-purple-600 mb-2" />
-                <CardTitle className="text-lg">Template Options</CardTitle>
+                <Code className="w-8 h-8 text-purple-600 mb-2" aria-hidden="true" />
+                <CardTitle className="text-lg">Wording by Format</CardTitle>
               </CardHeader>
               <CardContent>
                 <CardDescription>
-                  Choose from basic, comprehensive, policy-focused, or developer-friendly templates
+                  Section headings and status wording follow the UK model statement, the EU model statement or
+                  Annex V of the European Accessibility Act, depending on the format you choose.
                 </CardDescription>
               </CardContent>
             </Card>
@@ -253,14 +267,16 @@ export default function AccessibilityStatementGeneratorPage() {
                 Getting the Conformance Wording Right
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                The EU model statement defines three claims, and the vocabulary is
-                worth borrowing wherever you are:{" "}
-                <strong className="text-slate-900 dark:text-white">fully conformant</strong>{" "}
+                Every format uses three claims:{" "}
+                <strong className="text-slate-900 dark:text-white">fully</strong>{" "}
                 (meets the standard completely, no exceptions),{" "}
-                <strong className="text-slate-900 dark:text-white">partially conformant</strong>{" "}
-                (most content conforms, some does not), and{" "}
-                <strong className="text-slate-900 dark:text-white">not conformant</strong>{" "}
-                (largely does not meet the standard).
+                <strong className="text-slate-900 dark:text-white">partially</strong>{" "}
+                (some content meets it, some does not), and{" "}
+                <strong className="text-slate-900 dark:text-white">not</strong>{" "}
+                (largely does not meet the standard). The UK and EU model statements
+                finish each one with the word compliant. WCAG&apos;s own word is
+                conformant, which the general format uses. The generator applies the
+                wording that matches the format you choose.
               </p>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 Almost every real site is partially conformant, and writing that
@@ -331,7 +347,7 @@ export default function AccessibilityStatementGeneratorPage() {
 
           {/* Related Content */}
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/accessibility-statement-generator"
               content="accessibility statement generator WCAG 2.2 conformance claim partially conformant EU web accessibility directive EN 301 549 accessibility statement template known limitations feedback mechanism VPAT procurement"
               title="Related Tools & Resources"
               maxItems={4}

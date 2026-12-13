@@ -251,7 +251,7 @@ export default function AccessibilityMaturityAssessmentPage() {
             </div>
 
             <div className="mt-14">
-              <RelatedContent
+              <RelatedContent excludeUrl="/tools/accessibility-maturity-assessment"
                 content="accessibility programme governance policy procurement training audit statement maturity organisation"
                 title="Related reading"
                 maxItems={4}

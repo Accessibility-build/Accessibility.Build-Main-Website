@@ -1327,7 +1327,7 @@ export default function AiAccessibilityLawPage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/compliance/ai"
           content="AI accessibility law EU AI Act Article 50 accessible chatbot disclosure European Accessibility Act EN 301 549 WCAG 2.2 Colorado California ADMT"
           title="Related Resources"
           maxItems={3}

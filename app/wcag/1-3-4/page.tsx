@@ -599,7 +599,7 @@ await screen.orientation.lock("portrait");
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/1-3-4"
             content="orientation portrait landscape rotate device screen orientation lock mounted device wheelchair tablet media query responsive short viewport essential orientation WCAG 1.3.4 Level AA adaptable"
             maxItems={6}
           />

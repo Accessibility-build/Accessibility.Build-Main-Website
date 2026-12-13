@@ -17,6 +17,7 @@ import {
   Rocket,
   GraduationCap,
   FormInput,
+  LayoutGrid,
   MessageSquare,
   Navigation,
   GalleryHorizontal,
@@ -114,19 +115,24 @@ const patterns = [
   },
 ];
 
-const comingSoon: { title: string; icon: LucideIcon; description: string; color: string }[] = [
-  { title: 'Form Controls', icon: FormInput, description: 'Labels, validation, error handling', color: 'text-emerald-600 bg-emerald-100' },
-  { title: 'Navigation Menus', icon: Navigation, description: 'Dropdowns, mega menus, mobile nav', color: 'text-amber-600 bg-amber-100' },
+// Two patterns that have no interactive lesson here but do have a full written guide. This block
+// used to promise them as "Coming Soon" lessons while the guides were already published.
+const guideOnly: { title: string; href: string; icon: LucideIcon; description: string; color: string }[] = [
+  { title: 'Forms', href: '/guides/accessible-forms', icon: FormInput, description: 'Labels, required fields, validation and error messages', color: 'text-emerald-600 bg-emerald-100' },
+  { title: 'Menus and Menu Buttons', href: '/guides/accessible-menu', icon: Navigation, description: 'The ARIA menu pattern, menu buttons and navigation dropdowns', color: 'text-amber-600 bg-amber-100' },
 ];
 
+// Both counts come from the list above, so they cannot drift from what is on the page.
+const totalLessons = patterns.reduce((sum, pattern) => sum + pattern.lessons, 0);
+
 const stats = [
-  { icon: BookOpen, value: '26', label: 'Interactive Lessons', color: 'text-blue-600 bg-blue-50' },
-  { icon: Clock, value: '110', label: 'Minutes of Content', color: 'text-violet-600 bg-violet-50' },
+  { icon: BookOpen, value: String(totalLessons), label: 'Interactive Lessons', color: 'text-blue-600 bg-blue-50' },
+  { icon: LayoutGrid, value: String(patterns.length), label: 'Component Patterns', color: 'text-violet-600 bg-violet-50' },
   { icon: Zap, value: '100%', label: 'Hands-on Demos', color: 'text-amber-600 bg-amber-50' },
 ];
 
 interface LearnHubProps {
-  /** Server-rendered content slotted between the pattern cards and the Coming Soon section. */
+  /** Server-rendered content slotted between the pattern cards and the full-guides section. */
   afterPatterns?: React.ReactNode;
 }
 
@@ -144,7 +150,8 @@ export function LearnHub({ afterPatterns }: LearnHubProps) {
               Interactive Learning
             </div>
 
-            <h1 className="text-5xl md:text-6xl font-bold mb-6">
+            {/* One size smaller under 640px: "Accessibility" at 48px is about as wide as a 320px screen. */}
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold mb-6">
               <span className="text-foreground">Learn Accessibility</span>
               <br />
               <span className="text-muted-foreground">By Doing</span>
@@ -184,13 +191,13 @@ export function LearnHub({ afterPatterns }: LearnHubProps) {
             <Badge className="bg-green-100 text-green-700 border-green-200">Available Now</Badge>
           </motion.div>
 
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {patterns.map((pattern, idx) => {
               const Icon = pattern.icon;
               const isHovered = hoveredPattern === pattern.id;
 
               return (
-                <motion.div key={pattern.id} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + idx * 0.1 }}>
+                <motion.div key={pattern.id} className="min-w-0" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + idx * 0.1 }}>
                   <Link href={pattern.href} onMouseEnter={() => setHoveredPattern(pattern.id)} onMouseLeave={() => setHoveredPattern(null)} className="block group">
                     <div className={cn(
                       "p-7 rounded-2xl border border-border transition-all duration-200 bg-card",
@@ -254,28 +261,34 @@ export function LearnHub({ afterPatterns }: LearnHubProps) {
 
       {afterPatterns}
 
-      {/* Coming Soon Section */}
+      {/* Patterns with a full written guide but no interactive lesson */}
       <div className="relative px-4 pb-20 pt-16">
         <div className="max-w-6xl mx-auto">
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }} className="flex items-center gap-3 mb-8">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }} className="flex flex-wrap items-center gap-3 mb-3">
             <div className="p-2 bg-amber-100 rounded-xl">
-              <GraduationCap className="w-5 h-5 text-amber-600" />
+              <GraduationCap className="w-5 h-5 text-amber-600" aria-hidden="true" />
             </div>
-            <h2 className="text-2xl font-bold text-foreground">Coming Soon</h2>
-            <Badge className="bg-amber-100 text-amber-700 border-amber-200">In Development</Badge>
+            <h2 className="text-2xl font-bold text-foreground">More Patterns in the Guides</h2>
           </motion.div>
+          <p className="text-muted-foreground max-w-3xl mb-8">
+            These two do not have an interactive lesson. Each one has a full written guide, with code, instead.
+          </p>
 
-          <div className="grid md:grid-cols-2 gap-4">
-            {comingSoon.map((item, idx) => {
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {guideOnly.map((item, idx) => {
               const Icon = item.icon;
               return (
-                <motion.div key={item.title} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 + idx * 0.1 }}
-                  className="p-5 rounded-2xl bg-card border-2 border-dashed border-border hover:border-border/80 hover:shadow-md transition-all group">
-                  <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center mb-3 transition-transform group-hover:scale-110", item.color)}>
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="font-semibold text-foreground mb-1">{item.title}</h3>
-                  <p className="text-sm text-muted-foreground">{item.description}</p>
+                <motion.div key={item.title} className="min-w-0" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 + idx * 0.1 }}>
+                  <Link href={item.href} className="group block h-full p-5 rounded-2xl bg-card border border-border hover:shadow-md transition-shadow">
+                    <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center mb-3", item.color)}>
+                      <Icon className="w-6 h-6" aria-hidden="true" />
+                    </div>
+                    <h3 className="font-semibold text-foreground mb-1 group-hover:underline">{item.title}</h3>
+                    <p className="text-sm text-muted-foreground">{item.description}</p>
+                    <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary">
+                      Read the guide <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                  </Link>
                 </motion.div>
               );
             })}

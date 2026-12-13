@@ -332,7 +332,7 @@ function CodeBlock({ code }: { code: string }) {
   // Each scrollable code region needs its own name; the first line of the code says what it is.
   const firstLine = code.trim().split("\n")[0].replace(/^[/*<!\-\s]+|[*/>\-\s{]+$/g, "").trim()
   return (
-    <div tabIndex={0} role="region" aria-label={`Code example: ${firstLine}`} className="not-prose my-4 overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 dark:border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+    <div tabIndex={0} role="region" aria-label={`Code example: ${firstLine}`} className="not-prose my-4 overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 dark:border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
       <pre className="p-4 text-sm text-slate-100">
         <code>{code}</code>
       </pre>
@@ -452,7 +452,7 @@ export default function AccessibilityMaturityModelGuidePage() {
                   organisation can deliver accessible work over the long term.
                 </p>
               </div>
-              <div tabIndex={0} role="region" aria-label="How a conformance audit and a maturity assessment differ" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 my-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+              <div tabIndex={0} role="region" aria-label="How a conformance audit and a maturity assessment differ" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 my-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
                     How a conformance audit and a maturity assessment differ
@@ -657,7 +657,7 @@ export default function AccessibilityMaturityModelGuidePage() {
                 the right-hand column shows how it plays out in one dimension,
                 Procurement.
               </p>
-              <div tabIndex={0} role="region" aria-label="The four levels of the W3C Accessibility Maturity Model, what each means, and an example from the Procurement dimension" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+              <div tabIndex={0} role="region" aria-label="The four levels of the W3C Accessibility Maturity Model, what each means, and an example from the Procurement dimension" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
                     The four levels of the W3C Accessibility Maturity Model, what
@@ -892,7 +892,7 @@ Checked on:   2026-10-28`}
                   whose assessment found most dimensions at Inactive or Launch:
                 </p>
               </div>
-              <div tabIndex={0} role="region" aria-label="An illustrative first-year accessibility maturity roadmap by quarter, with dimension, target level, actions and the evidence each produces" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 my-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+              <div tabIndex={0} role="region" aria-label="An illustrative first-year accessibility maturity roadmap by quarter, with dimension, target level, actions and the evidence each produces" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 my-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
                     An illustrative first-year accessibility maturity roadmap by
@@ -990,7 +990,7 @@ Checked on:   2026-10-28`}
                 several others. They differ more in who publishes them and how you
                 use them than in what they look at.
               </p>
-              <div tabIndex={0} role="region" aria-label="Accessibility maturity models and related standards, who publishes them, their structure, and how they are used" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+              <div tabIndex={0} role="region" aria-label="Accessibility maturity models and related standards, who publishes them, their structure, and how they are used" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
                     Accessibility maturity models and related standards, who
@@ -1221,7 +1221,7 @@ Checked on:   2026-10-28`}
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Pitfalls and How to Avoid Them
               </h2>
-              <div tabIndex={0} role="region" aria-label="Common accessibility maturity assessment pitfalls, why they hurt, and what to do instead" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+              <div tabIndex={0} role="region" aria-label="Common accessibility maturity assessment pitfalls, why they hurt, and what to do instead" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
                     Common accessibility maturity assessment pitfalls, why they
@@ -1305,7 +1305,7 @@ Checked on:   2026-10-28`}
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessibility-maturity-model"
                 content="accessibility maturity model w3c maturity assessment programme governance policy procurement training audit accessibility statement vpat acr european accessibility act en 301 549 section 508 organisation roadmap"
                 title="Related Guides & Tools"
                 maxItems={6}

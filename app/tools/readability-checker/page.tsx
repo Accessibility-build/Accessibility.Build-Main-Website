@@ -297,7 +297,7 @@ export default function ReadabilityCheckerPage() {
             </div>
 
             <div className="mt-14">
-              <RelatedContent
+              <RelatedContent excludeUrl="/tools/readability-checker"
                 content="readability plain language reading level WCAG 3.1.5 cognitive accessibility content writing typography"
                 title="Related reading"
                 maxItems={4}

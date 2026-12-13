@@ -479,7 +479,7 @@ export default function ResearchPage() {
       </section>
 
       <section className="container-wide py-14 md:py-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/research"
           links={[
             {
               url: "/tools",

@@ -6,10 +6,46 @@ import {
   BreadcrumbStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import ScreenReaderGuideClient from "./ScreenReaderGuideClient"
+import ScreenReaderGuideClient, { type ScreenReaderUsage } from "./ScreenReaderGuideClient"
 import { PageByline } from "@/components/seo/page-byline"
 import { getRouteDate } from "@/lib/site-routes"
 import { clampDescription } from "@/lib/metadata"
+import survey from "@/lib/data/screen-reader-survey-2026.json"
+import { PRIMARY_SCREEN_READER } from "@/lib/data/screen-reader-facts"
+
+// Usage figures for the guide, read from the dataset behind
+// /research/screen-reader-survey-2026 (WebAIM Screen Reader User Survey #11,
+// figures © WebAIM) so this page cannot disagree with it. Read here, on the
+// server, and passed to the client component as plain strings.
+type SurveyRow = { response: string; percent: number }
+
+function survey11(questionId: string, response: string): string {
+  const question = (survey.questions as unknown as { id: string; survey11?: SurveyRow[] }[]).find(
+    (q) => q.id === questionId,
+  )
+  const row = question?.survey11?.find((r) => r.response === response)
+  if (!row) {
+    throw new Error(`screen-reader-testing: no "${response}" row for "${questionId}" in survey #11`)
+  }
+  return `${row.percent.toFixed(1)}%`
+}
+
+const screenReaderUsage: ScreenReaderUsage = {
+  surveyName: PRIMARY_SCREEN_READER.surveyName,
+  surveyUrl: PRIMARY_SCREEN_READER.surveyUrl,
+  surveyPeriod: PRIMARY_SCREEN_READER.surveyPeriod,
+  validResponses: survey.surveys.survey11.validResponses.toLocaleString("en-US"),
+  jawsPrimary: PRIMARY_SCREEN_READER.jawsLabel,
+  nvdaPrimary: PRIMARY_SCREEN_READER.nvdaLabel,
+  voiceOverPrimary: survey11("primaryScreenReader", "VoiceOver"),
+  narratorPrimary: survey11("primaryScreenReader", "Narrator"),
+  voiceOverMobile: survey11("mobileScreenReaders", "VoiceOver"),
+  talkBackMobile: survey11("mobileScreenReaders", "TalkBack"),
+  jawsChrome: survey11("browserCombinations", "JAWS with Chrome"),
+  nvdaChrome: survey11("browserCombinations", "NVDA with Chrome"),
+  jawsEdge: survey11("browserCombinations", "JAWS with Edge"),
+  nvdaFirefox: survey11("browserCombinations", "NVDA with Firefox"),
+}
 
 export const metadata: Metadata = {
   title: "Screen Reader Testing Guide: NVDA, JAWS & VoiceOver",
@@ -62,7 +98,7 @@ export default function ScreenReaderTestingGuidePage() {
         steps={[
           {
             name: "Install a screen reader",
-            text: "Install a screen reader (NVDA recommended for beginners). NVDA is free, open-source, and works on Windows with Firefox for the best testing experience.",
+            text: "Install a screen reader (NVDA recommended for beginners). NVDA is free and open source, and runs on Windows. Pair it with Chrome first, then Firefox for broader coverage.",
           },
           {
             name: "Learn basic navigation commands",
@@ -125,6 +161,7 @@ export default function ScreenReaderTestingGuidePage() {
 
       <ScreenReaderGuideClient
         byline={<PageByline route="/guides/screen-reader-testing" variant="hero" tone="inverse" className="mt-0 mb-6" />}
+        usage={screenReaderUsage}
       />
 
       {/* FAQ Section with inline microdata */}
@@ -157,9 +194,12 @@ export default function ScreenReaderTestingGuidePage() {
               <p itemProp="text" className="text-slate-600 dark:text-slate-400">
                 Start with NVDA on Windows or VoiceOver on macOS. NVDA is free,
                 open-source, and widely used, making it an ideal first screen
-                reader for developers. Pair it with Firefox for the best testing
-                experience. If you are on a Mac, VoiceOver is already built in
-                and works best with Safari.
+                reader for developers. Pair it with Chrome first: in
+                WebAIM&apos;s 2026 survey, NVDA with Chrome (
+                {screenReaderUsage.nvdaChrome}) was a more common pairing than
+                NVDA with Firefox ({screenReaderUsage.nvdaFirefox}). If you are
+                on a Mac, VoiceOver is already built in and works best with
+                Safari.
               </p>
             </div>
           </div>
@@ -182,12 +222,12 @@ export default function ScreenReaderTestingGuidePage() {
               itemType="https://schema.org/Answer"
             >
               <p itemProp="text" className="text-slate-600 dark:text-slate-400">
-                No. Testing with one desktop screen reader (NVDA or JAWS) and
-                one mobile screen reader (VoiceOver on iOS or TalkBack on
-                Android) covers the vast majority of your user base. NVDA plus
-                Firefox is the recommended starting point because it is free and
-                catches the most common issues. Add JAWS and VoiceOver testing
-                when you need higher coverage.
+                No. One desktop screen reader (NVDA or JAWS) and one mobile
+                screen reader (VoiceOver on iOS or TalkBack on Android) is a
+                sound baseline. NVDA with Chrome is the recommended starting
+                point because it is free and exposes markup errors. Add JAWS
+                with Chrome before release for anything used at work, in
+                government or in education, where JAWS is common.
               </p>
             </div>
           </div>
@@ -329,7 +369,7 @@ export default function ScreenReaderTestingGuidePage() {
 
       {/* Related Content */}
       <section className="max-w-5xl mx-auto px-4 pb-16">
-        <RelatedContent
+        <RelatedContent excludeUrl="/guides/screen-reader-testing"
           content="screen reader testing NVDA JAWS VoiceOver TalkBack accessibility assistive technology WCAG keyboard navigation forms images alt text ARIA live regions"
           maxItems={3}
         />

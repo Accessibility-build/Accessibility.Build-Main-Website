@@ -1460,7 +1460,7 @@ export default function AccessibleChartsGuidePage() {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessible-charts"
                 content="accessible charts data visualization svg accessibility chart alt text accessible data table figure figcaption role img aria-labelledby svg title desc canvas chart accessibility color blind friendly charts use of color non-text contrast images of text reflow content on hover or focus tooltip keyboard accessible chart live region status messages highcharts accessibility chart.js d3 recharts nivo victory charting library accessible bar chart line chart pie chart dashboard screen reader charts wcag 1.1.1 1.4.1 1.4.3 1.4.5 1.4.10 1.4.11 1.4.13 2.1.1 4.1.3 accessible color palettes contrast checker"
                 title="Related Guides & Tools"
                 maxItems={6}

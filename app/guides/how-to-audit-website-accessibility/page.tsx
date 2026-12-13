@@ -10,6 +10,17 @@ import { RelatedContent } from "@/components/seo/related-content"
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { SourcesList } from "@/components/compliance/sources-list"
+import { AUDIT_MARKET_PRICE, AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { PRIMARY_SCREEN_READER } from "@/lib/data/screen-reader-facts"
+import { WCAG_VERSION_SUMMARY_SENTENCE } from "@/lib/data/wcag-version-by-law"
+import { SHARED_SOURCES, siteSource } from "@/lib/data/sources"
+import { servicePricing } from "@/lib/service-pricing"
+
+// The site's own audit packages, read from lib/service-pricing.ts so the prices
+// and timelines in the answers below cannot drift from the services page.
+const auditTiers = servicePricing.audits.tiers
+const tierPrice = (index: number) => `$${auditTiers[index].price.toLocaleString("en-US")}`
 
 export const metadata: Metadata = {
   title: "How to Audit a Website for Accessibility (2026 Guide)",
@@ -68,17 +79,17 @@ const faqs = [
   {
     question: "How long does an accessibility audit take?",
     answer:
-      "For a single template-driven marketing site of under 20 unique page types, a thorough WCAG 2.2 AA audit typically takes 20–40 hours of expert time. Large applications with authenticated flows, complex forms, dashboards, and dynamic widgets can take 80–200+ hours. Automated tools can scan thousands of pages in minutes but only catch 30–40% of real WCAG issues, so manual review is always required for a defensible audit.",
+      `It depends on how many distinct templates and task flows are in scope. As our own planning estimate, not a published benchmark, a template-driven marketing site of under 20 unique page types takes 20 to 40 hours of expert time, and a large application with authenticated flows, complex forms, dashboards and dynamic widgets takes 80 to 200 hours or more. For a calendar reference, our fixed-price ${auditTiers[0].name} (${auditTiers[0].scope[0].toLowerCase()}) is delivered in ${auditTiers[0].timeline} and the ${auditTiers[2].name} (${auditTiers[2].scope[0].toLowerCase()}) in ${auditTiers[2].timeline}. An automated scan takes minutes, but it finds only part of what is wrong, so manual review is always part of the time.`,
   },
   {
     question: "What WCAG version should I audit against in 2026?",
     answer:
-      "Audit against WCAG 2.2 Level AA. WCAG 2.2 was published as a W3C Recommendation in October 2023 and is the version referenced by current U.S. Department of Justice Title II rulemaking, the EU European Accessibility Act, and most procurement requirements as of 2026. WCAG 2.2 is fully backward compatible with 2.1 and 2.0, so meeting 2.2 means you also meet the earlier versions.",
+      `Audit against WCAG 2.2 Level AA, the current W3C Recommendation since October 2023, but do not report it as the version the law requires. ${WCAG_VERSION_SUMMARY_SENTENCE} WCAG 2.2 is backward compatible with 2.1 and 2.0, so a site that meets 2.2 AA also meets the version each of those laws names. State in the report which version you tested against.`,
   },
   {
     question: "Can I audit a website for accessibility using only automated tools?",
     answer:
-      "No. Automated tools like axe-core, Lighthouse, and WAVE catch roughly 30–40% of WCAG failures — primarily missing alt text, color contrast, missing labels, and obvious ARIA misuse. They cannot reliably evaluate whether alt text is meaningful, whether the keyboard tab order is logical, whether focus is managed correctly in dynamic widgets, or whether screen reader announcements make sense. A defensible audit always combines automated scanning with manual keyboard and assistive-technology testing.",
+      `No. ${AUTOMATED_COVERAGE.sentence} ${AUTOMATED_COVERAGE.byVolumeCaveat} What automated tools do find is mostly missing alt text, low color contrast, missing labels and obvious ARIA misuse. They cannot reliably evaluate whether alt text is meaningful, whether the keyboard tab order is logical, whether focus is managed correctly in dynamic widgets, or whether screen reader announcements make sense. A defensible audit always combines automated scanning with manual keyboard and assistive-technology testing.`,
   },
   {
     question: "What's the difference between an accessibility audit and a VPAT?",
@@ -98,7 +109,7 @@ const faqs = [
   {
     question: "How much does an accessibility audit cost?",
     answer:
-      "Expert-led WCAG 2.2 AA audits typically cost $5,000–$15,000 for a small marketing site, $15,000–$40,000 for a mid-size application, and $50,000+ for large enterprise platforms with authenticated workflows. AI-assisted tooling can dramatically lower this by handling the triage and remediation drafting, leaving accessibility specialists to focus on judgment calls and assistive-technology verification.",
+      `${AUDIT_MARKET_PRICE.sentence} Those are vendor-published US figures, not quotes. Our own fixed-price WCAG 2.2 AA audits are ${tierPrice(0)} for the ${auditTiers[0].name}, ${tierPrice(1)} for the ${auditTiers[1].name} and ${tierPrice(2)} for the ${auditTiers[2].name}. Our audit cost guide lists who publishes which price, with links. AI-assisted tooling can take on triage and the first draft of each fix, which leaves specialists more time for judgement calls and assistive-technology checks.`,
   },
 ]
 
@@ -118,7 +129,7 @@ const steps = [
   },
   {
     name: "Run an automated baseline scan",
-    text: "Use axe DevTools, Lighthouse, or WAVE to scan every in-scope page. Automated tools reliably catch missing alt text, low contrast, missing form labels, missing language attributes, duplicate IDs, and obvious ARIA misuse. Export the results — they form your starting issue list, but understand that automated coverage is only 30–40% of WCAG.",
+    text: `Use axe DevTools, Lighthouse, or WAVE to scan every in-scope page. Automated tools reliably catch missing alt text, low contrast, missing form labels, missing language attributes, duplicate IDs, and obvious ARIA misuse. Export the results as your starting issue list, and treat them as partial: in our four-tool benchmark each checker found between ${AUTOMATED_COVERAGE.benchmarkLowPercent}% and ${AUTOMATED_COVERAGE.benchmarkHighPercent}% of ${AUTOMATED_COVERAGE.benchmarkSeededDefects} seeded WCAG defects.`,
   },
   {
     name: "Perform a keyboard-only walkthrough",
@@ -369,10 +380,25 @@ export default function HowToAuditWebsiteAccessibilityPage() {
                 >
                   NVDA
                 </a>{" "}
-                on Windows is free and is the most widely used screen reader
-                worldwide. On macOS, VoiceOver is built in. Pair the screen
-                reader with the browser most of its users prefer (NVDA with
-                Firefox or Chrome, VoiceOver with Safari).
+                on Windows is free, which makes it the easiest place to start.
+                It is not the most used: in WebAIM&apos;s{" "}
+                <a href={PRIMARY_SCREEN_READER.surveyUrl}>
+                  Screen Reader User Survey #11
+                </a>{" "}
+                ({PRIMARY_SCREEN_READER.surveyPeriod}),{" "}
+                {PRIMARY_SCREEN_READER.jawsLabel} of respondents named JAWS as
+                their primary desktop screen reader and{" "}
+                {PRIMARY_SCREEN_READER.nvdaLabel} named NVDA (figures ©
+                WebAIM; our{" "}
+                <Link href={PRIMARY_SCREEN_READER.sourceRoute}>
+                  summary of the survey
+                </Link>{" "}
+                has the rest), so add a JAWS pass before release if you can.
+                On macOS, VoiceOver is built in. Pair each screen reader with
+                the browser its users pair it with: NVDA with Chrome first and
+                Firefox second, as our{" "}
+                <Link href="/guides/nvda-vs-jaws">NVDA and JAWS comparison</Link>{" "}
+                sets out, and VoiceOver with Safari.
               </li>
               <li>
                 <strong>Contrast checker:</strong> our{" "}
@@ -510,6 +536,37 @@ export default function HowToAuditWebsiteAccessibilityPage() {
             </div>
           </section>
 
+          <SourcesList
+            className="mb-12"
+            intro="The figures in this guide and in the answers below come from these pages and studies."
+            sources={[
+              siteSource(
+                "/compliance",
+                "Which WCAG version each law names (Accessibility.build)",
+                "The ADA Title II rule, Section 508, EN 301 549 and the rest, each with its primary source",
+              ),
+              {
+                ...SHARED_SOURCES.toolsBenchmark,
+                note: `Four checkers on one page with ${AUTOMATED_COVERAGE.benchmarkSeededDefects} seeded defects: each found ${AUTOMATED_COVERAGE.benchmarkRange} of them`,
+              },
+              {
+                ...SHARED_SOURCES.dequeCoverageStudy,
+                note: `${AUTOMATED_COVERAGE.dequeByVolumePercent}% of issues by volume, under ${AUTOMATED_COVERAGE.dequeCriteriaCovered} of ${AUTOMATED_COVERAGE.dequeCriteriaTotal} success criteria`,
+              },
+              {
+                ...SHARED_SOURCES.auditCostGuide,
+                note: `Vendor-published prices, ${AUDIT_MARKET_PRICE.smallSiteRange} for a small business site, each with a link`,
+              },
+              siteSource("/services/accessibility-audits", "Our fixed-price audit packages (Accessibility.build)"),
+              {
+                label: `WebAIM, ${PRIMARY_SCREEN_READER.surveyName}`,
+                href: PRIMARY_SCREEN_READER.surveyUrl,
+                note: "Primary desktop screen reader figures, © WebAIM",
+              },
+              SHARED_SOURCES.screenReaderSurvey,
+            ]}
+          />
+
           <section className="mb-12">
             <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-6">
               Frequently asked questions
@@ -539,7 +596,7 @@ export default function HowToAuditWebsiteAccessibilityPage() {
         </article>
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/guides/how-to-audit-website-accessibility"
             content="accessibility audit WCAG 2.2 testing remediation checklist screen reader keyboard contrast forms ARIA"
             maxItems={6}
           />

@@ -66,7 +66,22 @@ import {
 import { errorLogger } from "@/lib/error-logger";
 import { useUser } from "@clerk/nextjs";
 import { useCredits } from "@/hooks/use-credits";
+import { useTrialStatus } from "@/hooks/use-trial-status";
 import Link from "next/link";
+import {
+  ImagePreparationError,
+  formatFileSize,
+  prepareImageForUpload,
+} from "@/lib/image-compression";
+import {
+  IDEMPOTENCY_HEADER,
+  IMAGE_LONG_EDGE_PX,
+  IMAGE_SOURCE_LIMIT_BYTES,
+  IMAGE_SOURCE_LIMIT_LABEL,
+  UPLOAD_LIMIT_BYTES,
+  UPLOAD_LIMIT_LABEL,
+} from "@/lib/tools/ai-tool-limits";
+import { newIdempotencyKey, readApiReply } from "@/lib/tools/client-fetch";
 import { getLanguagesForSelect } from "@/lib/alt-text-languages";
 import { getStylesForSelect } from "@/lib/alt-text-styles";
 import {
@@ -95,16 +110,24 @@ interface GenerationResult {
   language?: string;
   style?: string;
   qualityReport?: QualityReport;
+  /** Guests only: free tries left, exactly as the trial API reports them. */
   trialStatus?: {
-    usageCount: number;
-    remainingUses: number;
-    limitReached: boolean;
+    remaining: number;
+    resetTime: string;
+    message: string;
   };
 }
 
+/** The fields POST /api/generate-alt-text answers with on success. */
+type AltTextReply = Omit<GenerationResult, "timestamp" | "qualityReport">;
+
+const freeTries = (remaining: number) =>
+  `${remaining} free ${remaining === 1 ? "try" : "tries"} left`;
+
 export default function AltTextGenerator() {
-  const { isSignedIn, user } = useUser();
+  const { isSignedIn } = useUser();
   const { refreshCredits } = useCredits();
+  const { getTrialStatus, fetchTrialStatus } = useTrialStatus();
   const [imageUrl, setImageUrl] = useState("");
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [context, setContext] = useState("");
@@ -119,6 +142,13 @@ export default function AltTextGenerator() {
   const [isLoading, setIsLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // The route's reason for a refusal (INSUFFICIENT_CREDITS, TRIAL_LIMIT_EXCEEDED...), which picks the next step offered.
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  // Said once a large upload has been resized, so the person knows the file was changed and why.
+  const [uploadNote, setUploadNote] = useState<string | null>(null);
+  const [isPreparing, setIsPreparing] = useState(false);
+  // Progress and results for screen readers, read out from the status region. Errors go to the alert.
+  const [liveMessage, setLiveMessage] = useState("");
   const [copied, setCopied] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState("upload");
   const [imageLoading, setImageLoading] = useState(false);
@@ -129,6 +159,7 @@ export default function AltTextGenerator() {
   // Reset error when tab changes or image changes
   useEffect(() => {
     setError(null);
+    setErrorCode(null);
   }, [activeTab, uploadedImage]);
 
   // Handle drag and drop
@@ -152,7 +183,7 @@ export default function AltTextGenerator() {
     }
   }, []);
 
-  const handleFile = (file: File) => {
+  const handleFile = async (file: File) => {
     // Validate file type
     if (!file.type.startsWith("image/")) {
       setError("Please upload an image file (JPEG, PNG, GIF, WebP, etc.)");
@@ -163,9 +194,9 @@ export default function AltTextGenerator() {
       return;
     }
 
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Image size should be less than 5MB");
+    // The largest file the browser is asked to open. What is actually sent is much smaller: see below.
+    if (file.size > IMAGE_SOURCE_LIMIT_BYTES) {
+      setError(`Image size should be less than ${IMAGE_SOURCE_LIMIT_LABEL}`);
       errorLogger.logMinorError("File too large", {
         component: "AltTextGenerator",
         context: { fileSize: file.size },
@@ -174,32 +205,41 @@ export default function AltTextGenerator() {
     }
 
     setError(null);
-    setUploadProgress(0);
+    setUploadNote(null);
+    setUploadProgress(30);
+    setIsPreparing(true);
+    setLiveMessage("Preparing the image...");
 
-    const reader = new FileReader();
-
-    reader.onprogress = (event) => {
-      if (event.lengthComputable) {
-        const progress = (event.loaded / event.total) * 100;
-        setUploadProgress(progress);
-      }
-    };
-
-    reader.onload = (event) => {
-      setUploadedImage(event.target?.result as string);
+    try {
+      // The image travels as base64 inside JSON, and a request over about 4.5 MB is rejected before
+      // it reaches the tool. Anything over 3 MB is scaled to a 2,000 pixel long edge and re-encoded
+      // here first, which still leaves text in the image readable.
+      const prepared = await prepareImageForUpload(file, {
+        maxBytes: UPLOAD_LIMIT_BYTES,
+        maxEdge: IMAGE_LONG_EDGE_PX,
+      });
+      const note = prepared.changed
+        ? `Resized in your browser before upload: ${formatFileSize(prepared.originalBytes)} became ${formatFileSize(prepared.bytes)} (${prepared.width} by ${prepared.height} pixels).`
+        : null;
+      setUploadedImage(prepared.dataUrl);
+      setUploadNote(note);
+      setLiveMessage(note ? `Image added. ${note}` : "Image added.");
       setUploadProgress(100);
       setTimeout(() => setUploadProgress(0), 1000);
-    };
-
-    reader.onerror = () => {
-      setError("Failed to read the file. Please try again.");
+    } catch (err) {
+      setError(
+        err instanceof ImagePreparationError
+          ? err.message
+          : "Failed to read the file. Please try again."
+      );
+      setLiveMessage("");
       setUploadProgress(0);
       errorLogger.logMinorError("File read error", {
         component: "AltTextGenerator",
       });
-    };
-
-    reader.readAsDataURL(file);
+    } finally {
+      setIsPreparing(false);
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -233,6 +273,8 @@ export default function AltTextGenerator() {
     const img = new window.Image();
     img.onload = () => {
       setUploadedImage(imageUrl);
+      setUploadNote(null);
+      setLiveMessage("Image loaded.");
       setImageLoading(false);
     };
     img.onerror = () => {
@@ -269,6 +311,8 @@ export default function AltTextGenerator() {
 
     setIsLoading(true);
     setError(null);
+    setErrorCode(null);
+    setLiveMessage("Looking at the image...");
 
     try {
       // Determine target word count based on preference
@@ -297,6 +341,8 @@ export default function AltTextGenerator() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          // One key per press of the button, so a request the browser or network repeats is charged once.
+          [IDEMPOTENCY_HEADER]: newIdempotencyKey(),
         },
         body: JSON.stringify({
           imageUrl: uploadedImage,
@@ -311,22 +357,21 @@ export default function AltTextGenerator() {
         }),
       });
 
-      const data = await response.json();
+      // Read as text first. When something upstream of the tool answers (an oversized request, a
+      // timeout), the reply is an error page, and parsing it as JSON would show "Unexpected token".
+      const reply = await readApiReply<AltTextReply>(
+        response,
+        "Failed to generate alt text. Please try again."
+      );
 
-      if (!response.ok) {
-        if (data.code === "INSUFFICIENT_CREDITS") {
-          setError(
-            `${data.error} Visit your dashboard to purchase more credits.`
-          );
-        } else if (data.code === "TRIAL_LIMIT_EXCEEDED") {
-          setError(
-            `${data.error} You've used all your trial generations for this tool. Sign up to get 100 free credits!`
-          );
-        } else {
-          throw new Error(data.error || "Failed to generate alt text");
-        }
+      if (!reply.ok || !reply.data) {
+        setError(reply.error ?? "Failed to generate alt text. Please try again.");
+        setErrorCode(reply.code);
+        setLiveMessage("");
+        if (!isSignedIn) fetchTrialStatus();
         return;
       }
+      const data = reply.data;
 
       // Generate quality report for the alt text
       const qualityReport = data.decorative ? undefined : generateQualityReport(data.altText, context);
@@ -349,13 +394,32 @@ export default function AltTextGenerator() {
       };
 
       setResults((prev) => [newResult, ...prev]);
+      setLiveMessage(
+        [
+          data.decorative
+            ? 'Result ready. This image is decorative here: use an empty alt, alt="".'
+            : `Alt text ready: ${data.altText}`,
+          data.longDescription ? "A long description is included." : "",
+          data.trialStatus ? `${freeTries(data.trialStatus.remaining)}.` : "",
+        ]
+          .filter(Boolean)
+          .join(" ")
+      );
 
-      // Refresh credits in header after successful generation
-      refreshCredits();
+      // Refresh credits in header after successful generation, or the free tries left for a guest
+      if (isSignedIn) {
+        refreshCredits();
+      } else {
+        fetchTrialStatus();
+      }
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "An unknown error occurred";
-      setError(errorMessage);
+      // A failed fetch throws "Failed to fetch" or similar, which tells the person nothing.
+      setError(
+        "We could not reach the alt text service. Check your connection and try again."
+      );
+      setLiveMessage("");
       errorLogger.logMinorError("Alt text generation failed", {
         component: "AltTextGenerator",
         context: { error: errorMessage },
@@ -414,6 +478,8 @@ export default function AltTextGenerator() {
     setImageUrl("");
     setResults([]);
     setError(null);
+    setErrorCode(null);
+    setUploadNote(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -457,9 +523,25 @@ export default function AltTextGenerator() {
     setQualityOpen(prev => ({...prev, [index]: !prev[index]}));
   };
 
+  // Free tries left for a guest, from the API: the run that just finished when there is one,
+  // otherwise the status the page loaded. No number is written into this file.
+  const trialStatus = getTrialStatus("alt_text_generator");
+  const latestTrial = results[0]?.trialStatus;
+  const trialLine = latestTrial
+    ? `${freeTries(latestTrial.remaining)}.`
+    : trialStatus
+      ? trialStatus.allowed
+        ? `${freeTries(trialStatus.remaining)}.`
+        : trialStatus.message
+      : null;
+
   return (
     <div className="space-y-8">
       <h2 className="sr-only">Alt text generation workspace</h2>
+      {/* Always in the page, so that a change to its text is announced. */}
+      <div role="status" aria-live="polite" className="sr-only">
+        {liveMessage}
+      </div>
       {/* Main Generator Card */}
       <Card className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-800">
         <div className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/60">
@@ -472,14 +554,13 @@ export default function AltTextGenerator() {
               <p className="flex items-start gap-2 text-sm leading-6 text-slate-700 dark:text-slate-300">
                 <Info className="mt-1 h-4 w-4 shrink-0 text-teal-700 dark:text-teal-300" aria-hidden="true" />
                 <span>
-                  Free daily tries without an account.{" "}
+                  A few free tries without an account, shared with the other AI tools and counted over a
+                  rolling 24 hours.{" "}
                   <Link href="/sign-up" className="font-medium text-teal-700 underline underline-offset-2 dark:text-teal-300">
                     Create an account
                   </Link>{" "}
                   for 100 free credits, then 1 credit per image.
-                  {results.length > 0 && results[0].trialStatus && (
-                    <span className="font-medium"> {results[0].trialStatus.remainingUses} free tries left today.</span>
-                  )}
+                  {trialLine && <span className="font-medium"> {trialLine}</span>}
                 </span>
               </p>
             ) : (
@@ -534,25 +615,29 @@ export default function AltTextGenerator() {
                     : uploadedImage && activeTab === "upload"
                       ? "border-primary/50 bg-primary/5"
                       : "border-muted-foreground/25 hover:border-primary/50 hover:bg-primary/5"
-                }`}
+                } focus-within:outline-none focus-within:ring-2 focus-within:ring-teal-600 focus-within:ring-offset-2`}
                 onClick={triggerFileInput}
                 onDragEnter={handleDrag}
                 onDragLeave={handleDrag}
                 onDragOver={handleDrag}
                 onDrop={handleDrop}
               >
+                {/* Visually hidden, not display:none, so the file picker can be reached and opened
+                    from the keyboard. The ring on the drop zone shows where focus is. */}
                 <input
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
                   aria-label="Upload an image"
-                  className="hidden"
+                  className="sr-only"
+                  onClick={(e) => e.stopPropagation()}
                   onChange={handleFileChange}
+                  disabled={isPreparing}
                 />
 
                 {uploadProgress > 0 && uploadProgress < 100 && (
                   <div className="absolute top-4 left-4 right-4">
-                    <Progress value={uploadProgress} className="h-1" />
+                    <Progress value={uploadProgress} aria-label="Preparing the image" className="h-1" />
                   </div>
                 )}
 
@@ -575,6 +660,9 @@ export default function AltTextGenerator() {
                         }}
                       />
                     </div>
+                    {uploadNote && (
+                      <p className="text-sm text-slate-700 dark:text-slate-300">{uploadNote}</p>
+                    )}
                     <div className="flex items-center justify-center gap-2">
                       <Button
                         variant="outline"
@@ -605,8 +693,12 @@ export default function AltTextGenerator() {
                     <div className="flex flex-col xs3:!flex-row items-center justify-center xs3:gap-4 text-sm text-muted-foreground">
                       <span>PNG, JPG, GIF, WebP</span>
                       <span className="hidden xs3:block">•</span>
-                      <span>Up to 5MB</span>
+                      <span>Up to {IMAGE_SOURCE_LIMIT_LABEL}</span>
                     </div>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Images over {UPLOAD_LIMIT_LABEL} are resized in your browser to a{" "}
+                      {IMAGE_LONG_EDGE_PX.toLocaleString("en-US")} pixel long edge before upload.
+                    </p>
                   </div>
                 )}
               </div>
@@ -774,6 +866,7 @@ export default function AltTextGenerator() {
                 >
                   <SelectTrigger
                     id="length-preference"
+                    aria-label="Length Style"
                     suppressHydrationWarning
                   >
                     <SelectValue placeholder="Select length preference" />
@@ -844,7 +937,7 @@ export default function AltTextGenerator() {
                   Output Language
                 </Label>
                 <Select value={language} onValueChange={setLanguage}>
-                  <SelectTrigger id="language" suppressHydrationWarning>
+                  <SelectTrigger id="language" aria-label="Output Language" suppressHydrationWarning>
                     <SelectValue placeholder="Select language" />
                   </SelectTrigger>
                   <SelectContent suppressHydrationWarning className="max-h-[300px]">
@@ -867,7 +960,7 @@ export default function AltTextGenerator() {
                   Description Style
                 </Label>
                 <Select value={altTextStyle} onValueChange={setAltTextStyle}>
-                  <SelectTrigger id="alt-text-style" suppressHydrationWarning>
+                  <SelectTrigger id="alt-text-style" aria-label="Description Style" suppressHydrationWarning>
                     <SelectValue placeholder="Select style" />
                   </SelectTrigger>
                   <SelectContent suppressHydrationWarning>
@@ -909,14 +1002,21 @@ export default function AltTextGenerator() {
               <p className="mb-1 font-medium leading-none">Error</p>
               <AlertDescription>
                 {error}
-                {error.includes("Insufficient credits") && (
+                {errorCode === "INSUFFICIENT_CREDITS" && (
                   <div className="mt-3">
-                    <Link href="/dashboard">
-                      <Button variant="outline" size="sm">
-                        <CreditCard className="h-4 w-4 mr-2" />
-                        Purchase Credits
-                      </Button>
-                    </Link>
+                    <Button asChild variant="outline" size="sm">
+                      <Link href="/pricing">
+                        <CreditCard className="h-4 w-4 mr-2" aria-hidden="true" />
+                        Buy credits
+                      </Link>
+                    </Button>
+                  </div>
+                )}
+                {errorCode === "TRIAL_LIMIT_EXCEEDED" && (
+                  <div className="mt-3">
+                    <Button asChild variant="outline" size="sm">
+                      <Link href="/sign-up">Create a free account (100 credits)</Link>
+                    </Button>
                   </div>
                 )}
               </AlertDescription>
@@ -928,7 +1028,7 @@ export default function AltTextGenerator() {
           <div className="flex flex-col sm:flex-row gap-4 w-full">
             <Button
               onClick={generateAltText}
-              disabled={isLoading || !uploadedImage}
+              disabled={isLoading || isPreparing || !uploadedImage}
               className="h-12 w-full bg-teal-700 text-base font-semibold text-white hover:bg-teal-800 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:bg-slate-400 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400 sm:w-auto sm:min-w-[260px]"
               size="lg"
             >
@@ -995,7 +1095,7 @@ export default function AltTextGenerator() {
                 ) : result.trialStatus ? (
                   <>
                     <Info className="h-4 w-4" />
-                    {result.trialStatus.remainingUses} free tries left today
+                    {freeTries(result.trialStatus.remaining)}
                   </>
                 ) : (
                   <>

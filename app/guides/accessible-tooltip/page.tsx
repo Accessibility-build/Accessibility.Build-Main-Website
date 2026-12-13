@@ -1051,7 +1051,7 @@ document.addEventListener("click", (event) => {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessible-tooltip"
                 content="accessible tooltip tooltip accessibility aria tooltip role tooltip accessible toggletip toggletip vs tooltip tooltip aria-describedby accessible tooltip html tooltip screen reader tooltip keyboard accessibility title attribute accessibility tooltip wcag wcag 1.4.13 content on hover or focus tooltip focus hover accessible tooltip react tooltip role status tooltip vs popover tooltip on mobile icon button tooltip accessibility aria-describedby aria-labelledby name role value 4.1.2 1.3.1 2.1.1 4.1.3 status messages 1.4.10 reflow 1.4.4 resize text dialog popover live region"
               />
             </div>

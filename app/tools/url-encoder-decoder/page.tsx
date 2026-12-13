@@ -74,7 +74,7 @@ export default function URLEncoderDecoderPage() {
           <URLEncoderDecoder />
 
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/url-encoder-decoder"
               content="url encoding decoding web development tools query parameters"
               title="Related Tools & Resources"
               maxItems={3}

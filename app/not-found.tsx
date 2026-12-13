@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { BookOpenText, Home, ListChecks, Wrench } from "lucide-react"
+import { SearchTrigger } from "@/components/search/search-trigger"
+import { BookOpenCheck, BookOpenText, Home, ListChecks, Mail, Wrench } from "lucide-react"
 
 export const metadata: Metadata = {
   title: "Page not found",
@@ -20,7 +21,9 @@ export const metadata: Metadata = {
 const startingPoints = [
   { href: "/tools", label: "Free accessibility tools", icon: Wrench },
   { href: "/guides", label: "Implementation guides", icon: BookOpenText },
-  { href: "/wcag", label: "WCAG 2.2 success criteria", icon: ListChecks },
+  { href: "/checklists/wcag-2-2", label: "WCAG 2.2 checklist", icon: ListChecks },
+  { href: "/wcag", label: "WCAG 2.2 success criteria", icon: BookOpenCheck },
+  { href: "/contact", label: "Contact", icon: Mail },
 ]
 
 export default function NotFound() {
@@ -33,13 +36,16 @@ export default function NotFound() {
         link that brought you here is probably out of date.
       </p>
 
-      <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+      <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:justify-center">
         <Button asChild>
           <Link href="/">
             <Home className="mr-2 h-4 w-4" aria-hidden="true" />
             Back to home
           </Link>
         </Button>
+        {/* Whoever lands here was looking for something. This opens the same search as the
+            header's Search button and Cmd or Ctrl+K, and focus comes back here when it closes. */}
+        <SearchTrigger>Search the site</SearchTrigger>
         <Button asChild variant="outline">
           <Link href="/contact?topic=website">Report a broken link</Link>
         </Button>

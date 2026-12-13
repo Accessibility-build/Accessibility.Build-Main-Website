@@ -183,7 +183,7 @@ export function SpacingLab() {
         {summary}
       </p>
 
-      <div className="grid gap-8 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
         {column("broken", brokenRef, "Sized in px", "Fixed heights and widths, with overflow hidden so nothing spills out.")}
         {column("survivor", survivorRef, "The survivor", "Minimum sizes and em padding: the text decides how big each box is.")}
       </div>

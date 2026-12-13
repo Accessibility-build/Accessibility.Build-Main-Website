@@ -1,10 +1,10 @@
 import "server-only"
-import { eq } from "drizzle-orm"
-import { db } from "@/lib/db"
-import { prospects } from "@/lib/db/schema"
+import { recordInboundEnquiry } from "@/lib/prospects/inbound"
 
 // Turns a Curb contact request into an inbound prospect, the same tier the free-scan unlock
-// uses, so it shows up in /admin/prospects alongside the rest of the pipeline.
+// uses, so it shows up in /admin/prospects alongside the rest of the pipeline. A company that is
+// already a prospect keeps its research and is flagged as having a new enquiry
+// (lib/prospects/inbound.ts).
 
 const FREE_MAIL_DOMAINS = new Set([
   "gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.uk", "yahoo.co.in", "hotmail.com", "hotmail.co.uk",
@@ -45,42 +45,41 @@ export async function upsertInboundProspect(lead: {
   message: string
   summary: string
   score: number
+  /** Labels of the services Curb judged the conversation to be about. */
+  services?: string[]
+  /** The page the visitor was on when they opened the form. */
+  pagePath?: string | null
 }): Promise<string | null> {
   const today = new Date().toISOString().slice(0, 10)
   const who = `${lead.name} <${lead.email}>${lead.organisation ? ` (${lead.organisation})` : ""}`
-  const note = `Inbound ${today} via the Curb assistant: ${who} wrote: "${lead.message.slice(0, 600)}"`
+  // The message itself is kept with the enquiry, so the note only says who and when.
+  const note = `Inbound ${today} via the Curb assistant: ${who}.`
 
-  const [existing] = await db.select().from(prospects).where(eq(prospects.company, lead.key)).limit(1)
-  if (existing) {
-    // Keep any outbound research and drafted email; record the inbound request and fill the
-    // address in when none had been found.
-    await db
-      .update(prospects)
-      .set({
-        notes: existing.notes ? `${existing.notes}\n${note}` : note,
-        ...(existing.emailAddress
-          ? {}
-          : { emailAddress: lead.email, addressSource: "Given by the visitor through the Curb assistant on accessibility.build" }),
-        updatedAt: new Date(),
-      })
-      .where(eq(prospects.id, existing.id))
-    return existing.id
-  }
+  // Older callers pass the services only inside the summary sentence.
+  const services = lead.services?.length
+    ? lead.services.join(", ")
+    : (/Services: ([^.]+)\./.exec(lead.summary)?.[1] ?? undefined)
 
-  const [created] = await db
-    .insert(prospects)
-    .values({
-      company: lead.key,
-      website: lead.website,
-      tier: "inbound",
-      sendability: "Visitor asked for help through the Curb assistant and supplied this address themselves",
-      emailAddress: lead.email,
-      addressSource: "Given by the visitor through the Curb assistant on accessibility.build",
-      evidence: lead.summary,
-      score: lead.score,
-      status: "new",
-      notes: note,
-    })
-    .returning({ id: prospects.id })
-  return created?.id ?? null
+  const saved = await recordInboundEnquiry({
+    key: lead.key,
+    website: lead.website,
+    email: lead.email,
+    sendability: "Visitor asked for help through the Curb assistant and supplied this address themselves",
+    addressSource: "Given by the visitor through the Curb assistant on accessibility.build",
+    evidence: lead.summary,
+    note,
+    score: lead.score,
+    enquiry: {
+      source: "assistant",
+      askedForContact: true,
+      name: lead.name,
+      email: lead.email,
+      organisation: lead.organisation || undefined,
+      service: services,
+      pagePath: lead.pagePath ?? undefined,
+      message: lead.message,
+      summary: lead.summary,
+    },
+  })
+  return saved.id
 }

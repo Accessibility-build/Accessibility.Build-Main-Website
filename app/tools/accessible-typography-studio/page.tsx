@@ -379,7 +379,7 @@ export default function AccessibleTypographyStudioPage() {
 
           {/* Related */}
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/accessible-typography-studio"
               content="typography accessibility WCAG APCA design tokens type scale fluid clamp"
               title="Related Tools & Resources"
               maxItems={3}

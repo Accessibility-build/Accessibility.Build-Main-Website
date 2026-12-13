@@ -730,7 +730,7 @@ export default function WCAG412Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/4-1-2"
             content="name role value accessible name ARIA aria-label aria-labelledby aria-pressed role button custom component accessibility tree screen reader form label programmatically determinable WCAG 4.1.2 robust keyboard"
             maxItems={6}
           />

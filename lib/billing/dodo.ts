@@ -6,7 +6,7 @@ import DodoPayments from "dodopayments"
 //   DODO_PAYMENTS_WEBHOOK_KEY    whsec_... from Developer > Webhooks > endpoint
 //   DODO_PAYMENTS_ENVIRONMENT    test_mode | live_mode (default: inferred from the key prefix)
 //   DODO_PRODUCT_IDS             optional JSON {"<sellable key>": "pdt_..."}; otherwise products are
-//                                found by metadata.sku (create them with scripts/billing/dodo-sync-products.mjs)
+//                                found by metadata.sku (create them with the Dodo panel in Admin > Billing)
 
 let client: DodoPayments | null = null
 
@@ -54,7 +54,7 @@ export async function resolveDodoProductId(sku: string): Promise<string> {
     productCache = { at: Date.now(), map }
   }
   const id = productCache.map.get(sku)
-  if (!id) throw new Error(`No Dodo product for "${sku}". Run scripts/billing/dodo-sync-products.mjs or set DODO_PRODUCT_IDS.`)
+  if (!id) throw new Error(`No Dodo product for "${sku}". Create the products with the Dodo panel in Admin > Billing, or set DODO_PRODUCT_IDS.`)
   return id
 }
 

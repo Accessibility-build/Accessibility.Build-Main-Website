@@ -3,9 +3,17 @@ import PDFAccessibilityChecker from "@/components/tools/pdf-accessibility-checke
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
-import { FileText, Upload, Shield, Zap, Sparkles, CheckCircle, Star, BookOpen, ArrowRight } from "lucide-react"
+import { FileText, Upload, HardDrive, Zap, Sparkles, CheckCircle, Star, BookOpen, ArrowRight } from "lucide-react"
 import { AccessibilityToolStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
+import { formatServicePrice, pdfPricing } from "@/lib/service-pricing"
+
+// The remediation service's real starting price, so the link under a failed scan never quotes a stale figure.
+const remediationOffer = {
+  href: "/services/pdf-remediation",
+  fromPricePerPage: formatServicePrice(Math.min(...pdfPricing.tiers.map((tier) => tier.pricePerPage))),
+  minimumOrder: formatServicePrice(pdfPricing.minimumOrder),
+}
 
 export const metadata: Metadata = {
   title: "PDF Accessibility Checker | WCAG & PDF/UA",
@@ -23,10 +31,10 @@ export const metadata: Metadata = {
     "pdf accessibility testing",
     "section 508 pdf",
     "pdf document accessibility",
-    "check pdf accessibility online free",
+    "check pdf accessibility online",
   ],
   openGraph: {
-    title: "Free PDF Accessibility Checker - WCAG & PDF/UA Compliance",
+    title: "PDF Accessibility Checker - Tags, Alt Text, Fonts and Forms",
     description:
       "Inspect detectable PDF structure, metadata, text, image, and navigation signals with AI-assisted guidance.",
     type: "website",
@@ -36,13 +44,13 @@ export const metadata: Metadata = {
         url: "https://accessibility.build/images/tools/pdf-checker-og.png",
         width: 1200,
         height: 630,
-        alt: "PDF Accessibility Checker Tool - Upload and analyze PDFs for WCAG compliance",
+        alt: "PDF Accessibility Checker Tool - Upload a PDF and inspect its accessibility signals",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Free PDF Accessibility Checker",
+    title: "PDF Accessibility Checker",
     description:
       "Inspect detectable PDF accessibility signals with AI-assisted fix suggestions; manual PDF/UA review is still required.",
   },
@@ -67,12 +75,12 @@ const faqItems = [
   {
     question: "What does the PDF Accessibility Checker test?",
     answer:
-      "Our tool checks 12 accessibility criteria including: tagged PDF structure, document title, language setting, heading hierarchy, image alt text, bookmarks/navigation, font embedding, Unicode mapping, form field labels, table structure, and readable text content.",
+      "It runs 14 automated checks: document title, language and author; whether the file is tagged; extractable text; heading tags; paragraphs and lists; bookmarks; alternative text on images; font embedding; Unicode mapping; accessible names on form fields; header cells in tables; and links in the tag tree. Where it can count, it reports the count, such as 3 of 5 images with alternative text, and a check passes only when every item does. It does not judge reading order, colour contrast, or whether alt text and tags are accurate. Those need a person.",
   },
   {
     question: "What is a tagged PDF?",
     answer:
-      "A tagged PDF contains structural markup (tags) that describe the document's logical structure — headings, paragraphs, lists, tables, and images. Screen readers use these tags to navigate and read the document. An untagged PDF is largely inaccessible.",
+      "A tagged PDF contains structural markup (tags) that describes the document's logical structure: headings, paragraphs, lists, tables, and images. Screen readers use these tags to navigate and read the document. An untagged PDF is largely inaccessible.",
   },
   {
     question: "What is PDF/UA?",
@@ -92,7 +100,17 @@ const faqItems = [
   {
     question: "How much does it cost?",
     answer:
-      "Each PDF analysis costs 2 credits. New accounts receive free credits to get started. The analysis includes both automated rule-based checks and AI-powered plain-language explanations with fix suggestions.",
+      "Each scan costs 2 credits and needs a free account, which starts with 100 credits. The credits are held when the scan starts and returned in full if the file cannot be read or the scan fails. A scan covers the automated checks plus a short AI summary of the failed ones.",
+  },
+  {
+    question: "How large a PDF can I check?",
+    answer:
+      "Up to 3 MB per file. The file is sent inside the request itself, and larger requests are rejected before they reach the checker. For a bigger document, export it with compressed images or split it into parts.",
+  },
+  {
+    question: "Does a high score mean the PDF conforms to PDF/UA or WCAG?",
+    answer:
+      "No. The score summarises these automated checks only. PDF/UA and WCAG conformance also depend on things no automated tool can settle, such as a logical reading order, tags that match the content, and alternative text that actually describes the image. Use the report to find and fix the detectable problems, then have the document reviewed by a person with a screen reader.",
   },
 ]
 
@@ -142,13 +160,12 @@ export default function PDFAccessibilityCheckerPage() {
             {/* Hero Section */}
             <div className="text-center mb-16">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-red-500/10 to-rose-500/10 border border-red-200/50 dark:border-red-800/50 mb-6">
-                <Sparkles className="h-4 w-4 text-red-600 dark:text-red-400" />
-                <span className="text-sm font-medium text-red-700 dark:text-red-300">AI-Powered &bull; 14 WCAG Checks &bull; PDF/UA</span>
+                <Sparkles className="h-4 w-4 text-red-700 dark:text-red-300" aria-hidden="true" />
+                <span className="text-sm font-medium text-red-800 dark:text-red-200">14 Automated Checks &bull; AI Summary &bull; Manual Review Still Needed</span>
               </div>
 
-              <h1 className="text-5xl md:text-6xl font-bold bg-gradient-to-r from-gray-900 via-red-800 to-rose-800 dark:from-white dark:via-red-200 dark:to-rose-200 bg-clip-text text-transparent mb-6">
-                PDF Accessibility{" "}
-                <span className="text-red-600 dark:text-red-400">Checker</span>
+              <h1 className="text-5xl md:text-6xl font-bold text-slate-900 dark:text-white mb-6">
+                PDF Accessibility Checker
               </h1>
 
               <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-3xl mx-auto leading-relaxed">
@@ -159,19 +176,19 @@ export default function PDFAccessibilityCheckerPage() {
               {/* Key Benefits Bar */}
               <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground mb-8">
                 <div className="flex items-center gap-2">
-                  <Shield className="h-4 w-4 text-green-600" />
-                  <span>PDF/UA Compliant</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-purple-600" />
-                  <span>AI Fix Suggestions</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-blue-600" />
+                  <CheckCircle className="h-4 w-4 text-blue-600" aria-hidden="true" />
                   <span>14 Accessibility Checks</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Upload className="h-4 w-4 text-orange-600" />
+                  <Sparkles className="h-4 w-4 text-purple-600" aria-hidden="true" />
+                  <span>AI Fix Suggestions</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <HardDrive className="h-4 w-4 text-green-600" aria-hidden="true" />
+                  <span>Files up to 3 MB</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Upload className="h-4 w-4 text-orange-600" aria-hidden="true" />
                   <span>Drag & Drop Upload</span>
                 </div>
               </div>
@@ -185,7 +202,7 @@ export default function PDFAccessibilityCheckerPage() {
             </div>
 
             {/* Main Tool */}
-            <PDFAccessibilityChecker />
+            <PDFAccessibilityChecker remediation={remediationOffer} />
 
             {/* Features Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-16">
@@ -203,7 +220,7 @@ export default function PDFAccessibilityCheckerPage() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
-                    Checks for tagged PDF, heading hierarchy (H1-H6), paragraph structure, table headers, and form field labels. Verifies MarkInfo and StructTreeRoot in the PDF catalog.
+                    Reads the tag tree itself: whether the document is tagged, heading tags (H1 to H6), paragraphs and lists, header cells in every table, an accessible name on every form field, and links referenced from the tags.
                   </p>
                 </CardContent>
               </Card>
@@ -222,7 +239,7 @@ export default function PDFAccessibilityCheckerPage() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
-                    Validates extractable text content, font embedding, Unicode character mapping (ToUnicode), and image alt text. Catches scanned-image PDFs without OCR.
+                    Counts the images with and without alternative text, the fonts that are embedded and that map to Unicode, and the extractable words. Flags scanned PDFs that have no text layer.
                   </p>
                 </CardContent>
               </Card>
@@ -234,14 +251,14 @@ export default function PDFAccessibilityCheckerPage() {
                       <Sparkles className="h-6 w-6 text-purple-600 dark:text-purple-400" />
                     </div>
                     <div>
-                      <CardTitle className="text-lg">AI-Powered Remediation</CardTitle>
+                      <CardTitle className="text-lg">AI Summary of Failed Checks</CardTitle>
                       <CardDescription>GPT-4o mini Fix Suggestions</CardDescription>
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground">
-                    GPT-4o mini analyzes your results and provides plain-language explanations of each issue, prioritized fix suggestions, and a step-by-step remediation plan.
+                    GPT-4o mini reads the failed checks and writes a short overview, up to three priority fixes, and a recommendation. It sees the check results, not the PDF itself, and it does not repair the file.
                   </p>
                 </CardContent>
               </Card>
@@ -252,7 +269,7 @@ export default function PDFAccessibilityCheckerPage() {
               <div className="text-center mb-12">
                 <h2 className="text-3xl md:text-4xl font-bold mb-4">How It Works</h2>
                 <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                  Upload a PDF and get a detailed accessibility report in seconds
+                  Upload a PDF and get a detailed accessibility report, usually in under a minute
                 </p>
               </div>
 
@@ -261,7 +278,7 @@ export default function PDFAccessibilityCheckerPage() {
                   {
                     step: "1",
                     title: "Upload PDF",
-                    description: "Drag and drop or browse to upload any PDF file up to 10MB in size.",
+                    description: "Drag and drop or browse to upload a PDF file up to 3 MB in size.",
                     icon: "\uD83D\uDCE4"
                   },
                   {
@@ -273,7 +290,7 @@ export default function PDFAccessibilityCheckerPage() {
                   {
                     step: "3",
                     title: "AI Report",
-                    description: "Get a detailed score with AI-generated explanations and prioritized fix suggestions.",
+                    description: "Get a score, the count behind each check, and an AI summary of what to fix first.",
                     icon: "\u2728"
                   }
                 ].map((item, index) => (
@@ -369,7 +386,7 @@ export default function PDFAccessibilityCheckerPage() {
 
             {/* Related Content */}
             <div className="mt-20">
-              <RelatedContent
+              <RelatedContent excludeUrl="/tools/pdf-accessibility-checker"
                 content="pdf accessibility audit report compliance"
                 title="Related Tools & Resources"
                 maxItems={3}

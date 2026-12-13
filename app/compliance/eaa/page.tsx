@@ -11,8 +11,49 @@ import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
 import { KeyFacts } from "@/components/research/key-facts"
 import eaaData from "@/lib/data/european-accessibility-act.json"
+import eaaPenalties from "@/lib/data/eaa-penalties.json"
+import { SourcesList } from "@/components/compliance/sources-list"
+import {
+  EN_301_549_V4_CITATION,
+  EN_301_549_V4_CITATION_PARAGRAPH,
+  EN_301_549_V4_CITATION_SENTENCE,
+  EN_301_549_V4_CITATION_SHORT,
+} from "@/lib/data/en-301-549-citation"
+import { deadlineSource, lawSource, siteSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
 
 const pageTitle = "European Accessibility Act (EAA): Compliance Guide"
+
+// Whether EN 301 549 V4.1.1 has been cited in the Official Journal is stated in
+// one place, lib/data/en-301-549-citation.ts. Everything below that depends on
+// the answer reads that object.
+const v4Citation = EN_301_549_V4_CITATION
+const v4Cited = v4Citation.cited
+
+// National laws for the penalty examples, read from the EAA penalties register
+// so the links here are the ones verified there.
+const nationalLawSources: PageSource[] = ["IE", "DE", "FR"].flatMap((code) => {
+  const state = eaaPenalties.states.find((s) => s.code === code)
+  return state ? [{ label: `${state.name}: ${state.law}`, href: state.lawUrl }] : []
+})
+
+const pageSources: PageSource[] = [
+  { label: `${eaaData.directive.title} (EUR-Lex)`, href: eaaData.directive.textUrl },
+  {
+    label: "National transposition measures notified for Directive (EU) 2019/882 (EUR-Lex)",
+    href: eaaData.directive.transpositionTrackerUrl,
+  },
+  lawSource("eu-eaa", "European Commission, European Accessibility Act"),
+  ...nationalLawSources,
+  deadlineSource("etsi-en-301-549-v4-published", "ETSI EN 301 549 V4.1.1 (2026-09), the published standard (PDF)"),
+  deadlineSource(
+    "eu-en-301-549-v4-oj-expected",
+    undefined,
+    "The source for the date on which Ireland's National Disability Authority said it expected the Official Journal citation",
+  ),
+  siteSource("/research/european-accessibility-act", "EAA research hub: dates, transposition and enforcement status (Accessibility.build)"),
+  SHARED_SOURCES.eaaPenalties,
+  SHARED_SOURCES.deadlinesCalendar,
+]
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -70,8 +111,7 @@ const faqs = [
   },
   {
     question: "What does the EAA actually require for a website or app?",
-    answer:
-      "Covered services must be perceivable, operable, understandable, and robust: the same four principles as WCAG. In practice, the benchmark is EN 301 549, which incorporates WCAG Level AA for web content and adds requirements for software, documents, and support services. Conformance with it gives a formal presumption of conformity once a version is cited in the Official Journal under the EAA; V4.1.1 (WCAG 2.2), published in September 2026, is expected to be the first; it was not yet cited as of 11 November 2026, and Ireland's National Disability Authority expects the citation on 16 December 2026. Beyond the interface itself, the EAA requires accessible information about the service, an explanation of how the accessibility requirements are met (usually published in an accessibility statement), and accessible customer support and feedback channels.",
+    answer: `Covered services must be perceivable, operable, understandable, and robust: the same four principles as WCAG. In practice, the benchmark is EN 301 549, which incorporates WCAG Level AA for web content and adds requirements for software, documents, and support services. Conformance with it gives a formal presumption of conformity once a version is cited in the Official Journal under the EAA. V4.1.1, which incorporates WCAG 2.2, was published on ${v4Citation.publishedOn}. ${EN_301_549_V4_CITATION_SENTENCE} Beyond the interface itself, the EAA requires accessible information about the service, an explanation of how the accessibility requirements are met (usually published in an accessibility statement), and accessible customer support and feedback channels.`,
   },
   {
     question: "What are the EAA deadlines?",
@@ -266,8 +306,10 @@ export default function EAACompliancePage() {
             facts={[
               { value: "28 Jun 2025", label: "Date the obligations began to apply to in-scope products and services", source: "Directive (EU) 2019/882, Article 31(2)", sourceHref: "/research/european-accessibility-act", asOf: "2025-06-28" },
               { value: "27 of 27", label: `member states that have notified transposing measures, ${eaaData.transposition.totalMeasures} national instruments in total`, source: "European Commission transposition register", sourceHref: "/research/european-accessibility-act", asOf: eaaData.transposition.asOf },
-              { value: "WCAG 2.1 AA", label: "The web standard incorporated by EN 301 549 v3.2.1, the edition cited today for the Web Accessibility Directive and the working benchmark for the EAA", source: "ETSI EN 301 549 v3.2.1", sourceHref: "/compliance/en-301-549", asOf: "2021-03-01" },
-              { value: "v4.1.1", label: "The EN 301 549 revision that moves the baseline to WCAG 2.2, published 2 September 2026 and expected to be the first edition cited under the EAA; not yet cited in the Official Journal as of 11 November 2026", source: "ETSI", sourceHref: "/compliance/en-301-549", asOf: "2026-11-11" },
+              v4Cited
+                ? { value: "WCAG 2.2 AA", label: `The web standard incorporated by EN 301 549 V4.1.1, the edition cited in the Official Journal under the EAA since ${v4Citation.citedOn}`, source: v4Citation.decision ?? "Official Journal of the European Union", sourceHref: "/compliance/en-301-549", asOf: v4Citation.citedIso ?? v4Citation.checkedIso }
+                : { value: "WCAG 2.1 AA", label: "The web standard incorporated by EN 301 549 v3.2.1, the edition cited for the Web Accessibility Directive and the working benchmark for the EAA", source: "ETSI EN 301 549 v3.2.1", sourceHref: "/compliance/en-301-549", asOf: "2021-03-01" },
+              { value: "v4.1.1", label: `The EN 301 549 revision that moves the baseline to WCAG 2.2, published ${v4Citation.publishedOn}; ${EN_301_549_V4_CITATION_SHORT}`, source: "ETSI", sourceHref: "/compliance/en-301-549", asOf: v4Citation.citedIso ?? v4Citation.checkedIso },
               { value: "28 Jun 2030", label: "End of the transitional period for service contracts agreed before the application date", source: "Directive (EU) 2019/882, Article 32", sourceHref: "/research/european-accessibility-act", asOf: "2025-06-28" },
               { value: "EUR 60,000", label: "Maximum fine on indictment in Ireland, with up to 18 months' imprisonment; penalties are set by each member state", source: "Irish transposing legislation", sourceHref: "/compliance/eaa-ireland", asOf: "2026-08-27" },
             ]}
@@ -450,21 +492,22 @@ export default function EAACompliancePage() {
               a trackable row with the evidence to keep and an Excel export.
             </p>
 
-            <h2>EN 301 549 and WCAG 2.1 AA</h2>
+            <h2>{v4Cited ? "EN 301 549 and WCAG 2.2 AA" : "EN 301 549 and WCAG 2.1 AA"}</h2>
             <p>
               The EAA states functional accessibility requirements rather than
               naming a web standard directly. Conformity is presumed when you
               meet harmonized standards referenced in the Official Journal of
               the EU under the Act. For ICT, that standard is{" "}
-              <Link href="/compliance/en-301-549">EN 301 549</Link>. Its web
-              chapter incorporates{" "}
+              <Link href="/compliance/en-301-549">EN 301 549</Link>. In V3.2.1
+              its web chapter incorporates{" "}
               <Link href="/wcag">WCAG 2.1 Level A and AA</Link> success
-              criteria, so for websites and apps, WCAG 2.1 AA conformance is
-              the practical technical baseline today. V4.1.1, published in
-              September 2026 and expected to be the first edition cited under
-              the Act, moves that baseline to WCAG 2.2. EN 301 549 goes further than
-              WCAG alone: it also covers non-web documents, software,
-              hardware, and support services.
+              criteria. V4.1.1, published on {v4Citation.publishedOn}, moves
+              that baseline to WCAG 2.2. {EN_301_549_V4_CITATION_PARAGRAPH}
+              {v4Cited
+                ? null
+                : " Until V4.1.1 is cited, WCAG 2.1 AA conformance is the practical technical baseline for websites and apps."}{" "}
+              EN 301 549 goes further than WCAG alone: it also covers non-web
+              documents, software, hardware, and support services.
             </p>
             <p>
               Because WCAG 2.2 added criteria on top of 2.1 (published October
@@ -641,6 +684,13 @@ export default function EAACompliancePage() {
             </div>
           </section>
 
+          <SourcesList
+            sources={pageSources}
+            headingId="eaa-sources"
+            intro={`The Directive, the national laws behind the penalty examples, and the standard. The Official Journal was last checked for a citation of EN 301 549 V4.1.1 on ${v4Citation.checkedOn}.`}
+            className="mb-12"
+          />
+
           <section className="mb-4">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
               Keep exploring
@@ -686,7 +736,7 @@ export default function EAACompliancePage() {
         </article>
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/compliance/eaa"
             content="european accessibility act EAA compliance EN 301 549 WCAG 2.1 AA EU accessibility law e-commerce banking audit"
             maxItems={6}
           />

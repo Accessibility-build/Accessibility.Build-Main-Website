@@ -140,7 +140,7 @@ export default function ToolsPage() {
                     <Link href="/tools/color-palette-generator" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                       accessible colour palette generator
                     </Link>{" "}
-                    produces WCAG-aware palettes and previews them in real UI
+                    produces color-harmony palettes, shows their WCAG contrast ratios and previews them in real UI
                     states, so contrast is settled before handoff rather than
                     caught in review.
                   </dd>

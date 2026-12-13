@@ -22,6 +22,7 @@ import { StateOfAccessibilityClient } from "./StateOfAccessibilityClient";
 import { getRouteDate } from "@/lib/site-routes"
 import { clampDescription } from "@/lib/metadata"
 import { DatasetDownloads } from "@/components/research/dataset-downloads"
+import { NextStep } from "@/components/next-step"
 import { WEBAIM_LICENCE } from "@/lib/data/webaim-licence"
 
 const reportUrl = "https://accessibility.build/research/state-of-accessibility";
@@ -286,7 +287,7 @@ export default function StateOfAccessibilityPage() {
                 <li key={item.href}>
                   <a
                     href={item.href}
-                    className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
+                    className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
                   >
                     {item.label}
                   </a>
@@ -371,6 +372,14 @@ export default function StateOfAccessibilityPage() {
             <StateOfAccessibilityClient initialData={snapshotData} />
           </div>
 
+          <div className="mt-16 sm:mt-20">
+            <NextStep
+              source="research_state_of_accessibility"
+              heading="Is your home page one of them?"
+              body="The failures counted on this page are the kind an automated scan detects: low contrast text, missing alternative text, unlabelled form fields, empty links and buttons. Paste a page to see whether yours has them."
+            />
+          </div>
+
           <section
             className="mt-16 scroll-mt-40 border-t border-slate-200 pt-12 sm:mt-20 dark:border-slate-800"
             aria-labelledby="faq-heading"
@@ -450,7 +459,7 @@ export default function StateOfAccessibilityPage() {
                   { key: "yearOverYearTrends", label: "Year-over-year series" },
               ]}
             />
-            <RelatedContent
+            <RelatedContent excludeUrl="/research/state-of-accessibility"
               content="web accessibility WCAG automated testing WebAIM Million accessibility research contrast alternative text form labels"
               maxItems={3}
             />

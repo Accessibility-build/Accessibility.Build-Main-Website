@@ -1,15 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentUser } from "@clerk/nextjs/server";
 import { errorLogger } from "@/lib/error-logger";
-import { checkTrialLimit, recordTrialUsage } from "@/lib/trial-usage";
 import OpenAI from "openai";
-import { getUserCredits, logFailedToolRun, useCredits } from "@/lib/credits";
 import { hasServerUnlimitedAccess } from "@/lib/unlimited-access-server";
 import {
   isOpenRouterConfigured,
   isOpenRouterModel,
   openrouter,
 } from "@/lib/openrouter";
+import { aiToolRateLimit } from "@/lib/rate-limit";
+import {
+  IDEMPOTENCY_HEADER,
+  MODEL_MAX_RETRIES,
+  MODEL_TIMEOUT_MS,
+} from "@/lib/tools/ai-tool-limits";
+import { CodeGeneratorSchema, parseToolBody } from "@/lib/tools/ai-tool-schemas";
+import { extractJsonObject } from "@/lib/tools/ai-json";
+import {
+  ToolRefusalError,
+  isAbort,
+  jsonError,
+  modelSignal,
+  readIdempotencyKey,
+  readJsonBody,
+  refusalResponse,
+  startToolRun,
+  type TrialReceipt,
+} from "@/lib/tools/tool-run";
 
 if (!process.env.OPENAI_API_KEY) {
   throw new Error("Missing OPENAI_API_KEY environment variable");
@@ -19,19 +36,14 @@ const DEFAULT_MODEL = "gpt-4o";
 const MAX_AI_TOKENS = 4000; // model token limit (tune as needed)
 const MAX_AI_TEMP = 0.25; // model temprature (tune as needed)
 
+// The SDK's own defaults are a 10 minute timeout and 2 retries, far past this route's time limit.
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
+  timeout: MODEL_TIMEOUT_MS,
+  maxRetries: MODEL_MAX_RETRIES,
 });
 
-interface RequestBody {
-  componentType: string;
-  framework: string;
-  wcagVersion?: string;
-  complianceLevel?: string;
-  componentDescription: string;
-  customRequirement?: string;
-  unlimitedAccess?: boolean;
-}
+const rateLimit = aiToolRateLimit();
 
 interface ResponseBody {
   code: string;
@@ -55,11 +67,8 @@ interface ResponseBody {
   creditsUsed: number;
   remainingCredits: number;
   unlimitedAccess?: boolean;
-  trialStatus?: {
-    usageCount: number;
-    remainingUses: number;
-    limitReached: boolean;
-  };
+  /** Never set today: guests cannot run this tool. Kept so the shape matches the other AI tools. */
+  trialStatus?: TrialReceipt;
 }
 
 /**
@@ -287,292 +296,143 @@ function validateAiOutput(aiResponse: any): { ok: boolean; reason?: string } {
 }
 
 /**
- * Build recovery JSON object to return on validation or parsing failure.
- * Provide arrays padded to minimum lengths with empty strings where needed.
- */
-function buildRecoveryJson(reason: string) {
-  const padArray = (n = 2) => Array(n).fill("");
-  return {
-    code: "",
-    detailed_code_analysis: {
-      code_breakdown: "",
-      accessibility_context: "",
-      real_world_example: "",
-    },
-    implementation_examples: {
-      basic_usage: "",
-      advanced_usage: "",
-      full_integration: "",
-    },
-    implementation_summary: padArray(2),
-    accessibility_features: padArray(2),
-    wcag_compliances: padArray(2),
-    testing_guide: padArray(2),
-    best_practices: padArray(2),
-    common_mistakes_to_avoid: padArray(2),
-    enhancement_suggestions: padArray(2),
-  };
-}
-
-/**
  * API Route Handler
- * Deduct credits and create DB records for a successful/failed attempt.
+ * Credits are reserved before the model is called and settled once a usable component comes back.
+ * A reply that is not valid JSON, or fails validateAiOutput, is refunded and answered with an error.
  */
 export async function POST(req: NextRequest) {
-  // Signed-in, credit-paying user; failed runs are recorded for them (see logFailedToolRun).
-  let creditUserId: string | null = null;
+  const startedAt = Date.now();
   try {
-    // Parse body
-    const body: RequestBody = await req.json();
-
-    // Check user authenticated
     const user = await currentUser();
-    const hasUnlimitedAccess = await hasServerUnlimitedAccess();
-    if (user && !hasUnlimitedAccess) creditUserId = user.id;
+    const limited = await rateLimit(req, { userId: user?.id });
+    if (limited) return limited;
 
-    if (hasUnlimitedAccess) {
-      console.log("🚀 Unlimited access active - bypassing all limits");
-    } else {
-      if (!user) {
-        const trialStatus = await checkTrialLimit(
-          "accessibility_code_generator"
-        );
-        if (!trialStatus.allowed) {
-          return NextResponse.json(
-            {
-              error: trialStatus.message,
-              code: "TRIAL_LIMIT_EXCEEDED",
-              trialStatus,
-            },
-            { status: 403 }
+    const read = await readJsonBody(req);
+    if (!read.ok) return read.response;
+    const parsed = parseToolBody(CodeGeneratorSchema, read.body);
+    if (!parsed.ok) return jsonError(400, parsed.error, { code: "INVALID_INPUT" });
+    const body = parsed.data;
+
+    const hasUnlimitedAccess = await hasServerUnlimitedAccess();
+
+    const useOpenRouter = isOpenRouterModel(DEFAULT_MODEL);
+    if (useOpenRouter && !isOpenRouterConfigured()) {
+      return jsonError(503, "The code generator is not available right now. Please try again later.", { code: "MODEL_UNAVAILABLE" });
+    }
+
+    // Credits are held before the model is asked for anything. Guests are refused here: this tool
+    // needs an account (lib/trial-usage.ts lists it as blocked).
+    const started = await startToolRun({
+      tool: "accessibility_code_generator",
+      userId: user?.id ?? null,
+      unlimited: hasUnlimitedAccess,
+      idempotencyKey: readIdempotencyKey(req.headers.get(IDEMPOTENCY_HEADER)),
+      headers: req.headers,
+    });
+    if (!started.ok) return refusalResponse(started.refusal);
+    const run = started.run;
+    const inputData = {
+      componentType: body.componentType,
+      framework: body.framework,
+      componentDescription: body.componentDescription.substring(0, 100),
+      customRequirement: body.customRequirement?.substring(0, 100),
+    };
+
+    try {
+      const userPrompt = buildUserPrompt(
+        body.componentType,
+        body.framework,
+        body.componentDescription,
+        body.customRequirement || "",
+        body.wcagVersion,
+        body.complianceLevel
+      );
+
+      const client = useOpenRouter ? openrouter : openai;
+      const completion = await client.chat.completions.create(
+        {
+          model: DEFAULT_MODEL,
+          messages: [
+            { role: "system" as const, content: SYSTEM_PROMPT },
+            { role: "user" as const, content: userPrompt },
+          ],
+          temperature: MAX_AI_TEMP,
+          max_completion_tokens: MAX_AI_TOKENS,
+        },
+        // The shared OpenRouter client is built elsewhere, so the limits are also set per request.
+        { signal: modelSignal(req, startedAt), timeout: MODEL_TIMEOUT_MS, maxRetries: MODEL_MAX_RETRIES }
+      );
+
+      const responseText = completion.choices[0]?.message?.content?.trim();
+      if (!responseText) {
+        throw new Error("No response from AI model");
+      }
+
+      let parsedData: any;
+      try {
+        parsedData = JSON.parse(extractJsonObject(responseText));
+      } catch (err) {
+        errorLogger.logMinorError("AI returned invalid JSON", {
+          component: "generate-accessible-code-api",
+          userId: user?.id ?? "unknown",
+          error: String(err),
+          rawResponse: responseText,
+        });
+        throw new Error("Invalid response format: the model did not return JSON");
+      }
+
+      const validationResult = validateAiOutput(parsedData);
+      if (!validationResult.ok) {
+        errorLogger.logMinorError("AI output failed server validation", {
+          component: "generate-accessible-code-api",
+          userId: user?.id ?? "unknown",
+          validationReason: validationResult.reason,
+          rawParsedPreview: JSON.stringify(parsedData),
+        });
+        throw new Error(`Invalid response format: ${validationResult.reason}`);
+      }
+
+      // The run is recorded as paid for before the answer leaves the server.
+      const receipt = await run.finish({
+        inputData,
+        outputData: { componentType: body.componentType, framework: body.framework },
+        processingTime: Date.now() - startedAt,
+      });
+
+      const result: ResponseBody = { ...parsedData, ...receipt };
+      return NextResponse.json(result);
+    } catch (error) {
+      if (error instanceof ToolRefusalError) return refusalResponse(error.refusal);
+      console.error("Accessibility Code Generator Error:", error);
+      // The credits go back: a failed, timed-out or unusable generation costs nothing.
+      await run.cancel("the code could not be generated", { error, inputData, processingTime: Date.now() - startedAt });
+
+      errorLogger.logMajorError("Accessibility code generation failed", {
+        component: "accessibility-code-generator-api",
+        userId: user?.id || "unknown",
+        error: error instanceof Error ? error : new Error(String(error)),
+      });
+
+      if (isAbort(error)) {
+        return jsonError(504, "The generation took too long and was stopped. You were not charged. Please try again.", { code: "TIMEOUT" });
+      }
+      if (error instanceof Error) {
+        if (error.message.includes("insufficient_quota") || error.message.includes("rate_limit")) {
+          return jsonError(503, "AI service temporarily unavailable. You were not charged. Please try again in a few minutes.");
+        }
+        if (error.message.includes("No response from AI model") || error.message.includes("Invalid response format")) {
+          return jsonError(
+            422,
+            "The model did not return a usable component. You were not charged. Please try again with a shorter, more specific description.",
+            { code: "UNUSABLE_RESULT" }
           );
         }
       }
-    }
-
-    // Basic validation
-    if (!body.componentType?.trim()) {
-      return NextResponse.json(
-        {
-          error: "Invalid or missing componentType.",
-        },
-        { status: 400 }
-      );
-    }
-
-    if (!body.framework?.trim()) {
-      return NextResponse.json(
-        {
-          error: "Invalid or missing framework",
-        },
-        { status: 400 }
-      );
-    }
-
-    if (!body.componentDescription?.trim()) {
-      return NextResponse.json(
-        {
-          error: "Description is required.",
-        },
-        { status: 400 }
-      );
-    }
-
-    // Build prompts
-    const userPrompt = buildUserPrompt(
-      body.componentType,
-      body.framework,
-      body.componentDescription,
-      body.customRequirement || "",
-      body.wcagVersion || "2.2",
-      body.complianceLevel || "AA"
-    );
-
-    // Call model
-    const useOpenRouter = isOpenRouterModel(DEFAULT_MODEL);
-
-    if (useOpenRouter && !isOpenRouterConfigured()) {
-      throw new Error(
-        "OpenRouter API key not configured. Please add OPENROUTER_API_KEY to your environment variables."
-      );
-    }
-
-    const client = useOpenRouter ? openrouter : openai;
-    const baseParams = {
-      model: DEFAULT_MODEL,
-      messages: [
-        { role: "system" as const, content: SYSTEM_PROMPT },
-        { role: "user" as const, content: userPrompt },
-      ],
-    };
-
-    // Create completion with model-specific parameters
-    const completion = await client.chat.completions.create({
-      ...baseParams,
-      temperature: MAX_AI_TEMP,
-      max_completion_tokens: MAX_AI_TOKENS,
-    });
-
-    // Trim leading/trailing whitespace
-    const responseText = completion.choices[0]?.message?.content?.trim();
-
-    if (!responseText) {
-      throw new Error("No response from AI model");
-    }
-
-    // Extract JSON from markdown code blocks if present
-    let cleanedResponse = responseText;
-    const jsonMatch = responseText.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/);
-    if (jsonMatch) {
-      cleanedResponse = jsonMatch[1];
-    }
-
-    // Parsing
-    let parsedData: any;
-    try {
-      parsedData = JSON.parse(cleanedResponse);
-    } catch (err) {
-      // AI did not return valid JSON
-      errorLogger.logMinorError("AI returned invalid JSON", {
-        component: "generate-accessible-code-api",
-        userId: user?.id ?? "unknown",
-        error: String(err),
-        rawResponse: responseText,
-      });
-
-      const recovery = buildRecoveryJson("ai_response_not_json");
-      await logFailedToolRun({ userId: creditUserId, tool: "accessibility_code_generator", error: "AI returned invalid JSON" });
-
-      return NextResponse.json(recovery, { status: 200 });
-    }
-
-    // validate parsed object against rules
-    const validationResult = validateAiOutput(parsedData);
-
-    if (!validationResult.ok) {
-      // model violated validation rules: return recovery schema
-      errorLogger.logMinorError("AI output failed server validation", {
-        component: "generate-accessible-code-api",
-        userId: user?.id ?? "unknown",
-        validationReason: validationResult.reason,
-        rawParsedPreview: JSON.stringify(parsedData),
-      });
-
-      const recovery = buildRecoveryJson(validationResult.reason!);
-      await logFailedToolRun({
-        userId: creditUserId,
-        tool: "accessibility_code_generator",
-        error: `AI output failed server validation: ${validationResult.reason}`,
-      });
-      return NextResponse.json(recovery, { status: 200 });
-    }
-
-    if (user && !hasUnlimitedAccess) {
-      const creditResult = await useCredits(
-        "accessibility_code_generator",
-        {
-          componentType: body.componentType,
-          framework: body.framework,
-          componentDescription: body.componentDescription?.substring?.(0, 100),
-          customRequirement: body.customRequirement?.substring?.(0, 100),
-        },
-        {
-          componentType: body.componentType,
-          framework: body.framework,
-        },
-        user.id
-      );
-
-      const result: ResponseBody = {
-        ...parsedData,
-        creditsUsed: creditResult.creditsUsed,
-        remainingCredits: creditResult.remainingCredits,
-      };
-
-      return NextResponse.json(result);
-    } else if (hasUnlimitedAccess) {
-      console.log("⚡ Processing with unlimited access - no limits applied");
-
-      const result: ResponseBody = {
-        ...parsedData,
-        creditsUsed: 0,
-        remainingCredits: user ? await getUserCredits(user.id) : 0,
-        unlimitedAccess: true,
-      };
-
-      return NextResponse.json(result);
-    } else if (!user) {
-      await recordTrialUsage("accessibility_code_generator");
-
-      const result: ResponseBody = {
-        ...parsedData,
-        creditsUsed: 0,
-        remainingCredits: 0,
-        trialStatus: {
-          usageCount: 0,
-          remainingUses: 0,
-          limitReached: false,
-        },
-      };
-
-      return NextResponse.json(result);
-    } else {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return jsonError(500, "An error occurred while generating accessible component code. You were not charged. Please try again.");
     }
   } catch (error) {
-    console.error("Accessibility Code Generator Error:", error);
-    await logFailedToolRun({ userId: creditUserId, tool: "accessibility_code_generator", error });
-
-    errorLogger.logMajorError("Accessibility code generation failed", {
-      component: "accessibility-code-generator-api",
-      userId: (await currentUser())?.id || "unknown",
-      error: error instanceof Error ? error : new Error(String(error)),
-    });
-
-    if (error instanceof Error) {
-      if (error.message.includes("Insufficient credits")) {
-        return NextResponse.json(
-          { error: error.message, code: "INSUFFICIENT_CREDITS" },
-          { status: 402 }
-        );
-      }
-
-      if (error.message.includes("User not found")) {
-        return NextResponse.json({ error: "User not found" }, { status: 404 });
-      }
-
-      if (
-        error.message.includes("insufficient_quota") ||
-        error.message.includes("rate_limit")
-      ) {
-        return NextResponse.json(
-          {
-            error:
-              "AI service temporarily unavailable. Please try again in a few minutes.",
-          },
-          { status: 503 }
-        );
-      }
-      if (
-        error.message.includes("No response from AI model") ||
-        error.message.includes("Invalid response format")
-      ) {
-        return NextResponse.json(
-          {
-            error:
-              "Unable to process the analysis. Please try rephrasing your component description.",
-          },
-          { status: 422 }
-        );
-      }
-    }
-
-    return NextResponse.json(
-      {
-        error:
-          "An error occurred while generating accessible component code. Please try again.",
-      },
-      { status: 500 }
-    );
+    // Nothing was reserved yet if control reaches here.
+    console.error("Accessibility code generation failed before it started:", error);
+    return jsonError(500, "An error occurred while generating accessible component code. Please try again.");
   }
 }

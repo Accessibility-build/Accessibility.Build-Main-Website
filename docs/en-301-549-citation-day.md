@@ -1,5 +1,7 @@
 # EN 301 549 V4.1.1 citation day: the edits to make
 
+Since 13 December 2026 the citation status shown on the site lives in one place, `lib/data/en-301-549-citation.ts`: set `cited`, `citedOn`, `citedIso`, `decision` and `wadSentence` there first, and every status line (compliance pages, checklists, the WCAG-version-by-law table) follows. The page-specific edits below still apply where a page says more than the status.
+
 Prepared 19 October 2026. Do NOT apply until the Commission's decision citing EN 301 549 V4.1.1 is
 published in the Official Journal of the EU. Verify three facts from the decision itself before
 touching anything, because the copy below depends on them:

@@ -4,9 +4,11 @@ import { ServiceHero } from "@/components/services/service-hero"
 import { ProcessSteps } from "@/components/services/process-steps"
 import { FAQSection } from "@/components/services/faq-section"
 import { ServicePricing } from "@/components/services/service-pricing"
+import { ServiceProof } from "@/components/services/service-proof"
 import { ServiceStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { Button } from "@/components/ui/button"
 import { servicePricing, toStructuredOffers } from "@/lib/service-pricing"
+import { WCAG_VERSION_SUMMARY_SENTENCE } from "@/lib/data/wcag-version-by-law"
 import {
   Check,
   X,
@@ -162,7 +164,7 @@ const faqs = [
   {
     question: "Which standard do you build to?",
     answer:
-      "WCAG 2.2 Level AA, which is the level referenced by the ADA Title II rule, the European Accessibility Act (through EN 301 549), AODA and most procurement requirements. We can also build to the specific standard your market or contract names.",
+      `WCAG 2.2 Level AA, the current W3C Recommendation. Content that conforms to 2.2 also conforms to 2.1 and 2.0, which matters because the laws name different versions. ${WCAG_VERSION_SUMMARY_SENTENCE} We can also build to the specific standard your market or contract names.`,
   },
   {
     question: "Will the site be guaranteed compliant forever?",
@@ -304,6 +306,8 @@ export default function AccessibleWebsiteDevelopmentPage() {
         </div>
         <ProcessSteps steps={buildProcess} />
       </section>
+
+      <ServiceProof />
 
       <ServicePricing pricing={pricing} />
 

@@ -229,7 +229,7 @@ function CodeBlock({ code }: { code: string }) {
       tabIndex={0}
       role="region"
       aria-label={`Code example: ${firstLine}`}
-      className="not-prose my-4 overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:border-slate-800"
+      className="not-prose my-4 overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300 dark:border-slate-800"
     >
       <pre className="p-4 text-sm text-slate-100">
         <code>{code}</code>
@@ -378,7 +378,7 @@ export default function ColorBlindFriendlyDesignGuidePage() {
                   women, around 3 million people in the UK.
                 </p>
               </div>
-              <div tabIndex={0} role="region" aria-label="Types of colour vision deficiency, the cones affected, what people confuse, and approximate prevalence" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 my-6">
+              <div tabIndex={0} role="region" aria-label="Types of colour vision deficiency, the cones affected, what people confuse, and approximate prevalence" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300 my-6">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
                     Types of colour vision deficiency, the cones affected, what
@@ -513,7 +513,7 @@ export default function ColorBlindFriendlyDesignGuidePage() {
                 lightness contrast, which is the part of colour that colour
                 vision deficiency mostly leaves intact.
               </p>
-              <div tabIndex={0} role="region" aria-label="WCAG 2.2 success criteria that protect colour blind users, their level, what each requires and what it means in practice" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+              <div tabIndex={0} role="region" aria-label="WCAG 2.2 success criteria that protect colour blind users, their level, what each requires and what it means in practice" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
                     WCAG 2.2 success criteria that protect colour blind users,
@@ -1070,7 +1070,7 @@ input[aria-invalid="true"] {
                   lightness difference.
                 </p>
               </div>
-              <div tabIndex={0} role="region" aria-label="Colour pairs, the contrast ratio between them, and how they look with simulated deuteranopia" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 my-6">
+              <div tabIndex={0} role="region" aria-label="Colour pairs, the contrast ratio between them, and how they look with simulated deuteranopia" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300 my-6">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
                     Colour pairs, the contrast ratio between them, and how they
@@ -1209,7 +1209,7 @@ input[aria-invalid="true"] {
                   . Contrast figures are our own calculations.
                 </p>
               </div>
-              <div tabIndex={0} role="region" aria-label="The Okabe and Ito colour set with hex values, contrast against white, and suitable uses" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 my-6">
+              <div tabIndex={0} role="region" aria-label="The Okabe and Ito colour set with hex values, contrast against white, and suitable uses" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300 my-6">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
                     The Okabe and Ito colour set with hex values, contrast against
@@ -1612,7 +1612,7 @@ document.documentElement.style.filter = "grayscale(1)"`}
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/color-blind-friendly-design"
                 content="color blind colour blindness color vision deficiency deuteranopia protanopia tritanopia achromatopsia use of color 1.4.1 contrast 1.4.3 non-text contrast 1.4.11 vision simulator palette okabe ito accessible color palette charts maps link underline form errors status indicators"
                 title="Related Guides & Tools"
                 maxItems={6}

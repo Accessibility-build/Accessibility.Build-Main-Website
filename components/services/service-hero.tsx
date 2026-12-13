@@ -55,9 +55,13 @@ export function ServiceHero({
 
       <div className="relative z-10 px-6 py-16 md:py-24 md:px-12">
         <div className="flex flex-col items-center text-center max-w-3xl mx-auto">
+          {/* text-foreground, not text-muted-foreground: the muted grey measured
+              4.15 to 4.40:1 on the tinted band behind this link. The hover state
+              keeps the same colour and adds an underline, so it cannot drop
+              below 4.5:1 either. */}
           <Link
             href={backLink.href}
-            className="flex items-center text-sm text-muted-foreground hover:text-primary transition-colors mb-6"
+            className="mb-6 inline-flex items-center rounded-sm py-1 text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <ChevronLeft className="h-4 w-4 mr-1" aria-hidden="true" />
             {backLink.label}

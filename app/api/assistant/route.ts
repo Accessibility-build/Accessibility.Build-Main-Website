@@ -19,6 +19,7 @@ import { buildSystemPrompt, type PageContext } from "@/lib/assistant/prompt"
 import { isSameOriginRequest, recordAssistantMessage, requestFacts } from "@/lib/assistant/analytics"
 import { classifyIntent, leadScore, shouldOfferContact, type IntentResult } from "@/lib/assistant/intent"
 import { ASSISTANT_MODEL, NO_REASONING, openrouter } from "@/lib/assistant/model"
+import { capHistory } from "@/lib/tools/assistant-history"
 import type { NewAssistantMessage } from "@/lib/db/schema"
 
 // Curb, the site's accessibility assistant. Free and anonymous, so it is rate limited per
@@ -74,6 +75,15 @@ const MessageSchema = z.object({
   content: z.string().trim().min(1).max(12000),
 })
 
+/** Longest assistant turn sent back to the model as history. */
+const MAX_ASSISTANT_TURN_CHARS = 4000
+/**
+ * Most history sent to the model, in characters: what a real ten-message conversation can reach
+ * (five questions at the question cap and five answers at the cap above).
+ */
+const MAX_HISTORY_CHARS =
+  Math.ceil(ASSISTANT_LIMITS.maxHistoryMessages / 2) * (ASSISTANT_LIMITS.maxQuestionChars + MAX_ASSISTANT_TURN_CHARS)
+
 const BodySchema = z.object({
   messages: z.array(MessageSchema).min(1).max(40),
   conversationId: z.string().trim().min(1).max(64).optional(),
@@ -113,12 +123,20 @@ export async function POST(request: NextRequest) {
     return json(400, "That message could not be read. Please try again.")
   }
 
-  const history = body.messages.slice(-ASSISTANT_LIMITS.maxHistoryMessages)
-  const question = history[history.length - 1]
+  const recent = body.messages.slice(-ASSISTANT_LIMITS.maxHistoryMessages)
+  const question = recent[recent.length - 1]
   if (question.role !== "user") return json(400, "The last message must be a question.")
   if (question.content.length > ASSISTANT_LIMITS.maxQuestionChars) {
     return json(400, `Please keep questions under ${ASSISTANT_LIMITS.maxQuestionChars} characters.`)
   }
+  // The widget never lets a visitor type more than maxQuestionChars, so a longer earlier turn can
+  // only come from a forged request. Every turn is cut to its cap and the whole history to a total,
+  // so nobody can make the model read ten 12,000-character messages for free.
+  const history = capHistory(recent, {
+    maxUserChars: ASSISTANT_LIMITS.maxQuestionChars,
+    maxAssistantChars: MAX_ASSISTANT_TURN_CHARS,
+    maxTotalChars: MAX_HISTORY_CHARS,
+  })
 
   let page: PageContext | null = null
   if (body.page?.path?.startsWith("/")) {

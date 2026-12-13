@@ -680,7 +680,7 @@ export default function AxeVsWaveGuidePage() {
               </p>
             </div>
 
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/axe-vs-wave"
                 content="axe wave accessibility testing tools audit wcag automated checker"
                 title="Related Tools & Resources"
                 maxItems={6}

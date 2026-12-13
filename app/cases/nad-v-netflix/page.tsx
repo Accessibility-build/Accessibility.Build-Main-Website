@@ -212,7 +212,7 @@ export default async function NadNetflixCasePage() {
         </header>
 
         <div className="container-wide">
-          <div className="mx-auto grid max-w-6xl gap-x-12 py-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-x-12 py-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
             <CaseToc entries={TOC} />
             <div className="min-w-0 space-y-14">
               <CaseScopeSummary
@@ -882,7 +882,7 @@ export default async function NadNetflixCasePage() {
 
               <CaseComments caseSlug={CASE_SLUG} caseTitle="NAD v. Netflix" initialComments={comments} />
 
-              <RelatedContent
+              <RelatedContent excludeUrl="/cases/nad-v-netflix"
                 content="captions video accessibility ADA streaming web-only business lawsuit consent decree"
                 title="Related reading"
                 maxItems={4}

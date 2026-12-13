@@ -4,6 +4,7 @@ import { ServiceHero } from "@/components/services/service-hero"
 import { ProcessSteps } from "@/components/services/process-steps"
 import { FAQSection } from "@/components/services/faq-section"
 import { ServicePricing } from "@/components/services/service-pricing"
+import { ServiceProof } from "@/components/services/service-proof"
 import { ServiceStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { Button } from "@/components/ui/button"
 import { servicePricing, toStructuredOffers } from "@/lib/service-pricing"
@@ -137,7 +138,7 @@ export default function DesignReviewsPage() {
             <h2 className="text-3xl font-bold mb-6">Who Needs Design Reviews?</h2>
             <div className="space-y-4">
               <p className="text-lg">
-                Our accessible design review services are ideal for organizations that want to ensure accessibility from
+                My accessible design review services are ideal for organizations that want to build accessibility in from
                 the earliest stages of product development. They're particularly valuable for:
               </p>
               <ul className="space-y-3">
@@ -228,13 +229,15 @@ export default function DesignReviewsPage() {
 
       <section className="py-16 bg-muted/30 rounded-3xl px-8">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold mb-4">Our Design Review Process</h2>
+          <h2 className="text-3xl font-bold mb-4">My Design Review Process</h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
             Every review follows the same structured process, from design collection to a collaborative walkthrough.
           </p>
         </div>
         <ProcessSteps steps={reviewProcess} />
       </section>
+
+      <ServiceProof />
 
       <ServicePricing pricing={servicePricing.designReviews} />
 

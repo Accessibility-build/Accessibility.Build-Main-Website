@@ -1,7 +1,6 @@
 "use client"
 
 import { useMemo, useState, useSyncExternalStore } from "react"
-import * as XLSX from "xlsx"
 import checklistData from "@/lib/data/eaa-checklist.json"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -159,6 +158,9 @@ export default function InteractiveEAAChecklist() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all")
   const [expandAll, setExpandAll] = useState(false)
   const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({})
+  // Excel export: the xlsx library is fetched on the first click, not with the page.
+  const [exporting, setExporting] = useState(false)
+  const [exportMessage, setExportMessage] = useState("")
 
   const activePreset = PRESETS.find((p) => p.id === preset) ?? PRESETS[0]
 
@@ -245,7 +247,23 @@ export default function InteractiveEAAChecklist() {
     writeState(EMPTY_STATE)
   }
 
-  const exportExcel = () => {
+  const exportExcel = async () => {
+    if (exporting) return
+    setExporting(true)
+    setExportMessage("Preparing the Excel file")
+    try {
+      await buildExcel()
+      setExportMessage("Excel file downloaded: eaa-readiness-checklist.xlsx")
+    } catch (error) {
+      console.error("EAA checklist export failed:", error)
+      setExportMessage("The Excel export failed. Please try again.")
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  const buildExcel = async () => {
+    const XLSX = await import("xlsx")
     const header = [
       "ID",
       "Section",
@@ -403,10 +421,17 @@ export default function InteractiveEAAChecklist() {
             Show evidence and notes for every row
           </label>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={exportExcel}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={exportExcel}
+              aria-disabled={exporting}
+              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+            >
               <FileSpreadsheet className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Export Excel
             </Button>
+            <span role="status" className="sr-only">{exportMessage}</span>
             <Button size="sm" variant="outline" onClick={resetAll}>
               <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Reset

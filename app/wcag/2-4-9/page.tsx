@@ -588,7 +588,7 @@ export default function WCAG249Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-4-9"
             content="link purpose link only descriptive link text click here read more links screen reader links list speech input link text alone accessible name aria-label label in name navigable WCAG 2.4.9 Level AAA"
             maxItems={6}
           />

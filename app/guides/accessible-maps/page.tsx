@@ -1213,7 +1213,7 @@ export default function AccessibleMapsGuidePage() {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessible-maps"
                 content="accessible maps map accessibility interactive map store locator branch finder location finder embedded map google maps leaflet mapbox openlayers map alt text static map marker pin popup infowindow keyboard accessible map pan zoom single pointer alternative dragging movements 2.5.7 choropleth heat map data map data visualization data table text alternative iframe title role application labeled region live region results list use of color non-text contrast reflow images of text screen reader testing 1.1.1 2.1.1 1.3.1 4.1.2 1.4.1 1.4.11 1.4.10"
                 title="Related Guides & References"
                 maxItems={6}

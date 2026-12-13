@@ -100,6 +100,8 @@ export default function ContrastCheckerPage() {
           "WCAG 2.2 contrast ratio calculation from hex codes",
           "Level AA and AAA pass/fail results",
           "Normal and large text thresholds",
+          "Non-text contrast (WCAG 1.4.11) result at 3:1",
+          "Hex, rgb() and hsl() input",
           "Live foreground and background preview",
           "Accessible colour suggestions",
           "Experimental APCA contrast estimate",
@@ -162,7 +164,7 @@ export default function ContrastCheckerPage() {
 
       {/* Enhanced Related Content */}
       <div className="container-wide py-16">
-        <RelatedContent 
+        <RelatedContent excludeUrl="/tools/contrast-checker" 
           content="color contrast WCAG compliance accessibility testing visual accessibility colorblind design inclusive"
           title="Related Accessibility Tools & Resources"
           maxItems={6}
@@ -201,8 +203,9 @@ export default function ContrastCheckerPage() {
                 <div itemProp="text">
                   Yes. Type or paste a hex code such as #1D4ED8 for the text colour and another for the background.
                   This WCAG colour contrast checker converts both to relative luminance, reports the ratio to two
-                  decimal places, and marks AA and AAA as pass or fail for normal or large text. Three-digit
-                  shorthand like #FFF works too.
+                  decimal places (cut off, never rounded up, so 4.499 is not shown as 4.5), and marks AA and AAA
+                  as pass or fail for normal or large text. Three-digit shorthand like #FFF works too, with or
+                  without the #, and so do rgb() and hsl() values.
                 </div>
               </div>
             </div>

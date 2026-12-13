@@ -1265,7 +1265,7 @@ export default function LandmarksPageStructureGuidePage() {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/landmarks-page-structure"
                 content="aria landmarks landmark roles html landmarks page structure semantic html accessibility accessible page structure landmark regions banner navigation main complementary contentinfo search form region role section vs region html5 sectioning elements header footer nav aside main aria-label aria-labelledby one main per page naming landmarks repeated navigation heading structure heading levels h1 skipped heading levels html5 document outline myth meaningful sequence reading order source order page title screen reader landmark navigation nvda jaws voiceover rotor bypass blocks skip links info and relationships 1.3.1 1.3.2 2.4.1 2.4.2 2.4.6 2.4.10 4.1.2"
               />
             </div>

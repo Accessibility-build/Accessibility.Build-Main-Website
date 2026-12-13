@@ -3,6 +3,7 @@ import Link from "next/link"
 import { CheckCircle2, Clock3, Mail, SearchCheck } from "lucide-react"
 import { company, legalLastUpdated } from "@/lib/company"
 import { createMetadata } from "@/lib/metadata"
+import { getCorrectionsByDate } from "@/lib/data/corrections-log"
 
 export const metadata = createMetadata({
   title: "Corrections Policy | Accessibility.build",
@@ -20,7 +21,18 @@ const steps = [
   { icon: Clock3, title: "Disclose", text: "Substantive changes receive an updated date and a correction note describing what changed." },
 ]
 
+function formatLogDate(date: string) {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  })
+}
+
 export default function CorrectionsPolicyPage() {
+  const correctionGroups = getCorrectionsByDate()
+
   return (
     <>
       <BreadcrumbStructuredData breadcrumbs={[{ name: "Home", url: "https://accessibility.build" }, { name: "Corrections Policy", url: "https://accessibility.build/corrections-policy" }]} />
@@ -70,6 +82,25 @@ export default function CorrectionsPolicyPage() {
           <p>
             We aim to acknowledge a well-supported correction request within two business days. Complex legal or technical matters may require additional review. Urgent safety, accessibility, or active-deadline errors are prioritized.
           </p>
+
+          <h2 id="corrections-log">Corrections log</h2>
+          <p>
+            Every substantive correction is recorded here, newest first: the page, what it said, and what it says now. The log starts on 13 December 2026, when we checked the legal and statistical claims on our guide, compliance and industry pages against the site's data files and the sources those files record. Corrections made before that date were not logged here.
+          </p>
+          {correctionGroups.map((group) => (
+            <section key={group.date} aria-labelledby={`corrections-${group.date}`}>
+              <h3 id={`corrections-${group.date}`}>
+                <time dateTime={group.date}>{formatLogDate(group.date)}</time>
+              </h3>
+              <ul>
+                {group.entries.map((entry) => (
+                  <li key={`${entry.route}-${entry.change.slice(0, 24)}`}>
+                    <Link href={entry.route}>{entry.page}</Link>. {entry.change}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
 
           <h2>Submit a correction</h2>
           <p>

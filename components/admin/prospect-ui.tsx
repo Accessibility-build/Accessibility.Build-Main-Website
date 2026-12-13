@@ -4,6 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Check, Copy } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import type { ProspectPipelineView } from "@/lib/prospects/pipeline"
+import {
+  ALL_VALUE,
+  NONE_VALUE,
+  PROSPECT_ADDED_LABELS,
+  viewLabel,
+  type ProspectFilters,
+} from "@/lib/prospects/queue"
 
 /**
  * Shared presentation for the prospects admin screens.
@@ -14,6 +22,33 @@ import { cn } from "@/lib/utils"
  *  - Copy confirmations are announced through a live region that the page
  *    renders once and keeps in the DOM, not one injected alongside its message.
  */
+
+/** Focus ring for links in these screens, visible on light and dark cards. */
+export const LINK_FOCUS =
+  "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 dark:focus-visible:ring-teal-300 dark:focus-visible:ring-offset-slate-950"
+
+/** Secondary text that keeps 4.5:1 on white and on dark cards (slate-500 on a dark card is 3.75:1). */
+export const MUTED_TEXT = "text-slate-600 dark:text-slate-400"
+
+export const SELECT_CLASSES =
+  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+
+const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+})
+
+/**
+ * "13 Dec 2026". Fixed locale and UTC, so the server render and the browser
+ * agree and nothing shifts on hydration. Accepts an ISO time or a YYYY-MM-DD day.
+ */
+export function formatDay(value: string | null | undefined): string {
+  if (!value) return "Not recorded"
+  const date = new Date(value.length === 10 ? `${value}T00:00:00.000Z` : value)
+  return Number.isNaN(date.getTime()) ? "Not recorded" : DAY_FORMAT.format(date)
+}
 
 export type ProspectRecord = {
   id: string
@@ -36,12 +71,15 @@ export type ProspectRecord = {
   caution: string | null
   score: number
   status: string
+  /** The operator's own notes. The pipeline state stored beside them is in `pipeline`. */
   notes: string | null
   scannedAt: string | null
   sentAt: string | null
   resendId: string | null
   createdAt: string | null
   updatedAt: string | null
+  /** Inbound enquiries, the follow-up date and the reply marker. */
+  pipeline: ProspectPipelineView
 }
 
 export const TIER_LABELS: Record<string, string> = {
@@ -79,42 +117,14 @@ const STATUS_CLASSES: Record<string, string> = {
 const PILL = "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold"
 
 /**
- * Freshness. The daily routine adds a small number of prospects each day, and
- * those are the ones worth acting on first, so they need to be findable without
- * reading the whole table.
+ * Freshness. The daily routine adds a small number of prospects each evening,
+ * and those are the ones worth acting on first. "New" means added in the last
+ * 24 hours: the server works that out, because the list is filtered there and
+ * a rolling day does not depend on anybody's time zone.
  *
- * Comparison is done on the viewer's local calendar day rather than on elapsed
- * hours, because "today" is what the person actually means.
+ * Carries its own text, so it never depends on colour to read as new.
  */
-function localDayKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-    date.getDate()
-  ).padStart(2, "0")}`
-}
-
-export function addedOnDay(prospect: { createdAt: string | null }, offsetDays = 0) {
-  if (!prospect.createdAt) return false
-  const created = new Date(prospect.createdAt)
-  if (Number.isNaN(created.getTime())) return false
-  const target = new Date()
-  target.setDate(target.getDate() - offsetDays)
-  return localDayKey(created) === localDayKey(target)
-}
-
-export const isAddedToday = (prospect: { createdAt: string | null }) => addedOnDay(prospect, 0)
-
-export function isAddedWithinDays(prospect: { createdAt: string | null }, days: number) {
-  if (!prospect.createdAt) return false
-  const created = new Date(prospect.createdAt)
-  if (Number.isNaN(created.getTime())) return false
-  const cutoff = new Date()
-  cutoff.setDate(cutoff.getDate() - days)
-  cutoff.setHours(0, 0, 0, 0)
-  return created.getTime() >= cutoff.getTime()
-}
-
-/** Carries its own text, so it never depends on colour to read as "new". */
-export function NewTodayBadge({ className }: { className?: string }) {
+export function NewBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
@@ -123,7 +133,37 @@ export function NewTodayBadge({ className }: { className?: string }) {
         className
       )}
     >
-      New today
+      New
+    </span>
+  )
+}
+
+/** A prospect with an inbound enquiry nobody has answered yet. */
+export function InboundOpenBadge({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        PILL,
+        "border-violet-500 bg-violet-700 text-white dark:border-violet-300 dark:bg-violet-200 dark:text-violet-950",
+        className
+      )}
+    >
+      New enquiry
+    </span>
+  )
+}
+
+/** A sent prospect whose follow-up date has arrived. */
+export function FollowUpDueBadge({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        PILL,
+        "border-amber-400 bg-amber-100 text-amber-950 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-100",
+        className
+      )}
+    >
+      Follow-up due
     </span>
   )
 }
@@ -136,6 +176,84 @@ export function tierLabel(tier: string | null) {
 export function statusLabel(status: string) {
   return STATUS_LABELS[status] ?? status
 }
+
+/**
+ * The queue a set of filters describes, in words: "Ready to send", or
+ * "Tier Send now, status New" for the plain filters the dashboard links to.
+ */
+export function queueName(filters: ProspectFilters): string {
+  const parts: string[] = []
+  if (filters.tier !== ALL_VALUE) parts.push(`tier ${filters.tier === NONE_VALUE ? "Untiered" : tierLabel(filters.tier)}`)
+  if (filters.status !== ALL_VALUE) parts.push(`status ${statusLabel(filters.status)}`)
+  if (filters.country !== ALL_VALUE) parts.push(`country ${filters.country === NONE_VALUE ? "not recorded" : filters.country}`)
+  if (filters.sector) parts.push(`sector containing "${filters.sector}"`)
+  if (filters.q) parts.push(`matching "${filters.q}"`)
+  if (filters.minScore !== null || filters.maxScore !== null) {
+    parts.push(`score ${filters.minScore ?? 0} to ${filters.maxScore ?? 100}`)
+  }
+  if (filters.added !== "any") parts.push(`added in the ${PROSPECT_ADDED_LABELS[filters.added].toLowerCase()}`)
+  if (filters.caution === "none") parts.push("no caution note")
+  if (filters.caution === "only") parts.push("with a caution note")
+
+  const base = filters.view === "all" ? (parts.length > 0 ? "" : "All prospects") : viewLabel(filters.view)
+  if (parts.length === 0) return base
+  const detail = parts.join(", ")
+  return base ? `${base}, ${detail}` : detail.charAt(0).toUpperCase() + detail.slice(1)
+}
+
+/**
+ * Moving focus to the next screen's heading. A link or button that opens
+ * another prospects screen marks its target here; that screen focuses its
+ * heading once, when it mounts. A full page load or a link opened in a new
+ * tab leaves focus where the browser puts it.
+ */
+const HEADING_FOCUS_KEY = "admin-prospects:focus-heading"
+/** A mark older than this is from a navigation that never finished, and is dropped. */
+const HEADING_FOCUS_TTL_MS = 15_000
+
+/** A plain left click, not one that opens a new tab or window. */
+export function isPlainClick(event: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+}
+
+export function markHeadingFocus(target: string) {
+  try {
+    window.sessionStorage.setItem(HEADING_FOCUS_KEY, JSON.stringify({ target, at: Date.now() }))
+  } catch {
+    // Storage blocked: the browser keeps its own focus.
+  }
+}
+
+/**
+ * Focuses the returned element when a mark for `target` is waiting. Runs on
+ * mount and again whenever `trigger` changes, which is how a screen that stays
+ * mounted across a navigation (the list, when only its query changes) reacts.
+ */
+export function useHeadingFocus<T extends HTMLElement = HTMLHeadingElement>(target: string, trigger = "") {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(HEADING_FOCUS_KEY)
+      if (!raw) return
+      const mark = JSON.parse(raw) as { target?: unknown; at?: unknown }
+      const fresh = typeof mark.at === "number" && Date.now() - mark.at < HEADING_FOCUS_TTL_MS
+      if (fresh && mark.target !== target) return
+      window.sessionStorage.removeItem(HEADING_FOCUS_KEY)
+      if (fresh) ref.current?.focus()
+    } catch {
+      try {
+        window.sessionStorage.removeItem(HEADING_FOCUS_KEY)
+      } catch {
+        // Storage blocked: nothing to clear.
+      }
+    }
+  }, [target, trigger])
+  return ref
+}
+
+/** Heading styles for a heading that receives focus from script. */
+export const FOCUSABLE_HEADING =
+  "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-4 dark:focus-visible:ring-teal-300 dark:focus-visible:ring-offset-slate-950"
 
 export function TierBadge({ tier }: { tier: string | null }) {
   const key = tier ?? ""
@@ -243,7 +361,7 @@ export function CopyButton({
       ) : (
         <Copy className="h-4 w-4" aria-hidden="true" />
       )}
-      {state === "copied" ? "Copied" : state === "error" ? `${label} — failed` : label}
+      {state === "copied" ? "Copied" : state === "error" ? `${label} failed` : label}
     </Button>
   )
 }

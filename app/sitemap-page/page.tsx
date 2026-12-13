@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card"
 
 export const metadata: Metadata = {
   title: "Sitemap | Accessibility.build",
-  description: "A complete list of all pages on Accessibility.build",
+  description: "A complete list of every page on Accessibility.build: free accessibility tools, WCAG guides, checklists, research and audit services.",
   alternates: { canonical: "/sitemap-page" },
 }
 

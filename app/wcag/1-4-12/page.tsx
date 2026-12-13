@@ -699,7 +699,7 @@ body { line-height: 1.5; }`}</code>
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/1-4-12"
             content="text spacing line height letter spacing word spacing paragraph spacing text spacing bookmarklet fixed height container clipping low vision dyslexia readability reflow resize text distinguishable min-height overflow hidden WCAG 1.4.12 Level AA"
             maxItems={6}
           />

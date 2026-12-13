@@ -279,7 +279,7 @@ export default function AdaWebsiteCaseLawPage() {
           <div className="mx-auto max-w-5xl py-12">
             <KeyFacts
               facts={[
-                { value: "5", label: "Circuits requiring a nexus to a physical place before a site is covered", source: "Third, Sixth and Ninth Circuit decisions", asOf: "2026-09" },
+                { value: "3", label: "Circuits requiring a nexus to a physical place before a site is covered", source: "Third, Sixth and Ninth Circuit decisions", asOf: "2026-09" },
                 { value: "2", label: "Circuits where a website can be a public accommodation on its own", source: "Carparts (1st Cir.) and Doe v. Mutual of Omaha (7th Cir.)", asOf: "2026-09" },
                 { value: "0", label: "Appellate decisions in force holding websites are outside Title III", source: "The Eleventh Circuit vacated its own in December 2021", sourceHref: "/cases/gil-v-winn-dixie", asOf: "2021-12-28" },
                 { value: "6", label: "Circuits with no controlling website decision either way", source: "4th, 5th, 8th, 10th, D.C. and Federal Circuits", asOf: "2026-09" },
@@ -421,7 +421,7 @@ export default function AdaWebsiteCaseLawPage() {
             </section>
 
             <div className="mt-14">
-              <RelatedContent
+              <RelatedContent excludeUrl="/reference/ada-website-case-law"
                 content="ADA Title III website lawsuit circuit nexus public accommodation case law"
                 title="Related reading"
                 maxItems={4}

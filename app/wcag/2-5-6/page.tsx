@@ -550,7 +550,7 @@ canvas.addEventListener("pointerup", endStroke);`}</code>
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-5-6"
             content="concurrent input mechanisms input modalities touch keyboard mouse stylus pointer events touchstart user agent sniffing keyboard accessible pointer gestures dragging movements WCAG 2.5.6 Level AAA"
             maxItems={6}
           />

@@ -11,6 +11,7 @@ import { ArrowRight, ShieldCheck, ListChecks } from "lucide-react"
 import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { WCAG_VERSION_SUMMARY_SENTENCE } from "@/lib/data/wcag-version-by-law"
 
 const pageTitle = "Accessible Email HTML: Build Emails That Everyone Can Read"
 const pageDescription =
@@ -83,7 +84,7 @@ const faqs = [
   {
     question: "Do accessibility rules like WCAG and the ADA apply to email?",
     answer:
-      "Yes. An email is content an organization publishes and sends, and where that organization is covered by the ADA, Section 508, or the European Accessibility Act, its transactional and marketing emails fall within the same accessibility obligations as its website. WCAG 2.2 is the practical standard those laws point to, and its success criteria map cleanly onto email. Even setting law aside, an inaccessible email quietly loses real customers: a blind subscriber who cannot read your receipt, or a low-vision reader who cannot make out pale text on a colored button, simply does not act on the message. Accessibility in email is both a compliance question and a conversion one.",
+      `Yes. An email is content an organization publishes and sends, and where that organization is covered by the ADA, Section 508, or the European Accessibility Act, its transactional and marketing emails fall within the same accessibility obligations as its website. Those laws point to WCAG. ${WCAG_VERSION_SUMMARY_SENTENCE} WCAG 2.2 AA is the practical target that covers them, and its success criteria map cleanly onto email. Even setting law aside, an inaccessible email quietly loses real customers: a blind subscriber who cannot read your receipt, or a low-vision reader who cannot make out pale text on a colored button, simply does not act on the message. Accessibility in email is both a compliance question and a conversion one.`,
   },
   {
     question: "Why do accessible emails still use table layouts when the web abandoned them?",
@@ -1323,7 +1324,7 @@ export default function AccessibleEmailGuidePage() {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessible-email"
                 content="accessible email html email accessibility role presentation layout table alt text blocked images bulletproof button descriptive link text lang attribute language of page preheader plain text alternative dark mode contrast reflow single column semantic headings meaningful sequence non-text content 1.1.1 1.3.1 1.3.2 3.1.1 2.4.4 1.4.3 1.4.10 4.1.2 data table screen reader testing pdf accessibility document accessibility"
                 title="Related Guides & References"
                 maxItems={6}

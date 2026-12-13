@@ -128,7 +128,7 @@ export default function PasswordGeneratorPage() {
           </div>
 
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/password-generator"
               content="password security generator strong secure random"
               title="Related Tools & Resources"
               maxItems={3}

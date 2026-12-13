@@ -18,6 +18,14 @@
 // - When a date passes, set status to "passed" on the next review. The page
 //   also treats any date before today as passed when it renders.
 // - No em or en dashes in any string.
+// - The "eu-en-301-549-v4-oj-expected" row takes its citation status from
+//   ./en-301-549-citation.ts. Update the status there, not in the row.
+
+import {
+  EN_301_549_V4_CITATION,
+  EN_301_549_V4_CITATION_EFFECT,
+  EN_301_549_V4_CITATION_SENTENCE,
+} from "./en-301-549-citation"
 
 export const DEADLINES_REVIEWED_ON = "11 November 2026"
 export const DEADLINES_REVIEWED_ISO = "2026-11-11"
@@ -450,14 +458,16 @@ export const complianceDeadlines: ComplianceDeadline[] = [
     region: "eu",
     title: "EN 301 549 V4.1.1 expected in the Official Journal",
     appliesTo: "Economic operators under the European Accessibility Act",
-    requirement:
-      "Not cited as of 10 November 2026. Citation would give a presumption of conformity with the EAA accessibility requirements, effectively making WCAG 2.2 AA the EU benchmark.",
+    requirement: EN_301_549_V4_CITATION.cited
+      ? `Cited on ${EN_301_549_V4_CITATION.citedOn}. ${EN_301_549_V4_CITATION_EFFECT}`
+      : `Not cited as of ${EN_301_549_V4_CITATION.checkedOn}. Citation would give a presumption of conformity with the EAA accessibility requirements, effectively making WCAG 2.2 AA the EU benchmark.`,
     standard: "EN 301 549 V4.1.1 (WCAG 2.2 AA)",
     status: "expected",
     confidence: "verified",
     note: "Deque updated its post on 10 November 2026 to say 22 January 2027, without giving a source. 30 November 2026 is ETSI's announcement date, not a citation date.",
-    description:
-      "Ireland's National Disability Authority says the citation is currently expected on 16 December 2026. Until it happens, no edition of EN 301 549 is cited under the EAA.",
+    description: EN_301_549_V4_CITATION.cited
+      ? EN_301_549_V4_CITATION_SENTENCE
+      : `${EN_301_549_V4_CITATION.expectedBy} said it expected the citation on ${EN_301_549_V4_CITATION.expectedOn}. ${EN_301_549_V4_CITATION_EFFECT}`,
     sourceLabel: "National Disability Authority (Ireland), EN 301 549 V4.1.1 published",
     sourceUrl: "https://nda.ie/news/en301549-published",
     related: EN_V4_PAGE,

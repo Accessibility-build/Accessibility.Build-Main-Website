@@ -145,8 +145,8 @@ export default function CaseStudiesIndexPage() {
               </p>
             </div>
 
-            <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-end">
-              <div>
+            <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-end">
+              <div className="min-w-0">
                 <h1 className="text-wrap-balance max-w-4xl font-serif text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 dark:text-white sm:text-6xl">
                   What accessibility cases actually decided
                 </h1>
@@ -155,6 +155,11 @@ export default function CaseStudiesIndexPage() {
                   the details they repeat are wrong. These studies are built from the filings and the
                   judgments: what users alleged, what courts held, how each claim was defended, and what
                   the record does not say.
+                </p>
+                {/* Said plainly, because "case study" often means a supplier's account of its own client work. */}
+                <p className="mt-4 max-w-[62ch] leading-7 text-slate-700 dark:text-slate-300">
+                  Every study here is an analysis of a court case, written from the public record. None of
+                  them is a client case study or an account of work we did for a client.
                 </p>
                 <div className="mt-6">
                   <PageByline route="/cases" />
@@ -182,9 +187,9 @@ export default function CaseStudiesIndexPage() {
             </h2>
             <article
               aria-labelledby="featured-title"
-              className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14"
+              className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14"
             >
-              <figure className="lg:order-2">
+              <figure className="min-w-0 lg:order-2">
                 <div className="overflow-hidden border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
                   <Image
                     src={featured.image.src}
@@ -239,7 +244,7 @@ export default function CaseStudiesIndexPage() {
 
                 <p className="mt-6 max-w-[62ch] leading-7 text-slate-700 dark:text-slate-300">{featured.summary}</p>
 
-                <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
+                <dl className="mt-6 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                   <div>
                     <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-400">
                       How it ended
@@ -319,7 +324,7 @@ export default function CaseStudiesIndexPage() {
         {/* Browse */}
         <section aria-labelledby="browse-heading">
           <div className="container-wide pt-14 lg:pt-20">
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
               <h2
                 id="browse-heading"
                 className="font-serif text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl"
@@ -407,7 +412,7 @@ export default function CaseStudiesIndexPage() {
 
         {/* Method */}
         <section aria-labelledby="method-heading" className="border-t border-slate-200 dark:border-slate-800">
-          <div className="container-wide grid gap-10 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:py-16">
+          <div className="container-wide grid grid-cols-1 gap-10 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:py-16">
             <h2
               id="method-heading"
               className="font-serif text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl"
@@ -453,7 +458,7 @@ export default function CaseStudiesIndexPage() {
 
         <div className="container-wide">
           <div className="mx-auto max-w-5xl">
-            <RelatedContent
+            <RelatedContent excludeUrl="/cases"
               content="accessibility lawsuit litigation ADA compliance legal risk audit"
               title="Related reading"
               maxItems={4}

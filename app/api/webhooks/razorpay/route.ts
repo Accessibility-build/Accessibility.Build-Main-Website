@@ -9,19 +9,14 @@ import { getPostHogClient } from '@/lib/posthog-server'
 export const runtime = 'nodejs'
 
 export async function POST(request: NextRequest) {
+  // Razorpay is kept for past orders only, but its dashboard still posts here (about 410 "payment
+  // downtime" events a day). While the provider is switched off, acknowledge and stop: no body
+  // read, no database write. Logging each call used to add a billing_funnel_events row every time.
+  if (!isProviderEnabled('razorpay')) {
+    return NextResponse.json({ received: true, skipped: true, reason: 'billing_disabled' })
+  }
+
   try {
-    if (!isProviderEnabled('razorpay')) {
-      await logBillingFunnelEvent({
-        eventType: 'webhook_error',
-        eventSource: 'api:/api/webhooks/razorpay',
-        paymentProvider: 'razorpay',
-        status: 'billing_disabled',
-        errorCode: 'billing_disabled',
-      })
-
-      return NextResponse.json({ received: true, skipped: true, reason: 'billing_disabled' })
-    }
-
     const signature = request.headers.get('x-razorpay-signature')
     if (!signature) {
       await logBillingFunnelEvent({

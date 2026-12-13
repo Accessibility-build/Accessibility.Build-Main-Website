@@ -39,49 +39,43 @@ export function ChartSection({
   headingLevel = 3,
   dataTable,
 }: ChartSectionProps) {
-  const [downloading, setDownloading] = useState(false);
   const [showTable, setShowTable] = useState(false);
   const generatedTitleId = useId().replace(/:/g, "");
   const resolvedTitleId = titleId || `chart-${generatedTitleId}`;
+  const tableRegionId = `${resolvedTitleId}-data-table`;
 
   const handleDownloadCSV = () => {
     if (!downloadData) return;
-    setDownloading(true);
+    const { filename, data } = downloadData;
+    if (!data.length) return;
 
-    try {
-      const { filename, data } = downloadData;
-      if (!data.length) return;
+    const headers = Object.keys(data[0]);
+    const csvRows = [
+      headers.join(","),
+      ...data.map((row) =>
+        headers
+          .map((h) => {
+            const val = row[h];
+            const str = String(val ?? "");
+            return str.includes(",") || str.includes('"')
+              ? `"${str.replace(/"/g, '""')}"`
+              : str;
+          })
+          .join(","),
+      ),
+    ];
 
-      const headers = Object.keys(data[0]);
-      const csvRows = [
-        headers.join(","),
-        ...data.map((row) =>
-          headers
-            .map((h) => {
-              const val = row[h];
-              const str = String(val ?? "");
-              return str.includes(",") || str.includes('"')
-                ? `"${str.replace(/"/g, '""')}"`
-                : str;
-            })
-            .join(","),
-        ),
-      ];
-
-      const blob = new Blob([csvRows.join("\n")], {
-        type: "text/csv;charset=utf-8;",
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${filename}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    } finally {
-      setDownloading(false);
-    }
+    const blob = new Blob([csvRows.join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${filename}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -117,8 +111,13 @@ export function ChartSection({
         )}
       </CardHeader>
       <CardContent>{children}</CardContent>
-      {dataTable && showTable && (
-        <div className="border-t border-slate-200 px-4 py-5 dark:border-slate-800 sm:px-6">
+      {/* Always rendered, so the table is in the server HTML; the button below shows and hides it. */}
+      {dataTable && (
+        <div
+          id={tableRegionId}
+          hidden={!showTable}
+          className="border-t border-slate-200 px-4 py-5 dark:border-slate-800 sm:px-6"
+        >
           {dataTable}
         </div>
       )}
@@ -149,6 +148,7 @@ export function ChartSection({
                 size="sm"
                 onClick={() => setShowTable((current) => !current)}
                 aria-expanded={showTable}
+                aria-controls={tableRegionId}
                 className="text-xs"
               >
                 <Table2 className="h-3 w-3" />
@@ -160,12 +160,12 @@ export function ChartSection({
                 variant="outline"
                 size="sm"
                 onClick={handleDownloadCSV}
-                disabled={downloading}
                 className="text-xs"
-                aria-label={`${downloading ? "Downloading" : "Download"} ${title} data as CSV`}
+                // The accessible name starts with the visible text (WCAG 2.5.3), then says which chart.
+                aria-label={`Download CSV: ${title}`}
               >
-                <Download className="h-3 w-3" />
-                {downloading ? "Downloading..." : "Download CSV"}
+                <Download className="h-3 w-3" aria-hidden="true" />
+                Download CSV
               </Button>
             )}
           </div>

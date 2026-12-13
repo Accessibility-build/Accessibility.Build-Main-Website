@@ -11,6 +11,12 @@ import { DatasetDownloads } from "@/components/research/dataset-downloads"
 import { clampDescription } from "@/lib/metadata"
 import data from "@/lib/data/government-pdf-accessibility-2026.json"
 import { DocumentWaffle, PercentBarTable } from "./GovPdfCharts"
+import { NextStep } from "@/components/next-step"
+import { formatUsd } from "@/lib/products"
+import { pdfPricing } from "@/lib/service-pricing"
+
+// Lowest per-page band of the remediation service, so the price here follows the pricing file.
+const pdfEntry = pdfPricing.tiers[0]
 
 // Original study, 29 November 2026. PDFs published on the websites of the 50
 // states and the 100 largest US cities and counties (Census Bureau population estimates, April 2020 base), taken from
@@ -199,9 +205,9 @@ export default function GovernmentPdfStudyPage() {
             <div>
               <nav aria-label="Breadcrumb" className="mb-6">
                 <ol className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-                  <li><Link href="/" className="hover:text-teal-700 dark:hover:text-teal-300">Home</Link></li>
+                  <li><Link href="/" className="inline-flex min-h-6 items-center hover:text-teal-700 dark:hover:text-teal-300">Home</Link></li>
                   <li aria-hidden="true">/</li>
-                  <li><Link href="/research" className="hover:text-teal-700 dark:hover:text-teal-300">Research</Link></li>
+                  <li><Link href="/research" className="inline-flex min-h-6 items-center hover:text-teal-700 dark:hover:text-teal-300">Research</Link></li>
                   <li aria-hidden="true">/</li>
                   <li className="text-slate-900 dark:text-white" aria-current="page">Government PDFs 2026</li>
                 </ol>
@@ -433,6 +439,27 @@ export default function GovernmentPdfStudyPage() {
                 </Link>
               </li>
             </ul>
+            <NextStep
+              scan={false}
+              source="research_government_pdf"
+              className="mt-10"
+              headingLevel="h3"
+              heading="One file in detail, or the whole backlog"
+              body="The batch checker above sorts a folder quickly. These two go further on a single document and on the files you cannot fix at the source."
+              link={[
+                {
+                  label: "PDF Accessibility Checker",
+                  href: "/tools/pdf-accessibility-checker",
+                  description:
+                    "Upload one PDF for a report on its detectable structure, metadata, text, image and navigation signals, with review guidance.",
+                },
+                {
+                  label: `PDF remediation, from ${formatUsd(pdfEntry.pricePerPage)} per page`,
+                  href: "/services/pdf-remediation",
+                  description: `Tagged to PDF/UA and WCAG 2.2 AA and checked before delivery. Pages are priced by complexity; the minimum order is ${formatUsd(pdfPricing.minimumOrder)}.`,
+                },
+              ]}
+            />
           </section>
 
           {/* Per government */}

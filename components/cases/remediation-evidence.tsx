@@ -28,7 +28,7 @@ export function RemediationEvidence() {
         </p>
       </div>
 
-      <dl className="grid gap-px bg-slate-200 sm:grid-cols-3 dark:bg-slate-800">
+      <dl className="grid grid-cols-1 gap-px bg-slate-200 sm:grid-cols-3 dark:bg-slate-800">
         <div className="bg-white p-5 dark:bg-slate-900/40">
           <dt className="text-sm font-semibold text-slate-900 dark:text-white">Court finding</dt>
           <dd className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">

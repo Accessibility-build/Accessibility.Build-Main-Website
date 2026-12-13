@@ -6,6 +6,16 @@ import InteractiveEAAChecklist from "@/components/checklists/interactive-eaa-che
 import { FaqSection } from "@/components/seo/faq-section"
 import { AccessibilityToolStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { ClipboardCheck, FileSpreadsheet, Landmark, ScrollText, SearchCheck, TriangleAlert } from "lucide-react"
+import { NextStep } from "@/components/next-step"
+import { formatServicePrice, servicePricing } from "@/lib/service-pricing"
+import {
+  EN_301_549_V4_CITATION as citation,
+  EN_301_549_V4_CITATION_EFFECT,
+  EN_301_549_V4_CITATION_SENTENCE,
+} from "@/lib/data/en-301-549-citation"
+
+// Entry package of the Shopify EAA audit, so the price on this page follows the pricing file.
+const shopifyEntry = servicePricing.eaaShopify.tiers[0]
 
 const ROW_COUNT = checklistData.rows.length
 const SECTION_COUNT = checklistData.sections.length
@@ -183,16 +193,29 @@ export default function EAAChecklistPage() {
         <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800/60 dark:bg-amber-950/25">
           <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
           <p className="text-sm leading-relaxed text-amber-900 dark:text-amber-200">
-            <strong>Standards note:</strong> as of {VERIFIED_LABEL} no edition of EN 301 549 is cited in the
-            Official Journal under the EAA. v3.2.1 is cited under the Web Accessibility Directive only, so it
-            gives no presumption of conformity under this Act. ETSI published v4.1.1, aligned to WCAG 2.2, on
-            2 September 2026; it was still not cited when we rechecked on 11 November 2026, and Ireland&apos;s
-            National Disability Authority expects the citation on 16 December 2026. Until
-            then, treat WCAG 2.2 AA and{" "}
-            <Link href="/compliance/en-301-549" className="underline hover:no-underline">
-              EN 301 549
+            <strong>Standards note:</strong> ETSI published v4.1.1 of EN 301 549, aligned to WCAG 2.2, on{" "}
+            {citation.publishedOn}.{" "}
+            {citation.cited ? (
+              <>
+                {EN_301_549_V4_CITATION_SENTENCE} {EN_301_549_V4_CITATION_EFFECT}
+              </>
+            ) : (
+              <>
+                As of {citation.checkedOn} version 4.1.1 is not yet cited in the Official Journal, and v3.2.1
+                is cited under the Web Accessibility Directive only, so no edition gives a presumption of
+                conformity under this Act. {citation.expectedBy} said it expected citation on{" "}
+                {citation.expectedOn}. Until an edition is cited, treat WCAG 2.2 AA and{" "}
+                <Link href="/compliance/en-301-549" className="underline hover:no-underline">
+                  EN 301 549
+                </Link>{" "}
+                results as evidence of meeting Annex I, not as a legal presumption.
+              </>
+            )}{" "}
+            The{" "}
+            <Link href="/compliance/en-301-549-v4" className="underline hover:no-underline">
+              EN 301 549 v4.1.1 guide
             </Link>{" "}
-            results as evidence of meeting Annex I, not as a legal presumption.
+            carries the current status.
           </p>
         </div>
       </div>
@@ -257,6 +280,17 @@ export default function EAAChecklistPage() {
                 </li>
               </ol>
             </div>
+
+            <NextStep
+              source="checklist_eaa"
+              heading="Test the web part on a live page"
+              body="Annex I asks for websites and apps that are perceivable, operable, understandable and robust. Paste a page to see which WCAG failures an automated scan finds on it. It covers part of one section of this checklist, not the duties around it."
+              link={{
+                label: `EAA audit for Shopify stores, from ${formatServicePrice(shopifyEntry.price, "EUR")}`,
+                href: "/services/eaa-shopify-audit",
+                description: `${shopifyEntry.name}: a manual WCAG 2.2 AA review of your theme, apps and content against EN 301 549, with a draft of the accessibility information the Act asks you to publish.`,
+              }}
+            />
 
             <FaqSection faqs={faqs} title="EAA Checklist FAQ" />
 

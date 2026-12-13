@@ -1,247 +1,495 @@
+import type { ReactNode } from "react"
+import type { LucideIcon } from "lucide-react"
 import Link from "next/link"
-import { formatDistanceToNow } from "date-fns"
-import {
-  Activity,
-  ArrowRight,
-  CircleDollarSign,
-  Clock3,
-  Coins,
-  History,
-  MailPlus,
-  SearchCheck,
-  TrendingDown,
-  TrendingUp,
-  UsersRound,
-  Wrench,
-} from "lucide-react"
+import { formatDistanceToNowStrict } from "date-fns"
+import { ArrowRight, Award, Bot, CheckCircle2, CircleDollarSign, Clock3, Inbox, Send, Webhook, Wrench } from "lucide-react"
 import { requireAdmin } from "@/lib/admin-auth"
-import { getDashboardStats, getToolPerformanceMetrics } from "@/lib/admin-utils"
-import { AdminLayout } from "@/components/admin/admin-layout"
+import {
+  CERTIFICATE_WINDOW_DAYS,
+  ORDER_WINDOW_DAYS,
+  TOOL_MIN_RUNS,
+  TOOL_MIN_SUCCESS_RATE,
+  getTodayData,
+  type ToolFailure,
+} from "@/lib/admin/dashboard"
+import { REPORT_TIME_ZONE, REPORT_TIME_ZONE_LABEL } from "@/lib/assistant/admin-stats"
 import { AdminPageHeader } from "@/components/admin/admin-page-header"
 import { DashboardRefreshButton } from "@/components/admin/dashboard-refresh-button"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 export const metadata = {
   title: "Admin Dashboard",
-  description: "Operational overview for users, billing, tool reliability, and recent activity",
+  description: "What is waiting today: leads, orders, payment webhooks, tool failures and certificates",
   robots: { index: false, follow: false },
 }
 
+// The dashboard answers one question: what needs the owner today. Each queue links to the screen
+// that handles it and shows a count and the age of its oldest item. A queue with nothing in it
+// moves to the short "Nothing waiting" list; a queue whose query failed says so and leaves the
+// rest of the page standing. The queries live in lib/admin/dashboard.ts.
+//
+// The shell (sidebar, top bar, main landmark) comes from app/admin/layout.tsx.
+
+const TOOL_WORDS: Record<string, string> = { url: "URL", pdf: "PDF", json: "JSON", base64: "Base64" }
+
 function formatToolName(tool: string) {
-  return tool.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
+  const words = tool.split("_").map((word) => TOOL_WORDS[word] ?? word)
+  const name = words.join(" ")
+  return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
-function formatCurrency(amountInMinorUnits: number, currency: "USD" | "INR") {
-  return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-  }).format(amountInMinorUnits / 100)
+/** "3 days", "2 hours": the gap between now and a moment, past or future. */
+const span = (date: Date) => formatDistanceToNowStrict(date)
+
+const countOf = (value: number, one: string, many: string) => `${value.toLocaleString("en-GB")} ${value === 1 ? one : many}`
+
+/** One currency's total. Minor units become major units by that currency's own number of decimals. */
+function formatMoney(amountMinor: number, currency: string) {
+  try {
+    const format = new Intl.NumberFormat("en-GB", { style: "currency", currency, currencyDisplay: "code" })
+    const decimals = format.resolvedOptions().maximumFractionDigits ?? 2
+    return format.format(amountMinor / 10 ** decimals)
+  } catch {
+    return `${amountMinor.toLocaleString("en-GB")} ${currency} (minor units)`
+  }
 }
 
-const quickActions = [
-  { href: "/admin/users", label: "Review users", description: "Search accounts and access", icon: UsersRound },
-  { href: "/admin/credits", label: "Manage credits", description: "Grant and review balances", icon: Coins },
-  { href: "/admin/billing", label: "Open billing", description: "Resolve orders and payments", icon: CircleDollarSign },
-  { href: "/admin/marketing", label: "Create campaign", description: "Prepare and test email", icon: MailPlus },
-  { href: "/admin/seo-dashboard", label: "Review SEO", description: "Inspect content signals", icon: SearchCheck },
-  { href: "/admin/audit-log", label: "View audit log", description: "Trace administrative actions", icon: History },
-]
+const formatDay = (date: Date) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: REPORT_TIME_ZONE, day: "numeric", month: "long", year: "numeric" }).format(date)
+
+const mutedText = "text-slate-600 dark:text-slate-400"
+const inlineLink =
+  "inline-block rounded-sm py-0.5 font-medium text-slate-950 underline underline-offset-2 hover:decoration-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:text-white dark:focus-visible:outline-teal-300"
+
+type QueueCardProps = {
+  icon: LucideIcon
+  /** Something broke, as opposed to something waiting for a reply. */
+  problem?: boolean
+  count: number
+  /** The count stopped at the query's row cap, so the real number may be higher. */
+  capped?: boolean
+  /** Reads on from the count: "inbound leads not answered". */
+  title: string
+  href: string
+  /** One line about age, such as "Oldest has waited 3 days." */
+  age?: string | null
+  children?: ReactNode
+}
+
+function QueueCard({ icon: Icon, problem = false, count, capped = false, title, href, age, children }: QueueCardProps) {
+  return (
+    <li className="rounded-md border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex gap-4">
+        <span
+          className={cn(
+            "mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
+            problem
+              ? "bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300"
+              : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
+          )}
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-base font-semibold leading-6">
+            <Link
+              href={href}
+              className="inline-flex flex-wrap items-baseline gap-x-2 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:focus-visible:outline-teal-300"
+            >
+              <span className="text-2xl leading-8 tabular-nums">
+                {count.toLocaleString("en-GB")}
+                {capped ? "+" : null}
+              </span>
+              {/* A real space, so the link reads "2 inbound leads" and not "2inbound leads". The gap is only visual. */}
+              {" "}
+              <span className="underline decoration-1 underline-offset-4">{title}</span>
+              <ArrowRight className="h-4 w-4 shrink-0 self-center" aria-hidden="true" />
+            </Link>
+          </h3>
+          {age ? <p className={cn("mt-1 text-sm", mutedText)}>{age}</p> : null}
+          {children}
+        </div>
+      </div>
+    </li>
+  )
+}
+
+type UnloadedQueue = { key: string; title: string; message: string; href: string; linkLabel: string }
+
+function toolLine(tool: ToolFailure) {
+  return `${tool.failures.toLocaleString("en-GB")} of ${countOf(tool.runs, "run", "runs")} failed`
+}
 
 export default async function AdminDashboardPage() {
   await requireAdmin()
 
-  const [dashboardStats, toolMetrics] = await Promise.all([
-    getDashboardStats(),
-    getToolPerformanceMetrics(7),
-  ])
+  const data = await getTodayData()
 
-  const activeRate = dashboardStats.totalUsers > 0
-    ? (dashboardStats.activeUsers / dashboardStats.totalUsers) * 100
-    : 0
-  const toolsNeedingAttention = toolMetrics.filter((tool) => tool.successRate !== null && tool.successRate < 90)
-  const hasRevenue = dashboardStats.revenueThisMonthByCurrency.usd > 0 || dashboardStats.revenueThisMonthByCurrency.inr > 0
+  const waiting: ReactNode[] = []
+  const clear: string[] = []
+  const unloaded: UnloadedQueue[] = []
+  const couldNotLoad = "Could not load. The rest of this page is not affected."
 
-  return (
-    <AdminLayout>
-      <div className="space-y-8">
-        <AdminPageHeader
-          eyebrow="Operations overview"
-          title="Admin dashboard"
-          description="A current view of accounts, billing exceptions, tool reliability, and activity that may need attention."
-          actions={<DashboardRefreshButton />}
-        />
+  // ── Prospects: inbound leads, ready to send, sent with no reply ──
+  if (!data.prospects.ok) {
+    unloaded.push({ key: "prospects", title: "Inbound leads and prospects", message: couldNotLoad, href: "/admin/prospects", linkLabel: "Open Prospects" })
+  } else {
+    const queue = data.prospects.data
 
-        <section aria-labelledby="key-metrics-heading">
-          <h2 id="key-metrics-heading" className="sr-only">Key metrics</h2>
-          <dl className="grid overflow-hidden rounded-md border border-slate-200 bg-white sm:grid-cols-2 xl:grid-cols-5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="border-b p-5 sm:border-r xl:border-b-0">
-              <dt className="text-sm text-slate-500">Users</dt>
-              <dd className="mt-2 text-2xl font-semibold">{dashboardStats.totalUsers.toLocaleString()}</dd>
-              <p className="mt-1 text-xs text-slate-500">{dashboardStats.activeUsers.toLocaleString()} active ({activeRate.toFixed(0)}%)</p>
-            </div>
-            <div className="border-b p-5 xl:border-b-0 xl:border-r">
-              <dt className="text-sm text-slate-500">Credits distributed</dt>
-              <dd className="mt-2 text-2xl font-semibold">{dashboardStats.totalCreditsDistributed.toLocaleString()}</dd>
-              <p className="mt-1 text-xs text-slate-500">Lifetime issued balance</p>
-            </div>
-            <div className="border-b p-5 sm:border-r xl:border-b-0">
-              <dt className="text-sm text-slate-500">Tool executions</dt>
-              <dd className="mt-2 text-2xl font-semibold">{dashboardStats.totalToolUsage.toLocaleString()}</dd>
-              <p className="mt-1 text-xs text-slate-500">Recorded all time</p>
-            </div>
-            <div className="border-b p-5 xl:border-b-0 xl:border-r">
-              <dt className="text-sm text-slate-500">URL audits</dt>
-              <dd className="mt-2 text-2xl font-semibold">{dashboardStats.totalAudits.toLocaleString()}</dd>
-              <p className="mt-1 text-xs text-slate-500">Completed records</p>
-            </div>
-            <div className="p-5 sm:col-span-2 xl:col-span-1">
-              <dt className="text-sm text-slate-500">Paid this month</dt>
-              <dd className="mt-2 text-base font-semibold">
-                {hasRevenue ? (
-                  <span className="flex flex-col gap-1">
-                    {dashboardStats.revenueThisMonthByCurrency.usd > 0 ? <span>{formatCurrency(dashboardStats.revenueThisMonthByCurrency.usd, "USD")}</span> : null}
-                    {dashboardStats.revenueThisMonthByCurrency.inr > 0 ? <span>{formatCurrency(dashboardStats.revenueThisMonthByCurrency.inr, "INR")}</span> : null}
+    if (queue.inboundWaiting > 0) {
+      waiting.push(
+        <QueueCard
+          key="inbound"
+          icon={Inbox}
+          count={queue.inboundWaiting}
+          title={queue.inboundWaiting === 1 ? "inbound lead not answered" : "inbound leads not answered"}
+          href="/admin/prospects?view=inbound-open"
+          age={queue.inboundOldest ? `Oldest has waited ${span(queue.inboundOldest)}.` : null}
+        >
+          {data.inboundRecent.ok ? (
+            <ul className="mt-3 space-y-1.5 text-sm">
+              {data.inboundRecent.data.map((lead) => (
+                <li key={lead.id} className="[overflow-wrap:anywhere]">
+                  <Link href={`/admin/prospects/${lead.id}`} className={inlineLink}>{lead.company}</Link>
+                  <span className={mutedText}>
+                    {lead.emailAddress && lead.emailAddress !== lead.company ? `, ${lead.emailAddress}` : ""}, arrived {span(lead.createdAt)} ago
                   </span>
-                ) : "No paid orders"}
-              </dd>
-              {dashboardStats.revenueThisMonthByCurrency.other > 0 ? <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">Unclassified currency total: {dashboardStats.revenueThisMonthByCurrency.other}</p> : null}
-            </div>
-          </dl>
-        </section>
-
-        <section className="grid gap-6 xl:grid-cols-[0.8fr_1.2fr]" aria-labelledby="attention-heading">
-          <div className="rounded-md border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase text-amber-700 dark:text-amber-300">Action queue</p>
-                <h2 id="attention-heading" className="mt-2 text-xl font-semibold">Needs attention</h2>
-              </div>
-              <Activity className="h-5 w-5 text-slate-400" aria-hidden="true" />
-            </div>
-            <div className="mt-6 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
-              <div className="flex items-center justify-between gap-4 py-4">
-                <div>
-                  <p className="font-medium">Billing exceptions</p>
-                  <p className="mt-1 text-sm text-slate-500">Orders marked for manual action</p>
-                </div>
-                <Badge variant={dashboardStats.billingActionRequired > 0 ? "destructive" : "secondary"}>{dashboardStats.billingActionRequired}</Badge>
-              </div>
-              <div className="flex items-center justify-between gap-4 py-4">
-                <div>
-                  <p className="font-medium">Tools below 90% success</p>
-                  <p className="mt-1 text-sm text-slate-500">Active tools in the last seven days</p>
-                </div>
-                <Badge variant={toolsNeedingAttention.length > 0 ? "destructive" : "secondary"}>{toolsNeedingAttention.length}</Badge>
-              </div>
-            </div>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Button asChild size="sm">
-                <Link href="/admin/billing">Review billing <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /></Link>
-              </Button>
-              <Button asChild size="sm" variant="outline">
-                <Link href="/admin/tools">Review tools</Link>
-              </Button>
-            </div>
-          </div>
-
-          <div className="min-w-0 rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-            <div className="border-b border-slate-200 p-6 dark:border-slate-800">
-              <h2 className="text-xl font-semibold">Tool health, last seven days</h2>
-              <p className="mt-1 text-sm text-slate-500">Uses include anonymous free runs. Success rate and time come from signed-in runs, the only ones whose failures are recorded.</p>
-            </div>
-            {toolMetrics.length > 0 ? (
-              <div tabIndex={0} role="region" aria-label="Tool health, last seven days" className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                <table className="w-full min-w-[680px] text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-950/60">
-                    <tr>
-                      <th className="px-5 py-3 font-semibold" scope="col">Tool</th>
-                      <th className="px-5 py-3 text-right font-semibold" scope="col">Uses</th>
-                      <th className="px-5 py-3 text-right font-semibold" scope="col">Success (signed-in)</th>
-                      <th className="px-5 py-3 text-right font-semibold" scope="col">Average</th>
-                      <th className="px-5 py-3 text-right font-semibold" scope="col">Trend</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {toolMetrics.slice(0, 8).map((tool) => (
-                      <tr key={tool.tool}>
-                        <th className="px-5 py-4 font-medium" scope="row">{formatToolName(tool.tool)}</th>
-                        <td className="px-5 py-4 text-right tabular-nums">{tool.totalUsage.toLocaleString()}</td>
-                        <td className="px-5 py-4 text-right tabular-nums">{tool.successRate === null ? 'N/A' : `${tool.successRate.toFixed(1)}%`}</td>
-                        <td className="px-5 py-4 text-right tabular-nums">{tool.avgProcessingTime > 0 ? `${(tool.avgProcessingTime / 1000).toFixed(1)}s` : "Not recorded"}</td>
-                        <td className="px-5 py-4 text-right">
-                          <span className="inline-flex items-center gap-1">
-                            {tool.popularityTrend === "up" ? <TrendingUp className="h-4 w-4 text-emerald-700" aria-hidden="true" /> : tool.popularityTrend === "down" ? <TrendingDown className="h-4 w-4 text-amber-700" aria-hidden="true" /> : null}
-                            {tool.popularityTrend}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="p-8 text-center">
-                <Wrench className="mx-auto h-6 w-6 text-slate-400" aria-hidden="true" />
-                <p className="mt-3 font-medium">No tool executions in this period</p>
-                <p className="mt-1 text-sm text-slate-500">Metrics will appear after recorded tool activity.</p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          <div className="rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between gap-4 border-b border-slate-200 p-6 dark:border-slate-800">
-              <div>
-                <h2 className="text-xl font-semibold">Recent activity</h2>
-                <p className="mt-1 text-sm text-slate-500">Latest account and product events.</p>
-              </div>
-              <Button asChild variant="outline" size="sm"><Link href="/admin/audit-log">Audit log</Link></Button>
-            </div>
-            {dashboardStats.recentActivity.length > 0 ? (
-              <ol className="divide-y divide-slate-200 dark:divide-slate-800">
-                {dashboardStats.recentActivity.slice(0, 8).map((activity, index) => (
-                  <li key={`${activity.type}-${activity.timestamp.toISOString()}-${index}`} className="flex gap-3 px-6 py-4">
-                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-100 dark:bg-slate-800">
-                      <Activity className="h-4 w-4" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="break-words text-sm font-medium [overflow-wrap:anywhere]">{activity.description}</p>
-                      <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
-                        <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-                        {formatDistanceToNow(activity.timestamp, { addSuffix: true })}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="p-8 text-center text-sm text-slate-500">No recent activity is available.</p>
-            )}
-          </div>
-
-          <div className="rounded-md border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="text-xl font-semibold">Quick actions</h2>
-            <p className="mt-1 text-sm text-slate-500">Open a common administrative workflow.</p>
-            <ul className="mt-5 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
-              {quickActions.map(({ href, label, description, icon: Icon }) => (
-                <li key={href}>
-                  <Link href={href} className="group flex min-h-14 items-center gap-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
-                    <Icon className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium">{label}</span>
-                      <span className="block truncate text-xs text-slate-500">{description}</span>
-                    </span>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                  </Link>
                 </li>
               ))}
             </ul>
-          </div>
+          ) : (
+            <p className={cn("mt-3 text-sm", mutedText)}>The newest names could not load.</p>
+          )}
+        </QueueCard>,
+      )
+    } else {
+      clear.push("No inbound leads waiting")
+    }
+
+    const sentThisWeek = `${queue.sentLast7Days === 0 ? "None" : queue.sentLast7Days.toLocaleString("en-GB")} sent in the last 7 days`
+    if (queue.readyToSend > 0) {
+      waiting.push(
+        <QueueCard
+          key="ready"
+          icon={Send}
+          count={queue.readyToSend}
+          title={queue.readyToSend === 1 ? "prospect ready to send" : "prospects ready to send"}
+          href="/admin/prospects?view=ready"
+          age={`${sentThisWeek}.${queue.readyOldest ? ` Oldest has been ready for ${span(queue.readyOldest)}.` : ""}`}
+        />,
+      )
+    } else {
+      clear.push(`No prospects ready to send (${sentThisWeek.charAt(0).toLowerCase()}${sentThisWeek.slice(1)})`)
+    }
+
+    if (queue.awaitingReply > 0) {
+      waiting.push(
+        <QueueCard
+          key="awaiting"
+          icon={Clock3}
+          count={queue.awaitingReply}
+          title="sent, no reply after 7 days"
+          href="/admin/prospects?view=follow-up"
+          age={queue.awaitingOldest ? `Oldest was sent ${span(queue.awaitingOldest)} ago.` : null}
+        />,
+      )
+    } else {
+      clear.push("No sent email has gone 7 days without a reply recorded")
+    }
+  }
+
+  // ── Orders that need a decision ──
+  if (!data.orders.ok) {
+    unloaded.push({ key: "orders", title: "Orders that need a decision", message: couldNotLoad, href: "/admin/billing", linkLabel: "Open Billing" })
+  } else if (data.orders.data.total > 0) {
+    const orders = data.orders.data
+    waiting.push(
+      <QueueCard
+        key="orders"
+        icon={CircleDollarSign}
+        problem
+        count={orders.total}
+        title={orders.total === 1 ? "order needs a decision" : "orders need a decision"}
+        href="/admin/billing"
+        age={orders.oldest ? `Oldest has waited ${span(orders.oldest)}.` : null}
+      >
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
+          {orders.paymentMismatch > 0 ? (
+            <li>{countOf(orders.paymentMismatch, "Dodo payment", "Dodo payments")} did not match the order, so nothing was fulfilled</li>
+          ) : null}
+          {orders.stuckPending > 0 ? (
+            <li>{orders.stuckPending.toLocaleString("en-GB")} still pending more than a day after checkout started (last {ORDER_WINDOW_DAYS} days)</li>
+          ) : null}
+          {orders.actionRequired > 0 ? <li>{orders.actionRequired.toLocaleString("en-GB")} marked action required</li> : null}
+        </ul>
+      </QueueCard>,
+    )
+  } else {
+    clear.push("No orders need a decision")
+  }
+
+  // ── Payment webhooks, active provider only ──
+  if (!data.webhooks.ok) {
+    unloaded.push({ key: "webhooks", title: "Payment webhook problems", message: couldNotLoad, href: "/admin/billing", linkLabel: "Open Billing" })
+  } else if (!data.webhooks.data.checked) {
+    unloaded.push({
+      key: "webhooks",
+      title: "Payment webhooks not checked",
+      message: `The active payment provider is ${data.webhooks.data.provider}. This check reads Dodo webhook events only.`,
+      href: "/admin/billing",
+      linkLabel: "Open Billing",
+    })
+  } else {
+    const hooks = data.webhooks.data
+    const total = hooks.failed + hooks.stuck + hooks.rejectedSignatures
+    if (total > 0) {
+      const parts = [
+        hooks.failed > 0 ? `${hooks.failed.toLocaleString("en-GB")} failed` : null,
+        hooks.stuck > 0 ? `${hooks.stuck.toLocaleString("en-GB")} stuck in processing` : null,
+        hooks.rejectedSignatures > 0 ? `${hooks.rejectedSignatures.toLocaleString("en-GB")} rejected for a bad signature` : null,
+      ].filter(Boolean)
+      waiting.push(
+        <QueueCard
+          key="webhooks"
+          icon={Webhook}
+          problem
+          count={total}
+          capped={hooks.capped}
+          title={total === 1 ? "Dodo webhook problem in the last 24 hours" : "Dodo webhook problems in the last 24 hours"}
+          href="/admin/billing"
+          age={hooks.oldest ? `Oldest was ${span(hooks.oldest)} ago.` : null}
+        >
+          <p className="mt-3 text-sm">{parts.join(", ")}.</p>
+          {hooks.latest ? (
+            <p className={cn("mt-1 text-sm [overflow-wrap:anywhere]", mutedText)}>
+              Latest: {hooks.latest.eventType}, {hooks.latest.kind === "failed" ? "failed" : "stuck"} {span(hooks.latest.at)} ago
+              {hooks.latest.message ? `. ${hooks.latest.message}` : "."}
+            </p>
+          ) : null}
+        </QueueCard>,
+      )
+    } else {
+      clear.push("No Dodo webhook problems in the last 24 hours")
+    }
+  }
+
+  // ── Tool failures ──
+  const successFloor = `${Math.round(TOOL_MIN_SUCCESS_RATE * 100)}%`
+  if (!data.tools.ok) {
+    unloaded.push({ key: "tools", title: "Tool failures", message: couldNotLoad, href: "/admin/tools", linkLabel: "Open Tools" })
+  } else {
+    const { flagged, notFlagged } = data.tools.data
+    const others = notFlagged.map((tool) => `${formatToolName(tool.tool)} (${toolLine(tool)})`).join(", ")
+    if (flagged.length > 0) {
+      waiting.push(
+        <QueueCard
+          key="tools"
+          icon={Wrench}
+          problem
+          count={flagged.length}
+          title={flagged.length === 1 ? "tool failing in the last 7 days" : "tools failing in the last 7 days"}
+          href="/admin/tools"
+          age={`Signed-in runs only. Flagged at ${TOOL_MIN_RUNS} or more runs with under ${successFloor} success.`}
+        >
+          <ul className="mt-3 space-y-2 text-sm">
+            {flagged.map((tool) => (
+              <li key={tool.tool} className="[overflow-wrap:anywhere]">
+                <span className="font-medium">{formatToolName(tool.tool)}:</span> {toolLine(tool)}
+                {tool.latestAt ? `, latest ${span(tool.latestAt)} ago` : ""}.{" "}
+                {tool.latestError ? <span className={cn("block", mutedText)}>Latest error: {tool.latestError}</span> : null}
+              </li>
+            ))}
+          </ul>
+          {others ? <p className={cn("mt-3 text-sm [overflow-wrap:anywhere]", mutedText)}>Not flagged: {others}.</p> : null}
+        </QueueCard>,
+      )
+    } else {
+      clear.push(others ? `No tool is failing. Had a failed run but not flagged: ${others}` : "No tool had a failed signed-in run in the last 7 days")
+    }
+  }
+
+  // ── Assistant leads ──
+  if (!data.assistantLeads.ok) {
+    unloaded.push({ key: "assistant", title: "Assistant leads", message: couldNotLoad, href: "/admin/assistant?range=90", linkLabel: "Open Assistant" })
+  } else if (data.assistantLeads.data.waiting > 0) {
+    const leads = data.assistantLeads.data
+    waiting.push(
+      <QueueCard
+        key="assistant"
+        icon={Bot}
+        count={leads.waiting}
+        capped={leads.capped}
+        title={leads.waiting === 1 ? "assistant lead without a reply" : "assistant leads without a reply"}
+        href="/admin/assistant?range=90"
+        age={leads.oldest ? `Oldest has waited ${span(leads.oldest)}.` : null}
+      >
+        <ul className="mt-3 space-y-1.5 text-sm">
+          {leads.recent.map((lead) => (
+            <li key={lead.id} className="[overflow-wrap:anywhere]">
+              <Link href={`/admin/assistant?range=90&conversation=${encodeURIComponent(lead.conversationId)}`} className={inlineLink}>
+                {lead.name}
+              </Link>
+              <span className={mutedText}>
+                {lead.organisation ? `, ${lead.organisation}` : ""}, {span(lead.createdAt)} ago
+              </span>
+            </li>
+          ))}
+        </ul>
+        {leads.notEmailed > 0 ? (
+          <p className="mt-3 text-sm">
+            {leads.notEmailed === 1 ? "1 of these was" : `${leads.notEmailed.toLocaleString("en-GB")} of these were`} never emailed to you: the notification was not accepted.
+          </p>
+        ) : null}
+        <p className={cn("mt-3 text-sm", mutedText)}>
+          A lead leaves this list when its prospect is emailed from Prospects or its status changes.
+        </p>
+      </QueueCard>,
+    )
+  } else {
+    clear.push("No assistant leads waiting for a reply")
+  }
+
+  // ── Certificates ──
+  if (!data.certificates.ok) {
+    unloaded.push({ key: "certificates", title: "Certificates about to expire", message: couldNotLoad, href: "/admin/certificates", linkLabel: "Open Certificates" })
+  } else if (data.certificates.data.total > 0) {
+    const certificates = data.certificates.data
+    const soonest = certificates.next[0]
+    waiting.push(
+      <QueueCard
+        key="certificates"
+        icon={Award}
+        count={certificates.total}
+        capped={certificates.capped}
+        title={`${certificates.total === 1 ? "certificate expires" : "certificates expire"} in the next ${CERTIFICATE_WINDOW_DAYS} days`}
+        href="/admin/certificates"
+        age={soonest ? `Next expires in ${span(soonest.expiresAt)}.` : null}
+      >
+        <ul className="mt-3 space-y-1.5 text-sm">
+          {certificates.next.map((certificate) => (
+            <li key={certificate.code} className="[overflow-wrap:anywhere]">
+              <span className="font-medium">{certificate.recipientName}</span>
+              <span className={mutedText}>, {certificate.courseSlug}, expires {formatDay(certificate.expiresAt)}</span>
+            </li>
+          ))}
+        </ul>
+      </QueueCard>,
+    )
+  } else {
+    clear.push(`No certificates expire in the next ${CERTIFICATE_WINDOW_DAYS} days`)
+  }
+
+  const paid = data.paidThisMonth.ok ? data.paidThisMonth.data : null
+  const paidOrders = paid ? paid.reduce((total, row) => total + row.orders, 0) : null
+  const scans = data.scansThisMonth.ok ? data.scansThisMonth.data : null
+  const checkedAt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: REPORT_TIME_ZONE,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(data.generatedAt)
+  const cell = "bg-white p-5 dark:bg-slate-900"
+  const cellLabel = cn("text-sm", mutedText)
+  const cellValue = "mt-2 text-xl font-semibold tabular-nums"
+
+  return (
+    <div className="space-y-8">
+      <AdminPageHeader
+        eyebrow="Today"
+        title="Admin dashboard"
+        description="What is waiting on you, with the age of the oldest item. Each line opens the screen that handles it."
+        actions={<DashboardRefreshButton />}
+      />
+
+      <section aria-labelledby="waiting-heading">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="waiting-heading" className="text-xl font-semibold">Needs you today</h2>
+          <p className={cn("text-sm", mutedText)}>Checked {checkedAt}, {REPORT_TIME_ZONE_LABEL}.</p>
+        </div>
+
+        {waiting.length > 0 || unloaded.length > 0 ? (
+          <ul className="mt-4 grid gap-4 xl:grid-cols-2">
+            {waiting}
+            {unloaded.map((queue) => (
+              <li key={queue.key} className="rounded-md border border-amber-300 bg-amber-50 p-5 dark:border-amber-700 dark:bg-amber-950/30">
+                <h3 className="text-base font-semibold">{queue.title}</h3>
+                <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
+                  {queue.message} <Link href={queue.href} className={inlineLink}>{queue.linkLabel}</Link>
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 rounded-md border border-slate-200 bg-white p-5 text-sm dark:border-slate-800 dark:bg-slate-900">
+            Nothing is waiting on you.
+          </p>
+        )}
+
+        <p className={cn("mt-4 text-sm", mutedText)}>
+          {data.accounts.ok
+            ? data.accounts.data.last7Days === 0
+              ? "No new accounts in the last 7 days."
+              : `${countOf(data.accounts.data.last7Days, "new account", "new accounts")} in the last 7 days.`
+            : "New accounts in the last 7 days could not load."}{" "}
+          <Link href="/admin/users" className={inlineLink}>Open Users</Link>
+        </p>
+      </section>
+
+      {clear.length > 0 ? (
+        <section aria-labelledby="clear-heading">
+          <h2 id="clear-heading" className="text-base font-semibold">Nothing waiting</h2>
+          <ul className="mt-3 grid gap-x-8 gap-y-2 text-sm text-slate-700 dark:text-slate-300 md:grid-cols-2">
+            {clear.map((line) => (
+              <li key={line} className="flex gap-2 [overflow-wrap:anywhere]">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
         </section>
-      </div>
-    </AdminLayout>
+      ) : null}
+
+      <section aria-labelledby="month-heading">
+        <h2 id="month-heading" className="text-base font-semibold">
+          This month <span className={cn("font-normal", mutedText)}>({data.monthLabel}, {REPORT_TIME_ZONE_LABEL})</span>
+        </h2>
+        <dl className="mt-3 grid gap-px overflow-hidden rounded-md border border-slate-200 bg-slate-200 dark:border-slate-800 dark:bg-slate-800 sm:grid-cols-2 xl:grid-cols-4">
+          <div className={cell}>
+            <dt className={cellLabel}>Paid orders</dt>
+            <dd className={cellValue}>{paidOrders === null ? "Could not load" : paidOrders.toLocaleString("en-GB")}</dd>
+          </div>
+          <div className={cell}>
+            <dt className={cellLabel}>Revenue, per currency</dt>
+            {paid === null ? (
+              <dd className={cellValue}>Could not load</dd>
+            ) : paid.length === 0 ? (
+              <dd className={cellValue}>None yet</dd>
+            ) : (
+              paid.map((row) => (
+                <dd key={row.currency} className={cellValue}>
+                  {formatMoney(row.amountMinor, row.currency)}{" "}
+                  <span className={cn("text-sm font-normal", mutedText)}>from {countOf(row.orders, "order", "orders")}</span>
+                </dd>
+              ))
+            )}
+          </div>
+          <div className={cell}>
+            <dt className={cellLabel}>New accounts</dt>
+            <dd className={cellValue}>{data.accounts.ok ? data.accounts.data.thisMonth.toLocaleString("en-GB") : "Could not load"}</dd>
+          </div>
+          <div className={cell}>
+            <dt className={cellLabel}>URL scans run</dt>
+            <dd className={cellValue}>{scans ? (scans.signedIn + scans.free).toLocaleString("en-GB") : "Could not load"}</dd>
+            {scans ? (
+              <dd className={cn("mt-1 text-sm", mutedText)}>
+                {scans.signedIn.toLocaleString("en-GB")} signed in, {scans.free.toLocaleString("en-GB")} free
+              </dd>
+            ) : null}
+          </div>
+        </dl>
+      </section>
+    </div>
   )
 }

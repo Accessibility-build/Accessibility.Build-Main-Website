@@ -2,19 +2,8 @@
 
 import { useMemo } from "react";
 import NextLink from "next/link";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { LazyRecharts, chartLegendText } from "@/components/research/lazy-recharts";
 import { ClipboardCheck, ShoppingCart, TriangleAlert } from "lucide-react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { ChartSection } from "@/components/research/chart-section";
 import { MethodologySection } from "@/components/research/methodology-section";
 import {
@@ -239,7 +228,12 @@ export function Section508Client({
     );
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
+    // jspdf is fetched on the first click, so it is not in the page's first load.
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import("jspdf"),
+      import("jspdf-autotable"),
+    ]);
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text(`Section 508 Assessment ${data.fiscalYear}`, 14, 20);
@@ -400,6 +394,8 @@ export function Section508Client({
             role="img"
             aria-label={`Stacked bar chart of Section 508 assessment factors. On the Accessibility Conformance Index, ${conformance?.percentLowOrVeryLow}% of agencies rated Low or Very Low. On Testing and Remediation, ${testing?.percentLowOrVeryLow}% rated Low or Very Low, the weakest factor. On Acquisition, ${acquisition?.percentHighOrVeryHigh}% rated High or Very High, the strongest.`}
           >
+            <LazyRecharts>
+              {({ ResponsiveContainer, Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis }) => (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
@@ -441,7 +437,7 @@ export function Section508Client({
                     );
                   }}
                 />
-                <Legend />
+                <Legend formatter={(value) => chartLegendText(value)} />
                 {data.levels.map((level) => (
                   <Bar
                     key={level}
@@ -452,6 +448,8 @@ export function Section508Client({
                 ))}
               </BarChart>
             </ResponsiveContainer>
+              )}
+            </LazyRecharts>
           </div>
         </ChartSection>
       </section>

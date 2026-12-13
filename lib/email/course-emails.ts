@@ -4,7 +4,8 @@ import { db } from "@/lib/db"
 import { billingOrders, users } from "@/lib/db/schema"
 import { getCourse, parseCourseCatalogKey } from "@/lib/courses/config"
 import { getTemplateProduct, parseTemplateKey } from "@/lib/billing/sellables"
-import { getEmailFromAddress, getResendClient, isEmailServiceEnabled } from "./resend"
+import { isEmailServiceEnabled } from "./resend"
+import { deliverEmail, isSyntheticEmail, keepAlive } from "./send"
 
 const SITE = "https://accessibility.build"
 
@@ -19,14 +20,12 @@ function layout(title: string, preheader: string, body: string) {
 <p class="m" style="text-align:center;margin-top:16px">Accessibility.build</p></div></body></html>`
 }
 
+// Transactional: receipts and access links. No marketing content and no unsubscribe link.
+// The key is Resend's real Idempotency-Key, so a repeated webhook cannot send a second receipt.
 async function send(to: string, subject: string, html: string, key: string) {
-  if (!isEmailServiceEnabled() || !to || to.endsWith("@users.accessibility.build")) return
-  try {
-    const { error } = await getResendClient().emails.send({ from: getEmailFromAddress(), to: [to], subject, html, headers: { "X-Entity-Ref-ID": key } })
-    if (error) throw new Error(error.message)
-  } catch (err) {
-    console.error("[email:course] send failed", key, err instanceof Error ? err.message : String(err))
-  }
+  if (!isEmailServiceEnabled() || !to || isSyntheticEmail(to)) return
+  const result = await deliverEmail({ to, subject, html, idempotencyKey: key, emailType: "course" })
+  if (!result.success) console.error("[email:course] send failed", key, result.error)
 }
 
 async function purchaseRecipient(order: typeof billingOrders.$inferSelect) {
@@ -42,8 +41,15 @@ async function purchaseRecipient(order: typeof billingOrders.$inferSelect) {
   return undefined
 }
 
+// Each exported sender hands its whole task (the order lookup as well as the send) to keepAlive,
+// so the function is not frozen part-way when a caller does not wait for it.
+
 /** Receipt and access link after a course purchase. Never throws. */
-export async function sendCoursePurchaseEmail(orderId: string) {
+export function sendCoursePurchaseEmail(orderId: string): Promise<void> {
+  return keepAlive(coursePurchaseEmail(orderId))
+}
+
+async function coursePurchaseEmail(orderId: string): Promise<void> {
   try {
     const [order] = await db.select().from(billingOrders).where(eq(billingOrders.id, orderId)).limit(1)
     const parsed = parseCourseCatalogKey(order?.catalogKey)
@@ -73,7 +79,11 @@ export async function sendCoursePurchaseEmail(orderId: string) {
 }
 
 /** Invitation to a team seat. Never throws. */
-export async function sendCourseSeatInviteEmail(input: { to: string; courseSlug: string; inviterName: string | null; seatId: string }) {
+export function sendCourseSeatInviteEmail(input: { to: string; courseSlug: string; inviterName: string | null; seatId: string }): Promise<void> {
+  return keepAlive(courseSeatInviteEmail(input))
+}
+
+async function courseSeatInviteEmail(input: { to: string; courseSlug: string; inviterName: string | null; seatId: string }): Promise<void> {
   const course = getCourse(input.courseSlug)
   if (!course) return
   const who = input.inviterName ? esc(input.inviterName) : "A colleague"
@@ -90,7 +100,11 @@ export async function sendCourseSeatInviteEmail(input: { to: string; courseSlug:
 }
 
 /** Receipt and download link after a template purchase. Never throws. */
-export async function sendTemplatePurchaseEmail(orderId: string) {
+export function sendTemplatePurchaseEmail(orderId: string): Promise<void> {
+  return keepAlive(templatePurchaseEmail(orderId))
+}
+
+async function templatePurchaseEmail(orderId: string): Promise<void> {
   try {
     const [order] = await db.select().from(billingOrders).where(eq(billingOrders.id, orderId)).limit(1)
     const parsed = parseTemplateKey(order?.catalogKey)

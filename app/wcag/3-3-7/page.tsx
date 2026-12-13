@@ -767,7 +767,7 @@ function ContactStep({ formData, onChange }) {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-3-7"
             content="redundant entry re-enter information multi-step form checkout wizard autofill autocomplete same as shipping billing address auto-populate available to select cognitive accessibility WCAG 3.3.7 Level A WCAG 2.2 input assistance forms"
             maxItems={6}
           />

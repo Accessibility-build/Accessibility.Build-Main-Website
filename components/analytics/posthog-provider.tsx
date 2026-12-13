@@ -1,14 +1,31 @@
 "use client"
 
 import { useEffect } from "react"
-import posthog from "posthog-js"
-import { useAnalyticsConsent } from "@/lib/analytics/consent"
+// Type only, erased at build time. The library itself is downloaded by
+// loadLibrary() below, and only once a visitor has allowed analytics.
+import type { PostHog } from "posthog-js"
+import { connectAnalytics, discardQueuedAnalytics } from "@/lib/analytics/capture"
+import { getConsentSnapshot, useAnalyticsConsent } from "@/lib/analytics/consent"
 import { PostHogUserSync } from "@/components/posthog-user-sync"
 
 const TOKEN = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
 
-/** Has posthog.init() already run in this page session? */
-let initialised = false
+/** The library, once posthog.init() has run in this page session. Null until then. */
+let client: PostHog | null = null
+
+/** The download, shared so the library is fetched once per page session. */
+let library: Promise<PostHog> | null = null
+
+function loadLibrary() {
+  library ??= import("posthog-js")
+    .then((module) => module.default)
+    .catch((error: unknown) => {
+      // Offline or blocked: forget the failed attempt so a later one can retry.
+      library = null
+      throw error
+    })
+  return library
+}
 
 /**
  * Remove every PostHog cookie and localStorage entry.
@@ -50,6 +67,12 @@ function purgePostHogStorage() {
  * meant autocapture, exception capture and session recording all started for
  * visitors who had not answered the banner — or who had actively declined.
  * Google Analytics was already gated this way; PostHog now uses the same gate.
+ *
+ * The library is also only downloaded after that choice. It used to be a
+ * static import, which shipped it to every visitor on every page whether or
+ * not it was ever initialised. Components record events through
+ * lib/analytics/capture.ts, which queues the few calls made while the library
+ * is still on its way.
  */
 export function PostHogProvider() {
   const consent = useAnalyticsConsent()
@@ -58,38 +81,55 @@ export function PostHogProvider() {
     if (!TOKEN) return
 
     if (consent === "accepted") {
-      if (initialised) {
+      if (client) {
         // Re-accepting after a decline: restore persistence, then resume.
-        posthog.set_config({ persistence: "localStorage+cookie" })
-        posthog.opt_in_capturing()
+        client.set_config({ persistence: "localStorage+cookie" })
+        client.opt_in_capturing()
         return
       }
-      {
-        posthog.init(TOKEN, {
-          api_host: "/ingest",
-          ui_host: "https://us.posthog.com",
-          defaults: "2026-01-30",
-          capture_exceptions: true,
-          // The banner asks to "allow analytics". Session replay records what a
-          // visitor does on screen, which is a bigger ask than analytics and is
-          // not what they agreed to — so it stays off.
-          disable_session_recording: true,
-          persistence: "localStorage+cookie",
-          debug: process.env.NODE_ENV === "development",
-        })
-        initialised = true
+      let cancelled = false
+      void loadLibrary().then(
+        (posthog) => {
+          // The choice can change while the library downloads. Only an
+          // "accepted" that still stands may start it, and only once.
+          if (cancelled || client || getConsentSnapshot() !== "accepted") return
+          posthog.init(TOKEN, {
+            api_host: "/ingest",
+            ui_host: "https://us.posthog.com",
+            defaults: "2026-01-30",
+            capture_exceptions: true,
+            // The banner asks to "allow analytics". Session replay records what a
+            // visitor does on screen, which is a bigger ask than analytics and is
+            // not what they agreed to, so it stays off.
+            disable_session_recording: true,
+            persistence: "localStorage+cookie",
+            debug: process.env.NODE_ENV === "development",
+            // The admin portal is the owner's own tool, not visitor behaviour.
+            before_send: (event) => (window.location.pathname.startsWith("/admin") ? null : event),
+          })
+          client = posthog
+          connectAnalytics(posthog)
+        },
+        () => {
+          // The download failed (offline, blocked). Analytics is optional, and
+          // the next page load tries again.
+        },
+      )
+      return () => {
+        cancelled = true
       }
-      return
     }
 
     // Not accepted: either undecided ("unresolved"/null) or declined.
-    if (initialised) {
+    // Nothing recorded while the library was downloading may be sent now.
+    discardQueuedAnalytics()
+    if (client) {
       // Order matters. Switching persistence to memory first stops the SDK
       // writing to cookies/localStorage, otherwise it re-creates the very
       // entries purgePostHogStorage() removes on the next tick.
-      posthog.set_config({ persistence: "memory" })
-      posthog.opt_out_capturing()
-      posthog.reset()
+      client.set_config({ persistence: "memory" })
+      client.opt_out_capturing()
+      client.reset()
     }
     if (consent === "rejected") {
       purgePostHogStorage()

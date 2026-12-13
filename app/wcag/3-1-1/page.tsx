@@ -691,7 +691,7 @@ export default function RootLayout({ children }) {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-1-1"
             content="language of page html lang attribute default language BCP 47 language tags screen reader pronunciation braille contraction language of parts info and relationships page titled name role value readable understandable WCAG 3.1.1 Level A"
             maxItems={6}
           />

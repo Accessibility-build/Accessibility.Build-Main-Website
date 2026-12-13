@@ -6,6 +6,8 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { clampDescription } from "@/lib/metadata"
+import { WcagVersionByLaw } from "@/components/compliance/wcag-version-by-law"
+import { lawsSummary } from "@/lib/data/accessibility-laws"
 
 const pageTitle = "Accessibility Compliance Guides: ADA, EAA, 508"
 
@@ -376,9 +378,20 @@ export default function ComplianceHubPage() {
               </table>
             </div>
 
+            <h3 id="wcag-version-by-law" className="mt-10 mb-3 text-xl font-bold text-slate-900 dark:text-white">
+              Which WCAG version each law names
+            </h3>
+            <p className="text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+              The laws do not all name the same version, and some name none.
+              This table is drawn from the laws tracker and the deadlines
+              calendar, so it changes when they do. Each row links to the
+              text it was read from.
+            </p>
+            <WcagVersionByLaw className="mb-8" />
+
             <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
               For the raw data behind these guides (statutes, penalties, and
-              deadlines across 21 jurisdictions, plus US litigation trends),
+              deadlines across {lawsSummary.totalJurisdictions} jurisdictions, plus US litigation trends),
               see the{" "}
               <Link href="/research/accessibility-laws" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                 global accessibility laws tracker
@@ -452,7 +465,7 @@ export default function ComplianceHubPage() {
         </div>
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/compliance"
             content="accessibility compliance laws ADA EAA section 508 EN 301 549 WCAG legal requirements audit"
             maxItems={6}
           />

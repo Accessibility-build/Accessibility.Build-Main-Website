@@ -9,6 +9,7 @@ import { RelatedContent } from "@/components/seo/related-content"
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { AUDIT_MARKET_PRICE, AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
 
 export const metadata: Metadata = {
   title:
@@ -92,7 +93,7 @@ const faqs = [
   {
     question: "How much does an AI accessibility audit cost?",
     answer:
-      "On the Accessibility.build Audit Helper, individual analyses run on a credit system — typically a few cents of compute per issue analyzed. Compared to a traditional consulting audit at $5,000–$40,000+, AI-assisted workflows let internal teams handle the majority of remediation in-house, reserving specialist time for the verification pass. Most teams that adopt AI-assisted auditing report 60–80% cost reduction on the remediation phase of accessibility programs.",
+      `On the Accessibility.build Audit Helper, each analysis is paid for with credits, so the cost is per issue analyzed and not per engagement. For comparison, a manual audit is priced per site: ${AUDIT_MARKET_PRICE.sentence} The two are not substitutes. AI-assisted triage and fix drafting let an internal team do more of the remediation in-house, and a specialist still has to verify the result with assistive technology.`,
   },
   {
     question: "Can I export AI audit findings to Jira or GitHub?",
@@ -352,7 +353,7 @@ export default function AIAccessibilityAuditPage() {
                     ],
                     [
                       "Coverage of WCAG criteria",
-                      "30–40%",
+                      `Issues under ${AUTOMATED_COVERAGE.dequeCriteriaCovered} of ${AUTOMATED_COVERAGE.dequeCriteriaTotal} success criteria (Deque, 2021)`,
                       "All criteria, when prompted",
                       "All criteria",
                     ],
@@ -410,6 +411,36 @@ export default function AIAccessibilityAuditPage() {
               but it replaces the 80% of the audit budget that was being spent
               on triage and fix-drafting, so specialists can focus on
               verification.
+            </p>
+            <p className="text-sm text-slate-600 dark:text-slate-300 text-center mt-4 max-w-2xl mx-auto">
+              Scanner coverage is from{" "}
+              <a
+                href={AUTOMATED_COVERAGE.dequeUrl}
+                className="underline underline-offset-2 hover:decoration-2"
+              >
+                Deque&apos;s 2021 study
+              </a>
+              , which found axe covered{" "}
+              {AUTOMATED_COVERAGE.dequeByVolumePercent}% of issues by volume,
+              all of them under {AUTOMATED_COVERAGE.dequeCriteriaCovered} of{" "}
+              {AUTOMATED_COVERAGE.dequeCriteriaTotal} success criteria. In our
+              own{" "}
+              <Link
+                href={AUTOMATED_COVERAGE.benchmarkRoute}
+                className="underline underline-offset-2 hover:decoration-2"
+              >
+                four-tool benchmark
+              </Link>
+              , each checker found {AUTOMATED_COVERAGE.benchmarkRange} of{" "}
+              {AUTOMATED_COVERAGE.benchmarkSeededDefects} seeded defects.
+              Audit prices are in our{" "}
+              <Link
+                href={AUDIT_MARKET_PRICE.sourceRoute}
+                className="underline underline-offset-2 hover:decoration-2"
+              >
+                audit cost guide
+              </Link>
+              .
             </p>
           </div>
         </section>
@@ -530,7 +561,7 @@ export default function AIAccessibilityAuditPage() {
         </section>
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/guides/ai-accessibility-audit"
             content="AI accessibility audit WCAG remediation code fix automated testing ADA compliance accessibility statement"
             maxItems={6}
           />

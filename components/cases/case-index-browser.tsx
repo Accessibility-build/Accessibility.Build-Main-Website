@@ -105,7 +105,7 @@ export function CaseIndexBrowser({
           <li key={entry.slug}>
             <article
               aria-labelledby={`case-${entry.slug}`}
-              className="grid gap-x-10 gap-y-5 py-10 md:grid-cols-[6.5rem_minmax(0,1fr)] xl:grid-cols-[6.5rem_minmax(0,1fr)_17rem]"
+              className="grid grid-cols-1 gap-x-10 gap-y-5 py-10 md:grid-cols-[6.5rem_minmax(0,1fr)] xl:grid-cols-[6.5rem_minmax(0,1fr)_17rem]"
             >
               <div className="flex items-baseline gap-3 md:block">
                 <p className="font-serif text-4xl font-semibold tabular-nums leading-none text-slate-900 dark:text-white">

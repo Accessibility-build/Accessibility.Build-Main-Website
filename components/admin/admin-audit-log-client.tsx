@@ -1,591 +1,612 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { toast } from 'sonner'
+import { ChevronLeft, ChevronRight, Download, Filter, Loader2, RefreshCw, Shield } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useToast } from '@/hooks/use-toast'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
-import { 
-  Activity, 
-  Shield, 
-  User, 
-  CreditCard, 
-  RefreshCw,
-  Download,
-  Calendar,
-  Eye,
-  Filter,
-  X
-} from 'lucide-react'
-import { formatDistanceToNow } from 'date-fns'
+import { downloadCsv } from '@/app/admin/users/download'
+import { cn } from '@/lib/utils'
 
-interface AdminAuditLog {
+interface AuditEntry {
   id: string
   adminId: string
   adminEmail: string
   action: string
   targetUserId?: string
+  /** The account's email now, when the entry names an account that still exists. */
+  targetEmail?: string
   details: Record<string, unknown>
-  timestamp: Date
+  timestamp: string
 }
 
-interface AuditLogResponse {
-  actions: AdminAuditLog[]
-  total: number
-  limit: number
+interface AuditResponse {
+  actions?: AuditEntry[]
+  total?: number
+  actionTypes?: Array<{ action: string; count: number }>
+  canRecord?: boolean
+  error?: string
 }
 
-export function AdminAuditLogClient({ initialActions }: { initialActions: AdminAuditLog[] }) {
-  const [auditLog, setAuditLog] = useState<AdminAuditLog[]>(initialActions)
-  const [loading, setLoading] = useState(false)
-  const [filteredLog, setFilteredLog] = useState<AdminAuditLog[]>(initialActions)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [actionFilter, setActionFilter] = useState<string>('all')
-  const [adminFilter, setAdminFilter] = useState<string>('all')
-  const [dateFilter, setDateFilter] = useState<string>('all')
-  const { toast } = useToast()
+type AuditFilters = { action: string; from: string; to: string }
 
-  const fetchAuditLog = async () => {
-    setLoading(true)
-    try {
-      const response = await fetch('/api/admin/audit-log?limit=200')
-      const data: AuditLogResponse = await response.json()
-      
-      if (response.ok) {
-        setAuditLog(data.actions)
-        setFilteredLog(data.actions)
-        toast({
-          title: 'Success',
-          description: 'Audit log refreshed',
-        })
-      } else {
-        toast({
-          title: 'Error',
-          description: 'Failed to fetch audit log',
-          variant: 'destructive'
-        })
-      }
-    } catch {
-      toast({
-        title: 'Error',
-        description: 'Failed to fetch audit log',
-        variant: 'destructive'
-      })
-    } finally {
-      setLoading(false)
+const PAGE_SIZE = 50
+const NO_FILTERS: AuditFilters = { action: 'all', from: '', to: '' }
+
+const ACTION_LABELS: Record<string, string> = {
+  credit_assignment: 'Credits granted',
+  credit_removal: 'Credits removed',
+  bulk_credit_assignment: 'Bulk credit grant',
+  user_status_update: 'Account status changed',
+  marketing_campaign_batch: 'Campaign batch sent',
+  marketing_campaign_halted: 'Campaign paused by the email service',
+  marketing_campaign_sent: 'Campaign finished',
+  marketing_test_email_sent: 'Campaign test email sent',
+  course_licence_granted: 'Course licence granted',
+  course_licence_revoked: 'Course licence revoked',
+}
+
+function actionLabel(action: string): string {
+  return ACTION_LABELS[action] ?? action.replace(/_/g, ' ').replace(/^\w/, (letter) => letter.toUpperCase())
+}
+
+/** The query string a set of filters sends. The list and the CSV export use the same one. */
+function filterParams(filters: AuditFilters): URLSearchParams {
+  const params = new URLSearchParams()
+  if (filters.action !== 'all') params.set('action', filters.action)
+  if (filters.from) params.set('from', filters.from)
+  if (filters.to) params.set('to', filters.to)
+  return params
+}
+
+/** Shown in UTC, as the date filters and the CSV are. */
+const utcTime = (value: string) =>
+  new Date(value).toLocaleString('en-GB', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
+const text = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim() ? value.trim() : typeof value === 'number' ? value.toLocaleString() : null
+const amount = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+
+/** Identifiers for machines. They stay in "All recorded details". */
+const MACHINE_KEYS = new Set([
+  'cursor',
+  'contentHash',
+  'runKey',
+  'idempotencyKey',
+  'resendId',
+  'failedUserIds',
+  'targetUserId',
+  'targetEmail',
+  'licenceId',
+  'campaignId',
+  'batch',
+])
+
+const humanKey = (key: string) =>
+  key
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/^\w/, (letter) => letter.toUpperCase())
+
+/** One sentence on what an entry did. Unknown actions list their readable details. */
+function describe(entry: AuditEntry): string {
+  const details = entry.details
+  const reason = text(details.reason)
+  const withReason = (sentence: string) => (reason ? `${sentence} Reason: ${reason}` : sentence)
+
+  switch (entry.action) {
+    case 'credit_assignment':
+    case 'credit_removal': {
+      const change = amount(details.amount)
+      const before = amount(details.balanceBefore)
+      const after = amount(details.balanceAfter)
+      const head =
+        change === null
+          ? 'Credits changed.'
+          : `${change > 0 ? 'Granted' : 'Removed'} ${Math.abs(change).toLocaleString()} credits.`
+      const balance = before !== null && after !== null ? ` Balance ${before.toLocaleString()} to ${after.toLocaleString()}.` : ''
+      return withReason(head + balance)
+    }
+    case 'bulk_credit_assignment': {
+      const each = amount(details.amount) ?? 0
+      const granted = amount(details.success) ?? 0
+      const accounts = amount(details.totalUsers) ?? 0
+      const already = amount(details.alreadyGranted) ?? 0
+      const failed = amount(details.failed) ?? 0
+      let sentence = `${each.toLocaleString()} credits each to ${granted.toLocaleString()} of ${accounts.toLocaleString()} accounts in one request (${(granted * each).toLocaleString()} in total).`
+      if (already > 0) sentence += ` ${already.toLocaleString()} already had this grant and were not granted again.`
+      if (failed > 0) sentence += ` ${failed.toLocaleString()} could not be granted.`
+      return withReason(sentence)
+    }
+    case 'user_status_update': {
+      const to = text(details.newStatus) ?? 'unknown'
+      const from = text(details.previousStatus)
+      return withReason(from ? `Changed from ${from} to ${to}.` : `Set to ${to}.`)
+    }
+    case 'marketing_campaign_batch':
+    case 'marketing_campaign_halted':
+    case 'marketing_campaign_sent': {
+      const subject = text(details.subject)
+      const sent = amount(details.sentRecipientCount) ?? 0
+      const failed = amount(details.failedRecipientCount) ?? 0
+      const remaining = amount(details.remainingRecipientCount) ?? 0
+      let sentence = `${subject ? `“${subject}”: ` : ''}${sent.toLocaleString()} sent so far, ${failed.toLocaleString()} failed, ${remaining.toLocaleString()} still to go.`
+      const halt = text(details.haltReason)
+      if (halt) sentence += ` Paused: ${halt}`
+      return withReason(sentence)
+    }
+    case 'marketing_test_email_sent': {
+      const subject = text(details.subject)
+      const recipient = text(details.recipient)
+      return `Test${subject ? ` of “${subject}”` : ''} sent${recipient ? ` to ${recipient}` : ''}.`
+    }
+    case 'course_licence_granted':
+    case 'course_licence_revoked': {
+      const type = text(details.licenceType)
+      const course = text(details.courseSlug) ?? 'a course'
+      const seats = amount(details.seats)
+      const owner = text(details.ownerEmail)
+      const sentence = `${type ? `${type.charAt(0).toUpperCase()}${type.slice(1)} licence` : 'Licence'} for ${course}${seats !== null && seats > 1 ? ` (${seats} seats)` : ''}${owner ? `, owned by ${owner}` : ''}.`
+      if (entry.action === 'course_licence_revoked') return withReason(sentence)
+      const note = text(details.note)
+      return note ? `${sentence} Note: ${note}` : sentence
+    }
+    default: {
+      const parts = Object.entries(details)
+        .filter(
+          ([key, value]) =>
+            !MACHINE_KEYS.has(key) &&
+            (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') &&
+            String(value).length <= 200
+        )
+        .slice(0, 6)
+        .map(([key, value]) => `${humanKey(key)}: ${String(value)}`)
+      return parts.length > 0 ? `${parts.join('; ')}.` : 'No readable details were recorded.'
     }
   }
+}
+
+/** The account an entry is about: its email now, else the one recorded at the time. */
+function entryAccount(entry: AuditEntry): string | null {
+  return entry.targetEmail ?? text(entry.details.targetEmail) ?? text(entry.details.ownerEmail) ?? text(entry.details.recipient)
+}
+
+export function AdminAuditLogClient() {
+  const id = useId()
+  // What is in the form, and what was applied. The list follows the applied filters.
+  const [draft, setDraft] = useState<AuditFilters>(NO_FILTERS)
+  const [filters, setFilters] = useState<AuditFilters>(NO_FILTERS)
+  const [draftError, setDraftError] = useState<string | null>(null)
+  const [page, setPage] = useState(0)
+  const [reloadCount, setReloadCount] = useState(0)
+  const [exporting, setExporting] = useState(false)
+  const [result, setResult] = useState<{
+    key: string
+    entries: AuditEntry[]
+    total: number
+    actionTypes: Array<{ action: string; count: number }>
+    canRecord: boolean | null
+    error: string | null
+  } | null>(null)
+
+  const requestKey = JSON.stringify([filters, page, reloadCount])
 
   useEffect(() => {
-    let filtered = [...auditLog]
+    const controller = new AbortController()
 
-    // Filter by search term
-    if (searchTerm) {
-      filtered = filtered.filter(log => 
-        log.adminEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (log.targetUserId && log.targetUserId.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        JSON.stringify(log.details).toLowerCase().includes(searchTerm.toLowerCase())
-      )
-    }
+    const load = async () => {
+      try {
+        const params = filterParams(filters)
+        params.set('limit', String(PAGE_SIZE))
+        params.set('offset', String(page * PAGE_SIZE))
+        const response = await fetch(`/api/admin/audit-log?${params}`, { cache: 'no-store', signal: controller.signal })
+        const data = (await response.json().catch(() => ({}))) as AuditResponse
+        if (!response.ok || !Array.isArray(data.actions)) throw new Error(data.error || 'The audit log could not be loaded.')
 
-    // Filter by action type
-    if (actionFilter !== 'all') {
-      filtered = filtered.filter(log => log.action === actionFilter)
-    }
-
-    // Filter by admin
-    if (adminFilter !== 'all') {
-      filtered = filtered.filter(log => log.adminEmail === adminFilter)
-    }
-
-    // Filter by date
-    if (dateFilter !== 'all') {
-      const now = new Date()
-      let cutoffDate = new Date()
-      
-      switch (dateFilter) {
-        case 'today':
-          cutoffDate.setHours(0, 0, 0, 0)
-          break
-        case 'week':
-          cutoffDate.setDate(now.getDate() - 7)
-          break
-        case 'month':
-          cutoffDate.setDate(now.getDate() - 30)
-          break
-        default:
-          cutoffDate = new Date(0)
+        setResult({
+          key: requestKey,
+          entries: data.actions,
+          total: Number(data.total) || 0,
+          actionTypes: Array.isArray(data.actionTypes) ? data.actionTypes : [],
+          canRecord: typeof data.canRecord === 'boolean' ? data.canRecord : null,
+          error: null,
+        })
+      } catch (error) {
+        if (controller.signal.aborted) return
+        const message = error instanceof Error ? error.message : 'The audit log could not be loaded.'
+        setResult((previous) => ({
+          key: requestKey,
+          entries: previous?.entries ?? [],
+          total: previous?.total ?? 0,
+          actionTypes: previous?.actionTypes ?? [],
+          canRecord: previous?.canRecord ?? null,
+          error: message,
+        }))
+        toast.error('Audit log not loaded', { description: message })
       }
-      
-      filtered = filtered.filter(log => new Date(log.timestamp) >= cutoffDate)
     }
 
-    setFilteredLog(filtered)
-  }, [searchTerm, actionFilter, adminFilter, dateFilter, auditLog])
+    void load()
+    return () => controller.abort()
+  }, [filters, page, requestKey])
 
-  const exportAuditLog = () => {
+  const loading = result?.key !== requestKey
+  const entries = result?.entries ?? []
+  const total = result?.total ?? 0
+  const actionTypes = result?.actionTypes ?? []
+  const canRecord = result?.canRecord ?? null
+  const fetchError = loading ? null : (result?.error ?? null)
+
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const first = total === 0 ? 0 : page * PAGE_SIZE + 1
+  const last = Math.min((page + 1) * PAGE_SIZE, total)
+  const filtered = filters.action !== 'all' || Boolean(filters.from) || Boolean(filters.to)
+  const draftChanged = JSON.stringify(draft) !== JSON.stringify(filters)
+  const filterSummary = [
+    filters.action !== 'all' ? `action ${actionLabel(filters.action)}` : null,
+    filters.from ? `from ${filters.from}` : null,
+    filters.to ? `to ${filters.to}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ')
+
+  // The filter lists every action in the log, plus the chosen one if the log no longer has it.
+  const actionOptions =
+    draft.action !== 'all' && !actionTypes.some((type) => type.action === draft.action)
+      ? [...actionTypes, { action: draft.action, count: 0 }]
+      : actionTypes
+
+  const reload = () => {
+    if (!loading) setReloadCount((count) => count + 1)
+  }
+
+  const applyFilters = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (draft.from && draft.to && draft.from > draft.to) {
+      setDraftError('The start date is after the end date.')
+      return
+    }
+    setDraftError(null)
+    if (!draftChanged && page === 0) reload()
+    else {
+      setFilters(draft)
+      setPage(0)
+    }
+  }
+
+  const clearFilters = () => {
+    setDraft(NO_FILTERS)
+    setDraftError(null)
+    setFilters(NO_FILTERS)
+    setPage(0)
+  }
+
+  const goToPage = (next: number) => {
+    if (loading || next < 0 || next >= pageCount || next === page) return
+    setPage(next)
+  }
+
+  const exportCsv = async () => {
+    if (exporting || total === 0) return
+    setExporting(true)
     try {
-      // Create CSV header
-      const headers = ['Timestamp', 'Admin Email', 'Action', 'Target User ID', 'Details']
-      
-      // Create CSV rows
-      const rows = filteredLog.map(log => [
-        new Date(log.timestamp).toISOString(),
-        log.adminEmail || 'Unknown',
-        log.action,
-        log.targetUserId || 'N/A',
-        JSON.stringify(log.details)
-      ])
-      
-      // Combine header and rows
-      const csvContent = [
-        headers.join(','),
-        ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-      ].join('\n')
-      
-      // Create blob and download
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `audit-log-export-${new Date().toISOString().split('T')[0]}.csv`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
-      
-      toast({
-        title: 'Success',
-        description: `Exported ${filteredLog.length} audit log entries to CSV`,
-      })
-    } catch {
-      toast({
-        title: 'Error',
-        description: 'Failed to export audit log',
-        variant: 'destructive'
-      })
+      const params = filterParams(filters)
+      params.set('format', 'csv')
+      const file = await downloadCsv(`/api/admin/audit-log?${params}`, `audit-log-${new Date().toISOString().slice(0, 10)}.csv`)
+      if (file.truncated) {
+        toast.warning('Export cut short', {
+          description: `${file.fileName} has the newest ${file.rows.toLocaleString()} of ${file.total.toLocaleString()} matching entries. Narrow the dates to export the rest.`,
+          duration: 15000,
+        })
+      } else {
+        toast.success(`Exported ${file.rows.toLocaleString()} ${file.rows === 1 ? 'entry' : 'entries'}`, {
+          description: filtered
+            ? `${file.fileName} has every entry that matches the filters (${filterSummary}), not only this page.`
+            : `${file.fileName} has the whole log.`,
+        })
+      }
+    } catch (error) {
+      toast.error('Export failed', { description: error instanceof Error ? error.message : 'The CSV file could not be made.' })
+    } finally {
+      setExporting(false)
     }
   }
 
-  const exportAuditLogJSON = () => {
-    try {
-      const jsonContent = JSON.stringify(filteredLog, null, 2)
-      const blob = new Blob([jsonContent], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `audit-log-export-${new Date().toISOString().split('T')[0]}.json`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
-      
-      toast({
-        title: 'Success',
-        description: `Exported ${filteredLog.length} audit log entries to JSON`,
-      })
-    } catch {
-      toast({
-        title: 'Error',
-        description: 'Failed to export audit log',
-        variant: 'destructive'
-      })
-    }
-  }
-
-  const getActionIcon = (action: string) => {
-    switch (action) {
-      case 'user_status_update':
-        return <User className="h-4 w-4" />
-      case 'credit_assignment':
-        return <CreditCard className="h-4 w-4" />
-      case 'bulk_credit_assignment':
-        return <CreditCard className="h-4 w-4" />
-      default:
-        return <Activity className="h-4 w-4" />
-    }
-  }
-
-  const getActionColor = (action: string) => {
-    switch (action) {
-      case 'user_status_update':
-        return 'text-blue-600'
-      case 'credit_assignment':
-        return 'text-green-600'
-      case 'bulk_credit_assignment':
-        return 'text-purple-600'
-      default:
-        return 'text-slate-600'
-    }
-  }
-
-  const getActionLabel = (action: string) => {
-    switch (action) {
-      case 'user_status_update':
-        return 'User Status'
-      case 'credit_assignment':
-        return 'Credit Assignment'
-      case 'bulk_credit_assignment':
-        return 'Bulk Credits'
-      default:
-        return action.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
-    }
-  }
-
-  const formatActionDetails = (action: string, details: Record<string, unknown>) => {
-    switch (action) {
-      case 'user_status_update':
-        return `Set user status to ${String(details.newStatus ?? 'unknown')}`
-      case 'credit_assignment':
-        return `Assigned ${String(details.amount ?? 'unknown')} credits - ${String(details.reason ?? 'No reason recorded')}`
-      case 'bulk_credit_assignment':
-        return `Assigned ${String(details.amount ?? 'unknown')} credits to ${String(details.totalUsers ?? 'unknown')} users - ${String(details.reason ?? 'No reason recorded')}`
-      default:
-        return 'Admin action performed'
-    }
-  }
-
-  const uniqueAdmins = Array.from(new Set(auditLog.map(log => log.adminEmail).filter(Boolean)))
-  const uniqueActions = Array.from(new Set(auditLog.map(log => log.action)))
+  const captionId = `${id}-caption`
+  const dateErrorId = `${id}-date-error`
+  const secondaryText = 'text-slate-600 dark:text-slate-300'
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
         eyebrow="Monitoring"
         title="Audit log"
-        description="Trace credit, account, billing, and campaign actions recorded by administrative workflows."
+        description="Changes made from the admin screens, newest first. The filters and the CSV export run on the server, so they cover the whole log, not one page."
         actions={
           <>
-          <Button variant="outline" size="sm" onClick={fetchAuditLog} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-          <Button variant="outline" size="sm" onClick={exportAuditLog} disabled={filteredLog.length === 0}>
-            <Download className="h-4 w-4 mr-2" />
-            Export CSV
-          </Button>
-          <Button variant="outline" size="sm" onClick={exportAuditLogJSON} disabled={filteredLog.length === 0}>
-            <Download className="h-4 w-4 mr-2" />
-            Export JSON
-          </Button>
+            <Button variant="outline" size="sm" aria-disabled={loading || undefined} onClick={reload}>
+              <RefreshCw className={cn('mr-2 h-4 w-4', loading && 'animate-spin')} aria-hidden="true" />
+              Refresh
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-disabled={exporting || total === 0 || undefined}
+              onClick={() => void exportCsv()}
+            >
+              {exporting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+              )}
+              {exporting
+                ? 'Exporting'
+                : `Export ${total.toLocaleString()} ${filtered ? 'matching ' : ''}${total === 1 ? 'entry' : 'entries'} as CSV`}
+            </Button>
           </>
         }
       />
 
-      {/* Filters */}
+      {canRecord === false ? (
+        <div
+          role="alert"
+          className="rounded-md border-2 border-amber-500 bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          <p className="font-semibold">New actions are not being recorded</p>
+          <p className="mt-1">
+            Entries are written against your admin account&apos;s row in the users table, and that row does not exist.
+            Until it does, nothing you change is added here (the server log keeps a line starting &ldquo;[admin-audit]
+            NOT RECORDED&rdquo; for each change instead) and marketing campaigns cannot be sent. Open the site dashboard
+            once while signed in to create the row.
+          </p>
+        </div>
+      ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>What this log covers</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm leading-6 text-slate-800 dark:text-slate-200">
+          <p>
+            An entry is written when an admin screen changes something: credit grants and removals (single and bulk),
+            account status changes, marketing campaign batches and test emails, course licence grants and revocations,
+            billing order fixes, prospect emails and status changes, and unlimited access grants. The action filter lists
+            every kind of entry the log holds.
+          </p>
+          <p>
+            It does not cover sign-ins or page views, purchases and refunds handled by the payment webhook, changes made
+            in Clerk, Dodo or directly in the database, invoices (each invoice keeps its own activity list) or
+            certificates (each keeps its own history).
+          </p>
+          <p>
+            Times are in UTC, and the date filters use UTC days. If an entry could not be written, the server log has a
+            line starting &ldquo;[admin-audit] NOT RECORDED&rdquo; with the action and its details.
+          </p>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Filter className="h-5 w-5" />
-            Filters & Search
+            <Filter className="h-5 w-5" aria-hidden="true" />
+            Filters
           </CardTitle>
+          <CardDescription>Choose an action, dates or both, then apply. Both dates are included.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div>
-              <Label htmlFor="admin-audit-search" className="sr-only">Search audit log</Label>
+        <CardContent className="space-y-3">
+          <form onSubmit={applyFilters} noValidate className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end">
+            <div className="space-y-1.5">
+              <Label htmlFor={`${id}-action`}>Action</Label>
+              <select
+                id={`${id}-action`}
+                value={draft.action}
+                onChange={(event) => setDraft((current) => ({ ...current, action: event.target.value }))}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:w-80"
+              >
+                <option value="all">All actions</option>
+                {actionOptions.map((type) => (
+                  <option key={type.action} value={type.action}>
+                    {actionLabel(type.action)} ({type.count.toLocaleString()})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor={`${id}-from`}>From (UTC day)</Label>
               <Input
-                id="admin-audit-search"
-                placeholder="Search audit log..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full"
+                id={`${id}-from`}
+                type="date"
+                className="md:w-44"
+                value={draft.from}
+                max={draft.to || undefined}
+                onChange={(event) => setDraft((current) => ({ ...current, from: event.target.value }))}
+                aria-invalid={draftError ? true : undefined}
+                aria-describedby={draftError ? dateErrorId : undefined}
               />
             </div>
-            
-            <Select value={actionFilter} onValueChange={setActionFilter}>
-              <SelectTrigger aria-label="Filter audit log by action type">
-                <SelectValue placeholder="Action Type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Actions</SelectItem>
-                {uniqueActions.map(action => (
-                  <SelectItem key={action} value={action}>
-                    {getActionLabel(action)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
 
-            <Select value={adminFilter} onValueChange={setAdminFilter}>
-              <SelectTrigger aria-label="Filter audit log by administrator">
-                <SelectValue placeholder="Admin" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Admins</SelectItem>
-                {uniqueAdmins.map(email => (
-                  <SelectItem key={email} value={email}>
-                    {email}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${id}-to`}>To (UTC day)</Label>
+              <Input
+                id={`${id}-to`}
+                type="date"
+                className="md:w-44"
+                value={draft.to}
+                min={draft.from || undefined}
+                onChange={(event) => setDraft((current) => ({ ...current, to: event.target.value }))}
+                aria-invalid={draftError ? true : undefined}
+                aria-describedby={draftError ? dateErrorId : undefined}
+              />
+            </div>
 
-            <Select value={dateFilter} onValueChange={setDateFilter}>
-              <SelectTrigger aria-label="Filter audit log by date range">
-                <SelectValue placeholder="Date Range" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Time</SelectItem>
-                <SelectItem value="today">Today</SelectItem>
-                <SelectItem value="week">Last 7 Days</SelectItem>
-                <SelectItem value="month">Last 30 Days</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit">Apply filters</Button>
+              {filtered || draftChanged ? (
+                <Button type="button" variant="outline" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              ) : null}
+            </div>
+          </form>
+          {/* Always in the page, so the error is announced when it appears. */}
+          <div role="alert">
+            {draftError ? (
+              <p id={dateErrorId} className="text-sm text-red-700 dark:text-red-300">
+                {draftError}
+              </p>
+            ) : null}
           </div>
-          
-          {(searchTerm || actionFilter !== 'all' || adminFilter !== 'all' || dateFilter !== 'all') && (
-            <div className="mt-4 flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setSearchTerm('')
-                  setActionFilter('all')
-                  setAdminFilter('all')
-                  setDateFilter('all')
-                }}
-              >
-                <X className="h-4 w-4 mr-2" />
-                Clear Filters
+          {draftChanged && !draftError ? (
+            <p className={cn('text-sm', secondaryText)}>The list below still shows the last applied filters.</p>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Shield className="h-5 w-5" aria-hidden="true" />
+            Entries
+          </CardTitle>
+          <CardDescription>Newest first, {PAGE_SIZE} to a page.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {fetchError ? (
+            <div
+              role="alert"
+              className="flex flex-col gap-3 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between dark:border-red-900 dark:bg-red-950/30 dark:text-red-200"
+            >
+              <p>
+                <strong>The audit log could not be loaded.</strong> {fetchError}
+              </p>
+              <Button type="button" variant="outline" size="sm" onClick={() => setReloadCount((count) => count + 1)}>
+                Try again
               </Button>
-              <span className="text-sm text-slate-500 dark:text-slate-400">
-                Showing {filteredLog.length} of {auditLog.length} entries
-              </span>
             </div>
-          )}
-        </CardContent>
-      </Card>
+          ) : null}
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600 dark:text-slate-400">Total Actions</CardTitle>
-            <div className="flex items-center gap-2">
-              <Activity className="h-4 w-4 text-blue-600" />
-              <span className="text-2xl font-bold text-slate-900 dark:text-white">
-                {filteredLog.length}
-              </span>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-sm text-slate-600 dark:text-slate-400">
-              Filtered entries
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600 dark:text-slate-400">User Updates</CardTitle>
-            <div className="flex items-center gap-2">
-              <User className="h-4 w-4 text-green-600" />
-              <span className="text-2xl font-bold text-slate-900 dark:text-white">
-                {filteredLog.filter(log => log.action === 'user_status_update').length}
-              </span>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-sm text-slate-600 dark:text-slate-400">
-              Status changes
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600 dark:text-slate-400">Credit Actions</CardTitle>
-            <div className="flex items-center gap-2">
-              <CreditCard className="h-4 w-4 text-purple-600" />
-              <span className="text-2xl font-bold text-slate-900 dark:text-white">
-                {filteredLog.filter(log => log.action.includes('credit')).length}
-              </span>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-sm text-slate-600 dark:text-slate-400">
-              Credit assignments
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600 dark:text-slate-400">Recent Activity</CardTitle>
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-orange-600" />
-              <span className="text-2xl font-bold text-slate-900 dark:text-white">
-                {filteredLog.filter(log => {
-                  const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000)
-                  return new Date(log.timestamp) > dayAgo
-                }).length}
-              </span>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-sm text-slate-600 dark:text-slate-400">
-              Last 24 hours
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Audit Log Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Shield className="h-5 w-5" />
-            Admin Actions Log
-          </CardTitle>
-          <CardDescription>
-            Chronological record of all administrative actions performed
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Timestamp</TableHead>
-                  <TableHead>Action</TableHead>
-                  <TableHead>Admin</TableHead>
-                  <TableHead>Target User</TableHead>
-                  <TableHead>Details</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredLog.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center py-8">
-                      <div className="text-slate-500 dark:text-slate-400">
-                        No audit log entries found
-                      </div>
-                    </TableCell>
-                  </TableRow>
+          {/* tabIndex makes the scrolling table reachable by keyboard; relative keeps visually hidden text inside it. */}
+          <div
+            role="region"
+            aria-labelledby={captionId}
+            tabIndex={0}
+            className="relative overflow-x-auto rounded-md border border-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-slate-800"
+          >
+            <table className="w-full min-w-[860px] text-left text-sm" aria-busy={loading}>
+              <caption id={captionId} className="sr-only">
+                Audit log entries{filterSummary ? `, ${filterSummary}` : ''}, newest first. Page {page + 1} of {pageCount}.
+              </caption>
+              <thead className="bg-slate-100 text-slate-900 dark:bg-slate-900 dark:text-white">
+                <tr>
+                  <th scope="col" className="px-3 py-2 font-semibold">Time (UTC)</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Action</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Admin</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Account</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">What happened</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 text-slate-800 dark:divide-slate-800 dark:text-slate-200">
+                {entries.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className={cn('px-3 py-8 text-center', secondaryText)}>
+                      {loading
+                        ? 'Loading entries'
+                        : fetchError
+                          ? 'The audit log is not available.'
+                          : filtered
+                            ? 'No entries match the filters.'
+                            : 'The audit log has no entries yet.'}
+                    </td>
+                  </tr>
                 ) : (
-                  filteredLog.map((log) => (
-                    <TableRow key={log.id}>
-                      <TableCell>
-                        <div className="text-sm">
-                          <div className="font-medium text-slate-900 dark:text-white">
-                            {new Date(log.timestamp).toLocaleDateString()}
-                          </div>
-                          <div className="text-slate-500 dark:text-slate-400">
-                            {new Date(log.timestamp).toLocaleTimeString()}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <div className={`p-1 rounded ${getActionColor(log.action)}`}>
-                            {getActionIcon(log.action)}
-                          </div>
-                          <Badge variant="secondary">
-                            {getActionLabel(log.action)}
-                          </Badge>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          <div className="font-medium text-slate-900 dark:text-white">
-                            {log.adminEmail || 'Unknown Admin'}
-                          </div>
-                          <div className="text-slate-500 dark:text-slate-400">
-                            {log.adminId}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {log.targetUserId ? (
-                          <div className="text-sm">
-                            <div className="font-medium text-slate-900 dark:text-white">
-                              {log.targetUserId}
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-slate-400 dark:text-slate-500">
-                            N/A
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm text-slate-700 dark:text-slate-300">
-                          {formatActionDetails(log.action, log.details)}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  entries.map((entry) => {
+                    const account = entryAccount(entry)
+                    return (
+                      <tr key={entry.id}>
+                        <td className="whitespace-nowrap px-3 py-2 align-top">
+                          <time dateTime={entry.timestamp}>{utcTime(entry.timestamp)}</time>
+                        </td>
+                        <th scope="row" className="px-3 py-2 text-left align-top font-medium text-slate-900 dark:text-white">
+                          {actionLabel(entry.action)}
+                          <span className={cn('block font-mono text-xs font-normal', secondaryText)}>{entry.action}</span>
+                        </th>
+                        <td className="px-3 py-2 align-top [overflow-wrap:anywhere]">{entry.adminEmail || entry.adminId}</td>
+                        <td className="px-3 py-2 align-top [overflow-wrap:anywhere]">
+                          {account ?? <span className={secondaryText}>None</span>}
+                        </td>
+                        <td className="px-3 py-2 align-top">
+                          <p className="[overflow-wrap:anywhere]">{describe(entry)}</p>
+                          <details className="mt-1">
+                            <summary className="inline-flex min-h-[24px] cursor-pointer items-center text-sm font-medium text-slate-700 underline underline-offset-2 dark:text-slate-300">
+                              All recorded details
+                            </summary>
+                            <pre className="mt-2 whitespace-pre-wrap rounded bg-slate-100 p-2 font-mono text-xs text-slate-900 [overflow-wrap:anywhere] dark:bg-slate-900 dark:text-slate-100">
+                              {JSON.stringify(entry.details, null, 2)}
+                            </pre>
+                          </details>
+                        </td>
+                      </tr>
+                    )
+                  })
                 )}
-              </TableBody>
-            </Table>
+              </tbody>
+            </table>
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Activity Timeline */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Eye className="h-5 w-5" />
-            Recent Activity Timeline
-          </CardTitle>
-          <CardDescription>
-            Latest administrative actions in chronological order
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {filteredLog.slice(0, 10).map((log) => (
-              <div key={log.id} className="flex items-start gap-4 p-4 border rounded-lg">
-                <div className={`p-2 rounded-full ${
-                  log.action === 'user_status_update' ? 'bg-blue-100 dark:bg-blue-900/20' :
-                  log.action === 'credit_assignment' ? 'bg-green-100 dark:bg-green-900/20' :
-                  log.action === 'bulk_credit_assignment' ? 'bg-purple-100 dark:bg-purple-900/20' :
-                  'bg-slate-100 dark:bg-slate-800'
-                }`}>
-                  <div className={getActionColor(log.action)}>
-                    {getActionIcon(log.action)}
-                  </div>
-                </div>
-                
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="font-medium text-slate-900 dark:text-white">
-                      {getActionLabel(log.action)}
-                    </span>
-                    <Badge variant="outline" className="text-xs">
-                      {formatDistanceToNow(new Date(log.timestamp), { addSuffix: true })}
-                    </Badge>
-                  </div>
-                  
-                  <div className="text-sm text-slate-600 dark:text-slate-400 mb-2">
-                    {formatActionDetails(log.action, log.details)}
-                  </div>
-                  
-                  <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
-                    <span>Admin: {log.adminEmail || log.adminId}</span>
-                    {log.targetUserId && (
-                      <span>Target: {log.targetUserId}</span>
-                    )}
-                  </div>
-                </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Announces each load: the first, every page change and every new filter. */}
+            <p role="status" className={cn('flex items-center gap-2 text-sm', secondaryText)}>
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              {loading
+                ? 'Loading entries'
+                : total === 0
+                  ? filtered
+                    ? 'No entries match the filters'
+                    : 'No entries'
+                  : `Showing ${first.toLocaleString()} to ${last.toLocaleString()} of ${total.toLocaleString()} ${total === 1 ? 'entry' : 'entries'}${filterSummary ? `, ${filterSummary}` : ''}`}
+            </p>
+            {pageCount > 1 ? (
+              // aria-disabled, not disabled: the button that was just pressed keeps focus at either end.
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                  aria-disabled={page === 0 || undefined}
+                  onClick={() => goToPage(page - 1)}
+                >
+                  <ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />
+                  Newer
+                </Button>
+                <span className="text-sm text-slate-700 dark:text-slate-300">
+                  Page {page + 1} of {pageCount}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                  aria-disabled={page >= pageCount - 1 || undefined}
+                  onClick={() => goToPage(page + 1)}
+                >
+                  Older
+                  <ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" />
+                </Button>
               </div>
-            ))}
-            
-            {filteredLog.length === 0 && (
-              <div className="text-center py-8">
-                <div className="text-slate-500 dark:text-slate-400">
-                  No recent activities to display
-                </div>
-              </div>
-            )}
+            ) : null}
           </div>
         </CardContent>
       </Card>

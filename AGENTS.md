@@ -62,7 +62,7 @@ lib/                          # Shared utilities & business logic
   email/                      # Email templates
   error-logger.ts             # Structured error logging
   wcag-data.ts                # WCAG guideline data
-  url-audit/                  # URL auditor engine: axe-core + keyboard pass, reflow, text spacing, motion, DOM checks (url-audit-processor.ts is unused legacy)
+  url-audit/                  # URL auditor engine: axe-core + keyboard pass, reflow, text spacing, motion, DOM checks
   alt-text-*.ts               # Alt text generation utilities
   clerk-auth*.ts              # Clerk auth helpers
 
@@ -93,6 +93,7 @@ npm run assistant:index  # Rebuild the Curb assistant's search index (after npm 
 npm run test:e2e:clerk   # Playwright E2E tests for auth
 npm run test:clerk       # Full Clerk test suite (API + webhooks + E2E)
 npm run test:courses     # Course state, recovery, activities, and authenticated API tests
+npm run test:unit        # Pure-logic tests: tools (colour maths, statement generator, credits, trial, AI and URL tool helpers), email, payment verification
 ```
 
 ## Architecture Patterns
@@ -181,17 +182,32 @@ export async function POST(request: NextRequest) {
 ## AI Integrations
 
 - **OpenAI:** GPT-4 Vision for image accessibility analysis, text generation for code/reports
-- **Anthropic Claude:** Via `@ai-sdk/anthropic` for advanced analysis
+- **Anthropic Claude:** called through OpenRouter (the OpenAI-compatible client); there is no direct Anthropic SDK dependency
 - **Streaming:** Some routes use Web Streams API (`ReadableStream`) for streaming AI responses
 - **Rate limiting:** Applied to AI-powered endpoints to prevent abuse
 - **Outbound requests (AccessibilityBuildBot):** every tool that fetches someone else's page must identify as AccessibilityBuildBot and sign with Web Bot Auth so Cloudflare can verify it: use `withRenderedPage` (`lib/render/browser.ts`), `botFetch`/`botHeaders` and `assertRobotsAllow` (`lib/bot/fetch.ts`), or `identifyPageAsBot` (`lib/bot/page.ts`). Never send a bare `fetch` or a fake browser user agent to an outside site. Keep `/bot` (`app/bot/page.tsx`) true to what the bot does; Cloudflare revokes verified status when they differ. Details, go-live steps and the Cloudflare form values: `docs/accessibility-build-bot.md`.
-- **Curb assistant:** the site-wide chat widget (`components/assistant/curb-assistant.tsx`, mounted in `app/layout.tsx`) posts to `app/api/assistant/route.ts`, which searches `lib/assistant/site-index.json` and streams an answer from `anthropic/claude-haiku-5.5` via OpenRouter (`ASSISTANT_MODEL` overrides). The index is built from prerendered HTML: run `npm run build && npm run assistant:index` after content changes and commit the JSON. Name, limits and private routes live in `lib/assistant/config.ts`.
+- **Curb assistant:** the site-wide chat widget. `components/assistant/curb-launcher.tsx` (the button, mounted in `app/layout.tsx`) loads the panel `components/assistant/curb-assistant.tsx` on first open, so the panel's code is not in the page shell; it posts to `app/api/assistant/route.ts`, which searches `lib/assistant/site-index.json` and streams an answer from `anthropic/claude-haiku-5.5` via OpenRouter (`ASSISTANT_MODEL` overrides). The index is built from prerendered HTML: run `npm run build && npm run assistant:index` after content changes and commit the JSON. Name, limits and private routes live in `lib/assistant/config.ts`.
+
+## Conventions added December 2026
+
+- **Charging and free tries:** reserve before any paid or Chrome work, settle on success, refund or release on failure. Signed-in: `reserveCredits` / `settleCredits` / `refundCredits` in `lib/credits.ts` (pass the request's `x-idempotency-key` so a retry cannot charge twice). Anonymous: `reserveTrialUse` / `completeTrialUse` / `releaseTrialUse` in `lib/trial-usage.ts`; it fails closed for every tool that costs money. Prices come from `getToolCreditCost`, never a literal. `useCredits`, `hasEnoughCredits`, `checkTrialLimit` and `recordTrialUsage` are deprecated. Refusals are returned, never thrown, from server actions.
+- **Client IP:** only `getClientIp` in `lib/client-ip.ts` (it trusts what Vercel sets and ignores `cf-connecting-ip`, which a visitor can forge because DNS is not proxied).
+- **Rate limits:** presets in `lib/rate-limit.ts` (`aiToolRateLimit`, `fetchToolRateLimit`, `crawlToolRateLimit`, `billingEventRateLimit`) and `urlToolRateLimit` in `lib/render/route.ts`. They are per serverless instance; a Vercel firewall rule is the durable layer. Every route that calls a model, launches Chrome or fetches someone else's page has one.
+- **Payments:** the Dodo webhook fulfils only after `verifyPaymentMatchesOrder` (`lib/billing/dodo-verify.ts`) confirms the checkout session and product. A wrong session or product is refused and the owner alerted; a short amount on a confirmed payment is fulfilled with an alert.
+- **Email:** senders live in `lib/email/service.ts` and go through `lib/email/send.ts` (`after()`, Resend idempotency key). Marketing email always carries the unsubscribe link and `List-Unsubscribe` headers (`lib/email/unsubscribe*.ts`, `/unsubscribe`, `/api/unsubscribe`; optional `EMAIL_UNSUBSCRIBE_SECRET`) and skips unsubscribed addresses. The welcome email is sent once per new user from the Clerk webhook whichever path created the row (`metadata.welcomeEmailSentAt`). No marketing email is sent on sign-up.
+- **Leads:** the contact forms post to `/api/contact`, which saves project enquiries to `prospects` (tier `inbound`) through `app/api/contact/inbound-lead.ts`, notifies the owner and acknowledges the sender; Formspree is only the fallback. The privacy page describes this: keep it true when the flow changes.
+- **Analytics:** never import `posthog-js` directly; use `capture`, `identify` and `reset` from `lib/analytics/capture.ts`, which load the library only after consent.
+- **Related links:** `components/seo/related-content.tsx` is a server component; always pass `excludeUrl` with the page's own path.
+- **Site search:** the header search reads `/search-index.json` (built from `lib/assistant/site-index.json` and `lib/tool-catalog.ts`), so rebuilding the assistant index also refreshes search.
+- **Facts that appear on many pages** come from one place: `lib/data/site-facts.ts` (audit price range, disability prevalence, automated-testing coverage), `lib/data/wcag-version-by-law.ts`, `lib/data/en-301-549-citation.ts`. Corrections are recorded in `lib/data/corrections-log.ts`, shown on `/corrections-policy`.
+- **Admin portal** (`app/admin/layout.tsx` renders the shell once; `/admin` is a focused workspace, so no site overlays or analytics there): the dashboard (`lib/admin/dashboard.ts`) lists what needs action today, using the same rules as the screens it links to: prospect queues from `lib/prospects/queue-sql.ts`, orders needing a decision and stuck webhooks from `lib/admin/billing.ts`. Prospect sends go through `lib/prospects/send-guards.ts` (unsubscribe list, stop statuses, caution acknowledgement, daily cap, double send). Inbound enquiries are written only through `recordInboundEnquiry` (`lib/prospects/inbound.ts`) with structured context. Credit grants and campaigns take a client-generated idempotency key or campaign id, so a retry never repeats them. Every state-changing admin action calls `logAdminAction`. Run `npm run test:admin` after changing any of this.
+- **Next steps on reader pages:** `components/next-step.tsx` (the free scan plus at most one specific, priced link). Never a bare "hire us" call to action.
 
 ## Important Rules
 
 1. **Never commit secrets.** Use `.env.local` for all API keys. The `.env` file must not contain real credentials.
 2. **`typescript.ignoreBuildErrors: true`** is set in `next.config.mjs` — this is known tech debt. Do not rely on builds catching type errors; run `npm run type-check` separately.
-3. **`serverExternalPackages`** in `next.config.mjs` must include `razorpay`, `puppeteer-core`, `@sparticuz/chromium`, `puppeteer`, and `axe-core`. These packages break if bundled by Turbopack.
+3. **`serverExternalPackages`** in `next.config.mjs` must include `razorpay`, `puppeteer-core`, `@sparticuz/chromium-min`, `puppeteer`, `axe-core`, `@sanity/client` and `get-it`. These packages break if bundled by Turbopack (the two Sanity packages otherwise load their browser build on the server). `puppeteer`, `puppeteer-core` and `pdfjs-dist` are pinned to exact versions in package.json: the first two must match the `@sparticuz/chromium-min` pack, and pdf.js changes its options between minors. Nothing in package.json may use `latest`; the Radix packages with files in `patches/` are pinned exactly.
 4. **`_disabled/` directory** contains shelved features. Never import from it.
 5. **Accessibility first.** This is an accessibility platform — all components must meet WCAG 2.2 Level AA. Use semantic HTML, ARIA attributes, keyboard navigation, and sufficient color contrast.
 6. **Use `cn()` for classes.** Always use `cn()` from `@/lib/utils` when combining Tailwind classes conditionally.
@@ -214,7 +230,7 @@ DATABASE_URL=
 # Clerk Auth
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
 CLERK_SECRET_KEY=
-CLERK_WEBHOOK_SIGNING_SECRET=
+CLERK_WEBHOOK_SECRET=            # svix signing secret for /api/webhooks/clerk
 
 # OpenAI
 OPENAI_API_KEY=
@@ -252,3 +268,21 @@ OPENROUTER_API_KEY=
 # AccessibilityBuildBot Web Bot Auth signing key (optional locally; set in Vercel Production)
 WEB_BOT_AUTH_PRIVATE_KEY=       # node scripts/bot/generate-web-bot-auth-key.mjs --write
 ```
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

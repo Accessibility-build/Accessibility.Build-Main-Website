@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils"
 import { IconShell } from "@/components/ui/icon-shell"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { clampDescription } from "@/lib/metadata"
+import { lawsuitSummary } from "@/lib/data/lawsuit-statistics"
+import { FEDERAL_WEBSITE_LAWSUITS } from "@/lib/data/site-facts"
 
 export const metadata = {
   title: "Accessibility by Industry",
@@ -70,7 +72,7 @@ const industries = [
     bgColor: "bg-emerald-50 dark:bg-emerald-950/30",
     borderColor: "border-emerald-200 dark:border-emerald-800",
     description:
-      "Patient portals, telehealth, and intake forms now sit under some of the strictest accessibility rules in US law, including the HHS Section 504 web rule.",
+      "Patient portals, telehealth, and intake forms are covered by the HHS Section 504 web rule, which adopts WCAG 2.1 AA for the websites and apps of HHS-funded providers.",
     highlights: [
       "ADA, Section 1557 of the ACA, and the Section 504 web rule",
       "First Section 504 web deadline extended to May 11, 2027",
@@ -242,11 +244,13 @@ export default function IndustriesPage() {
           <p>
             Every organization with a website answers to the Web Content Accessibility Guidelines in some form, but the
             enforcement mechanisms differ dramatically. A private online store is most likely to face a demand letter
-            or an ADA Title III lawsuit — over{" "}
+            or an ADA Title III lawsuit:{" "}
             <Link href="/research/accessibility-lawsuits" className="text-primary underline underline-offset-2 hover:decoration-2">
-              3,100 such suits were filed in federal court in 2025 alone
+              {FEDERAL_WEBSITE_LAWSUITS.countLabel} website accessibility suits were filed in federal court in{" "}
+              {FEDERAL_WEBSITE_LAWSUITS.year}
             </Link>
-            , with e-commerce absorbing the overwhelming majority. A hospital answers to HHS enforcement under Section
+            , and e-commerce and retail defendants made up {lawsuitSummary.mostTargetedIndustryShare}% of
+            UsableNet&apos;s combined federal and state count for that year. A hospital answers to HHS enforcement under Section
             1557 and the Section 504 web rule. A public school district faces Department of Education OCR complaints
             and the DOJ&apos;s ADA Title II regulation. A federal agency must meet Section 508 in everything it builds
             and buys.

@@ -3,8 +3,12 @@ import Link from "next/link"
 import { createMetadata } from "@/lib/metadata"
 import { getWCAGStats } from "@/lib/wcag-data"
 import InteractiveWCAGChecklist from "@/components/checklists/interactive-wcag-checklist"
-import { Shield, FileSpreadsheet, Award, Sparkles } from "lucide-react"
+import { Shield, FileSpreadsheet, Award } from "lucide-react"
 import { FAQStructuredData, AccessibilityToolStructuredData } from "@/components/seo/structured-data"
+import { NextStep } from "@/components/next-step"
+
+// Counts come from the criteria data, never typed by hand.
+const stats = getWCAGStats()
 
 export const metadata = createMetadata({
   // Search Console, Nov 2026: "wcag 2.2 checklist" (1,327 impressions) sat at 15 and "wcag
@@ -13,7 +17,7 @@ export const metadata = createMetadata({
   title: "WCAG 2.2 Checklist: Interactive AA Checklist, PDF & Excel",
   path: "/checklists/wcag-2-2",
   description:
-    "Free interactive WCAG 2.2 checklist: all 86 success criteria for A, AA and AAA. Track progress, add notes, filter by level and export to PDF or Excel.",
+    `Free interactive WCAG 2.2 checklist: all ${stats.total} success criteria for A, AA and AAA. Track progress, add notes, filter by level and export to PDF or Excel.`,
   keywords: ["WCAG 2.2 checklist", "WCAG 2.2 AA checklist", "WCAG checklist", "WCAG 2.2 checklist excel", "WCAG 2.2", "accessibility checklist", "success criteria", "compliance", "audit", "interactive", "excel export", "excel template", "WCAG checklist download"]
 })
 
@@ -25,7 +29,7 @@ const faqs = [
   {
     question: "Can I download the WCAG 2.2 checklist as an Excel spreadsheet?",
     answer:
-      "Yes, click the Excel button in the controls bar above. The export includes all 86 success criteria with your progress, notes, an audit summary sheet, and a progress tracking template. You can also download a standalone Excel template from the Excel Template page.",
+      `Yes, click the Excel button in the controls bar above. The export includes all ${stats.total} success criteria with your progress, notes, an audit summary sheet, and a progress tracking template. You can also download a standalone Excel template from the Excel Template page.`,
   },
   {
     question: "Is the WCAG 2.2 accessibility checklist free?",
@@ -35,7 +39,7 @@ const faqs = [
   {
     question: "Does this checklist cover all WCAG 2.2 success criteria?",
     answer:
-      "Yes, all 86 success criteria across Level A (31), Level AA (24), and Level AAA (31). Each criterion includes its WCAG description, parent guideline, and POUR principle for easy reference during accessibility audits.",
+      `Yes, all ${stats.total} success criteria across Level A (${stats.byLevel.A}), Level AA (${stats.byLevel.AA}), and Level AAA (${stats.byLevel.AAA}). Each criterion includes its WCAG description, parent guideline, and POUR principle for easy reference during accessibility audits.`,
   },
   {
     question: "How do I use the Excel export for accessibility compliance tracking?",
@@ -50,8 +54,6 @@ const faqs = [
 ]
 
 export default function WcagChecklistPage() {
-  const stats = getWCAGStats()
-
   return (
     <>
       <BreadcrumbStructuredData breadcrumbs={[{ name: "Home", url: "https://accessibility.build" }, { name: "Checklists Hub", url: "https://accessibility.build/checklists" }, { name: "WCAG 2.2 Checklist", url: "https://accessibility.build/checklists/wcag-2-2" }]} />
@@ -71,12 +73,20 @@ export default function WcagChecklistPage() {
                 </h1>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
                   Free interactive checklist covering all{" "}
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">{stats.total} success criteria</span>{" "}
-                  — track your audit progress, add notes, filter by level
-                  (<span className="text-emerald-600 dark:text-emerald-400 font-medium">{stats.byLevel.A}&nbsp;A</span>{" · "}
-                  <span className="text-blue-600 dark:text-blue-400 font-medium">{stats.byLevel.AA}&nbsp;AA</span>{" · "}
-                  <span className="text-purple-600 dark:text-purple-400 font-medium">{stats.byLevel.AAA}&nbsp;AAA</span>),
-                  and export to Excel or PDF for compliance reporting.
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">{stats.total} success criteria</span>.
+                  Track your audit progress, add notes, filter by level
+                  (<span className="text-emerald-700 dark:text-emerald-400 font-medium">{stats.byLevel.A}&nbsp;A</span>{" · "}
+                  <span className="text-blue-700 dark:text-blue-400 font-medium">{stats.byLevel.AA}&nbsp;AA</span>{" · "}
+                  <span className="text-purple-700 dark:text-purple-400 font-medium">{stats.byLevel.AAA}&nbsp;AAA</span>),
+                  and export to Excel or PDF for compliance reporting. Want only a plain list grouped by
+                  principle, with a link to the page for each criterion? Use the{" "}
+                  <Link
+                    href="/checklists/interactive"
+                    className="font-medium text-blue-700 underline underline-offset-2 hover:decoration-2 dark:text-blue-300"
+                  >
+                    simple WCAG checklist
+                  </Link>
+                  ; your ticks are shared between the two.
                 </p>
               </div>
             </div>
@@ -111,6 +121,13 @@ export default function WcagChecklistPage() {
       <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50">
         <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div className="max-w-5xl mx-auto space-y-12">
+            {/* Next step: let a scan do the automatable part first */}
+            <NextStep
+              source="checklist_wcag_2_2"
+              heading="Let a scan do the first pass"
+              body="A scan finds the failures a machine can detect in a minute or two, which leaves your time for the criteria that need a person. Paste a page, fix what it reports, then work through the rest of the checklist by hand."
+            />
+
             {/* Conformance Levels — compact */}
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4">
@@ -181,6 +198,13 @@ export default function WcagChecklistPage() {
                 className="text-sm text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
               >
                 AAA Checklist
+              </Link>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <Link
+                href="/checklists/interactive"
+                className="text-sm text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+              >
+                Simple checklist by principle
               </Link>
               <span className="text-slate-300 dark:text-slate-700">·</span>
               <Link

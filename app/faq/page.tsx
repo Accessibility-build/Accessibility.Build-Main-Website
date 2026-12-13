@@ -15,6 +15,9 @@ import Link from "next/link"
 import { FAQStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { pdfPricing, servicePricing } from "@/lib/service-pricing"
+import { AUDIT_MARKET_PRICE, AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { WCAG_VERSION_SUMMARY_SENTENCE } from "@/lib/data/wcag-version-by-law"
+import { getWCAGStats } from "@/lib/wcag-data"
 
 export const metadata: Metadata = {
   title: "FAQ - WCAG & Accessibility Tools Questions Answered",
@@ -72,6 +75,22 @@ type FaqItem = {
 
 const whoDisabilityFactSheet = "https://www.who.int/news-room/fact-sheets/detail/disability-and-health"
 
+const sourceLinkClass = "text-primary underline underline-offset-2 hover:decoration-2"
+
+const usd = (amount: number) => `$${amount.toLocaleString("en-US")}`
+
+// Answers that carry a source link are written once here. The same string is
+// the plain-text `answer` (schema) and the body of `answerJsx` (page), which
+// only adds the link, so the two cannot drift. The figures come from
+// lib/data/site-facts.ts and lib/data/wcag-version-by-law.ts, not from this file.
+const wcagVersionAnswer = `WCAG (Web Content Accessibility Guidelines) is the W3C's international standard for accessible web content. WCAG 2.2 has been the current W3C Recommendation since October 2023, and most businesses should aim for WCAG 2.2 Level AA. ${WCAG_VERSION_SUMMARY_SENTENCE} WCAG 2.x versions are backwards compatible, so content that meets 2.2 AA also meets those earlier baselines.`
+
+const testingAnswer = `Use a hybrid approach: 1) Automated scanning, such as our URL Auditor, for the failures a machine can detect. 2) Manual keyboard testing (Tab through every page). 3) Screen reader testing (NVDA, VoiceOver). 4) Color contrast analysis. 5) User testing with people with disabilities for the most accurate feedback. Automated scanning cannot stand alone. ${AUTOMATED_COVERAGE.sentence} ${AUTOMATED_COVERAGE.byVolumeCaveat}`
+
+const auditCostAnswer = `${AUDIT_MARKET_PRICE.sentence} Our own fixed-price WCAG 2.2 AA audits are ${usd(servicePricing.audits.tiers[0].price)} for the Essential Audit (up to 5 page templates, 7-10 business days), ${usd(servicePricing.audits.tiers[1].price)} for the Product Audit, and ${usd(servicePricing.audits.tiers[2].price)} for the Complex Product Audit. The price is fixed before work begins rather than quoted hourly.`
+
+const whoCanAuditAnswer = `You can run free automated tools for a baseline, but they cannot show conformance on their own. ${AUTOMATED_COVERAGE.sentence} WCAG and EAA conformance therefore needs manual testing by a qualified auditor. Accessibility.build is a founder-led practice run by Khushwant Parihar, who holds the IAAP CPACC certification and the DHS Trusted Tester credential, and offers fixed-price WCAG 2.2 AA audits from ${usd(servicePricing.audits.tiers[0].price)}. Before committing, you can inspect a fully worked sample report at accessibility.build/sample-audit-report, built on a fictional product in the format every audit follows.`
+
 const faqData: FaqItem[] = [
   {
     question: "What is web accessibility and why is it important for my business?",
@@ -96,7 +115,16 @@ const faqData: FaqItem[] = [
   },
   {
     question: "What are WCAG guidelines and which version should I follow?",
-    answer: "WCAG (Web Content Accessibility Guidelines) are the international standards. WCAG 2.2 has been the current W3C Recommendation since October 2023. Most businesses should aim for WCAG 2.2 Level AA compliance, as it is the standard referenced by most legal frameworks and provides a robust level of accessibility without the strict constraints of Level AAA."
+    answer: wcagVersionAnswer,
+    answerJsx: (
+      <>
+        {wcagVersionAnswer} The{" "}
+        <Link href="/compliance" className={sourceLinkClass}>
+          compliance hub
+        </Link>{" "}
+        has a table of the version each law names, with its source.
+      </>
+    )
   },
   {
     question: "What are the most common web accessibility issues developers should fix?",
@@ -112,7 +140,20 @@ const faqData: FaqItem[] = [
   },
   {
     question: "How can I test my website for accessibility compliance?",
-    answer: "Use a hybrid approach: 1) Automated scanning (like our URL Auditor) to catch ~40% of issues. 2) Manual keyboard testing (Tab through every page). 3) Screen reader testing (NVDA, VoiceOver). 4) Color contrast analysis. 5) User testing with people with disabilities for the most accurate feedback."
+    answer: testingAnswer,
+    answerJsx: (
+      <>
+        {testingAnswer} Sources: our{" "}
+        <Link href={AUTOMATED_COVERAGE.benchmarkRoute} className={sourceLinkClass}>
+          testing tools benchmark
+        </Link>{" "}
+        and{" "}
+        <a href={AUTOMATED_COVERAGE.dequeUrl} className={sourceLinkClass}>
+          Deque&apos;s 2021 study
+        </a>
+        .
+      </>
+    )
   },
   {
     question: "Are your accessibility tools free to use?",
@@ -145,11 +186,29 @@ const faqData: FaqItem[] = [
   // context.
   {
     question: "How much does a web accessibility audit cost?",
-    answer: `Published market rates run roughly $1,500 to $5,500 for a small business site and $50,000 or more for large enterprise engagements, with per-page rates commonly $100 to $250. Our own fixed-price WCAG 2.2 AA audits are $${servicePricing.audits.tiers[0].price.toLocaleString("en-US")} for the Essential Audit (up to 5 page templates, 7-10 business days), $${servicePricing.audits.tiers[1].price.toLocaleString("en-US")} for the Product Audit, and $${servicePricing.audits.tiers[2].price.toLocaleString("en-US")} for the Complex Product Audit. The price is fixed before work begins rather than quoted hourly.`
+    answer: auditCostAnswer,
+    answerJsx: (
+      <>
+        {auditCostAnswer} The market figures and where each was published are in our{" "}
+        <Link href={AUDIT_MARKET_PRICE.sourceRoute} className={sourceLinkClass}>
+          audit cost guide
+        </Link>
+        .
+      </>
+    )
   },
   {
     question: "Who can audit my site for WCAG or European Accessibility Act compliance?",
-    answer: `You can run free automated tools for a baseline, but they detect only about 40% of issues, so WCAG and EAA conformance requires manual testing by a qualified auditor. Accessibility.build is a founder-led practice run by Khushwant Parihar, who holds the IAAP CPACC certification and the DHS Trusted Tester credential, and offers fixed-price WCAG 2.2 AA audits from $${servicePricing.audits.tiers[0].price.toLocaleString("en-US")}. Before committing, you can inspect a fully worked sample report at accessibility.build/sample-audit-report, built on a fictional product in the format every audit follows.`
+    answer: whoCanAuditAnswer,
+    answerJsx: (
+      <>
+        {whoCanAuditAnswer} The automated testing figures are from our{" "}
+        <Link href={AUTOMATED_COVERAGE.benchmarkRoute} className={sourceLinkClass}>
+          testing tools benchmark
+        </Link>
+        .
+      </>
+    )
   },
   {
     question: "How much does PDF accessibility remediation cost?",
@@ -286,7 +345,7 @@ export default function FAQPage() {
 
         {/* Smart Related Content Section */}
         <div className="mt-20">
-          <RelatedContent
+          <RelatedContent excludeUrl="/faq"
             content="accessibility FAQ wcag compliance questions web accessibility testing tools inclusive design"
             title="Related Resources & Tools"
             maxItems={6}
@@ -334,7 +393,7 @@ export default function FAQPage() {
                   WCAG 2.2 Checklist
                 </CardTitle>
                 <CardDescription>
-                  Interactive checklist with all 86 success criteria
+                  Interactive checklist with all {getWCAGStats().total} success criteria
                 </CardDescription>
               </CardHeader>
               <CardContent className="text-center">

@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@clerk/nextjs/server";
-import { getAllTrialStatus } from "@/lib/trial-usage";
+import { getAllTrialStatus, type TrialStatusEntry } from "@/lib/trial-usage";
 
+/**
+ * Free-use status for visitors who are not signed in. The response is TrialStatusEntry[] (see
+ * lib/trial-usage.ts), with resetTime serialized as an ISO string; hooks/use-trial-status.ts and
+ * components/trial-status-banner.tsx both read this shape.
+ */
 export async function GET() {
   try {
     // Check if user is authenticated
@@ -9,13 +14,13 @@ export async function GET() {
 
     // Only provide trial status for non-authenticated users
     if (user) {
-      return NextResponse.json([]);
+      return NextResponse.json<TrialStatusEntry[]>([]);
     }
 
     // Get trial status for all tools
     const trialStatus = await getAllTrialStatus();
 
-    return NextResponse.json(trialStatus);
+    return NextResponse.json<TrialStatusEntry[]>(trialStatus);
   } catch (error) {
     console.error("Error fetching trial status:", error);
     return NextResponse.json(

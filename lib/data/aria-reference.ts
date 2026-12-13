@@ -1,5 +1,7 @@
 // ARIA Reference Data
-// Comprehensive data for ARIA roles, attributes, native comparisons, and common mistakes
+// Data for a selection of ARIA roles and attributes, native comparisons, and common mistakes.
+// It is not the whole WAI-ARIA specification. Pages must print ariaRoles.length and
+// ariaAttributes.length instead of typing a count.
 
 // ---------------------------------------------------------------------------
 // Interfaces
@@ -73,7 +75,7 @@ export interface CommonMistake {
 }
 
 // ---------------------------------------------------------------------------
-// ARIA Roles (25 most important)
+// ARIA Roles
 // ---------------------------------------------------------------------------
 
 export const ariaRoles: AriaRole[] = [
@@ -155,7 +157,9 @@ export const ariaRoles: AriaRole[] = [
     category: "widget",
     description:
       "A composite widget combining a text input with a popup that helps the user set the value of the input.",
-    nativeEquivalent: "<select> with <datalist>",
+    // There is no fully native combobox. The nearest native control is an input whose
+    // list attribute points at a datalist (see /guides/accessible-combobox).
+    nativeEquivalent: "<input list> with a <datalist> (simple suggestion lists only)",
     requiredAttributes: ["aria-expanded", "aria-controls"],
     supportedAttributes: [
       "aria-activedescendant",
@@ -1036,7 +1040,7 @@ export const ariaRoles: AriaRole[] = [
 ]
 
 // ---------------------------------------------------------------------------
-// ARIA Attributes (20 most important)
+// ARIA Attributes
 // ---------------------------------------------------------------------------
 
 export const ariaAttributes: AriaAttribute[] = [

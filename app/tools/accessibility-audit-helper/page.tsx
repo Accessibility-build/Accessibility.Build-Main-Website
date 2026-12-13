@@ -80,7 +80,7 @@ const faqs: FaqItem[] = [
   {
     question: "How much does an analysis cost?",
     answer:
-      "One credit per analysis for signed-in users. Guests get a small number of free analyses from the shared daily allowance before they need to sign in. Unlimited access accounts are not charged and can choose which model runs the analysis.",
+      "One credit per analysis for signed-in users. Guests get a small number of free analyses from the shared allowance, which is counted over a rolling 24 hours, before they need to sign in. Unlimited access accounts are not charged and can choose which model runs the analysis.",
   },
 ]
 
@@ -287,7 +287,7 @@ export default function AccessibilityAuditHelperPage() {
           </div>
 
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/accessibility-audit-helper"
               content="accessibility audit WCAG compliance code remediation testing screen reader keyboard issue analysis manual testing"
               title="Related Tools & Resources"
               maxItems={3}

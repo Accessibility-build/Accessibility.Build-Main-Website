@@ -167,7 +167,7 @@ export default function TargetSizeCheckerPage() {
                 The figure people quote depends on who they are reading. WCAG sets the requirement you
                 can be held to; the platform guidelines are design advice for touch screens.
               </p>
-              <div tabIndex={0} role="region" aria-label="Target size minimums from WCAG and platform design guidelines" className="mt-6 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+              <div tabIndex={0} role="region" aria-label="Target size minimums from WCAG and platform design guidelines" className="mt-6 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                 <table className="w-full border-collapse text-sm">
                   <caption className="sr-only">Target size minimums from WCAG and platform design guidelines</caption>
                   <thead>
@@ -273,7 +273,7 @@ export default function TargetSizeCheckerPage() {
                     label clickable and large, so the whole row is the target.
                   </li>
                 </ul>
-                <pre tabIndex={0} role="region" aria-label="Code example" className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 p-4 font-mono text-sm leading-6 text-slate-100 dark:border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+                <pre tabIndex={0} role="region" aria-label="Code example" className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 p-4 font-mono text-sm leading-6 text-slate-100 dark:border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                   <code>{`/* A 16px icon in a 44px touch target */
 .icon-button {
   display: inline-grid;
@@ -316,7 +316,7 @@ export default function TargetSizeCheckerPage() {
             </div>
 
             <div className="mt-14">
-              <RelatedContent
+              <RelatedContent excludeUrl="/tools/target-size-checker"
                 content="target size touch target tap target mobile accessibility WCAG 2.5.8 2.5.5 button size spacing"
                 title="Related reading"
                 maxItems={4}

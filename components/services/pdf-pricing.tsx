@@ -36,12 +36,12 @@ export function PdfPricing({ pricing }: PdfPricingProps) {
         <p className="mx-auto max-w-3xl text-lg text-muted-foreground">{pricing.intro}</p>
       </div>
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-3">
+      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
         {pricing.tiers.map((tier) => (
           <article
             key={tier.slug}
             className={cn(
-              "relative flex h-full flex-col rounded-lg border bg-background p-6 shadow-sm",
+              "relative flex h-full min-w-0 flex-col rounded-lg border bg-background p-6 shadow-sm",
               tier.popular && "border-primary shadow-md ring-1 ring-primary/20",
             )}
           >
@@ -103,10 +103,10 @@ export function PdfPricing({ pricing }: PdfPricingProps) {
               </ul>
             </div>
 
-            <Button asChild className="mt-7 w-full">
+            <Button asChild className="mt-7 h-auto min-h-10 w-full whitespace-normal text-center">
               <Link href={`/contact?service=${pricing.contactService}&band=${tier.slug}`}>
-                Send documents to quote
-                <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                <span className="min-w-0">Send documents to quote</span>
+                <ArrowRight className="ml-2 h-4 w-4 shrink-0" aria-hidden="true" />
               </Link>
             </Button>
           </article>
@@ -128,7 +128,7 @@ export function PdfPricing({ pricing }: PdfPricingProps) {
             Published unit prices for the extras document sets most often need.
           </p>
         </div>
-        <div tabIndex={0} role="region" aria-label="Optional additions and prices for" className="overflow-x-auto rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+        <div tabIndex={0} role="region" aria-label={`Optional additions and prices for ${pricing.service}`} className="overflow-x-auto rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
           <table className="w-full min-w-[680px] border-collapse text-left text-sm">
             <caption className="sr-only">Optional additions and prices for {pricing.service}</caption>
             <thead className="bg-muted/50">
@@ -165,6 +165,10 @@ export function PdfPricing({ pricing }: PdfPricingProps) {
               <li>
                 <strong>Quoting:</strong> send the documents and each page is banded before a fixed total is
                 confirmed. You approve the total before any work starts.
+              </li>
+              <li>
+                <strong>Sending files:</strong> the contact form has no upload. Send your message first, then reply
+                to my email with the files or a share link.
               </li>
               <li><strong>Currency:</strong> all published prices are in USD and exclude applicable taxes.</li>
               <li>

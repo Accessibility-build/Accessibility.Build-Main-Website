@@ -654,7 +654,7 @@ export default function WCAG246Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-4-6"
             content="headings and labels descriptive headings descriptive labels form label accessibility screen reader heading navigation heading structure link purpose read more generic link text placeholder label info and relationships labels or instructions name role value navigable WCAG 2.4.6 Level AA"
             maxItems={6}
           />

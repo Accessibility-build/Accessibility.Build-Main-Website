@@ -776,7 +776,7 @@ export default function WCAG1411Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/1-4-11"
             content="non-text contrast 1.4.11 UI component contrast graphical object contrast 3:1 contrast ratio button border input border focus indicator contrast icon contrast chart accessibility color contrast WCAG Level AA use of color contrast minimum"
             maxItems={6}
           />

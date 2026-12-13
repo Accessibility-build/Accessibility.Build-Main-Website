@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { createMetadata } from "@/lib/metadata"
 import { businessLocation, company } from "@/lib/company"
+import { getWCAGStats } from "@/lib/wcag-data"
 
 const statementLastReviewed = "September 2, 2026"
 
@@ -209,7 +210,7 @@ export default function AccessibilityPage() {
                   <strong className="text-foreground">Third-party interfaces are reviewed, not controlled.</strong> Sign-in and account management (Clerk), checkout (Dodo Payments), and the analytics consent library are supplied by vendors. Barriers found in them are reported to the vendor and, where possible, worked around.
                 </li>
                 <li>
-                  <strong className="text-foreground">Not every page has had a full manual evaluation.</strong> Core journeys and templates are reviewed manually; automated axe checks run across the rest. Until every one of the more than 280 pages has been manually evaluated against all 86 criteria, the site is described as partially compliant rather than fully compliant.
+                  <strong className="text-foreground">Not every page has had a full manual evaluation.</strong> Core journeys and templates are reviewed manually; automated axe checks run across the rest. Until every page has been manually evaluated against all {getWCAGStats().total} WCAG 2.2 success criteria, the site is described as partially compliant rather than fully compliant.
                 </li>
               </ul>
             </div>

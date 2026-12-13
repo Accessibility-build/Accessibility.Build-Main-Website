@@ -310,7 +310,7 @@ export default function WordPowerPointAccessibilityCheckerPage() {
             </div>
 
             <div className="mt-14">
-              <RelatedContent
+              <RelatedContent excludeUrl="/tools/word-powerpoint-accessibility-checker"
                 content="document accessibility Word PowerPoint alt text headings tables PDF WCAG office screen reader"
                 title="Related reading"
                 maxItems={4}

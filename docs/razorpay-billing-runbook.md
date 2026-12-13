@@ -64,9 +64,9 @@ Idempotency and safety:
 - User-facing history filters to active provider (Razorpay) only.
 - Historical Stripe orders remain admin/internal only.
 
-Admin support endpoint:
-- `GET /api/admin/billing/action-required` for review queue
-- `POST /api/admin/billing/action-required` to resolve reviewed holds
+Admin support (since December 2026):
+- Admin, Billing, "Needs a decision" lists orders on hold, payment mismatches and stale checkouts for every provider.
+- Holds are resolved there (`resolve_refund_hold` on `/api/admin/billing/operations`); the old `/api/admin/billing/action-required` route was removed.
 
 ## 7) Telemetry and Monitoring
 Funnel events write to `billing_funnel_events` (best-effort, no-throw).

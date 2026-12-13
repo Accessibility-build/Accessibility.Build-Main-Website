@@ -42,6 +42,31 @@
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px #000;
 }
 
+/*
+ * Anything wearing a preview ring looks focused all the time, so real keyboard focus needs a mark of
+ * its own, or the focused and unfocused states are identical (WCAG 2.4.7). The label is underlined:
+ * it says "you are here" without redrawing the ring the example is about.
+ */
+.twoTonePreview:focus-visible,
+.bluePreview:focus-visible,
+.pairPreview:focus-visible,
+.shadowOnlyPreview:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 0.15em;
+  text-underline-offset: 0.2em;
+}
+
+/*
+ * The link on the plate at the top of the page also wears the recipe as a preview. With real focus
+ * its ring lifts off the button and doubles: black, white, black. The outline's width and offset
+ * change as well as the shadow, so the difference survives forced-colours mode, where shadows go.
+ */
+.heroPreview:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 6px;
+  box-shadow: 0 0 0 14px #000;
+}
+
 /* Simulates forced-colours mode for the demo: shadows go, outlines stay (in a system colour). */
 .simulateForcedColors :is(.shadowOnlyPreview, .twoTonePreview, .shadowOnly:focus-visible, .twoTone:focus-visible) {
   box-shadow: none;

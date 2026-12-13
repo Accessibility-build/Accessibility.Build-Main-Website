@@ -4,8 +4,55 @@ import { BreadcrumbStructuredData, FAQStructuredData } from "@/components/seo/st
 import { RelatedContent } from "@/components/seo/related-content"
 import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
+import { SourcesList } from "@/components/compliance/sources-list"
+import { deadlineSource, lawSource, siteSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
 
 const ogTitle = encodeURIComponent("How to Write an Accessibility Statement (2026 Guide)")
+
+// Every address below is already used for the same document elsewhere on this
+// site: the regulations on /compliance/uk, the GDS monitoring report on
+// /research/accessibility-statements-2026, and the Irish regulations on
+// /compliance/eaa-ireland. The rest come from the data files. Commission
+// Implementing Decision (EU) 2018/1523 has no link anywhere in the repo, so it
+// is named in the text without one.
+const pageSources: PageSource[] = [
+  {
+    label: "Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018, SI 2018/952 (legislation.gov.uk)",
+    href: "https://www.legislation.gov.uk/uksi/2018/952/contents/made",
+    note: "PSBAR, the UK statement duty",
+  },
+  lawSource(
+    "uk-equality-act",
+    "GOV.UK, accessibility requirements for public sector websites and apps",
+    "The government's guidance on the regulations",
+  ),
+  {
+    label: "Government Digital Service, accessibility monitoring report 2020 to 2021 (GOV.UK)",
+    href: "https://www.gov.uk/government/publications/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-2020-2021",
+    note: "The 593 websites monitored and the share with a compliant statement",
+  },
+  deadlineSource(
+    "eu-wad-monitoring-2027",
+    "Directive (EU) 2016/2102, the Web Accessibility Directive (EUR-Lex)",
+    "The EU public sector statement duty; the model statement is in Commission Implementing Decision (EU) 2018/1523",
+  ),
+  deadlineSource(
+    "eu-eaa-transition-end",
+    "Directive (EU) 2019/882, the European Accessibility Act (EUR-Lex)",
+    "Annex V holds the information duty for service providers",
+  ),
+  {
+    label: "Ireland, S.I. No. 636/2023 (Irish Statute Book)",
+    href: "https://www.irishstatutebook.ie/eli/2023/si/636/made/en/print",
+    note: "Ireland's EAA rules, including the criminal penalties",
+  },
+  SHARED_SOURCES.w3cStatements,
+  siteSource(
+    "/research/accessibility-statements-2026",
+    "State of Accessibility Statements 2026 (Accessibility.build)",
+    "Our study of published statements, with the GDS figures in context",
+  ),
+]
 
 export const metadata: Metadata = {
   title: "How to Write an Accessibility Statement (2026 Guide)",
@@ -522,6 +569,12 @@ export default function HowToWriteAccessibilityStatementPage() {
             </ol>
           </section>
 
+          {/* Sources */}
+          <SourcesList
+            sources={pageSources}
+            intro="The three regimes this guide separates, the monitoring figures it quotes, and the W3C guidance on writing a statement."
+          />
+
           {/* FAQ */}
           <section aria-labelledby="faq-heading">
             <h2 id="faq-heading" className="text-3xl font-bold text-slate-900 dark:text-white mb-10">
@@ -560,7 +613,7 @@ export default function HowToWriteAccessibilityStatementPage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/guides/how-to-write-an-accessibility-statement"
           content="accessibility statement WCAG conformance PSBAR EAA compliance statement generator template"
           title="Related Resources"
           maxItems={3}

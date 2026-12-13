@@ -676,7 +676,7 @@ export default function WCAG312Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-1-2"
             content="language of parts inline lang attribute foreign language passage screen reader pronunciation BCP 47 language tags multilingual content language switcher proper names loanwords readable WCAG 3.1.2 Level AA"
             maxItems={6}
           />

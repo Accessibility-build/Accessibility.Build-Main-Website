@@ -5,11 +5,18 @@ import { RelatedContent } from "@/components/seo/related-content"
 import { AriaReferenceClient } from "./client-page"
 import { getRouteDate } from "@/lib/site-routes"
 import { clampDescription } from "@/lib/metadata"
+import { ariaRoles, ariaAttributes } from "@/lib/data/aria-reference"
+
+// Counts come from the data the page renders, so the copy cannot overstate it.
+const roleCount = ariaRoles.length
+const attributeCount = ariaAttributes.length
+const referenceSummary = `An interactive WAI-ARIA reference covering ${roleCount} roles and ${attributeCount} attributes: search, a live playground, screen reader behavior, ARIA vs native HTML comparisons, and copy-paste code patterns.`
+const referenceSummaryShort = `An interactive WAI-ARIA reference: ${roleCount} roles and ${attributeCount} attributes with screen reader behavior, native HTML comparisons and a live playground.`
 
 export const metadata: Metadata = {
   title: "ARIA Roles & Attributes: Interactive Reference",
   description:
-    clampDescription("The complete interactive WAI-ARIA reference with searchable roles, attributes, live playground, screen reader behavior, ARIA vs native HTML comparisons, and copy-paste code patterns."),
+    clampDescription(referenceSummaryShort),
   keywords: [
     "aria roles",
     "aria attributes",
@@ -31,8 +38,7 @@ export const metadata: Metadata = {
   openGraph: {
     images: [{ url: "/api/og?title=ARIA%20Roles%20%26%20Attributes%20Reference&section=Reference", width: 1200, height: 630, alt: "ARIA Roles & Attributes Reference" }],
     title: "ARIA Roles & Attributes Reference | Interactive Cheat Sheet & Playground",
-    description:
-      "The complete interactive WAI-ARIA reference with searchable roles, attributes, live playground, screen reader behavior, and copy-paste code patterns.",
+    description: referenceSummary,
     url: "https://accessibility.build/reference/aria",
     type: "article",
   },
@@ -40,8 +46,7 @@ export const metadata: Metadata = {
     images: ["/api/og?title=ARIA%20Roles%20%26%20Attributes%20Reference&section=Reference"],
     card: "summary_large_image",
     title: "ARIA Roles & Attributes Reference | Accessibility.build",
-    description:
-      "The complete interactive WAI-ARIA reference with searchable roles, attributes, live playground, and screen reader behavior.",
+    description: referenceSummaryShort,
   },
   alternates: {
     canonical: "https://accessibility.build/reference/aria",
@@ -112,7 +117,7 @@ export default function AriaReferencePage() {
 
       <ArticleStructuredData
         headline="ARIA Roles & Attributes Reference | Interactive Cheat Sheet & Playground"
-        description="The complete interactive WAI-ARIA reference with searchable roles, attributes, live playground, screen reader behavior, ARIA vs native HTML comparisons, and copy-paste code patterns."
+        description={referenceSummary}
         author={{ name: "Accessibility.build", url: "https://accessibility.build" }}
         publisher={{
           name: "Accessibility.build",
@@ -192,18 +197,26 @@ export default function AriaReferencePage() {
               <span className="text-violet-600 dark:text-violet-400">Reference</span>
             </h1>
             <p className="mt-3 text-lg text-muted-foreground max-w-2xl mx-auto">
-              The complete interactive WAI-ARIA reference. Search roles and attributes, explore screen reader
-              behavior, compare ARIA with native HTML, and test markup in a live playground.
+              An interactive reference to {roleCount} WAI-ARIA roles and {attributeCount} attributes. It is a
+              selection, not the whole of{" "}
+              <a
+                href="https://www.w3.org/TR/wai-aria-1.2/"
+                className="underline underline-offset-2 hover:decoration-2"
+              >
+                the WAI-ARIA 1.2 specification
+              </a>
+              . Search the entries, read how screen readers announce them, compare ARIA with native HTML, and
+              test markup in a live playground.
             </p>
 
             {/* Stats Bar */}
             <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground mt-6 mb-4">
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-violet-600 dark:text-violet-400">25</span>
+                <span className="font-semibold text-violet-600 dark:text-violet-400">{roleCount}</span>
                 <span>Roles</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-indigo-600 dark:text-indigo-400">20</span>
+                <span className="font-semibold text-indigo-600 dark:text-indigo-400">{attributeCount}</span>
                 <span>Attributes</span>
               </div>
               <div className="flex items-center gap-2">
@@ -226,7 +239,7 @@ export default function AriaReferencePage() {
         {/* Related Content */}
         <section className="pb-12 px-4 sm:px-6">
           <div className="container mx-auto max-w-4xl">
-            <RelatedContent
+            <RelatedContent excludeUrl="/reference/aria"
               content="aria roles attributes wai-aria accessibility screen reader semantic html"
               title="Related Resources"
               maxItems={3}

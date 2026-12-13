@@ -1,5 +1,6 @@
-"use client"
-
+// No "use client" here on purpose. These components only build a JSON-LD <script> from their
+// props (no hooks, handlers or browser APIs), so server pages that import them render the
+// markup on the server and ship none of this file to the browser.
 import { company } from "@/lib/company"
 import { type StructuredDataProps } from "@/types/seo"
 

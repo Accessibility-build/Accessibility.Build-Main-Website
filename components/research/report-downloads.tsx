@@ -11,6 +11,7 @@ import {
   Linkedin,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface ReportDownloadsProps {
   /** Absolute URL of the report, used for the share and copy-link actions. */
@@ -18,7 +19,8 @@ interface ReportDownloadsProps {
   citation: string;
   /** What the PDF and CSV each contain. */
   description: string;
-  onDownloadPdf: () => void;
+  /** May be async: the PDF library is loaded on the first click, not with the page. */
+  onDownloadPdf: () => void | Promise<void>;
   onDownloadCsv: () => void;
   primaryDatasetUrl?: string;
   intro?: string;
@@ -94,13 +96,7 @@ export function ReportDownloads({
             {description}
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Button
-              onClick={onDownloadPdf}
-              className="bg-teal-700 text-white hover:bg-teal-800"
-            >
-              <Download aria-hidden="true" />
-              Download PDF
-            </Button>
+            <PdfDownloadButton onDownload={onDownloadPdf} />
             <Button variant="outline" onClick={onDownloadCsv}>
               <Download aria-hidden="true" />
               Download CSV
@@ -168,6 +164,60 @@ export function ReportDownloads({
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * "Download PDF" button for handlers that load jspdf on demand. While the
+ * library and the file are being prepared the button stays focusable (it is
+ * aria-disabled, not disabled, so keyboard focus is not lost), ignores repeat
+ * presses, and a role="status" message says what is happening.
+ */
+export function PdfDownloadButton({
+  onDownload,
+  label = "Download PDF",
+  variant = "default",
+  className = "bg-teal-700 text-white hover:bg-teal-800",
+}: {
+  onDownload: () => void | Promise<void>;
+  /** Visible text. It stays the same while busy so the accessible name does not change under the user. */
+  label?: string;
+  variant?: "default" | "outline";
+  className?: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const run = async () => {
+    if (busy) return;
+    setBusy(true);
+    setMessage("Preparing the PDF");
+    try {
+      await onDownload();
+      setMessage("PDF downloaded");
+    } catch (error) {
+      console.error("PDF download failed:", error);
+      setMessage("The PDF could not be generated. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Button
+        variant={variant}
+        onClick={run}
+        aria-disabled={busy}
+        className={cn("aria-disabled:cursor-not-allowed aria-disabled:opacity-60", className)}
+      >
+        <Download aria-hidden="true" />
+        {label}
+      </Button>
+      <span role="status" className="sr-only">
+        {message}
+      </span>
+    </>
   );
 }
 

@@ -2,19 +2,7 @@
 
 import { useMemo, useState } from "react";
 import NextLink from "next/link";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { LazyRecharts, chartLegendText } from "@/components/research/lazy-recharts";
 import {
   AlertTriangle,
   Braces,
@@ -30,11 +18,10 @@ import {
   Linkedin,
   ScanSearch,
 } from "lucide-react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { Button } from "@/components/ui/button";
 import { ChartSection } from "@/components/research/chart-section";
 import { MethodologySection } from "@/components/research/methodology-section";
+import { PdfDownloadButton } from "@/components/research/report-downloads";
 
 interface AccessibilityData {
   lastUpdated: string;
@@ -242,7 +229,12 @@ export function StateOfAccessibilityClient({
     );
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
+    // jspdf is fetched on the first click, so it is not in the page's first load.
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import("jspdf"),
+      import("jspdf-autotable"),
+    ]);
     const doc = new jsPDF();
 
     doc.setFontSize(20);
@@ -569,6 +561,8 @@ export function StateOfAccessibilityClient({
             role="img"
             aria-label="Horizontal bar chart ranking six common detectable WCAG failures by percentage of affected homepages"
           >
+            <LazyRecharts>
+              {({ ResponsiveContainer, Bar, BarChart, CartesianGrid, Cell, Tooltip, XAxis, YAxis }) => (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={sortedViolations}
@@ -614,6 +608,8 @@ export function StateOfAccessibilityClient({
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+              )}
+            </LazyRecharts>
           </div>
         </ChartSection>
       </section>
@@ -672,6 +668,8 @@ export function StateOfAccessibilityClient({
             role="img"
             aria-label="Line chart showing the percentage of homepages with detectable failures and the average errors per homepage from 2019 through 2026, with both measures worsening in 2026"
           >
+            <LazyRecharts>
+              {({ ResponsiveContainer, CartesianGrid, Legend, Line, LineChart, Tooltip, XAxis, YAxis }) => (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={data.yearOverYearTrends}
@@ -717,9 +715,12 @@ export function StateOfAccessibilityClient({
                 />
                 <Legend
                   formatter={(value) =>
-                    value === "percentWithErrors"
-                      ? "Homepages with failures (%)"
-                      : "Average errors per homepage"
+                    // Label in the text colour; the swatch beside it carries the series colour.
+                    chartLegendText(
+                      value === "percentWithErrors"
+                        ? "Homepages with failures (%)"
+                        : "Average errors per homepage",
+                    )
                   }
                 />
                 <Line
@@ -740,6 +741,8 @@ export function StateOfAccessibilityClient({
                 />
               </LineChart>
             </ResponsiveContainer>
+              )}
+            </LazyRecharts>
           </div>
         </ChartSection>
       </section>
@@ -1072,13 +1075,7 @@ export function StateOfAccessibilityClient({
               source links. The CSV contains the underlying values used here.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Button
-                onClick={handleDownloadPDF}
-                className="bg-teal-700 text-white hover:bg-teal-800"
-              >
-                <Download aria-hidden="true" />
-                Download PDF
-              </Button>
+              <PdfDownloadButton onDownload={handleDownloadPDF} />
               <Button variant="outline" onClick={handleDownloadCSV}>
                 <Download aria-hidden="true" />
                 Download CSV

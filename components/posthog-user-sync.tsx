@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useUser } from '@clerk/nextjs'
-import posthog from 'posthog-js'
+import { identify, reset } from "@/lib/analytics/capture"
 
 export function PostHogUserSync() {
   const { isSignedIn, user, isLoaded } = useUser()
@@ -12,11 +12,11 @@ export function PostHogUserSync() {
     if (!isLoaded) return
 
     if (isSignedIn && user) {
-      posthog.identify(user.id, {
+      identify(user.id, {
         createdAt: user.createdAt?.toISOString(),
       })
     } else if (prevSignedIn.current === true && !isSignedIn) {
-      posthog.reset()
+      reset()
     }
 
     prevSignedIn.current = isSignedIn ?? false

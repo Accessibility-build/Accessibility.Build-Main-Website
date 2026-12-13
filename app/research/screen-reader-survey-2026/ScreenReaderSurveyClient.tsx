@@ -1,20 +1,9 @@
 "use client";
 
 import NextLink from "next/link";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  LabelList,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { LazyRecharts } from "@/components/research/lazy-recharts";
 import { TriangleAlert } from "lucide-react";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { ChartSection } from "@/components/research/chart-section";
 import { MethodologySection } from "@/components/research/methodology-section";
 import {
@@ -243,6 +232,8 @@ function GroupedBars({
         className="text-slate-700 dark:text-slate-300"
         style={{ height }}
       >
+        <LazyRecharts>
+          {({ ResponsiveContainer, Bar, BarChart, CartesianGrid, LabelList, Tooltip, XAxis, YAxis }) => (
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={rows}
@@ -339,6 +330,8 @@ function GroupedBars({
             ))}
           </BarChart>
         </ResponsiveContainer>
+          )}
+        </LazyRecharts>
       </div>
     </div>
   );
@@ -685,7 +678,12 @@ export function ScreenReaderSurveyClient({
     );
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
+    // jspdf is fetched on the first click, so it is not in the page's first load.
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import("jspdf"),
+      import("jspdf-autotable"),
+    ]);
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text("Screen Reader Survey 2026 vs 2024", 14, 20);

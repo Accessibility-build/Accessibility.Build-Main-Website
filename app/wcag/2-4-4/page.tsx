@@ -741,7 +741,7 @@ export default function WCAG244Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-4-4"
             content="link purpose 2.4.4 descriptive link text click here read more ambiguous links accessible link name aria-label aria-labelledby icon link image link alt text screen reader links list WCAG Level A name role value focus order"
             maxItems={6}
           />

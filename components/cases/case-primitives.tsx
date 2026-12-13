@@ -106,8 +106,8 @@ export function CaseScopeSummary({
         </p>
       </div>
 
-      <div className="mt-6 grid gap-0 border-y border-slate-200 dark:border-slate-800 md:grid-cols-2 md:divide-x md:divide-slate-200 dark:md:divide-slate-800">
-        <section aria-labelledby="case-scope-established" className="py-5 md:pr-7">
+      <div className="mt-6 grid grid-cols-1 gap-0 border-y border-slate-200 dark:border-slate-800 md:grid-cols-2 md:divide-x md:divide-slate-200 dark:md:divide-slate-800">
+        <section aria-labelledby="case-scope-established" className="min-w-0 py-5 md:pr-7">
           <h3
             id="case-scope-established"
             className="text-sm font-semibold text-emerald-800 dark:text-emerald-300"
@@ -139,7 +139,7 @@ export function CaseScopeSummary({
 
         <section
           aria-labelledby="case-scope-not-established"
-          className="border-t border-slate-200 py-5 dark:border-slate-800 md:border-t-0 md:pl-7"
+          className="min-w-0 border-t border-slate-200 py-5 dark:border-slate-800 md:border-t-0 md:pl-7"
         >
           <h3
             id="case-scope-not-established"
@@ -341,8 +341,8 @@ export function CaseCorrections({ children }: { children: ReactNode }) {
  */
 export function CaseCorrection({ claim, record }: { claim: string; record: ReactNode }) {
   return (
-    <li className="grid gap-x-8 gap-y-4 bg-white p-5 dark:bg-slate-900 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:p-6">
-      <div>
+    <li className="grid grid-cols-1 gap-x-8 gap-y-4 bg-white p-5 dark:bg-slate-900 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:p-6">
+      <div className="min-w-0">
         <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-rose-700 dark:text-rose-300">
           <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
             <path
@@ -359,7 +359,7 @@ export function CaseCorrection({ claim, record }: { claim: string; record: React
           {claim}
         </p>
       </div>
-      <div className="border-t border-slate-200 pt-4 dark:border-slate-800 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+      <div className="min-w-0 border-t border-slate-200 pt-4 dark:border-slate-800 md:border-l md:border-t-0 md:pl-8 md:pt-0">
         <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-emerald-700 dark:text-emerald-300">
           <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
             <path

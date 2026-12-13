@@ -425,7 +425,7 @@ html {
             </div>
 
             <div className="mt-14">
-              <RelatedContent
+              <RelatedContent excludeUrl="/tools/focus-order-checker"
                 content="keyboard accessibility focus order tab order focus visible focus indicator keyboard trap sticky header target size WCAG 2.4.7 2.4.11 2.5.8"
                 title="Related reading"
                 maxItems={4}

@@ -9,8 +9,49 @@ import { RelatedContent } from "@/components/seo/related-content"
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { SourcesList } from "@/components/compliance/sources-list"
+import {
+  EN_301_549_V4_CITATION,
+  EN_301_549_V4_CITATION_PARAGRAPH,
+  EN_301_549_V4_CITATION_SHORT,
+} from "@/lib/data/en-301-549-citation"
+import { deadlineSource, lawSource, siteSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
 
 const pageTitle = "EN 301 549: EU ICT Accessibility Standard Guide"
+
+// Whether V4.1.1 has been cited in the Official Journal is stated in one place,
+// lib/data/en-301-549-citation.ts. Every clause below that depends on it reads
+// that object, so this page is corrected by editing the constant.
+const v4Citation = EN_301_549_V4_CITATION
+const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+const v4EaaRole = v4Citation.cited
+  ? `V4.1.1 has been the EAA's harmonised standard since ${v4Citation.citedOn}`
+  : "V4.1.1 is due to become the EAA's harmonised standard once it is cited in the Official Journal"
+
+const v4PresumptionRoute = v4Citation.cited
+  ? `which has been a formal presumption-of-conformity route since V4.1.1 was cited in the Official Journal on ${v4Citation.citedOn}`
+  : "which becomes a formal presumption-of-conformity route once V4.1.1 is cited in the Official Journal"
+
+// The V3.2.1 PDF address is the one already used on /compliance/india.
+const pageSources: PageSource[] = [
+  deadlineSource("etsi-en-301-549-v4-published", "ETSI EN 301 549 V4.1.1 (2026-09), the published standard (PDF)"),
+  {
+    label: "ETSI EN 301 549 V3.2.1 (2021-03), the published standard (PDF)",
+    href: "https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf",
+  },
+  deadlineSource(
+    "eu-en-301-549-v4-oj-expected",
+    undefined,
+    "The source for the date on which Ireland's National Disability Authority said it expected the Official Journal citation",
+  ),
+  deadlineSource("eu-eaa-112", "Directive (EU) 2019/882, the European Accessibility Act (EUR-Lex)"),
+  deadlineSource("eu-wad-monitoring-2027", "Directive (EU) 2016/2102, the Web Accessibility Directive (EUR-Lex)"),
+  lawSource("eu-eaa", "European Commission, European Accessibility Act"),
+  siteSource("/compliance/en-301-549-v4", "EN 301 549 V4.1.1 clause by clause (Accessibility.build)"),
+  siteSource("/checklists/en-301-549", "Interactive EN 301 549 checklist, both editions (Accessibility.build)"),
+  SHARED_SOURCES.deadlinesCalendar,
+]
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -59,7 +100,7 @@ const faqs = [
   {
     question: "What is EN 301 549 in plain terms?",
     answer:
-      "EN 301 549, 'Accessibility requirements for ICT products and services,' is the European standard that defines what 'accessible' means for technology in EU law. It was developed jointly by the European standards organizations ETSI, CEN, and CENELEC under a mandate from the European Commission. Where US rules point to WCAG for web content, EU laws point to EN 301 549, which itself incorporates WCAG 2.1 Level A and AA for web content and extends similar requirements to documents, software, hardware, and support services. Conforming to it gives a legal presumption that you meet the accessibility requirements of the EU laws that reference it.",
+      "EN 301 549, 'Accessibility requirements for ICT products and services,' is the European standard that defines what 'accessible' means for technology in EU law. It was developed jointly by the European standards organizations ETSI, CEN, and CENELEC under a mandate from the European Commission. Where US rules point to WCAG for web content, EU laws point to EN 301 549, which itself incorporates WCAG 2.1 Level A and AA for web content and extends similar requirements to documents, software, hardware, and support services. Conforming to an edition that is cited in the Official Journal gives a legal presumption that you meet the accessibility requirements of the law it is cited for.",
   },
   {
     question: "How does EN 301 549 relate to WCAG 2.1 AA?",
@@ -68,13 +109,11 @@ const faqs = [
   },
   {
     question: "What is the current version of EN 301 549?",
-    answer:
-      "Version 3.2.1, published in March 2021, is the established baseline and the version harmonized in the Official Journal of the EU for the Web Accessibility Directive. It aligns web, document, and software requirements with WCAG 2.1. ETSI published V4.1.1 on 2 September 2026: it aligns the standard with WCAG 2.2 and adds a dedicated mapping to the European Accessibility Act. V4.1.1 has not yet been cited in the Official Journal; Ireland's National Disability Authority expects the citation on 16 December 2026. Until then no version of EN 301 549 is cited under the EAA, and v3.2.1 remains the version cited for the Web Accessibility Directive. Conformance claims should always name the version they were tested against.",
+    answer: `Version 3.2.1, published in March 2021, is the established baseline and the version harmonized in the Official Journal of the EU for the Web Accessibility Directive. It aligns web, document, and software requirements with WCAG 2.1. ETSI published V4.1.1 on ${v4Citation.publishedOn}: it aligns the standard with WCAG 2.2 and adds a dedicated mapping to the European Accessibility Act. ${EN_301_549_V4_CITATION_PARAGRAPH} Conformance claims should always name the version they were tested against.`,
   },
   {
     question: "Who needs to conform to EN 301 549?",
-    answer:
-      "Three main groups. First, EU public-sector bodies: the Web Accessibility Directive requires their websites and mobile apps to meet the harmonized standard. Second, businesses covered by the European Accessibility Act (e-commerce, banking, e-books, transport, telecoms, and covered products), since EN 301 549 is the technical benchmark regulators and buyers use, and V4.1.1 is due to become the EAA's harmonised standard once it is cited in the Official Journal. Third, vendors selling ICT to European public-sector buyers, who are routinely asked for EN 301 549 conformance evidence in procurement (the VPAT EU edition exists exactly for this). Non-EU companies serving EU customers in covered sectors are included.",
+    answer: `Three main groups. First, EU public-sector bodies: the Web Accessibility Directive requires their websites and mobile apps to meet the harmonized standard. Second, businesses covered by the European Accessibility Act (e-commerce, banking, e-books, transport, telecoms, and covered products), since EN 301 549 is the technical benchmark regulators and buyers use, and ${v4EaaRole}. Third, vendors selling ICT to European public-sector buyers, who are routinely asked for EN 301 549 conformance evidence in procurement (the VPAT EU edition exists exactly for this). Non-EU companies serving EU customers in covered sectors are included.`,
   },
   {
     question: "Is EN 301 549 a law?",
@@ -162,7 +201,7 @@ const versions = [
   },
   {
     version: "v4.1.1 (September 2026)",
-    note: "Published by ETSI on 2 September 2026: aligns web, document, and software chapters with WCAG 2.2, adds Annex ZB mapping requirements to the EAA, and rewrites the real-time text clause. Not yet cited in the Official Journal as of 11 November 2026 (Ireland's National Disability Authority expects 16 December 2026)",
+    note: `Published by ETSI on ${v4Citation.publishedOn}: aligns web, document, and software chapters with WCAG 2.2, adds Annex ZB mapping requirements to the EAA, and rewrites the real-time text clause. ${capitalise(EN_301_549_V4_CITATION_SHORT)}`,
   },
 ]
 
@@ -292,10 +331,8 @@ export default function EN301549Page() {
                   <Link href="/compliance/eaa">European Accessibility Act</Link>
                 </strong>{" "}
                 (Directive (EU) 2019/882), which extends accessibility duties
-                to private-sector products and services from June 28, 2025. No
-                edition is cited under the EAA yet; V4.1.1 is expected to be the
-                first, and Ireland&apos;s National Disability Authority expects its
-                Official Journal citation on 16 December 2026.
+                to private-sector products and services from June 28, 2025.{" "}
+                {EN_301_549_V4_CITATION_PARAGRAPH}
               </li>
             </ul>
           </section>
@@ -426,14 +463,10 @@ export default function EN301549Page() {
             </h2>
             <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl p-5 mb-6">
               <p className="text-sm text-blue-900 dark:text-blue-200 leading-relaxed">
-                <strong>Status as of 11 November 2026:</strong>{" "}ETSI published EN 301 549
-                V4.1.1 (2026-09) on 2 September 2026, after the national vote on the V4.1.0
-                final draft. It has NOT yet been cited in the Official Journal; Ireland&apos;s
-                National Disability Authority expects that on 16 December 2026. Until then,
-                v3.2.1 remains the version cited for the Web Accessibility Directive, and no
-                version is cited under the European Accessibility Act, so the EAA&apos;s
-                presumption of conformity is not yet available through any edition. Test
-                against WCAG 2.2 AA now, and cite the version you tested against.
+                <strong>Status:</strong>{" "}ETSI published EN 301 549 V4.1.1 (2026-09) on{" "}
+                {v4Citation.publishedOn}, after the national vote on the V4.1.0 final draft.{" "}
+                {EN_301_549_V4_CITATION_PARAGRAPH} Test against WCAG 2.2 AA now, and cite the
+                version you tested against.
               </p>
             </div>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
@@ -509,9 +542,7 @@ export default function EN301549Page() {
                 <strong>Businesses covered by the EAA</strong>: e-commerce,
                 consumer banking, e-books, telecoms, transport services, and
                 manufacturers of covered devices use EN 301 549 conformance as
-                their technical benchmark, which becomes a formal
-                presumption-of-conformity route once V4.1.1 is cited in the
-                Official Journal. See the{" "}
+                their technical benchmark, {v4PresumptionRoute}. See the{" "}
                 <Link href="/compliance/eaa">EAA compliance guide</Link> for
                 scope and deadlines.
               </li>
@@ -609,6 +640,13 @@ export default function EN301549Page() {
             </div>
           </section>
 
+          <SourcesList
+            sources={pageSources}
+            headingId="en-301-549-sources"
+            intro={`The standard and the two Directives that reference it. The Official Journal was last checked for a citation of V4.1.1 on ${v4Citation.checkedOn}.`}
+            className="mb-12"
+          />
+
           <section className="mb-4">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
               Keep exploring
@@ -654,7 +692,7 @@ export default function EN301549Page() {
         </article>
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/compliance/en-301-549"
             content="EN 301 549 EU ICT accessibility standard WCAG 2.1 AA harmonized European Accessibility Act web accessibility directive audit"
             maxItems={6}
           />

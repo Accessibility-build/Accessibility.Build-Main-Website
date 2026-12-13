@@ -235,7 +235,7 @@ export default function AccessibleNamePreviewerPage() {
             </div>
 
             <div className="mt-14">
-              <RelatedContent
+              <RelatedContent excludeUrl="/tools/accessible-name-previewer"
                 content="accessible name aria-label screen reader button link label WCAG 4.1.2 accessibility tree agent"
                 title="Related reading"
                 maxItems={4}

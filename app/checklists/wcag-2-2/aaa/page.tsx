@@ -7,10 +7,12 @@ import { BreadcrumbStructuredData, AccessibilityToolStructuredData } from "@/com
 import { FaqSection } from "@/components/seo/faq-section"
 import { clampDescription } from "@/lib/metadata"
 
+const aaaCount = getWCAGStats().byLevel.AAA
+
 export const metadata: Metadata = {
   title: "WCAG 2.2 AAA Checklist: All Level AAA Success Criteria",
   description:
-    clampDescription("Complete WCAG 2.2 Level AAA checklist with all 31 enhanced accessibility criteria. Track progress, add notes, and export to Excel/PDF. The gold standard for web accessibility."),
+    clampDescription(`Complete WCAG 2.2 Level AAA checklist with all ${aaaCount} enhanced accessibility criteria. Track progress, add notes, and export to Excel/PDF. The gold standard for web accessibility.`),
   keywords: [
     "wcag aaa checklist",
     "WCAG AAA",
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: "WCAG AAA Checklist - Level AAA Success Criteria | Gold Standard",
-    description: "Complete WCAG 2.2 Level AAA checklist with all 31 enhanced accessibility criteria. The gold standard for web accessibility.",
+    description: `Complete WCAG 2.2 Level AAA checklist with all ${aaaCount} enhanced accessibility criteria. The gold standard for web accessibility.`,
     type: "website",
     url: "https://accessibility.build/checklists/wcag-2-2/aaa",
     images: [
@@ -40,7 +42,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "WCAG AAA Checklist - Level AAA Gold Standard",
-    description: "Complete WCAG 2.2 Level AAA checklist with all 31 enhanced accessibility criteria.",
+    description: `Complete WCAG 2.2 Level AAA checklist with all ${aaaCount} enhanced accessibility criteria.`,
     images: ["https://accessibility.build/images/checklists/wcag-aaa-og.png"]
   },
   alternates: {

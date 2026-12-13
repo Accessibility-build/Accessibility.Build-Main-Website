@@ -1,27 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server'
 import OpenAI from 'openai'
 import { currentUser } from '@clerk/nextjs/server'
-import { checkTrialLimit, recordTrialUsage } from '@/lib/trial-usage'
 import { openrouter, isOpenRouterModel, isOpenRouterConfigured } from '@/lib/openrouter'
-import { getUserCredits, logFailedToolRun, useCredits } from '@/lib/credits'
 import { hasServerUnlimitedAccess } from '@/lib/unlimited-access-server'
+import { aiToolRateLimit } from '@/lib/rate-limit'
+import { IDEMPOTENCY_HEADER, MODEL_MAX_RETRIES, MODEL_TIMEOUT_MS } from '@/lib/tools/ai-tool-limits'
+import { AnalyzeIssueSchema, parseToolBody, type AnalyzeIssueInput } from '@/lib/tools/ai-tool-schemas'
+import { readIssueAnalysis } from '@/lib/tools/ai-json'
+import {
+  ToolRefusalError,
+  isAbort,
+  jsonError,
+  modelSignal,
+  readIdempotencyKey,
+  readJsonBody,
+  refusalResponse,
+  startToolRun,
+  type TrialReceipt,
+} from '@/lib/tools/tool-run'
 
 if (!process.env.OPENAI_API_KEY) {
   throw new Error('Missing OPENAI_API_KEY environment variable')
 }
 
+// The SDK's own defaults are a 10 minute timeout and 2 retries, far past this route's time limit.
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
+  timeout: MODEL_TIMEOUT_MS,
+  maxRetries: MODEL_MAX_RETRIES,
 })
 
-interface RequestBody {
-  issueDescription: string
-  codeSnippet?: string | null
-  techStack?: string | null
-  componentType?: string | null
-  unlimitedAccess?: boolean
-  selectedModel?: string
-}
+const rateLimit = aiToolRateLimit()
+
+// Validated by AnalyzeIssueSchema: every text field has a hard cap before it reaches a prompt.
+type RequestBody = AnalyzeIssueInput
 
 interface AnalysisResult {
   issueTitle: string
@@ -45,11 +57,8 @@ interface AnalysisResult {
   creditsUsed: number
   remainingCredits: number
   unlimitedAccess?: boolean
-  trialStatus?: {
-    usageCount: number
-    remainingUses: number
-    limitReached: boolean
-  }
+  /** Guests only: free uses left, as the trial API reports them. */
+  trialStatus?: TrialReceipt
 }
 
 function createAnalysisPrompt(data: RequestBody): string {
@@ -137,62 +146,7 @@ Please make your response comprehensive and educational:
 Remember: I want to learn and grow as an accessibility-minded developer, so please be as thorough and educational as you can while keeping it practical and actionable!`
 }
 
-export async function POST(req: NextRequest) {
-  // Signed-in, credit-paying user; failed runs are recorded for them (see logFailedToolRun).
-  let creditUserId: string | null = null
-  try {
-    const body: RequestBody = await req.json()
-    const user = await currentUser()
-    const hasUnlimitedAccess = await hasServerUnlimitedAccess()
-    if (user && !hasUnlimitedAccess) creditUserId = user.id
-
-    if (hasUnlimitedAccess) {
-      console.log('🚀 Unlimited access active - bypassing all limits')
-    } else {
-      if (!user) {
-        const trialStatus = await checkTrialLimit('accessibility_audit_helper')
-        if (!trialStatus.allowed) {
-          return NextResponse.json({ 
-            error: trialStatus.message,
-            code: "TRIAL_LIMIT_EXCEEDED",
-            trialStatus: {
-              remaining: trialStatus.remaining,
-              resetTime: trialStatus.resetTime
-            }
-          }, { status: 403 })
-        }
-      }
-    }
-
-    if (!body.issueDescription?.trim()) {
-      return NextResponse.json(
-        { error: 'Issue description is required' },
-        { status: 400 }
-      )
-    }
-
-    // Generate analysis using OpenAI
-    const prompt = createAnalysisPrompt(body)
-    
-    const selectedModel = hasUnlimitedAccess ? (body.selectedModel || "gpt-4o") : "gpt-4o"
-    const isReasoningModel = selectedModel.includes('o1') || selectedModel.includes('o3')
-    const useOpenRouter = isOpenRouterModel(selectedModel)
-    
-    // Check if OpenRouter is configured when needed
-    if (useOpenRouter && !isOpenRouterConfigured()) {
-      throw new Error('OpenRouter API key not configured. Please add OPENROUTER_API_KEY to your environment variables.')
-    }
-    
-    // Select the appropriate client
-    const client = useOpenRouter ? openrouter : openai
-    
-    // Create base parameters (temperature not supported by reasoning models)
-    const baseParams = {
-      model: selectedModel,
-      messages: [
-        {
-          role: "system" as const,
-          content: `You're a passionate accessibility expert who genuinely cares about making the web inclusive for everyone. Think of yourself as a friendly mentor who's been in the trenches for years, helping developers create amazing accessible experiences.
+const SYSTEM_PROMPT_INTRO = `You're a passionate accessibility expert who genuinely cares about making the web inclusive for everyone. Think of yourself as a friendly mentor who's been in the trenches for years, helping developers create amazing accessible experiences.
 
 Your personality:
 - Enthusiastic but not overwhelming - you love what you do and it shows
@@ -207,162 +161,114 @@ Your communication style:
 - Share insights about how different users actually experience the web
 - Be specific about the impact - help developers understand who benefits from fixes
 - Include encouraging words and acknowledge when something is tricky
-- Use a warm, conversational tone while staying professional
+- Use a warm, conversational tone while staying professional`
 
-${!body.codeSnippet?.trim() ? 'When someone describes an issue without code, paint a clear picture with practical HTML and ARIA examples. Start with semantic HTML foundations, then show how ARIA enhances the experience. Include before/after comparisons when helpful.' : 'When reviewing code, be constructive and specific. Point out what\'s working well, then guide them through improvements step by step.'}
+function createSystemPrompt(data: RequestBody): string {
+  return `${SYSTEM_PROMPT_INTRO}
+
+${!data.codeSnippet?.trim() ? 'When someone describes an issue without code, paint a clear picture with practical HTML and ARIA examples. Start with semantic HTML foundations, then show how ARIA enhances the experience. Include before/after comparisons when helpful.' : 'When reviewing code, be constructive and specific. Point out what\'s working well, then guide them through improvements step by step.'}
 
 Remember: You're not just fixing code, you're helping create a more inclusive web. Make your responses comprehensive, engaging, and genuinely helpful - the kind of advice you'd want to receive yourself.`
-        },
-        {
-          role: "user" as const,
-          content: prompt
-        }
-      ],
+}
+
+export async function POST(req: NextRequest) {
+  const startedAt = Date.now()
+  try {
+    const user = await currentUser()
+    const limited = await rateLimit(req, { userId: user?.id })
+    if (limited) return limited
+
+    const read = await readJsonBody(req)
+    if (!read.ok) return read.response
+    const parsed = parseToolBody(AnalyzeIssueSchema, read.body)
+    if (!parsed.ok) return jsonError(400, parsed.error, { code: 'INVALID_INPUT' })
+    const body = parsed.data
+
+    const hasUnlimitedAccess = await hasServerUnlimitedAccess()
+    const selectedModel = hasUnlimitedAccess ? (body.selectedModel || "gpt-4o") : "gpt-4o"
+    const isReasoningModel = selectedModel.includes('o1') || selectedModel.includes('o3')
+    const useOpenRouter = isOpenRouterModel(selectedModel)
+    if (useOpenRouter && !isOpenRouterConfigured()) {
+      return jsonError(503, 'That model is not available right now. Please choose another one.', { code: 'MODEL_UNAVAILABLE' })
     }
 
-    // Create completion with model-specific parameters
-    const completion = isReasoningModel 
-      ? await client.chat.completions.create({
-          ...baseParams,
-          max_completion_tokens: 4000  // Increased for more comprehensive responses
-          // No temperature for reasoning models
-        })
-      : await client.chat.completions.create({
-          ...baseParams,
-          temperature: 0.8,  // Slightly higher for more natural, conversational responses
-          max_tokens: 4000   // Increased for more detailed explanations
-        })
-
-    const responseText = completion.choices[0]?.message?.content?.trim()
-    
-    if (!responseText) {
-      throw new Error('No response from AI model')
+    // Credits (signed in) or a free use (guest) are held before the model is asked for anything.
+    const started = await startToolRun({
+      tool: 'accessibility_audit_helper',
+      userId: user?.id ?? null,
+      unlimited: hasUnlimitedAccess,
+      idempotencyKey: readIdempotencyKey(req.headers.get(IDEMPOTENCY_HEADER)),
+      headers: req.headers,
+    })
+    if (!started.ok) return refusalResponse(started.refusal)
+    const run = started.run
+    const inputData = {
+      issueDescription: body.issueDescription.substring(0, 200),
+      techStack: body.techStack,
+      componentType: body.componentType,
     }
 
-    // Extract JSON from markdown code blocks if present
-    let cleanedResponse = responseText
-    const jsonMatch = responseText.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/)
-    if (jsonMatch) {
-      cleanedResponse = jsonMatch[1]
-    }
-
-    let analysisData: any
     try {
-      analysisData = JSON.parse(cleanedResponse)
-    } catch (parseError) {
-      console.error('Failed to parse OpenAI response:', responseText)
-      console.error('Cleaned response:', cleanedResponse)
-      throw new Error('Invalid response format from AI analysis')
-    }
+      const client = useOpenRouter ? openrouter : openai
+      // Create base parameters (temperature not supported by reasoning models)
+      const baseParams = {
+        model: selectedModel,
+        messages: [
+          { role: "system" as const, content: createSystemPrompt(body) },
+          { role: "user" as const, content: createAnalysisPrompt(body) },
+        ],
+      }
+      // The shared OpenRouter client is built elsewhere, so the limits are also set per request.
+      const requestOptions = { signal: modelSignal(req, startedAt), timeout: MODEL_TIMEOUT_MS, maxRetries: MODEL_MAX_RETRIES }
 
-    // Validate response structure
-    const requiredFields = ['issueTitle', 'severity', 'actualResult', 'expectedResult', 'userImpact', 'wcagCriteria', 'recommendations', 'implementationSteps', 'testingChecklist']
-    const missingFields = requiredFields.filter(field => !analysisData[field])
-    
-    if (missingFields.length > 0) {
-      throw new Error(`Missing required fields in analysis: ${missingFields.join(', ')}`)
-    }
+      const completion = isReasoningModel
+        ? await client.chat.completions.create({ ...baseParams, max_completion_tokens: 4000 }, requestOptions)
+        : await client.chat.completions.create({ ...baseParams, temperature: 0.8, max_tokens: 4000 }, requestOptions)
 
-    // Ensure arrays are properly formatted
-    if (!Array.isArray(analysisData.wcagCriteria)) analysisData.wcagCriteria = []
-    if (!Array.isArray(analysisData.implementationSteps)) analysisData.implementationSteps = []
-    if (!Array.isArray(analysisData.testingChecklist)) analysisData.testingChecklist = []
-    if (!Array.isArray(analysisData.relatedResources)) analysisData.relatedResources = []
+      const responseText = completion.choices[0]?.message?.content?.trim()
+      if (!responseText) throw new Error('No response from AI model')
 
-    // Validate severity
-    const validSeverities = ['critical', 'high', 'medium', 'low']
-    if (!validSeverities.includes(analysisData.severity)) {
-      analysisData.severity = 'medium'
-    }
+      const outcome = readIssueAnalysis(responseText)
+      if (!outcome.ok) {
+        console.error('Unusable accessibility analysis from the model:', outcome.reason, responseText.slice(0, 2000))
+        throw new Error(outcome.reason === 'incomplete' ? `Invalid response format: missing ${outcome.missing.join(', ')}` : 'Invalid response format from AI analysis')
+      }
+      const analysisData = outcome.analysis
 
-    if (user && !hasUnlimitedAccess) {
-      const creditResult = await useCredits(
-        'accessibility_audit_helper',
-        {
-          issueDescription: body.issueDescription.substring(0, 200),
-          techStack: body.techStack,
-          componentType: body.componentType,
-        },
-        {
+      // The run is recorded as paid for before the answer leaves the server.
+      const receipt = await run.finish({
+        inputData,
+        outputData: {
           issueTitle: analysisData.issueTitle,
           severity: analysisData.severity,
           wcagCriteriaCount: analysisData.wcagCriteria.length,
         },
-        user.id
-      )
+        processingTime: Date.now() - startedAt,
+      })
 
-      const result: AnalysisResult = {
-        ...analysisData,
-        creditsUsed: creditResult.creditsUsed,
-        remainingCredits: creditResult.remainingCredits
+      return NextResponse.json({ ...analysisData, ...receipt } as unknown as AnalysisResult)
+    } catch (error) {
+      if (error instanceof ToolRefusalError) return refusalResponse(error.refusal)
+      console.error('Error in accessibility analysis:', error)
+      // The credits or the free use go back: a failed, timed-out or abandoned run costs nothing.
+      await run.cancel('the analysis did not finish', { error, inputData, processingTime: Date.now() - startedAt })
+
+      if (isAbort(error)) {
+        return jsonError(504, 'The analysis took too long and was stopped. You were not charged. Please try again.', { code: 'TIMEOUT' })
       }
-
-      return NextResponse.json(result)
-    } else if (hasUnlimitedAccess) {
-      console.log('⚡ Processing with unlimited access - no limits applied')
-
-      const result: AnalysisResult = {
-        ...analysisData,
-        creditsUsed: 0,
-        remainingCredits: user ? await getUserCredits(user.id) : 0,
-        unlimitedAccess: true
-      }
-
-      return NextResponse.json(result)
-    } else {
-      await recordTrialUsage('accessibility_audit_helper')
-
-      const result: AnalysisResult = {
-        ...analysisData,
-        creditsUsed: 0,
-        remainingCredits: 0,
-        trialStatus: {
-          usageCount: 0,
-          remainingUses: 0,
-          limitReached: false
+      if (error instanceof Error) {
+        if (error.message.includes('insufficient_quota') || error.message.includes('rate_limit')) {
+          return jsonError(503, 'AI service temporarily unavailable. You were not charged. Please try again in a few minutes.')
+        }
+        if (error.message.includes('Invalid response format') || error.message.includes('No response from AI model')) {
+          return jsonError(422, 'Unable to process the analysis. You were not charged. Please try rephrasing your issue description.')
         }
       }
-
-      return NextResponse.json(result)
+      return jsonError(500, 'An error occurred while analyzing the accessibility issue. You were not charged. Please try again.')
     }
-
   } catch (error) {
-    console.error('Error in accessibility analysis:', error)
-    await logFailedToolRun({ userId: creditUserId, tool: 'accessibility_audit_helper', error })
-
-    if (error instanceof Error) {
-      if (error.message.includes('Insufficient credits')) {
-        return NextResponse.json(
-          { error: error.message, code: 'INSUFFICIENT_CREDITS' },
-          { status: 402 }
-        )
-      }
-
-      if (error.message.includes('User not found')) {
-        return NextResponse.json(
-          { error: 'User not found' },
-          { status: 404 }
-        )
-      }
-
-      if (error.message.includes('insufficient_quota') || error.message.includes('rate_limit')) {
-        return NextResponse.json(
-          { error: 'AI service temporarily unavailable. Please try again in a few minutes.' },
-          { status: 503 }
-        )
-      }
-      
-      if (error.message.includes('Invalid response format')) {
-        return NextResponse.json(
-          { error: 'Unable to process the analysis. Please try rephrasing your issue description.' },
-          { status: 422 }
-        )
-      }
-    }
-
-    return NextResponse.json(
-      { error: 'An error occurred while analyzing the accessibility issue. Please try again.' },
-      { status: 500 }
-    )
+    // Nothing was reserved yet if control reaches here.
+    console.error('Accessibility analysis request failed before it started:', error)
+    return jsonError(500, 'An error occurred while analyzing the accessibility issue. Please try again.')
   }
-} 
+}

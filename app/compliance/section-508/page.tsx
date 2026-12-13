@@ -9,6 +9,50 @@ import { RelatedContent } from "@/components/seo/related-content"
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { SourcesList } from "@/components/compliance/sources-list"
+import assessmentData from "@/lib/data/section-508-assessment.json"
+import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { SHARED_SOURCES, lawSource, siteSource } from "@/lib/data/sources"
+
+const assessmentPublished = new Date(`${assessmentData.source.published}T00:00:00Z`).toLocaleDateString("en-US", {
+  timeZone: "UTC",
+  month: "long",
+  year: "numeric",
+})
+
+// Every URL below is already used elsewhere on this site for the same statute or
+// figure (the laws tracker, the Section 508 assessment dataset, the Title II
+// data, and the sources list of /guides/vpat-request-deadline).
+const sources = [
+  {
+    label: "US Access Board, Revised 508 Standards (36 CFR part 1194)",
+    href: "https://www.access-board.gov/ict/",
+    note: "Final rule of 18 January 2017, which incorporates WCAG 2.0 Level A and AA by reference",
+  },
+  lawSource("section-508", "Section508.gov, the federal government's Section 508 site"),
+  {
+    label: "Section508.gov, laws and policies",
+    href: "https://www.section508.gov/manage/laws-and-policies/",
+  },
+  { ...SHARED_SOURCES.section508Buy, note: "How agencies evaluate accessibility when they buy" },
+  {
+    label: "Section508.gov, ACR and VPAT FAQ",
+    href: "https://www.section508.gov/sell/acr-vpat-faq/",
+  },
+  {
+    label: "Information Technology Industry Council (ITI), VPAT page",
+    href: "https://www.itic.org/policy/accessibility/vpat",
+    note: "The current template and its four editions",
+  },
+  {
+    label: `${assessmentData.source.publisher}, ${assessmentData.source.name}`,
+    href: assessmentData.source.url,
+    note: `Responses from ${assessmentData.totalAgencies} federal agencies`,
+  },
+  siteSource("/research/section-508-assessment", "Section 508 assessment, agency by agency (Accessibility.build)"),
+  { ...SHARED_SOURCES.titleIIDates, note: "The ADA Title II web rule and its WCAG 2.1 Level AA standard" },
+  SHARED_SOURCES.toolsBenchmark,
+]
 
 const pageTitle = "Section 508 Compliance: Requirements & VPAT Guide"
 
@@ -160,7 +204,7 @@ const testingApproaches = [
   },
   {
     name: "Automated scanning",
-    text: "Automated tools catch roughly a third of WCAG failures — missing alt text, contrast, form labels — quickly and at scale. Essential for regression coverage, insufficient alone for a conformance claim.",
+    text: `${AUTOMATED_COVERAGE.sentence} Automated checks find missing alt text, contrast failures and missing form labels quickly and at scale, which makes them essential for regression coverage and not enough alone for a conformance claim.`,
   },
   {
     name: "Assistive technology testing",
@@ -461,7 +505,25 @@ export default function Section508CompliancePage() {
               A defensible ACR combines all four: automated coverage for scale,
               Trusted Tester-style manual evaluation for rigor, assistive
               technology passes for real-world usability, and document/software
-              review for the non-web scope that makes Section 508 unusual.
+              review for the non-web scope that makes Section 508 unusual. The
+              automated coverage figure comes from our{" "}
+              <Link href={AUTOMATED_COVERAGE.benchmarkRoute} className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                accessibility testing tools benchmark
+              </Link>
+              , which measured seeded defects on one test page, not issues on
+              real sites.
+            </p>
+          </section>
+
+          <section className="prose prose-slate dark:prose-invert max-w-none mb-12">
+            <h2>How agencies are doing</h2>
+            <p>
+              The {assessmentData.source.publisher} publishes an annual{" "}
+              <a href={assessmentData.source.url}>Governmentwide Section 508 Assessment</a>.
+              The {assessmentData.fiscalYear} edition, published in {assessmentPublished}, covers{" "}
+              {assessmentData.totalAgencies} federal agencies and rates each on conformance
+              and program maturity. We chart the results agency by agency in our{" "}
+              <Link href="/research/section-508-assessment">Section 508 assessment study</Link>.
             </p>
           </section>
 
@@ -526,6 +588,8 @@ export default function Section508CompliancePage() {
             </div>
           </section>
 
+          <SourcesList sources={sources} className="mb-12" />
+
           <section className="mb-4">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
               Keep exploring
@@ -566,7 +630,7 @@ export default function Section508CompliancePage() {
         </article>
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/compliance/section-508"
             content="section 508 compliance VPAT accessibility conformance report federal procurement trusted tester WCAG audit"
             maxItems={6}
           />

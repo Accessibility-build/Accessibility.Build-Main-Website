@@ -67,26 +67,24 @@ If Cloudflare's reviewers insist that requested pages also obey `*`, flip it in 
 
 ## Cloudflare submission form
 
-Where: Cloudflare dashboard, **Manage Account > Configurations > Bot Submission Form**. Newer
-docs call the same thing the BotBase submission form
-(`https://dash.cloudflare.com/?to=/:account/application-security/botbase/form`). Cloudflare's
-BotBase page says BotBase is for Enterprise Bot Management customers; if the form is missing on our
-plan, use Cloudflare's public verified-bot request route from the verified bots docs instead.
+Where: Cloudflare dashboard, **Application security > BotBase > Submission form**
+(`https://dash.cloudflare.com/?to=/:account/application-security/botbase/form`). Status shows under
+**Submission history**. Filled on 2026-12-07 with these values (the form's own fields):
 
 | Field | Value |
 |---|---|
 | Bot name | AccessibilityBuildBot |
-| Operator | Accessibility.build |
-| Category | Accessibility ("Scans websites to identify their accessibility"). Behaviour, if asked: Agent (user-directed); the scope checker is site auditing |
-| Access | Direct (we are the only operator; visitors only choose the URL) |
-| Documentation URL | https://accessibility.build/bot |
-| User agent / match pattern | `AccessibilityBuildBot/` (token appears in every request; the browser form appends it to a HeadlessChrome UA) |
-| Verification method | Request Signature (Web Bot Auth) |
-| Validation instructions / key directory | https://accessibility.build/.well-known/http-message-signatures-directory |
-| Signature-Agent | `"https://accessibility.build"` |
-| IP ranges | None: runs on Vercel serverless with no fixed egress |
-| robots.txt | Obeys groups naming AccessibilityBuildBot; crawler-discovered pages also obey `*` and Crawl-delay |
-| Contact | contact@accessibility.build |
+| Bot documentation URL | https://accessibility.build/bot |
+| Operator | Accessibility.build (new operator) |
+| Short description (max 120 chars) | Accessibility checker. Loads a page only when a person asks one of our tools to check it. Signed with Web Bot Auth. |
+| Access type | Intermediary (every fetch is started by a visitor using our tools; we run the software). Direct was rejected on 2026-12-07: "The access level in this submission doesn't match what the bot's documentation page describes." Access type cannot be edited after submitting; cancel and resubmit instead |
+| Categories | SEO ("site auditing, and accessibility checks"), Agent (user-directed). The form has no separate Accessibility category |
+| Content use | Immediate (content used to answer the current request only) |
+| Identity attestation method | Web Bot Auth |
+| Signature URL | https://accessibility.build/.well-known/http-message-signatures-directory |
+
+If any of these stop being true (for example a tool starts keeping fetched content), update the
+submission from Submission history and `/bot` together.
 
 ## Rotating the key
 

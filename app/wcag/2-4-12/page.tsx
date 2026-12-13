@@ -571,7 +571,7 @@ a, button, input, select, textarea, [tabindex] {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-4-12"
             content="focus not obscured enhanced keyboard focus hidden sticky header sticky footer cookie banner scroll-padding scroll-margin focus visible focus appearance WCAG 2.2 new criteria navigable WCAG 2.4.12 Level AAA"
             maxItems={6}
           />

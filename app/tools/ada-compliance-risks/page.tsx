@@ -129,7 +129,7 @@ export default function ADAComplianceRisksPage() {
 
           {/* Related Content */}
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/ada-compliance-risks"
               content="ADA compliance legal risk accessibility lawsuit WCAG"
               title="Related Tools & Resources"
               maxItems={4}

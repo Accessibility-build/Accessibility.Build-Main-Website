@@ -3,14 +3,25 @@ import { Webhook } from 'svix'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { users, creditTransactions } from '@/lib/db/schema'
-import { eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { errorLogger } from '@/lib/error-logger'
-import { sendWelcomeEmail, sendServicesIntroEmail } from '@/lib/email/service'
+import { isEmailServiceEnabled } from '@/lib/email/resend'
+import { isServiceLevelEmailError, isSyntheticEmail, sendWelcomeEmail } from '@/lib/email/service'
 import { getPostHogClient } from '@/lib/posthog-server'
 
 export const runtime = 'nodejs'
+export const maxDuration = 60
 
 const DEFAULT_CREDITS = 100
+
+/**
+ * A user.created event for an account older than this is a replay (Clerk can
+ * redeliver old messages from its dashboard), not a new sign-up. It gets no
+ * welcome email and no sign-up event, so people who joined long ago are never
+ * welcomed out of the blue. Clerk's own retries of a failed delivery finish
+ * within about a day and a half, well inside the window.
+ */
+const SIGNUP_EVENT_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000
 
 const webhookEventSchema = z.object({
   type: z.string().min(1),
@@ -132,6 +143,130 @@ async function syncUserIdentity(params: {
   }
 }
 
+/**
+ * Once-per-user markers kept in users.metadata. Each is claimed with a single
+ * UPDATE that only matches while the marker is unset, so two deliveries of the
+ * same event, or the webhook racing the bootstrap in lib/credits.ts, cannot
+ * both win.
+ */
+type SignupFlag = 'welcomeEmailSentAt' | 'signupTrackedAt'
+
+const SIGNUP_FLAG_VALUE = {
+  welcomeEmailSentAt: sql`${users.metadata}->>'welcomeEmailSentAt'`,
+  signupTrackedAt: sql`${users.metadata}->>'signupTrackedAt'`,
+} as const
+
+async function claimSignupFlag(userId: string, flag: SignupFlag): Promise<boolean> {
+  const patch = JSON.stringify({ [flag]: new Date().toISOString() })
+
+  const claimed = await db
+    .update(users)
+    .set({
+      metadata: sql`(case when jsonb_typeof(${users.metadata}) = 'object' then ${users.metadata} else '{}'::jsonb end) || ${patch}::jsonb`,
+    })
+    .where(and(eq(users.id, userId), sql`${SIGNUP_FLAG_VALUE[flag]} is null`))
+    .returning({ id: users.id })
+
+  return claimed.length > 0
+}
+
+/** Gives the welcome claim back when the email did not go out, so a redelivery can try again. */
+async function releaseWelcomeClaim(userId: string) {
+  await db
+    .update(users)
+    .set({ metadata: sql`${users.metadata} - 'welcomeEmailSentAt'::text` })
+    .where(eq(users.id, userId))
+}
+
+/**
+ * Runs for user.created events only, after the user row exists, whichever
+ * path created it: this webhook, or the bootstrap in lib/credits.ts, which
+ * gets there first for almost every account. Sends the welcome email exactly
+ * once and records the sign-up in analytics exactly once.
+ *
+ * Returns 'retry' when the welcome email was claimed but the email service
+ * could not take it (rate limit, outage, configuration). The claim is released
+ * and the webhook answers 503, so Clerk delivers the event again and the next
+ * attempt sends it. Resend's idempotency key (welcome/<user id>) covers the
+ * case where the first attempt did get through.
+ */
+async function completeSignup(userData: ClerkUserData): Promise<'done' | 'retry'> {
+  const createdAt = parseClerkDate(userData.created_at)
+  if (Date.now() - createdAt.getTime() > SIGNUP_EVENT_MAX_AGE_MS) {
+    console.log(`[clerk:webhook] user.created for ${userData.id} is a replay of an old sign-up; no welcome email sent`)
+    return 'done'
+  }
+
+  const defaultCredits = getDefaultCredits()
+
+  try {
+    const posthog = getPostHogClient()
+    if (posthog && (await claimSignupFlag(userData.id, 'signupTrackedAt'))) {
+      posthog.capture({
+        distinctId: userData.id,
+        event: 'user_signed_up',
+        properties: {
+          initial_credits: defaultCredits,
+        },
+      })
+      posthog.identify({
+        distinctId: userData.id,
+        properties: {
+          createdAt: createdAt.toISOString(),
+        },
+      })
+      await posthog.flush()
+    }
+  } catch (error) {
+    // Analytics must never cost someone their welcome email.
+    console.error(`[clerk:webhook] Could not record sign-up for ${userData.id}:`, error)
+  }
+
+  // Only the address Clerk sent. The bootstrap's placeholder addresses
+  // (clerk-...@users.accessibility.build) are never mailed.
+  const email = (userData.email_addresses[0]?.email_address ?? '').trim().toLowerCase()
+  if (!email || isSyntheticEmail(email)) return 'done'
+
+  // With email switched off there is nothing to send, so nothing is claimed.
+  if (!isEmailServiceEnabled()) return 'done'
+
+  // False when it was already sent, or when no row exists under this Clerk ID
+  // (the address belongs to an older account, which is not a new user).
+  if (!(await claimSignupFlag(userData.id, 'welcomeEmailSentAt'))) return 'done'
+
+  const result = await sendWelcomeEmail({
+    type: 'welcome',
+    userId: userData.id,
+    recipient: {
+      email,
+      firstName: userData.first_name ?? null,
+      lastName: userData.last_name ?? null,
+    },
+    credits: defaultCredits,
+  })
+
+  if (result.success) {
+    console.log(`[clerk:webhook] Welcome email sent for ${userData.id}`)
+    return 'done'
+  }
+
+  // The marker means "sent", so it comes off again when nothing went out.
+  await releaseWelcomeClaim(userData.id)
+
+  if (result.skipped) return 'done'
+
+  errorLogger.logMajorError('Welcome email was not sent', {
+    component: 'clerk-webhook-welcome-email',
+    userId: userData.id,
+    error: new Error(result.error || 'Unknown email failure'),
+  })
+
+  // A rate limit, an outage or a configuration problem can clear up, so Clerk
+  // is asked to deliver the event again. A refusal of this one address will
+  // be the same next time, so that is logged above and left there.
+  return isServiceLevelEmailError(result) ? 'retry' : 'done'
+}
+
 export async function POST(req: NextRequest) {
   const webhookSecret = getWebhookSecret()
 
@@ -200,6 +335,13 @@ export async function POST(req: NextRequest) {
           )
         }
         await handleUserCreated(parsedUser.data)
+
+        if ((await completeSignup(parsedUser.data)) === 'retry') {
+          return NextResponse.json(
+            { error: 'Welcome email could not be sent; deliver this event again', eventType: type, eventId: svixId },
+            { status: 503 }
+          )
+        }
         break
       }
       case 'user.updated': {
@@ -244,7 +386,10 @@ async function handleUserCreated(userData: ClerkUserData) {
     const createdAt = parseClerkDate(userData.created_at)
     const updatedAt = parseClerkDate(userData.updated_at, createdAt)
     
-    // Check if user already exists (shouldn't happen, but safety check)
+    // The usual case: the bootstrap in lib/credits.ts created the row on the
+    // user's first request, before this event arrived. The welcome email and
+    // the sign-up event do not depend on which path gets here first; see
+    // completeSignup, which the user.created case runs after this function.
     const existingUser = await db.query.users.findFirst({
       where: eq(users.id, userData.id)
     })
@@ -319,45 +464,9 @@ async function handleUserCreated(userData: ClerkUserData) {
       })
     })
 
-    const posthog = getPostHogClient()
-    if (posthog) {
-      posthog.capture({
-        distinctId: userData.id,
-        event: 'user_signed_up',
-        properties: {
-          initial_credits: defaultCredits,
-        },
-      })
-      posthog.identify({
-        distinctId: userData.id,
-        properties: {
-          createdAt: createdAt.toISOString(),
-        },
-      })
-      await posthog.flush()
-    }
-
-    // Send welcome email (fire-and-forget — never blocks webhook response)
-    sendWelcomeEmail({
-      type: 'welcome',
-      recipient: {
-        email: safeEmail,
-        firstName: userData.first_name ?? null,
-        lastName: userData.last_name ?? null,
-      },
-      credits: defaultCredits,
-    })
-
-    // Send services intro email (fire-and-forget — second email after signup)
-    sendServicesIntroEmail({
-      type: 'services_intro',
-      recipient: {
-        email: safeEmail,
-        firstName: userData.first_name ?? null,
-        lastName: userData.last_name ?? null,
-      },
-    })
-
+    // No email and no analytics here. completeSignup does both, once per
+    // user, for user.created events. The services intro is marketing and is
+    // no longer sent on sign-up at all.
     console.log(`Successfully created user ${userData.id} with ${defaultCredits} credits`)
 
   } catch (error) {

@@ -348,7 +348,7 @@ export default function DisabilityStatisticsPage() {
                   { key: "trend", label: "2016 to 2022 trend" },
               ]}
             />
-            <RelatedContent
+            <RelatedContent excludeUrl="/research/disability-statistics"
               content="disability statistics prevalence cognitive vision hearing mobility accessibility business case WCAG contrast reflow plain language keyboard"
               maxItems={3}
             />

@@ -22,6 +22,12 @@ import {
   Compass,
 } from "lucide-react"
 import { getRouteDate } from "@/lib/site-routes"
+import { getWCAGStats } from "@/lib/wcag-data"
+import { getWcagVersionRows, WCAG_VERSION_SUMMARY_SENTENCE } from "@/lib/data/wcag-version-by-law"
+
+// Which WCAG version the main laws name, read from the table behind /compliance
+// so this page cannot drift from it.
+const [titleIIRow, section508Row, wadRow] = getWcagVersionRows(["ada-title-ii", "section-508", "eu-wad"])
 
 export const metadata = createMetadata({
   title: "WCAG 3.0 vs WCAG 2.2: Key Differences & Changes",
@@ -52,7 +58,7 @@ const faqs = [
   {
     question: "Can I use WCAG 3.0 for legal compliance today?",
     answer:
-      "No. WCAG 3.0 is currently a Working Draft and is not referenced by any law or regulation. For legal compliance, use WCAG 2.2 Level AA, which is referenced by the ADA, Section 508, EN 301 549, and the European Accessibility Act. It will take years after WCAG 3.0 is finalized for regulatory bodies to update their legal references.",
+      `No. WCAG 3.0 is currently a Working Draft and is not referenced by any law or regulation. Laws that name a WCAG version name a 2.x version. ${WCAG_VERSION_SUMMARY_SENTENCE} WCAG 2.2 Level AA is the current W3C Recommendation and the sensible target: WCAG 2.x versions are backwards compatible, so content that meets 2.2 AA also meets those earlier baselines. The table at accessibility.build/compliance lists the version each law names, with its source. It will take years after WCAG 3.0 is finalized for regulatory bodies to update their legal references.`,
   },
   {
     question: "Is WCAG 3.0 harder to meet than WCAG 2.2?",
@@ -79,7 +85,7 @@ const comparisonRows = [
   },
   {
     dimension: "Structure",
-    wcag22: "4 principles, 13 guidelines, 86 success criteria",
+    wcag22: `4 principles, 13 guidelines, ${getWCAGStats().total} success criteria`,
     wcag30: "12 categories, guidelines, requirements, methods",
   },
   {
@@ -99,7 +105,7 @@ const comparisonRows = [
   },
   {
     dimension: "Legal Status",
-    wcag22: "Referenced in ADA, Section 508, EN 301 549, EAA",
+    wcag22: `Laws name WCAG 2.x, mostly earlier versions: ${titleIIRow.version} in the ADA Title II rule, ${section508Row.version} in Section 508, ${wadRow.version} for the EU public sector`,
     wcag30: "Not yet referenced in law",
   },
 ]
@@ -108,7 +114,7 @@ const staysSame = [
   {
     title: "WCAG 2.x Not Deprecated",
     description:
-      "WCAG 2.2 remains a valid, stable W3C Recommendation. It continues to be the required standard for legal compliance worldwide and will not be deprecated when WCAG 3.0 is released.",
+      "WCAG 2.2 remains a valid, stable W3C Recommendation. Laws that name a WCAG version name a 2.x version, and WCAG 2.x will not be deprecated when WCAG 3.0 is released.",
     icon: ShieldCheck,
   },
   {
@@ -412,6 +418,13 @@ export default function WCAG3ComparisonPage() {
               </div>
             ))}
           </div>
+          <p className="mt-4 text-sm text-slate-600 dark:text-slate-400">
+            The laws do not all name the same WCAG version. The{" "}
+            <Link href="/compliance" className="font-medium text-blue-700 dark:text-blue-300 underline underline-offset-2 hover:decoration-2">
+              compliance hub
+            </Link>{" "}
+            has a table of the version each law names, with the source for each.
+          </p>
         </div>
       </section>
 
@@ -567,7 +580,7 @@ export default function WCAG3ComparisonPage() {
 
       {/* Related Content */}
       <section className="container-wide py-12 md:py-16">
-        <RelatedContent content="WCAG 3.0 vs WCAG 2.2 comparison accessibility standards conformance compliance" maxItems={3} />
+        <RelatedContent excludeUrl="/wcag-3/comparison" content="WCAG 3.0 vs WCAG 2.2 comparison accessibility standards conformance compliance" maxItems={3} />
       </section>
     </div>
   )

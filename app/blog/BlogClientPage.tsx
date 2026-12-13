@@ -72,14 +72,15 @@ export default function BlogClientPage({
       {/* Main Content - Two Column Layout */}
       <section className="pb-20 px-4">
         <div className="max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-3 gap-8 lg:gap-12">
+          {/* grid-cols-1 and min-w-0: without a base column the track grows to its widest child and the page scrolls sideways at 320px. */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
             {/* Main Content - Left Column (2/3 width) */}
-            <div className="lg:col-span-2">
+            <div className="min-w-0 lg:col-span-2">
               <BlogListing posts={blogPosts} />
             </div>
 
             {/* Sidebar - Right Column (1/3 width) */}
-            <div className="lg:col-span-1">
+            <div className="min-w-0 lg:col-span-1">
               <BlogSidebar posts={blogPosts} />
             </div>
           </div>
@@ -241,7 +242,8 @@ function AuthorInfo({ author, image, size = "base" }: { author: string; image?: 
         <AuthorAvatar name={author} image={image} sizes="40px" textClassName={size === "sm" ? "text-xs" : "text-sm"} />
       </div>
       <div className="min-w-0">
-        <div className={`font-medium text-slate-900 dark:text-white ${textSize} truncate`}>{author}</div>
+        {/* Wraps between words on narrow screens instead of being cut short with an ellipsis. */}
+        <div className={`font-medium text-slate-900 dark:text-white ${textSize}`}>{author}</div>
       </div>
     </div>
   );

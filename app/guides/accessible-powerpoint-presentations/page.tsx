@@ -424,7 +424,7 @@ export default function AccessiblePowerPointGuidePage() {
                   Avoid tricks such as white text on a white background or a tiny font. They are fragile: the text
                   can reappear for someone using a high contrast theme or change colour when the theme changes.
                 </p>
-                <div tabIndex={0} role="region" aria-label="Examples of weak and better slide titles" className="not-prose overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 my-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+                <div tabIndex={0} role="region" aria-label="Examples of weak and better slide titles" className="not-prose overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 my-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                   <table className="w-full text-sm text-left">
                     <caption className="sr-only">Examples of weak and better slide titles</caption>
                     <thead className="bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white">
@@ -888,7 +888,7 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   net, but it leaves gaps.
                 </p>
               </div>
-              <div tabIndex={0} role="region" aria-label="Which PowerPoint accessibility issues Microsoft's published checker rules cover, which the free checker on this site covers, and what needs a manual check" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 mt-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+              <div tabIndex={0} role="region" aria-label="Which PowerPoint accessibility issues Microsoft's published checker rules cover, which the free checker on this site covers, and what needs a manual check" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 mt-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
                     Which PowerPoint accessibility issues Microsoft&apos;s published checker rules cover, which the free
@@ -1262,7 +1262,7 @@ Chart                  3. Chart 3             Title 1      <- read first`}
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessible-powerpoint-presentations"
                 content="powerpoint presentation slides accessibility pptx slide titles reading order alt text decorative charts smartart tables contrast captions video audio transcript animation pdf export document accessibility word office screen reader"
                 title="Related Guides & Tools"
                 maxItems={6}

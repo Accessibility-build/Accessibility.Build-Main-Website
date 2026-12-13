@@ -1274,7 +1274,7 @@ export default function AccessibleDataTablesGuidePage() {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessible-data-tables"
                 content="accessible data tables html table accessibility th scope col row table caption headers id attribute complex table responsive accessible table aria-sort sortable table screen reader table navigation data table vs layout table role=table semantic html table header association 1.3.1 info and relationships 1.4.10 reflow 2.4.6 headings and labels data grid using aria"
                 title="Related Guides & References"
                 maxItems={6}

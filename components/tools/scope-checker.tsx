@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { useAuth } from "@clerk/nextjs"
 import { toast } from "sonner"
 import {
   AlertTriangle,
@@ -78,6 +79,10 @@ export default function ScopeChecker() {
   const [isRunning, setIsRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<ScopeCheckerResult | null>(null)
+  // The crawl is capped at 200 pages without an account and 1,000 when signed in (enforced by the API).
+  const { isSignedIn } = useAuth()
+  const pageCap = isSignedIn ? 1000 : 200
+  const [accessNote, setAccessNote] = useState<string | null>(null)
 
   const allUrls = useMemo<UrlRow[]>(() => {
     if (!result) {
@@ -121,6 +126,7 @@ export default function ScopeChecker() {
     setIsRunning(true)
     setError(null)
     setResult(null)
+    setAccessNote(null)
 
     try {
       const response = await fetch("/api/tools/scope-checker", {
@@ -144,6 +150,8 @@ export default function ScopeChecker() {
 
       const nextResult = data as ScopeCheckerResult
       setResult(nextResult)
+      const access = (data as { access?: { capped?: boolean; message?: string } }).access
+      setAccessNote(access?.capped && access.message ? access.message : null)
       toast.success(`Scope check completed: ${nextResult.discoveredUrls} URLs discovered`)
     } catch (runError) {
       const message = runError instanceof Error ? runError.message : "Failed to run scope checker"
@@ -231,10 +239,14 @@ export default function ScopeChecker() {
                 id="scope-max-pages"
                 type="number"
                 min={10}
-                max={1000}
-                value={maxPages}
-                onChange={(event) => setMaxPages(Math.min(1000, Math.max(10, Number.parseInt(event.target.value || "200", 10))))}
+                max={pageCap}
+                value={Math.min(maxPages, pageCap)}
+                aria-describedby="scope-max-pages-help"
+                onChange={(event) => setMaxPages(Math.min(pageCap, Math.max(10, Number.parseInt(event.target.value || "200", 10))))}
               />
+              <p id="scope-max-pages-help" className="text-xs text-slate-600 dark:text-slate-400">
+                {isSignedIn ? "Up to 1,000 pages per crawl." : "Up to 200 pages without an account. Sign in for up to 1,000."}
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -256,6 +268,7 @@ export default function ScopeChecker() {
                 </Label>
                 <Switch
                   id="scope-subdomains"
+                  aria-label="Include Subdomains"
                   checked={includeSubdomains}
                   onCheckedChange={setIncludeSubdomains}
                 />
@@ -293,6 +306,12 @@ export default function ScopeChecker() {
             Running chunked crawl and sitemap discovery. This run will stop automatically within 2 minutes.
           </AlertDescription>
         </Alert>
+      )}
+
+      {accessNote && (
+        <p role="status" className="rounded-md border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+          {accessNote}
+        </p>
       )}
 
       {error && (

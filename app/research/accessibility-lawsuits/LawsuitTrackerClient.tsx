@@ -1,18 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts"
+import { LazyRecharts } from "@/components/research/lazy-recharts"
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -179,6 +168,8 @@ export function LawsuitTrackerClient() {
             role="img"
             aria-label="Area chart of federal website-accessibility lawsuits from 2018 through 2025. Filings rose from 2,258 in 2018 to 3,117 in 2025, with a high of 3,255 in 2022."
           >
+            <LazyRecharts>
+              {({ ResponsiveContainer, Area, AreaChart, CartesianGrid, Tooltip, XAxis, YAxis }) => (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={lawsuitsByYear} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
@@ -222,6 +213,8 @@ export function LawsuitTrackerClient() {
                 />
               </AreaChart>
             </ResponsiveContainer>
+              )}
+            </LazyRecharts>
           </div>
           <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-slate-200 bg-slate-200 dark:border-slate-700 dark:bg-slate-700 sm:hidden">
             {lawsuitsByYear.map((item) => (
@@ -309,6 +302,8 @@ export function LawsuitTrackerClient() {
             role="img"
             aria-label="Horizontal bar chart showing e-commerce and retail as the largest reported industry category at 70 percent, followed by food and beverage at 21 percent."
           >
+            <LazyRecharts>
+              {({ ResponsiveContainer, Bar, BarChart, CartesianGrid, Cell, Tooltip, XAxis, YAxis }) => (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={industryChartData} layout="vertical" margin={{ top: 5, right: 45, left: 10, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} className="stroke-slate-200 dark:stroke-slate-700" />
@@ -332,6 +327,8 @@ export function LawsuitTrackerClient() {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+              )}
+            </LazyRecharts>
           </div>
         </ChartSection>
       </section>

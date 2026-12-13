@@ -598,7 +598,7 @@ h1 {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/1-4-4"
             content="resize text 200 percent browser zoom text scaling low vision rem units viewport meta user-scalable pinch zoom reflow text spacing fixed height overflow hidden clipped text WCAG 1.4.4 Level AA distinguishable"
             maxItems={6}
           />

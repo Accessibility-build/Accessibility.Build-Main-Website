@@ -615,7 +615,7 @@ helpButton.addEventListener("click", () => {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-2-1"
             content="on focus change of context focus accessibility onfocus popup new window keyboard navigation predictable focus order focus visible screen reader focus unexpected navigation WCAG 3.2.1 Level A understandable"
             maxItems={6}
           />

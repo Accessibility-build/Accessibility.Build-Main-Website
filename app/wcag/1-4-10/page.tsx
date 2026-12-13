@@ -686,7 +686,7 @@ body { font-size: 100%; }      /* respect the user's default */
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/1-4-10"
             content="reflow responsive design 320 CSS pixels 400% zoom horizontal scrolling low vision magnification resize text zoom accessibility mobile accessibility single column layout viewport meta WCAG 1.4.10 Level AA WCAG 2.2 perceivable distinguishable"
             maxItems={6}
           />

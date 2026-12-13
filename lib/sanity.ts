@@ -1,6 +1,8 @@
+import 'server-only'
 import { createClient } from '@sanity/client'
-import imageUrlBuilder from '@sanity/image-url'
 
+// The Sanity client and its read token belong on the server. Image URLs are built without the
+// client, in components/sanity/image-url.ts (`urlFor`), so nothing a browser bundle needs lives here.
 export const client = createClient({
   projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!,
   dataset: process.env.NEXT_PUBLIC_SANITY_DATASET!,
@@ -12,12 +14,6 @@ export const client = createClient({
   // blog index and sitemap.
   perspective: 'published',
 })
-
-const builder = imageUrlBuilder(client)
-
-export function urlFor(source: any) {
-  return builder.image(source)
-}
 
 // Blog post queries
 export async function getBlogPosts() {

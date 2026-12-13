@@ -4,6 +4,7 @@ import { ServiceHero } from "@/components/services/service-hero"
 import { ProcessSteps } from "@/components/services/process-steps"
 import { FAQSection } from "@/components/services/faq-section"
 import { ServicePricing } from "@/components/services/service-pricing"
+import { ServiceProof } from "@/components/services/service-proof"
 import { ServiceStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { Button } from "@/components/ui/button"
 import { servicePricing, toStructuredOffers } from "@/lib/service-pricing"
@@ -247,7 +248,7 @@ export default function AccessibilityAuditsPage() {
 
       <section className="py-16 bg-muted/30 rounded-3xl px-8">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold mb-4">Our Audit Process</h2>
+          <h2 className="text-3xl font-bold mb-4">My Audit Process</h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
             Every audit follows the same steps against WCAG 2.2, so you know in advance what is tested, how, and how
             the findings are documented.
@@ -255,6 +256,8 @@ export default function AccessibilityAuditsPage() {
         </div>
         <ProcessSteps steps={auditProcess} />
       </section>
+
+      <ServiceProof />
 
       <ServicePricing pricing={servicePricing.audits} />
 
@@ -264,7 +267,7 @@ export default function AccessibilityAuditsPage() {
         <div className="bg-primary/5 rounded-3xl p-8 md:p-12 border border-primary/20 text-center">
           <h2 className="text-3xl font-bold mb-4">Ready to Make Your Digital Products Accessible?</h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto mb-8">
-            Choose a published package or send us your scope for a fixed project total before work begins.
+            Choose a published package or send me your scope for a fixed project total before work begins.
             Comparing quotes? See{" "}
             <Link href="/guides/accessibility-audit-cost" className="font-medium text-primary underline underline-offset-4">
               what accessibility audits cost elsewhere

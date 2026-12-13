@@ -127,7 +127,7 @@ export default function JsonFormatterPage() {
           </div>
 
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/json-formatter"
               content="json formatter validator developer tools api debugging"
               title="Related Tools & Resources"
               maxItems={3}

@@ -27,6 +27,7 @@ import {
 import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
 
 const pageTitle = "Angular Accessibility Guide"
 const pageDescription =
@@ -923,10 +924,14 @@ export class DisclosureComponent {
                 8. Testing &amp; Tooling
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                Automated checks catch a meaningful share of issues and stop
-                regressions — but they find roughly a third to a half of WCAG
-                problems, so they supplement rather than replace manual testing.
-                Layer three tools into your Angular workflow:
+                Automated checks stop regressions, but they find only part of
+                what is wrong: in our{" "}
+                <Link href={AUTOMATED_COVERAGE.benchmarkRoute} className="underline underline-offset-2 hover:decoration-2">
+                  four-tool benchmark
+                </Link>
+                , each checker found {AUTOMATED_COVERAGE.benchmarkRange} of
+                the seeded defects. They supplement manual testing and do not
+                replace it. Layer three tools into your Angular workflow:
               </p>
               <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`// 1. Lint templates — @angular-eslint accessibility rules
 //    Enable in your ESLint config for *.html templates:

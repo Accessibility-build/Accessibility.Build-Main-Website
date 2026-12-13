@@ -1118,7 +1118,7 @@ export default function HowToWriteAltTextGuidePage() {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/how-to-write-alt-text"
                 content="alt text alternative text image accessibility alt attribute decorative images empty alt functional images logo alt text icon button svg role img figure figcaption long description complex images charts graphs data tables images of text screen reader wcag 1.1.1 non-text content link purpose 2.4.4 4.1.2 1.4.5 social media alt text instagram"
                 title="Related Guides & Tools"
                 maxItems={6}

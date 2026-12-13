@@ -249,13 +249,13 @@ export default function WebAccessibilityStatisticsPage() {
             <nav aria-label="Breadcrumb" className="mb-6">
               <ol className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
-                  <Link href="/" className="hover:text-teal-700 dark:hover:text-teal-300">
+                  <Link href="/" className="inline-flex min-h-6 items-center hover:text-teal-700 dark:hover:text-teal-300">
                     Home
                   </Link>
                 </li>
                 <li aria-hidden="true">/</li>
                 <li>
-                  <Link href="/research" className="hover:text-teal-700 dark:hover:text-teal-300">
+                  <Link href="/research" className="inline-flex min-h-6 items-center hover:text-teal-700 dark:hover:text-teal-300">
                     Research
                   </Link>
                 </li>
@@ -397,7 +397,7 @@ export default function WebAccessibilityStatisticsPage() {
             <PreferredSource className="mt-14 max-w-[68ch]" />
 
             <div className="mt-14">
-              <RelatedContent
+              <RelatedContent excludeUrl="/research/web-accessibility-statistics"
                 content="accessibility statistics disability screen reader lawsuits WebAIM research data"
                 title="Related reading"
                 maxItems={4}

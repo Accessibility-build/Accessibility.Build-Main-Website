@@ -3,56 +3,9 @@ import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { clampDescription } from "@/lib/metadata"
-
-export const metadata: Metadata = {
-  title: "Web Accessibility Glossary: 50+ Terms Explained",
-  description:
-    clampDescription("Plain-language definitions of 100 web accessibility terms — WCAG, ARIA, alt text, screen readers, VPAT, EAA, Section 508, and more — in one A-Z glossary."),
-  keywords: [
-    "accessibility glossary",
-    "web accessibility terms",
-    "what is wcag",
-    "what is aria",
-    "what is alt text",
-    "what is a screen reader",
-    "what is a vpat",
-    "accessibility definitions",
-    "a11y glossary",
-    "wcag terminology",
-  ],
-  alternates: {
-    canonical: "/glossary",
-  },
-  openGraph: {
-    title: "Web Accessibility Glossary: 50+ Terms Explained",
-    description:
-      "Plain-language definitions of 100 web accessibility terms — WCAG, ARIA, alt text, screen readers, VPAT, EAA, Section 508, and more — in one A-Z glossary.",
-    url: "https://accessibility.build/glossary",
-    type: "article",
-    siteName: "Accessibility.build",
-    images: [
-      {
-        url: "/api/og?title=Web%20Accessibility%20Glossary&section=Reference",
-        width: 1200,
-        height: 630,
-        alt: "Web Accessibility Glossary",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Web Accessibility Glossary: 50+ Terms Explained",
-    description:
-      "Plain-language definitions of 100 web accessibility terms — WCAG, ARIA, alt text, screen readers, VPAT, EAA, Section 508, and more — in one A-Z glossary.",
-    images: [
-      {
-        url: "/api/og?title=Web%20Accessibility%20Glossary&section=Reference",
-        width: 1200,
-        height: 630,
-      },
-    ],
-  },
-}
+import { EN_301_549_V4_CITATION_SHORT } from "@/lib/data/en-301-549-citation"
+import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { getWCAGStats } from "@/lib/wcag-data"
 
 interface GlossaryTerm {
   term: string
@@ -163,7 +116,7 @@ const terms: GlossaryTerm[] = [
     term: "EN 301 549",
     id: "en-301-549",
     definition:
-      "The European standard for accessibility of information and communication technology, covering websites, apps, documents, hardware, and support services. Its web requirements incorporate WCAG 2.1 Level AA. It is the harmonized standard used to show compliance with both the EU Web Accessibility Directive and the European Accessibility Act.",
+      `The European standard for accessibility of information and communication technology, covering websites, apps, documents, hardware, and support services. The web requirements of version 3.2.1 incorporate WCAG 2.1 Level AA. That version is the edition cited in the Official Journal for the EU Web Accessibility Directive and the working benchmark for the European Accessibility Act. Version 4.1.1, which incorporates WCAG 2.2, was ${EN_301_549_V4_CITATION_SHORT}. See the [EN 301 549 guide](/compliance/en-301-549).`,
   },
   {
     term: "Focus Indicator",
@@ -283,7 +236,7 @@ const terms: GlossaryTerm[] = [
     term: "Success Criterion",
     id: "success-criterion",
     definition:
-      "A single testable requirement in WCAG, identified by number and name — for example, 1.4.3 Contrast (Minimum). Each success criterion is assigned a conformance level (A, AA, or AAA) and is written so that testers can objectively determine pass or fail. WCAG 2.2 contains 86 success criteria in total; browse them all in our [WCAG reference](/wcag).",
+      `A single testable requirement in WCAG, identified by number and name, for example 1.4.3 Contrast (Minimum). Each success criterion is assigned a conformance level (A, AA, or AAA) and is written so that testers can objectively determine pass or fail. WCAG 2.2 contains ${getWCAGStats().total} success criteria in total; browse them all in our [WCAG reference](/wcag).`,
   },
   {
     term: "Switch Access",
@@ -361,7 +314,7 @@ const terms: GlossaryTerm[] = [
     term: "Web Accessibility Audit",
     id: "web-accessibility-audit",
     definition:
-      "A systematic evaluation of a website or app against an accessibility standard, usually WCAG 2.1 or 2.2 AA. A thorough audit combines automated scanning (which finds roughly a third of issues) with manual keyboard testing and [screen reader testing](/guides/screen-reader-testing), and produces a prioritized report of failures with remediation guidance.",
+      `A systematic evaluation of a website or app against an accessibility standard, usually WCAG 2.1 or 2.2 AA. A thorough audit combines automated scanning with manual keyboard testing and [screen reader testing](/guides/screen-reader-testing), and produces a prioritized report of failures with remediation guidance. Automated scanning alone is not enough: in [our benchmark](${AUTOMATED_COVERAGE.benchmarkRoute}) each tool found ${AUTOMATED_COVERAGE.benchmarkRange} of the seeded defects.`,
   },
   {
     term: "Zoom and Reflow",
@@ -665,6 +618,59 @@ const terms: GlossaryTerm[] = [
   },
 ]
 
+// The count in the title and descriptions is derived from the list above, so it
+// follows the glossary as terms are added. Keep this block below `terms`.
+const glossaryTitle = `Web Accessibility Glossary: ${terms.length} Terms Explained`
+const glossaryDescription = `Plain-language definitions of ${terms.length} web accessibility terms, including WCAG, ARIA, alt text, screen readers, VPAT, EAA and Section 508, in one A-Z glossary.`
+
+export const metadata: Metadata = {
+  title: glossaryTitle,
+  description:
+    clampDescription(glossaryDescription),
+  keywords: [
+    "accessibility glossary",
+    "web accessibility terms",
+    "what is wcag",
+    "what is aria",
+    "what is alt text",
+    "what is a screen reader",
+    "what is a vpat",
+    "accessibility definitions",
+    "a11y glossary",
+    "wcag terminology",
+  ],
+  alternates: {
+    canonical: "/glossary",
+  },
+  openGraph: {
+    title: glossaryTitle,
+    description: glossaryDescription,
+    url: "https://accessibility.build/glossary",
+    type: "article",
+    siteName: "Accessibility.build",
+    images: [
+      {
+        url: "/api/og?title=Web%20Accessibility%20Glossary&section=Reference",
+        width: 1200,
+        height: 630,
+        alt: "Web Accessibility Glossary",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: glossaryTitle,
+    description: glossaryDescription,
+    images: [
+      {
+        url: "/api/og?title=Web%20Accessibility%20Glossary&section=Reference",
+        width: 1200,
+        height: 630,
+      },
+    ],
+  },
+}
+
 const SITE_URL = "https://accessibility.build"
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")
 
@@ -712,7 +718,7 @@ const definedTermSetSchema = {
   "@id": `${SITE_URL}/glossary`,
   name: "Web Accessibility Glossary",
   description:
-    "Plain-language definitions of 100 web accessibility terms, from ARIA and alt text to WCAG, VPAT, and the European Accessibility Act.",
+    `Plain-language definitions of ${terms.length} web accessibility terms, from ARIA and alt text to WCAG, VPAT, and the European Accessibility Act.`,
   url: `${SITE_URL}/glossary`,
   inLanguage: "en-US",
   publisher: {
@@ -777,8 +783,8 @@ export default function GlossaryPage() {
             Web Accessibility Glossary
           </h1>
           <p className="mt-4 text-lg text-slate-600 dark:text-slate-400 leading-relaxed">
-            Plain-language definitions of {terms.length}+ terms you will meet in
-            accessibility work — standards like WCAG and EN 301 549, technologies
+            Plain-language definitions of {terms.length} terms you will meet in
+            accessibility work: standards like WCAG and EN 301 549, technologies
             like ARIA and screen readers, and legal concepts like the ADA, Section
             508, and the European Accessibility Act. Jump to a letter below or
             scroll through the full list.

@@ -5,16 +5,18 @@ import { ServiceHero } from "@/components/services/service-hero"
 import { ProcessSteps } from "@/components/services/process-steps"
 import { FAQSection } from "@/components/services/faq-section"
 import { ServicePricing } from "@/components/services/service-pricing"
+import { ServiceProof } from "@/components/services/service-proof"
 import { TriggerFacts, TriggerSources } from "@/components/services/trigger-facts"
 import { ServiceStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { Button } from "@/components/ui/button"
 import { servicePricing, toStructuredOffers } from "@/lib/service-pricing"
+import { company, founderCertifications } from "@/lib/company"
 
 const pricing = servicePricing.sebiAudit
 const path = "/services/sebi-accessibility-audit"
 const title = "SEBI IAAP Accessibility Audit"
 const pageDescription =
-  "SEBI accessibility audits by an IAAP-certified auditor, with usability testing by persons with disabilities. Fixed prices from ₹39,999 for brokers, AMCs, RTAs and advisers."
+  "SEBI audits by an IAAP-certified auditor, with usability testing by persons with disabilities. For brokers, AMCs, RTAs and advisers, from ₹39,999."
 const ogImage = `/api/og?title=${encodeURIComponent(title)}&section=Services`
 
 export const metadata: Metadata = {
@@ -40,10 +42,30 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description: pageDescription, images: [ogImage] },
 }
 
+// The IAAP certification the SEBI appointment form asks about, read from
+// lib/company.ts so this page never claims more than the founder profile does.
+// company.ts holds no certificate number for it, so none is printed here.
+const iaapCertification = founderCertifications.find((credential) => credential.issuerShort === "IAAP")
+const iaapCertificationLabel = iaapCertification
+  ? `${iaapCertification.name}${iaapCertification.tag ? ` (${iaapCertification.tag})` : ""}, issued ${iaapCertification.issued}`
+  : null
+
+const sebiAuditorNote = iaapCertificationLabel
+  ? `For the SEBI appointment form, the IAAP-certified professional is me, ${company.legalOperator}. My IAAP certification is the ${iaapCertificationLabel}. ${
+      iaapCertification?.credentialId
+        ? `The certificate number is ${iaapCertification.credentialId}.`
+        : "The form also asks for the certificate number, which is not published on this page: I send it with the auditor details when you appoint me."
+    }`
+  : undefined
+
 const facts = [
   {
     title: "The auditor must be IAAP-certified",
-    body: "SEBI requires regulated entities to have their websites, apps and portals audited by IAAP-certified accessibility professionals. The appointment form asks for the professional's name and IAAP certificate number; a firm-level certification or empanelment is not required by the circular.",
+    body: `SEBI requires regulated entities to have their websites, apps and portals audited by IAAP-certified accessibility professionals. The appointment form asks for the professional's name and IAAP certificate number; a firm-level certification or empanelment is not required by the circular.${
+      iaapCertificationLabel
+        ? ` For an audit booked here, that professional is ${company.legalOperator}, who holds the IAAP ${iaapCertificationLabel}.`
+        : ""
+    }`,
   },
   {
     title: "Persons with disabilities must test it",
@@ -196,6 +218,8 @@ export default function SebiAccessibilityAuditPage() {
         </div>
         <ProcessSteps steps={process} />
       </section>
+
+      <ServiceProof note={sebiAuditorNote} />
 
       <ServicePricing pricing={pricing} />
 

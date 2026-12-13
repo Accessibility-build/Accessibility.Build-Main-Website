@@ -16,7 +16,45 @@ import {
 import { Button } from "@/components/ui/button"
 import { BreadcrumbStructuredData, FAQStructuredData } from "@/components/seo/structured-data"
 import { PageByline } from "@/components/seo/page-byline"
+import { SourcesList } from "@/components/compliance/sources-list"
 import { clampDescription } from "@/lib/metadata"
+import { US_DISABILITY } from "@/lib/data/site-facts"
+import { lawSource, siteSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
+import { DATES, TITLE_II_REVIEWED_ISO } from "@/lib/title-ii/data"
+
+// Title II dates and the status of the court challenge are read from
+// lib/title-ii/data.ts, the same file the ADA Title II hub uses.
+const usDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  })
+
+const titleIILargeDate = usDate(DATES.large.iso)
+const titleIISmallDate = usDate(DATES.small.iso)
+const nfbCheckedOn = usDate(TITLE_II_REVIEWED_ISO)
+
+// One sentence on the challenge to the extension, reused in the copy below.
+const nfbChallengeSentence = `The National Federation of the Blind is challenging the extension in NFB v. DOJ (D. Md. No. 1:26-cv-02007), and we found no ruling as of ${nfbCheckedOn}, so a court could still restore one or both of the earlier dates.`
+
+const sources: PageSource[] = [
+  lawSource("section-508", "Section508.gov", "The Revised 508 Standards incorporate WCAG 2.0 Level AA"),
+  SHARED_SOURCES.section508Buy,
+  { ...SHARED_SOURCES.titleIIRule, note: "WCAG 2.1 Level A and AA for state and local government web content and mobile apps" },
+  { ...SHARED_SOURCES.titleIIDates, note: `Compliance dates of ${titleIILargeDate} and ${titleIISmallDate}` },
+  { ...SHARED_SOURCES.titleIIExceptions, note: "The five exceptions, including archived content and older documents" },
+  { ...SHARED_SOURCES.titleIIInterimRule, note: "Moved both dates back one year; the standard, scope and exceptions are unchanged" },
+  { ...SHARED_SOURCES.nfbComplaint, note: "The challenge to the extension" },
+  SHARED_SOURCES.titleIISmallEntityGuide,
+  lawSource("colorado-hb21-1110", "Colorado General Assembly, HB21-1110"),
+  { ...SHARED_SOURCES.cdcDisabilityData, note: "Source of the US disability prevalence figure" },
+  SHARED_SOURCES.titleIIHub,
+  siteSource("/research/section-508-assessment", "Section 508 assessment research (Accessibility.build)"),
+  siteSource("/research/government-pdf-accessibility-2026", "Government PDF accessibility study 2026 (Accessibility.build)"),
+  SHARED_SOURCES.deadlinesCalendar,
+]
 
 export const metadata = {
   title: "Government Web Accessibility: 508 & Title II",
@@ -63,9 +101,8 @@ const stats = [
     label: "the technical standard the Title II rule adopts for public entities' web content and mobile apps",
   },
   {
-    value: "1 in 4",
-    label:
-      "US adults has a disability — and unlike private customers, residents cannot take government services elsewhere",
+    value: US_DISABILITY.percentLabel,
+    label: `of US adults, about ${US_DISABILITY.adultsLabel} people, reported a disability in ${US_DISABILITY.dataYear} (CDC). Unlike private customers, residents cannot take government services elsewhere`,
   },
 ]
 
@@ -79,14 +116,13 @@ const legalExposure = [
   {
     icon: Scale,
     title: "The ADA Title II web rule — state and local governments",
-    description:
-      "The DOJ's April 2024 final rule under ADA Title II gave state and local governments their first explicit web accessibility standard: WCAG 2.1 Level AA for web content and mobile apps. Original deadlines were April 24, 2026 for entities serving 50,000 or more people and April 26, 2027 for smaller entities and special districts; a DOJ Interim Final Rule in April 2026 extended both by one year, to April 26, 2027 and April 26, 2028. The rule covers everything a public entity offers online — services, programs, activities — including content provided through contractors. The extension moved dates only; the standard, scope, and exceptions are unchanged, and private Title II lawsuits and state-law claims continue regardless.",
+    description: `The DOJ's April 2024 final rule under ADA Title II gave state and local governments their first explicit web accessibility standard: WCAG 2.1 Level AA for web content and mobile apps. Original deadlines were April 24, 2026 for entities serving 50,000 or more people and April 26, 2027 for smaller entities and special districts; a DOJ Interim Final Rule in April 2026 extended both by one year, to ${titleIILargeDate} and ${titleIISmallDate}. The rule covers the services, programs and activities a public entity offers online, including content a vendor posts on its behalf under contract. The extension moved dates only; the standard, scope, and exceptions are unchanged. ${nfbChallengeSentence} Private Title II lawsuits and state-law claims continue regardless.`,
   },
   {
     icon: CalendarClock,
     title: "State accessibility laws with their own teeth",
     description:
-      "Several states legislate beyond the federal floor. Colorado's HB21-1110 makes inaccessible state and local government ICT a civil rights violation with statutory damages, with obligations live since July 2024. Illinois's Information Technology Accessibility Act binds state agencies and universities, and many states pin their standards to current WCAG or Section 508 by policy. The DOJ's federal extension does not pause any of these — a Colorado municipality, for example, has been exposed to state claims since 2024 no matter what the federal Title II timeline says.",
+      "Several states legislate beyond the federal floor. Colorado's HB21-1110 has applied WCAG 2.1 AA to public entities and state agencies since July 1, 2024, with remedies of court-ordered compliance, actual damages and attorney fees, or a statutory fine of $3,500 per plaintiff for each violation. Illinois's Information Technology Accessibility Act binds state agencies and universities, and many states pin their standards to current WCAG or Section 508 by policy. The DOJ's federal extension does not pause any of these. In Colorado the protection HB24-1454 gave entities showing good-faith remediation ended on July 1, 2025, so a Colorado municipality is exposed to state claims whatever the federal Title II timeline says.",
   },
   {
     icon: ShoppingBag,
@@ -185,8 +221,7 @@ const faqs = [
   },
   {
     question: "What are the current Title II compliance deadlines for state and local governments?",
-    answer:
-      "The 2024 final rule originally required WCAG 2.1 AA conformance by April 24, 2026 for public entities serving populations of 50,000 or more, and by April 26, 2027 for smaller entities and special district governments. In April 2026, the DOJ issued an Interim Final Rule extending both deadlines by one year — to April 26, 2027 and April 26, 2028. Nothing else changed, and state laws like Colorado's HB21-1110 and private litigation did not pause, so prudent entities are keeping the original dates as internal targets.",
+    answer: `${titleIILargeDate} for public entities serving populations of 50,000 or more, and ${titleIISmallDate} for smaller entities and every special district government. The 2024 final rule originally set April 24, 2026 and April 26, 2027; in April 2026 the DOJ issued an Interim Final Rule moving both dates back one year. Nothing else changed. ${nfbChallengeSentence} State laws like Colorado's HB21-1110 and private litigation did not pause, so keep remediating on a dated plan instead of waiting for the new dates.`,
   },
   {
     question: "Do decades of old PDFs on our site all have to be remediated?",
@@ -206,7 +241,7 @@ const faqs = [
   {
     question: "Which WCAG version should a government team build to in 2026?",
     answer:
-      "Build to WCAG 2.2 Level AA. It is the current W3C recommendation and is backwards-compatible: meeting 2.2 AA automatically satisfies the Title II rule's 2.1 AA requirement and the 2.0 AA baseline in the Revised 508 Standards, while adding criteria — focus appearance, target size, accessible authentication — that materially help residents. Building to the newest standard also future-proofs procurement specs and avoids re-auditing when regulations inevitably move forward.",
+      "Build to WCAG 2.2 Level AA. It is the current W3C recommendation and is backwards-compatible: meeting 2.2 AA automatically satisfies the Title II rule's 2.1 AA requirement and the 2.0 AA baseline in the Revised 508 Standards, while adding Level AA criteria that materially help residents: Focus Not Obscured (Minimum), Target Size (Minimum) and Accessible Authentication (Minimum). Building to the newest standard also future-proofs procurement specs and avoids re-auditing when regulations inevitably move forward.",
   },
 ]
 
@@ -275,8 +310,11 @@ export default function GovernmentIndustryPage() {
             Government services are the one category of digital service no one can opt out of. Paying taxes, renewing
             a license, applying for benefits, requesting records, registering to vote, and receiving emergency alerts
             all increasingly happen online — and the residents most likely to depend on those services are
-            disproportionately likely to have disabilities. One in four US adults has a disability, with higher rates
-            among older adults, veterans, and lower-income residents. When a benefits portal fails a screen reader
+            disproportionately likely to have disabilities.{" "}
+            <Link href={US_DISABILITY.sourceRoute} className="text-primary underline underline-offset-2 hover:decoration-2">
+              {US_DISABILITY.percentLabel} of US adults reported a disability in {US_DISABILITY.dataYear}
+            </Link>
+            , with higher rates among older adults, veterans, and lower-income residents. When a benefits portal fails a screen reader
             user, there is no competitor to switch to; the service is simply denied.
           </p>
           <p>
@@ -324,11 +362,15 @@ export default function GovernmentIndustryPage() {
           })}
         </div>
         <p className="text-sm text-muted-foreground text-center mt-6 max-w-2xl mx-auto">
-          Deep dive: our analysis of the{" "}
+          To find which date applies to your entity and follow the court challenge, use the{" "}
+          <Link href="/compliance/title-ii" className="text-primary underline underline-offset-2 hover:decoration-2">
+            ADA Title II hub
+          </Link>
+          . Our guide to the{" "}
           <Link href="/guides/doj-title-ii-deadline-extension" className="text-primary underline underline-offset-2 hover:decoration-2">
             DOJ Title II deadline extension
           </Link>{" "}
-          and what it does — and does not — change.
+          covers what it changed and what it did not.
         </p>
       </section>
 
@@ -454,6 +496,12 @@ export default function GovernmentIndustryPage() {
           ))}
         </div>
       </section>
+
+      <SourcesList
+        sources={sources}
+        intro="The Section 508 and Title II standards, the Title II dates and exceptions, the status of the court challenge and the Colorado law on this page come from these documents."
+        className="max-w-4xl mx-auto mb-16"
+      />
 
       {/* CTA */}
       <div className="max-w-4xl mx-auto bg-primary/5 rounded-2xl p-8 border border-primary/20">

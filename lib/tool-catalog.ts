@@ -47,7 +47,18 @@ export interface ToolCatalogItem {
   icon: ToolIconName
   features: string[]
   keywords: string[]
+  /**
+   * Credits charged for one ordinary run by a signed-in visitor, matching what the tool's
+   * route or server action deducts (lib/credits.ts TOOL_CREDITS and the CREDIT_COST constants).
+   * 0 means the tool's main job charges nothing.
+   */
   credits: number
+  /**
+   * Shown in place of "Free" or "N credits" when one number would mislead: a free tool with a
+   * paid extra, or a free tool that needs an account.
+   */
+  creditsNote?: string
+  /** Set on the tools with real traffic, not as a quality mark. Review when usage shifts. */
   popular?: boolean
 }
 
@@ -70,7 +81,6 @@ export const toolCatalog: ToolCatalogItem[] = [
     features: ["Issue analysis", "WCAG mapping", "Implementation guidance"],
     keywords: ["audit", "wcag", "code", "issue", "ai"],
     credits: 1,
-    popular: true,
   },
   {
     slug: "url-accessibility-auditor",
@@ -105,6 +115,7 @@ export const toolCatalog: ToolCatalogItem[] = [
     features: ["Hierarchy outline", "Skipped-level checks", "Recommendations"],
     keywords: ["heading", "h1", "outline", "seo", "screen reader"],
     credits: 0,
+    popular: true,
   },
   {
     slug: "accessible-name-previewer",
@@ -116,7 +127,6 @@ export const toolCatalog: ToolCatalogItem[] = [
     features: ["Accessible name computation", "Agent tree view", "Name source explanation"],
     keywords: ["accessible name", "aria-label", "screen reader", "agent", "button name", "4.1.2"],
     credits: 0,
-    popular: true,
   },
   {
     slug: "screen-reader-simulator",
@@ -173,6 +183,7 @@ export const toolCatalog: ToolCatalogItem[] = [
     features: ["Worst-point WCAG ratio", "Failing-pixel heatmap", "Overlay opacity and CSS"],
     keywords: ["contrast", "text over image", "background image", "hero", "overlay", "gradient", "1.4.3"],
     credits: 0,
+    popular: true,
   },
   {
     slug: "dark-mode-contrast-checker",
@@ -200,7 +211,7 @@ export const toolCatalog: ToolCatalogItem[] = [
     slug: "pdf-accessibility-checker",
     title: "PDF Accessibility Checker",
     shortTitle: "PDF Checker",
-    description: "Inspect a PDF for document structure, tagging, language, image, form, and reading-order risks.",
+    description: "Inspect a PDF for document structure, tagging, language, image and form risks.",
     category: "Audit and testing",
     icon: "pdf",
     features: ["Structure checks", "PDF/UA context", "Fix guidance"],
@@ -250,7 +261,6 @@ export const toolCatalog: ToolCatalogItem[] = [
     features: ["Image analysis", "Context controls", "Multiple variants"],
     keywords: ["alt text", "image", "description", "content", "ai"],
     credits: 1,
-    popular: true,
   },
   {
     slug: "alt-text-checker",
@@ -262,6 +272,7 @@ export const toolCatalog: ToolCatalogItem[] = [
     features: ["Every image on a page", "Linked image and icon names", "Optional AI review"],
     keywords: ["alt text checker", "alt tag checker", "missing alt", "image", "decorative", "1.1.1"],
     credits: 0,
+    creditsNote: "Free checks. AI review: 2 credits per 8 images",
   },
   {
     slug: "readability-checker",
@@ -328,6 +339,7 @@ export const toolCatalog: ToolCatalogItem[] = [
     features: ["Color harmonies", "Contrast checks", "Token export"],
     keywords: ["palette", "color", "harmony", "design", "tokens"],
     credits: 0,
+    popular: true,
   },
   {
     slug: "accessible-palette-studio",
@@ -384,7 +396,6 @@ export const toolCatalog: ToolCatalogItem[] = [
     features: ["Scope questions", "Microenterprise test", "Next steps"],
     keywords: ["eaa", "european accessibility act", "scope", "applicability", "microenterprise"],
     credits: 0,
-    popular: true,
   },
   {
     slug: "accessibility-maturity-assessment",
@@ -440,7 +451,6 @@ export const toolCatalog: ToolCatalogItem[] = [
     features: ["Validation", "Formatting", "Diff and query"],
     keywords: ["json", "format", "validate", "minify", "diff"],
     credits: 0,
-    popular: true,
   },
   {
     slug: "password-generator",

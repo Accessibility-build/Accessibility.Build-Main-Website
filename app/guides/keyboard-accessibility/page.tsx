@@ -11,6 +11,7 @@ import KeyboardGuideClient from "./KeyboardGuideClient"
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { US_DISABILITY } from "@/lib/data/site-facts"
 
 export const metadata: Metadata = {
   title: "Keyboard Accessibility Guide: Focus, Traps & Demos",
@@ -203,7 +204,14 @@ export default function KeyboardAccessibilityGuidePage() {
         </section>
 
         {/* Interactive Guide */}
-        <KeyboardGuideClient />
+        <KeyboardGuideClient
+          disability={{
+            percentLabel: US_DISABILITY.percentLabel,
+            adultsLabel: US_DISABILITY.adultsLabel,
+            dataYear: US_DISABILITY.dataYear,
+            sourceRoute: US_DISABILITY.sourceRoute,
+          }}
+        />
 
         {/* FAQ Section with Microdata */}
         <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -437,7 +445,7 @@ export default function KeyboardAccessibilityGuidePage() {
 
         {/* Related Content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/guides/keyboard-accessibility"
             content="keyboard accessibility focus management skip links tab order roving tabindex keyboard trap focus trapping WCAG 2.1.1 keyboard navigation screen reader accessible widgets"
             maxItems={6}
           />

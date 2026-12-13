@@ -523,7 +523,7 @@ export default function AccessibilityLawsuitsPage() {
               ]}
             />
         <PreferredSource className="mb-10" />
-        <RelatedContent
+        <RelatedContent excludeUrl="/research/accessibility-lawsuits"
           content="accessibility lawsuits ADA compliance WCAG audit legal requirements digital accessibility litigation"
           title="Related Resources"
           maxItems={3}

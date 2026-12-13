@@ -750,7 +750,7 @@ export default function WCAG338Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-3-8"
             content="accessible authentication cognitive function test login password manager paste autocomplete one-time code passkey WebAuthn CAPTCHA object recognition passwordless WCAG 3.3.8 Level AA WCAG 2.2 sign-in security"
             maxItems={6}
           />

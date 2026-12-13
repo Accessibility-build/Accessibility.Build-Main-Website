@@ -23,8 +23,11 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Progress } from "@/components/ui/progress"
+import Link from "next/link"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
+import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { postTool } from "@/lib/render/client"
 
 interface OverlayResult {
   vendor: string
@@ -49,8 +52,12 @@ interface ScanResult {
   pageTitle: string
   overlayDetected: boolean
   overlays: OverlayResult[]
+  /** False when axe-core could not finish on the page: the numbers below are then empty, not a clean result. */
+  axeRan?: boolean
   accessibilityScore: number
   totalPasses: number
+  /** Rules with at least one failing element. The counts in `violations` are elements. */
+  failingRules?: number
   violations: {
     critical: number
     serious: number
@@ -74,6 +81,8 @@ export default function OverlayDetector() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<ScanResult | null>(null)
+  // Read out from the status region: the scan starting, then its outcome. Errors use the alert.
+  const [statusMessage, setStatusMessage] = useState("")
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -83,25 +92,27 @@ export default function OverlayDetector() {
       setIsLoading(true)
       setError(null)
       setResult(null)
+      setStatusMessage("Scanning the page for overlays and running the accessibility checks. This can take up to a minute.")
 
       try {
-        const response = await fetch("/api/tools/overlay-detector", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: url.trim() }),
-        })
-
-        if (!response.ok) {
-          const data = await response.json()
-          throw new Error(data.error || "Scan failed")
-        }
-
-        const data: ScanResult = await response.json()
+        // postTool turns the route's errors and the rate limiter's 429 into the sentence to show.
+        const data = await postTool<ScanResult>("/api/tools/overlay-detector", { url: url.trim() })
         setResult(data)
+        setStatusMessage(
+          `Scan complete. ${
+            data.overlayDetected ? `Overlay detected: ${data.overlays.map((overlay) => overlay.vendor).join(", ")}.` : "No overlay detected."
+          } ${
+            data.axeRan === false
+              ? "The accessibility checks could not run on this page."
+              : `${data.violations.total} failing ${data.violations.total === 1 ? "element" : "elements"} found by the automated checks.`
+          }`,
+        )
         toast.success("Scan completed!")
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Unknown error occurred"
+        const msg = err instanceof Error && err.message ? err.message : "The overlay scan failed. Please try again."
         setError(msg)
+        // The alert announces the reason itself.
+        setStatusMessage("")
         toast.error(msg)
       } finally {
         setIsLoading(false)
@@ -116,7 +127,11 @@ export default function OverlayDetector() {
       result.overlays.length > 0
         ? `Vendors: ${result.overlays.map((o) => o.vendor).join(", ")}\n`
         : ""
-    }Accessibility Score: ${result.accessibilityScore}/100\nViolations: ${result.violations.total} (${result.violations.critical} critical, ${result.violations.serious} serious)\nScan Duration: ${(result.scanDuration / 1000).toFixed(1)}s\n\nScanned by Accessibility.build`
+    }${
+      result.axeRan === false
+        ? "Accessibility scan: could not run on this page\n"
+        : `Automated Scan Score: ${result.accessibilityScore}/100\nFailing elements: ${result.violations.total} (${result.violations.critical} critical, ${result.violations.serious} serious)\n`
+    }Scan Duration: ${(result.scanDuration / 1000).toFixed(1)}s\n\nScanned by Accessibility.build`
     navigator.clipboard.writeText(text)
     toast.success("Results copied to clipboard!")
   }, [result])
@@ -140,7 +155,8 @@ export default function OverlayDetector() {
 
   const getScoreColor = (score: number) => {
     if (score >= 90) return "text-green-600 dark:text-green-400"
-    if (score >= 70) return "text-yellow-600 dark:text-yellow-400"
+    // yellow-600 is 2.9:1 on white, under the 3:1 that even large text needs.
+    if (score >= 70) return "text-yellow-700 dark:text-yellow-400"
     if (score >= 50) return "text-orange-600 dark:text-orange-400"
     return "text-red-600 dark:text-red-400"
   }
@@ -148,6 +164,10 @@ export default function OverlayDetector() {
   return (
     <div className="container mx-auto max-w-4xl py-8 px-4 sm:px-6">
       <h2 className="sr-only">Overlay detection workspace</h2>
+      {/* Always mounted, so screen readers hear the scan start and finish. */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {statusMessage}
+      </p>
       {/* Input Section */}
       <Card>
         <CardHeader>
@@ -340,7 +360,19 @@ export default function OverlayDetector() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              {/* axe-core cannot finish on some pages. Say so, instead of showing empty counts that read as a clean page. */}
+              {result.axeRan === false && (
+                <p className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+                  The automated accessibility checks could not finish on this page, so there is no score and no list of issues. This is not a clean result. The overlay detection above is unaffected. Try the scan again, or run the page through the{" "}
+                  <Link href="/tools/url-accessibility-auditor" className="font-semibold underline underline-offset-2 hover:decoration-2">
+                    URL Accessibility Auditor
+                  </Link>
+                  .
+                </p>
+              )}
+
               {/* Score Display */}
+              {result.axeRan !== false && (
               <div className="text-center">
                 <div className={cn("text-5xl font-bold", getScoreColor(result.accessibilityScore))}>
                   {result.accessibilityScore}
@@ -349,11 +381,14 @@ export default function OverlayDetector() {
                 <p className="text-sm text-muted-foreground mt-1">Automated Scan Score</p>
                 <Progress
                   value={result.accessibilityScore}
+                  aria-label={`Automated scan score: ${result.accessibilityScore} out of 100`}
                   className="mt-3 h-2 max-w-xs mx-auto"
                 />
               </div>
+              )}
 
-              {/* Violation Counts */}
+              {/* Failing elements, by the severity of the rule they fail */}
+              {result.axeRan !== false && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="text-center p-3 rounded-lg bg-red-50 dark:bg-red-900/20">
                   <XCircle className="h-5 w-5 text-red-500 mx-auto mb-1" />
@@ -367,7 +402,7 @@ export default function OverlayDetector() {
                 </div>
                 <div className="text-center p-3 rounded-lg bg-yellow-50 dark:bg-yellow-900/20">
                   <AlertCircle className="h-5 w-5 text-yellow-500 mx-auto mb-1" />
-                  <p className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{result.violations.moderate}</p>
+                  <p className="text-2xl font-bold text-yellow-800 dark:text-yellow-300">{result.violations.moderate}</p>
                   <p className="text-xs text-muted-foreground">Moderate</p>
                 </div>
                 <div className="text-center p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20">
@@ -376,11 +411,18 @@ export default function OverlayDetector() {
                   <p className="text-xs text-muted-foreground">Minor</p>
                 </div>
               </div>
+              )}
 
-              <div className="flex items-center justify-between text-sm text-muted-foreground px-1">
-                <span>{result.violations.total} total violations found</span>
-                <span>{result.totalPasses} checks passed</span>
+              {/* axe-core reports failing rules; the four tiles above count the elements that fail them. */}
+              {result.axeRan !== false && (
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-muted-foreground px-1">
+                <span>
+                  {result.violations.total} failing {result.violations.total === 1 ? "element" : "elements"}
+                  {typeof result.failingRules === "number" ? ` across ${result.failingRules} ${result.failingRules === 1 ? "rule" : "rules"}` : ""}
+                </span>
+                <span>{result.totalPasses} rules passed</span>
               </div>
+              )}
 
               {/* Top Violations */}
               {result.topViolations.length > 0 && (
@@ -417,14 +459,19 @@ export default function OverlayDetector() {
                 </div>
               )}
 
-              {result.violations.total === 0 && (
+              {result.axeRan !== false && result.violations.total === 0 && (
                 <div className="text-center py-6">
-                  <CheckCircle className="h-10 w-10 text-green-500 mx-auto mb-2" />
-                  <p className="font-medium text-green-600 dark:text-green-400">
+                  <CheckCircle className="h-10 w-10 text-green-600 dark:text-green-400 mx-auto mb-2" aria-hidden="true" />
+                  <p className="font-medium text-green-700 dark:text-green-300">
                     No automated WCAG violations detected
                   </p>
+                  {/* The figure is the site's own benchmark (lib/data/site-facts.ts), not a remembered statistic. */}
                   <p className="text-sm text-muted-foreground mt-1">
-                    Note: Automated testing catches about 30-40% of accessibility issues. Manual testing is still recommended.
+                    That is not the same as an accessible page. {AUTOMATED_COVERAGE.sentence} See the{" "}
+                    <Link href={AUTOMATED_COVERAGE.benchmarkRoute} className="font-medium text-foreground underline underline-offset-2 hover:decoration-2">
+                      {AUTOMATED_COVERAGE.benchmarkLabel.toLowerCase()}
+                    </Link>
+                    . Manual testing is still needed.
                   </p>
                 </div>
               )}
@@ -443,7 +490,13 @@ export default function OverlayDetector() {
               <div>
                 <h4 className="font-semibold text-foreground mb-2">Why Experts Oppose Overlays</h4>
                 <ul className="list-disc pl-5 space-y-1.5">
-                  <li>They cannot fix most WCAG violations — automated tools catch only 30-40% of issues, and overlays can fix even fewer</li>
+                  <li>
+                    They cannot fix most WCAG violations. A script can only repair what a script can detect, and detection is partial: automated checkers found {AUTOMATED_COVERAGE.short} (
+                    <Link href={AUTOMATED_COVERAGE.benchmarkRoute} className="font-medium text-foreground underline underline-offset-2 hover:decoration-2">
+                      our benchmark
+                    </Link>
+                    )
+                  </li>
                   <li>They may introduce new accessibility barriers (focus traps, screen reader conflicts, performance issues)</li>
                   <li>The presence of an overlay does not itself demonstrate legal or WCAG conformance</li>
                   <li>They are not a substitute for building accessibility into your design and development process</li>

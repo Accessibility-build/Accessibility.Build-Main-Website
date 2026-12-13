@@ -1,8 +1,8 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import { EN_301_549_V4_CITATION } from "@/lib/data/en-301-549-citation"
 import Link from "next/link"
-import * as XLSX from "xlsx"
 import v3Data from "@/lib/data/en-301-549-checklist.json"
 import v4Data from "@/lib/data/en-301-549-v4-checklist.json"
 import { Badge } from "@/components/ui/badge"
@@ -113,7 +113,9 @@ const DATASETS: Record<Version, Dataset> = {
     id: "v4",
     label: "v4.1.1",
     edition: "EN 301 549 V4.1.1 (2026-09)",
-    status: "Published 2 September 2026; Official Journal citation pending",
+    status: EN_301_549_V4_CITATION.cited
+      ? "Published 2 September 2026; cited in the Official Journal"
+      : "Published 2 September 2026; Official Journal citation pending",
     wcagVersion: "2.2",
     rows: v4Data.rows as Row[],
     chapters: v4Data.chapters as Record<string, string>,
@@ -169,6 +171,9 @@ export default function InteractiveEN301549Checklist({ initialVersion = "v3" }: 
   const [status, setStatus] = useState<"all" | "remaining" | "done">("all")
   const [showInfoRows, setShowInfoRows] = useState(true)
   const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({})
+  // Excel export: the xlsx library is fetched on the first click, not with the page.
+  const [exporting, setExporting] = useState(false)
+  const [exportMessage, setExportMessage] = useState("")
   const liveRef = useRef<HTMLParagraphElement>(null)
 
   const data = DATASETS[version]
@@ -308,7 +313,23 @@ export default function InteractiveEN301549Checklist({ initialVersion = "v3" }: 
     return parts.length ? parts.join(", ") : "Everything"
   }
 
-  const exportExcel = () => {
+  const exportExcel = async () => {
+    if (exporting) return
+    setExporting(true)
+    setExportMessage("Preparing the Excel file")
+    try {
+      await buildExcel()
+      setExportMessage(`Excel file downloaded: ${data.fileName}`)
+    } catch (error) {
+      console.error("EN 301 549 checklist export failed:", error)
+      setExportMessage("The Excel export failed. Please try again.")
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  const buildExcel = async () => {
+    const XLSX = await import("xlsx")
     const isV4 = version === "v4"
     const header = [
       "Clause",
@@ -575,10 +596,17 @@ export default function InteractiveEN301549Checklist({ initialVersion = "v3" }: 
             Show statements, void, and not-applicable rows
           </label>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={exportExcel}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={exportExcel}
+              aria-disabled={exporting}
+              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+            >
               <FileSpreadsheet className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Export Excel ({data.label})
             </Button>
+            <span role="status" className="sr-only">{exportMessage}</span>
             <Button size="sm" variant="outline" onClick={resetAll}>
               <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Reset

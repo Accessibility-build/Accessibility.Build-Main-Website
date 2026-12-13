@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useForm, ValidationError } from "@formspree/react"
-import posthog from 'posthog-js'
+import { capture } from "@/lib/analytics/capture"
 import {
   ArrowLeft,
   ArrowRight,
@@ -21,17 +21,15 @@ import { Progress } from "@/components/ui/progress"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
-
-const serviceOptions = [
-  ["accessibility-audit", "Accessibility audit"],
-  ["remediation", "Remediation support"],
-  ["website-development", "Accessible website development"],
-  ["design-review", "Design review"],
-  ["user-testing", "Accessibility user testing"],
-  ["training", "Accessibility training"],
-  ["documentation", "Compliance documentation"],
-  ["general", "General accessibility enquiry"],
-] as const
+import { company } from "@/lib/company"
+import {
+  sendFilesHint,
+  // The service list (now with PDF remediation) and every spelling the site's
+  // links use for it live in one place, shared with the quick form and
+  // /api/contact.
+  serviceOptions,
+  type EnquiryContext,
+} from "@/components/contact/enquiry-context"
 
 const technologyOptions = [
   "React / Next.js",
@@ -97,43 +95,30 @@ const initialData: BriefData = {
   context: "",
 }
 
-const serviceAliases: Record<string, BriefData["serviceType"]> = {
-  audit: "accessibility-audit",
-  "accessibility-audits": "accessibility-audit",
-  "accessibility-audit": "accessibility-audit",
-  remediation: "remediation",
-  "remediation-support": "remediation",
-  "website-development": "website-development",
-  "accessible-website-development": "website-development",
-  "design-review": "design-review",
-  "design-reviews": "design-review",
-  "user-testing": "user-testing",
-  training: "training",
-  "accessibility-training": "training",
-  documentation: "documentation",
-  "compliance-documentation": "documentation",
-  general: "general",
-}
-
 const inputClass = "h-11 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
 
 type ProjectBriefBuilderProps = {
-  requestedService?: string
-  requestedPackage?: string
+  /**
+   * What the sender had selected on the page they came from, already checked
+   * against the real services and packages by <ContactForm>.
+   */
+  context?: EnquiryContext
+  /** The same selection as one readable line, e.g. "Product Audit (Accessibility audit)". */
+  about?: string | null
 }
 
-export function ProjectBriefBuilder({ requestedService, requestedPackage }: ProjectBriefBuilderProps) {
+const noContext: EnquiryContext = {}
+
+export function ProjectBriefBuilder({ context = noContext, about = null }: ProjectBriefBuilderProps) {
+  // Formspree is the second route: it is used only when /api/contact fails.
   const [submission, handleSubmit] = useForm("xpwdbywd")
+  const [sending, setSending] = useState(false)
+  const [sent, setSent] = useState(false)
   const [step, setStep] = useState(1)
-  const [data, setData] = useState<BriefData>(() => {
-    const serviceType = requestedService ? serviceAliases[requestedService.toLowerCase()] || "" : ""
-    const packageName = requestedPackage?.trim().replace(/[-_]+/g, " ")
-    return {
-      ...initialData,
-      serviceType,
-      context: packageName ? `Selected pricing package: ${packageName}` : "",
-    }
-  })
+  // The selected package travels as its own field (see `about`), so it no
+  // longer needs to be typed into the free-text context box.
+  const [data, setData] = useState<BriefData>(() => ({ ...initialData, serviceType: context.service ?? "" }))
+  const [legalDeadline, setLegalDeadline] = useState(false)
   const [error, setError] = useState("")
 
   const setField = (field: keyof BriefData, value: string) => {
@@ -177,7 +162,14 @@ export function ProjectBriefBuilder({ requestedService, requestedPackage }: Proj
     setStep((current) => Math.min(3, current + 1))
   }
 
+  // A package or page band only describes the service it was picked for. If the
+  // sender changes the service in the brief, stop showing and sending it.
+  const selectionStillApplies = !context.service || context.service === data.serviceType
+  const selection = selectionStillApplies ? about : null
+  const wantsPdfRemediation = data.serviceType === "pdf-remediation"
+
   const formSummary = [
+    ...(selection ? [["About", selection]] : []),
     ["Service", serviceLabel],
     ["URLs", data.urls.trim() || "To be shared during discovery"],
     ["Technology", technologyLabel || "Not selected"],
@@ -186,6 +178,7 @@ export function ProjectBriefBuilder({ requestedService, requestedPackage }: Proj
     ["Timeline", data.targetDate ? `${data.timeline} - target ${data.targetDate}` : data.timeline],
     ["Budget", data.budget],
     ["Procurement", procurementLabels.join(", ") || "Not selected"],
+    ...(legalDeadline ? [["Legal deadline or demand letter", "Yes"]] : []),
   ]
 
   const submitBrief = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -197,7 +190,7 @@ export function ProjectBriefBuilder({ requestedService, requestedPackage }: Proj
     }
 
     setError("")
-    posthog.capture('contact_form_submitted', {
+    capture('contact_form_submitted', {
       form_type: 'project_brief',
       service_type: data.serviceType,
       technology: data.technology === 'Other' ? 'Other' : data.technology,
@@ -207,10 +200,59 @@ export function ProjectBriefBuilder({ requestedService, requestedPackage }: Proj
       has_procurement_requirements: data.procurement.length > 0 && !data.procurement.includes('none'),
       procurement_count: data.procurement.filter((p) => p !== 'none').length,
       page_count: Number(data.pageCount) || 0,
+      has_selection: Boolean(selection),
+      legal_deadline: legalDeadline,
     })
-    const honeypot = new FormData(event.currentTarget).get("_gotcha")
+    const honeypotValue = new FormData(event.currentTarget).get("_gotcha")
+    const honeypot = typeof honeypotValue === "string" ? honeypotValue : ""
+    setSending(true)
+
+    // First route: the site's own endpoint, which saves the brief as an inbound
+    // lead and emails me with the sender as reply-to.
+    let delivered = false
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          form: "brief",
+          serviceType: data.serviceType,
+          urls: data.urls.trim(),
+          technology: (technologyLabel || "").trim().slice(0, 120),
+          pageCount: Number(data.pageCount) || 0,
+          deliverable: deliverableLabel,
+          timeline: data.timeline,
+          targetDate: data.targetDate,
+          budget: data.budget,
+          procurement: procurementLabels,
+          procurementNotes: data.procurementNotes.trim(),
+          details: data.context.trim(),
+          name: data.name.trim(),
+          email: data.email.trim(),
+          organization: data.organization.trim(),
+          legalDeadline,
+          context: selectionStillApplies
+            ? { service: context.service, package: context.package, band: context.band, plan: context.plan }
+            : {},
+          _gotcha: honeypot,
+        }),
+      })
+      delivered = response.ok
+    } catch {
+      delivered = false
+    }
+
+    if (delivered) {
+      setSent(true)
+      setSending(false)
+      return
+    }
+
+    // Second route: Formspree, so an outage on our side never loses a brief.
     const form = new FormData()
     form.append("form_type", "Accessibility service project brief")
+    form.append("about", selection ?? "Nothing selected")
+    form.append("legal_deadline_or_demand_letter", legalDeadline ? "Yes" : "Not ticked")
     form.append("service_type", serviceLabel)
     form.append("urls", data.urls || "Not supplied")
     form.append("technology", technologyLabel || "Not supplied")
@@ -225,16 +267,20 @@ export function ProjectBriefBuilder({ requestedService, requestedPackage }: Proj
     form.append("email", data.email)
     form.append("organization", data.organization || "Not supplied")
     form.append("project_context", data.context || "Not supplied")
-    form.append("_gotcha", typeof honeypot === "string" ? honeypot : "")
+    form.append("_gotcha", honeypot)
     await handleSubmit(form)
+    setSending(false)
   }
 
-  if (submission.succeeded) {
+  const submitting = sending || submission.submitting
+
+  if (sent || submission.succeeded) {
     return (
       <div className="py-10 text-center" role="status">
         <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
         <h3 className="mt-4 text-2xl font-semibold">Project brief received</h3>
-        <p className="mx-auto mt-3 max-w-xl leading-7 text-muted-foreground">Thank you. The scope, delivery preferences, and procurement requirements will normally be reviewed within two business days.</p>
+        <p className="mx-auto mt-3 max-w-xl leading-7 text-muted-foreground">Thank you. I will read the scope, delivery preferences, and procurement requirements and reply {company.responseTime.toLowerCase()}.</p>
+        {wantsPdfRemediation && <p className="mx-auto mt-3 max-w-xl leading-7 text-muted-foreground">To send your documents, reply to my email with the files or a share link.</p>}
         <Button type="button" variant="outline" className="mt-6" onClick={() => { setData(initialData); setStep(1); window.location.reload() }}>Start another brief</Button>
       </div>
     )
@@ -256,10 +302,12 @@ export function ProjectBriefBuilder({ requestedService, requestedPackage }: Proj
           <p className="text-sm leading-6 text-muted-foreground">Approximate information is enough. Do not include passwords, private customer data, or confidential files.</p>
           <div className="space-y-2">
             <Label htmlFor="brief-service">Service type <span aria-hidden="true" className="text-red-600">*</span></Label>
-            <select id="brief-service" value={data.serviceType} onChange={(event) => setField("serviceType", event.target.value)} className={inputClass} required>
+            <select id="brief-service" value={data.serviceType} onChange={(event) => setField("serviceType", event.target.value)} className={inputClass} required aria-describedby={[selection ? "brief-service-selection" : null, wantsPdfRemediation ? "brief-service-files" : null].filter(Boolean).join(" ") || undefined}>
               <option value="">Choose a service</option>
               {serviceOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
+            {selection && <p id="brief-service-selection" className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">About:</span> {selection}. This is sent with the brief.</p>}
+            {wantsPdfRemediation && <p id="brief-service-files" className="text-sm text-muted-foreground">{sendFilesHint} For the count below, an approximate number of pages is enough.</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="brief-urls">Public URLs or representative routes</Label>
@@ -313,6 +361,8 @@ export function ProjectBriefBuilder({ requestedService, requestedPackage }: Proj
               <div className="space-y-2"><Label htmlFor="brief-email">Email <span aria-hidden="true" className="text-red-600">*</span></Label><Input id="brief-email" name="email" type="email" autoComplete="email" value={data.email} onChange={(event) => setField("email", event.target.value)} required /><ValidationError prefix="Email" field="email" errors={submission.errors} /></div>
               <div className="space-y-2 sm:col-span-2"><Label htmlFor="brief-organization">Organization</Label><Input id="brief-organization" autoComplete="organization" value={data.organization} onChange={(event) => setField("organization", event.target.value)} /></div>
               <div className="space-y-2 sm:col-span-2"><Label htmlFor="brief-context">Additional context or important workflows</Label><Textarea id="brief-context" value={data.context} onChange={(event) => setField("context", event.target.value)} rows={4} placeholder="Describe high-priority journeys, known barriers, previous testing, or expected outcomes" /></div>
+              {/* Stored with the brief. It makes no promise about a faster reply. */}
+              <Label htmlFor="brief-legal-deadline" className={cn("flex min-h-16 cursor-pointer items-start gap-3 border p-4 sm:col-span-2", legalDeadline && "border-primary bg-primary/5")}><Checkbox id="brief-legal-deadline" checked={legalDeadline} onCheckedChange={(state) => setLegalDeadline(state === true)} /><span className="leading-6">I have a legal deadline or have received a demand letter <span className="font-normal text-muted-foreground">(optional)</span></span></Label>
             </div>
           </fieldset>
           <section aria-labelledby="brief-review-heading" className="border-t pt-6">
@@ -327,9 +377,9 @@ export function ProjectBriefBuilder({ requestedService, requestedPackage }: Proj
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-6">
         <div>{step > 1 ? <Button type="button" variant="outline" onClick={() => { setError(""); setStep((current) => current - 1) }}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button> : <span className="text-sm text-muted-foreground">Required fields are marked with an asterisk.</span>}</div>
-        {step < 3 ? <Button type="button" onClick={advance}>Continue <ArrowRight className="ml-2 h-4 w-4" /></Button> : <Button type="submit" disabled={submission.submitting}>{submission.submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Sending brief</> : <><Mail className="mr-2 h-4 w-4" />Send project brief</>}</Button>}
+        {step < 3 ? <Button type="button" onClick={advance}>Continue <ArrowRight className="ml-2 h-4 w-4" /></Button> : <Button type="submit" disabled={submitting}>{submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Sending brief</> : <><Mail className="mr-2 h-4 w-4" />Send project brief</>}</Button>}
       </div>
-      <input type="text" name="_gotcha" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+      <input type="text" name="_gotcha" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" aria-label="Leave this field empty" />
     </form>
   )
 }

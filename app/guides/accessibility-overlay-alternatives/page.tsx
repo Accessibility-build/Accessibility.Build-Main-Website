@@ -23,6 +23,56 @@ import {
 import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { SourcesList } from "@/components/compliance/sources-list"
+import { AUDIT_MARKET_PRICE, AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { keyRulings } from "@/lib/data/lawsuit-statistics"
+import { rulingSource, siteSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
+import { serviceStartingPrices } from "@/lib/service-pricing"
+
+// Where the figures on this page come from:
+// - FTC order: the "FTC final order against accessiBe" row of keyRulings in
+//   lib/data/lawsuit-statistics.ts (proposed 3 January 2025, approved 22 April
+//   2025, $1 million; the order's terms as summarised on /tools/overlay-detector).
+// - Widget share of sued companies: UsableNet's mid-year 2026 report, as recorded
+//   in may2026RegulatorySnapshot in the same file ("roughly 20%").
+// - Overlay list prices: the Overlays section of /guides/accessibility-tool-pricing
+//   (accessiBe $490, $1,490 and $3,990 a year; UserWay widget plans from $490).
+// - Audit prices: AUDIT_MARKET_PRICE (lib/data/site-facts.ts) and our own
+//   starting prices in lib/service-pricing.ts.
+const ftcOrderRow = keyRulings.find((ruling) => ruling.caseName.includes("accessiBe"))
+if (!ftcOrderRow) {
+  throw new Error('accessibility-overlay-alternatives: no "accessiBe" row in keyRulings (lib/data/lawsuit-statistics.ts)')
+}
+// Re-bound after the guard so the narrowed type holds inside the page component.
+const ftcOrder = ftcOrderRow
+const ftcOrderDate = new Date(`${ftcOrder.date}T00:00:00Z`).toLocaleDateString("en-GB", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+})
+const FTC_ORDER_PROPOSED = "3 January 2025"
+
+const OVERLAY_PLAN_FROM = "$490"
+const ownAuditFrom = `$${serviceStartingPrices.audits.toLocaleString("en-US")}`
+const ownRemediationFrom = `$${serviceStartingPrices.remediation.toLocaleString("en-US")}`
+
+const textLink = "text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"
+
+const pageSources: PageSource[] = [
+  rulingSource("accessiBe", `FTC approves final order requiring accessiBe to pay $1 million (FTC press release, ${ftcOrderDate})`),
+  SHARED_SOURCES.usableNetMidYear2026,
+  {
+    label: "UsableNet, ADA website compliance lawsuit tracker",
+    href: "https://info.usablenet.com/ada-website-compliance-lawsuit-tracker",
+    note: "Monthly filing counts, including defendants that were running a third-party widget",
+  },
+  SHARED_SOURCES.toolsBenchmark,
+  SHARED_SOURCES.dequeCoverageStudy,
+  siteSource("/guides/accessibility-tool-pricing", "Accessibility tool pricing, including overlay list prices (Accessibility.build)"),
+  SHARED_SOURCES.auditCostGuide,
+  SHARED_SOURCES.lawsuitTracker,
+]
 
 // Search Console, Nov 2026: position 6 with a 0.28% click rate, and "can an accessibility
 // overlay pass a wcag audit?" at position 2.6 with no clicks. The title now answers the
@@ -93,13 +143,11 @@ const faqs = [
   },
   {
     question: "Do accessibility overlays make you compliant?",
-    answer:
-      "No. Overlays inject JavaScript that adjusts presentation at runtime, but WCAG conformance depends on the underlying code: semantic structure, accessible names, keyboard operability, focus management, and meaningful alternative text. Automated tools — including the engines overlays rely on — can only detect a minority of WCAG issues, and no widget can rewrite broken markup into conformant markup. Courts and regulators have treated overlay-equipped sites as non-compliant when real barriers remain.",
+    answer: `No. Overlays inject JavaScript that adjusts presentation at runtime, but WCAG conformance depends on the underlying code: semantic structure, accessible names, keyboard operability, focus management, and meaningful alternative text. Automated detection, which overlays rely on, finds only part of the problem. ${AUTOMATED_COVERAGE.sentence} No widget can rewrite broken markup into conformant markup, and the US Federal Trade Commission's final order of ${ftcOrderDate} bars overlay vendor accessiBe from claiming that its automated products can make a website WCAG compliant without evidence to support the claim.`,
   },
   {
     question: "Are overlays ADA compliant?",
-    answer:
-      "The ADA does not certify products, so no tool can be 'ADA compliant' on its own. What matters is whether people with disabilities can actually use your site. Sites using overlays continue to be named in ADA lawsuits — UsableNet's litigation reports have repeatedly found hundreds of lawsuits per year filed against websites that had an accessibility widget installed. In January 2025, the FTC also ordered overlay vendor accessiBe to pay $1 million over claims that its product could make any website WCAG-compliant, finding those claims deceptive.",
+    answer: `The ADA does not certify products, so no tool can be 'ADA compliant' on its own. What matters is whether people with disabilities can actually use your site. Sites using overlays continue to be named in ADA lawsuits: UsableNet's mid-year 2026 report found that roughly 20% of the companies sued for digital accessibility had an accessibility widget or overlay installed. On ${ftcOrderDate} the FTC also approved a final order, first proposed on ${FTC_ORDER_PROPOSED}, requiring overlay vendor accessiBe to pay $1 million over claims that its AI tool could make any website WCAG compliant.`,
   },
   {
     question: "What is the lawsuit risk of keeping an overlay installed?",
@@ -113,8 +161,7 @@ const faqs = [
   },
   {
     question: "Is remediation more expensive than an overlay subscription?",
-    answer:
-      "Upfront, yes — overlays cost roughly $490 to $5,000 per year, while a professional audit plus remediation for a mid-size site commonly runs from several thousand to tens of thousands of dollars. But remediation is a one-time investment in your actual codebase that compounds: fixed components stay fixed, your team learns the patterns, and your legal exposure genuinely drops. An overlay is a perpetual subscription that leaves every underlying barrier — and the associated lawsuit risk — in place.",
+    answer: `Upfront, usually yes. Published overlay plans start at about ${OVERLAY_PLAN_FROM} a year: accessiBe lists $490, $1,490 and $3,990 a year, and UserWay lists widget plans from $490. ${AUDIT_MARKET_PRICE.sentence} Our own fixed-price audits start at ${ownAuditFrom} and our remediation support at ${ownRemediationFrom}; what remediation costs in total depends on what the audit finds. The difference is what you keep. Remediation changes your codebase, so fixed components stay fixed and your team learns the patterns. An overlay is a subscription that leaves every underlying barrier, and the lawsuit risk that goes with it, in place.`,
   },
   {
     question: "Can I keep an overlay while I remediate?",
@@ -240,12 +287,17 @@ export default function OverlayAlternativesGuidePage() {
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                      UsableNet&apos;s digital accessibility lawsuit reports
-                      have consistently documented hundreds of lawsuits each
-                      year filed against websites that had an overlay or
-                      accessibility widget installed — roughly a quarter of all
-                      web accessibility suits in recent report years. The
-                      widget is not a legal shield.
+                      <a href={SHARED_SOURCES.usableNetMidYear2026.href} className={textLink}>
+                        UsableNet&apos;s mid-year 2026 report
+                      </a>{" "}
+                      found that roughly 20% of the companies sued for
+                      digital accessibility had an accessibility widget or
+                      overlay installed. Its monthly tracker keeps counting
+                      them, and the latest figure is on our{" "}
+                      <Link href="/research/accessibility-lawsuits" className={textLink}>
+                        lawsuit tracker
+                      </Link>
+                      . The widget is not a legal shield.
                     </p>
                   </CardContent>
                 </Card>
@@ -260,11 +312,15 @@ export default function OverlayAlternativesGuidePage() {
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                      In January 2025, the FTC announced a settlement requiring
+                      On {ftcOrderDate} the FTC{" "}
+                      <a href={ftcOrder.sourceUrl} className={textLink}>
+                        approved a final order
+                      </a>
+                      , first proposed on {FTC_ORDER_PROPOSED}, requiring
                       overlay vendor accessiBe to pay $1 million over claims
-                      that its accessWidget could make any website
-                      WCAG-compliant, which the agency alleged were deceptive.
-                      The order also covered undisclosed paid endorsements.
+                      that its AI tool could make any website WCAG compliant.
+                      The order also covers reviews and endorsers presented
+                      as independent when they were not.
                     </p>
                   </CardContent>
                 </Card>
@@ -455,9 +511,17 @@ export default function OverlayAlternativesGuidePage() {
                 Remediation
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                Figures below are typical market ranges for small-to-mid-size
-                sites; complex applications cost more. The decisive column is
-                not price — it is whether the approach removes barriers from
+                Prices below are published list prices, listed with their
+                sources in our{" "}
+                <Link href="/guides/accessibility-tool-pricing" className={textLink}>
+                  tool pricing guide
+                </Link>{" "}
+                and{" "}
+                <Link href={AUDIT_MARKET_PRICE.sourceRoute} className={textLink}>
+                  audit cost guide
+                </Link>
+                ; complex applications cost more. Price does not decide it.
+                What decides it is whether the approach removes barriers from
                 your code.
               </p>
               <div tabIndex={0} role="region" aria-label="Comparison of accessibility overlay, DIY remediation, and professional audit plus remediation by cost, coverage, and..." className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
@@ -492,13 +556,18 @@ export default function OverlayAlternativesGuidePage() {
                         Typical cost
                       </th>
                       <td className="px-4 py-3">
-                        ~$490–$5,000/year, forever
+                        From about {OVERLAY_PLAN_FROM} a year on published
+                        plans, for as long as the widget stays installed
                       </td>
                       <td className="px-4 py-3">
                         Engineering time (varies widely)
                       </td>
                       <td className="px-4 py-3">
-                        ~$3,000–$30,000+ one-time, then maintenance
+                        Audit: published prices of{" "}
+                        {AUDIT_MARKET_PRICE.smallSiteRange} for a small
+                        business site (ours start at {ownAuditFrom}).
+                        Remediation is priced on what the audit finds (our
+                        support starts at {ownRemediationFrom}).
                       </td>
                     </tr>
                     <tr>
@@ -520,8 +589,8 @@ export default function OverlayAlternativesGuidePage() {
                         Issue coverage
                       </th>
                       <td className="px-4 py-3">
-                        Cosmetic adjustments only; automated detection misses
-                        most WCAG issues
+                        Cosmetic adjustments only; automated detection finds
+                        part of the problem ({AUTOMATED_COVERAGE.short})
                       </td>
                       <td className="px-4 py-3">
                         Good for known patterns; risks blind spots without
@@ -703,10 +772,17 @@ export default function OverlayAlternativesGuidePage() {
             </div>
           </section>
 
+          {/* Sources */}
+          <div className="pb-12 px-4 sm:px-6">
+            <div className="container mx-auto max-w-4xl">
+              <SourcesList sources={pageSources} />
+            </div>
+          </div>
+
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessibility-overlay-alternatives"
                 content="accessibility overlay alternative audit remediation wcag compliance testing"
                 title="Related Tools & Resources"
                 maxItems={6}

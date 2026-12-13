@@ -321,7 +321,7 @@ export default function AccessibilityByTechnologyPage() {
                 <li key={item.href}>
                   <a
                     href={item.href}
-                    className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
+                    className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
                   >
                     {item.label}
                   </a>
@@ -468,7 +468,7 @@ export default function AccessibilityByTechnologyPage() {
                   { key: "ecommerce", label: "Ecommerce platforms" },
               ]}
             />
-            <RelatedContent
+            <RelatedContent excludeUrl="/research/accessibility-by-technology"
               content="web accessibility CMS WordPress Drupal Shopify javascript framework React Vue Angular library jQuery carousel accessibility statistics WebAIM Million platform comparison"
               maxItems={3}
             />

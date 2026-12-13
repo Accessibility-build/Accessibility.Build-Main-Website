@@ -4,8 +4,10 @@ This operational checklist identifies issues reviewed before accepting confident
 
 ## Parties and purpose
 
-- Service-provider legal name: KHUSHWANT PARIHAR, sole proprietor operating Accessibility.build
-- GSTIN where relevant to the engagement: 08FGIPP1206G1ZH
+- Service-provider legal name: ACCESSIBILITY BUILD, a partnership firm operating Accessibility.build (firm established 1 October 2026)
+- Registered office: 318, Near Bus Stand, Chawandiya Kalan, Jaitaran, Beawar, Rajasthan, 306305, India
+- MSME (Udyam) registration: UDYAM-RJ-41-0020390 (Micro enterprise)
+- Tax registration details are stated on the statement of work and invoice
 - Correct client legal and business names
 - Authorized signatories
 - Clear accessibility-services purpose

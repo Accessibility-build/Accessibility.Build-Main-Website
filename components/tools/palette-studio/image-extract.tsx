@@ -78,11 +78,15 @@ export function ImageExtract({ onPrimary, onSwatches }: ImageExtractProps) {
           dragOver ? "border-primary bg-primary/5" : "border-muted-foreground/30 bg-muted/30"
         }`}
       >
+        {/* Opened by the "browse" button below. It was visually hidden but still a tab stop
+            with no name and no visible focus, so it is now out of the tab order and labelled. */}
         <input
           ref={inputRef}
           type="file"
           accept="image/*"
-          className="sr-only"
+          className="hidden"
+          tabIndex={-1}
+          aria-label="Image to extract colors from"
           onChange={(e) => {
             const f = e.target.files?.[0]
             if (f) handleFile(f)
@@ -112,12 +116,13 @@ export function ImageExtract({ onPrimary, onSwatches }: ImageExtractProps) {
               Drop an image or{" "}
               <button
                 type="button"
-                className="font-semibold underline underline-offset-2 hover:text-foreground"
+                aria-label="browse for an image"
+                className="inline-flex min-h-[24px] items-center font-semibold underline underline-offset-2 hover:text-foreground"
                 onClick={() => inputRef.current?.click()}
               >
                 browse
               </button>
-              {" "}— logo, photo, brand asset, anything.
+              . A logo, a photo or a brand asset all work.
             </p>
           </>
         )}
@@ -140,6 +145,7 @@ export function ImageExtract({ onPrimary, onSwatches }: ImageExtractProps) {
               style={{ backgroundColor: s.hex, height: 36 }}
               onClick={() => onPrimary(s.hex)}
               title={`Use ${s.hex} as primary`}
+              aria-label={`Use ${s.hex} as primary, ${Math.round(s.share * 100)}% of the image`}
             >
               <span className="absolute bottom-0.5 left-1 text-white drop-shadow">
                 {Math.round(s.share * 100)}%

@@ -21,19 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  BarChart,
-  Bar,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  Legend,
-  Cell,
-} from "recharts"
+import { LazyRecharts, chartLegendText } from "@/components/research/lazy-recharts"
 import {
   Calculator,
   TrendingUp,
@@ -692,6 +680,8 @@ function ROICalculatorInner() {
                 </CardHeader>
                 <CardContent>
                   <div className="h-64 md:h-72">
+                    <LazyRecharts>
+                      {({ ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell }) => (
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={results.barChartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-slate-200 dark:stroke-slate-700" />
@@ -720,6 +710,8 @@ function ROICalculatorInner() {
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
+                      )}
+                    </LazyRecharts>
                   </div>
                 </CardContent>
               </Card>
@@ -732,6 +724,8 @@ function ROICalculatorInner() {
                 </CardHeader>
                 <CardContent>
                   <div className="h-64 md:h-72">
+                    <LazyRecharts>
+                      {({ ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend }) => (
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={results.projectionData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-slate-200 dark:stroke-slate-700" />
@@ -757,7 +751,7 @@ function ROICalculatorInner() {
                           }}
                         />
                         <Legend
-                          formatter={(value) => (value === "savings" ? "Cumulative Savings" : "Cumulative Cost")}
+                          formatter={(value) => chartLegendText(value === "savings" ? "Cumulative Savings" : "Cumulative Cost")}
                         />
                         <Line
                           type="monotone"
@@ -777,6 +771,8 @@ function ROICalculatorInner() {
                         />
                       </LineChart>
                     </ResponsiveContainer>
+                      )}
+                    </LazyRecharts>
                   </div>
                 </CardContent>
               </Card>
@@ -807,7 +803,7 @@ function ROICalculatorInner() {
                           <div className="h-3 w-3 rounded-full bg-blue-500" />
                           <span className="text-sm font-medium">Incident Cost Scenario</span>
                         </div>
-                        <span className="text-sm font-semibold text-blue-600">
+                        <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
                           {formatCurrencyFull(results.lawsuitRiskCost)}/year
                         </span>
                       </div>
@@ -817,7 +813,7 @@ function ROICalculatorInner() {
                           <div className="h-3 w-3 rounded-full bg-green-500" />
                           <span className="text-sm font-medium">Revenue Opportunity Scenario</span>
                         </div>
-                        <span className="text-sm font-semibold text-green-600">
+                        <span className="text-sm font-semibold text-green-700 dark:text-green-400">
                           {formatCurrencyFull(results.lostRevenue)}/year
                         </span>
                       </div>
@@ -827,7 +823,7 @@ function ROICalculatorInner() {
                           <div className="h-3 w-3 rounded-full bg-red-500" />
                           <span className="text-sm font-medium">One-time Remediation Cost</span>
                         </div>
-                        <span className="text-sm font-semibold text-red-600">
+                        <span className="text-sm font-semibold text-red-700 dark:text-red-400">
                           {formatCurrencyFull(results.remediationCost)}
                         </span>
                       </div>
@@ -837,7 +833,7 @@ function ROICalculatorInner() {
                           <div className="h-3 w-3 rounded-full bg-orange-500" />
                           <span className="text-sm font-medium">Annual Maintenance ({Math.round(maintenanceRate * 100)}%)</span>
                         </div>
-                        <span className="text-sm font-semibold text-orange-600">
+                        <span className="text-sm font-semibold text-orange-700 dark:text-orange-400">
                           {formatCurrencyFull(results.annualMaintenance)}/year
                         </span>
                       </div>
@@ -847,7 +843,7 @@ function ROICalculatorInner() {
                           <div className="h-3 w-3 rounded-full bg-emerald-500" />
                           <span className="text-sm font-bold">Net Annual Benefit</span>
                         </div>
-                        <span className="text-sm font-bold text-emerald-600">
+                        <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
                           {formatCurrencyFull(results.netAnnualBenefit)}/year
                         </span>
                       </div>

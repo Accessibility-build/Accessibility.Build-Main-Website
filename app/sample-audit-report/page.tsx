@@ -207,7 +207,7 @@ export default function SampleAuditReportPage() {
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button asChild size="lg" className="gap-2">
-              <Link href="/contact">
+              <Link href="/contact?service=audit">
                 Request an audit
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>

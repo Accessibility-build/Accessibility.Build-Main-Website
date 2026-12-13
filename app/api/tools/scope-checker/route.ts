@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
+import { auth } from "@clerk/nextjs/server"
 import { botFetch, robotsAllows, robotsPolicy } from "@/lib/bot/fetch"
 import { BOT_NAME } from "@/lib/bot/identity"
 import { isAllowedByPolicy } from "@/lib/bot/robots-txt"
+import { crawlToolRateLimit } from "@/lib/rate-limit"
+import { readableLimitResponse } from "@/lib/tools/rate-limit-response"
+import { scopePageCap } from "@/lib/tools/scope-limits"
 import type {
   ScopeCheckerChunk,
   ScopeCheckerDocument,
@@ -25,10 +29,15 @@ const MAX_EXTERNAL_LINKS = 1_000
 const MAX_ISSUES = 250
 const CHUNK_SIZE = 50
 
-const DEFAULT_MAX_PAGES = 200
+// Page limits live in lib/tools/scope-limits.ts: 200 pages without an account, 1,000 signed in.
 const DEFAULT_MAX_DEPTH = 3
-const MAX_MAX_PAGES = 1_000
 const MAX_MAX_DEPTH = 6
+
+/**
+ * A crawl sends hundreds of requests under our signed bot identity, so it is limited to 15 an hour
+ * per signed-in user, or per address for everyone else.
+ */
+const rateLimit = crawlToolRateLimit()
 
 const DOCUMENT_EXTENSIONS = new Set([
   "pdf",
@@ -551,6 +560,15 @@ function createChunks(pages: ScopeCheckerPage[]): ScopeCheckerChunk[] {
 }
 
 export async function POST(request: NextRequest) {
+  // Who is asking decides both the rate limit bucket and how many pages the crawl may fetch. If the
+  // session cannot be read the caller is treated as anonymous: the smaller crawl, never the larger.
+  // auth() reads the session only; no call to Clerk's API is needed to know whether someone is signed in.
+  const userId = await auth()
+    .then((session) => session.userId ?? null)
+    .catch(() => null)
+  const limited = await rateLimit(request, { userId })
+  if (limited) return readableLimitResponse(limited)
+
   const startedAt = new Date()
   const startedAtMs = Date.now()
 
@@ -572,7 +590,8 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const maxPages = clampInt(body.maxPages, DEFAULT_MAX_PAGES, 10, MAX_MAX_PAGES)
+    const access = scopePageCap(body.maxPages, Boolean(userId))
+    const maxPages = access.maxPages
     const maxDepth = clampInt(body.maxDepth, DEFAULT_MAX_DEPTH, 1, MAX_MAX_DEPTH)
     const includeSubdomains = Boolean(body.includeSubdomains)
 
@@ -805,19 +824,29 @@ export async function POST(request: NextRequest) {
       },
     }
 
-    return NextResponse.json(result, {
-      status: 200,
-      headers: {
-        "Cache-Control": "no-store, max-age=0",
-      },
-    })
-  } catch (error) {
+    // `access` tells the page why a crawl stopped short of what was asked for: `capped` is true and
+    // `message` holds the sentence to show when an anonymous request was lowered to 200 pages.
     return NextResponse.json(
       {
-        error: "Failed to run scope checker.",
-        details: error instanceof Error ? error.message : "Unknown error",
+        ...result,
+        access: {
+          signedIn: access.signedIn,
+          pageCap: access.pageCap,
+          requestedMaxPages: access.requestedMaxPages,
+          capped: access.capped,
+          message: access.message,
+        },
       },
-      { status: 500 }
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      },
     )
+  } catch (error) {
+    // The cause is logged, not sent: an internal error message is no use to the visitor.
+    console.error("[Scope Checker] crawl failed:", error)
+    return NextResponse.json({ error: "The scope check failed. Please try again." }, { status: 500 })
   }
 }

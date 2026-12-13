@@ -50,6 +50,68 @@ export function exportCsv(audit: UrlAuditResult) {
   download(new Blob(["﻿", csv], { type: "text/csv;charset=utf-8" }), `${baseName(audit)}.csv`)
 }
 
+/** "1.4.3" becomes the axe tag "wcag143". */
+const axeTag = (criterion: string) => `wcag${criterion.replace(/\./g, "")}`
+
+function axeRule(finding: AuditFinding) {
+  return {
+    id: finding.ruleId,
+    impact: finding.impact,
+    help: finding.title,
+    description: finding.description,
+    helpUrl: finding.helpUrl,
+    tags: finding.wcag.map(axeTag),
+    /** Success criteria as plain numbers, for tools that do not read axe tags. */
+    wcag: finding.wcag,
+    wcagLevel: finding.wcagLevel,
+    source: finding.source,
+    category: finding.category,
+    fix: finding.fix,
+    /** Every affected element. `nodes` lists the first few, as in the report. */
+    nodeCount: finding.nodeCount,
+    nodes: finding.nodes.map((node) => ({
+      target: [node.selector],
+      html: node.html,
+      ...(node.note ? { failureSummary: node.note } : {}),
+    })),
+  }
+}
+
+/**
+ * The audit in the form axe-core writes its results: `{ violations: [...] }`, one entry per failing
+ * rule with `id`, `impact`, `help`, `description`, `helpUrl`, `tags` and `nodes`. Items a person
+ * has to judge go under `incomplete`, axe's own name for them, so nothing unconfirmed is counted
+ * as a violation. The Accessibility Report Generator (/tools/accessibility-report-generator)
+ * imports this file as it is. Pure, so it can be checked without a browser.
+ */
+export function auditToAxeJson(audit: UrlAuditResult) {
+  const findings = audit.findings ?? []
+  return {
+    testEngine: { name: "accessibility.build URL Accessibility Auditor", version: audit.extras?.engine.axeVersion ? `axe-core ${audit.extras.engine.axeVersion}` : "axe-core" },
+    testRunner: { name: "accessibility.build" },
+    url: audit.url,
+    title: audit.title ?? "",
+    timestamp: audit.processingCompletedAt ?? audit.createdAt,
+    overallScore: audit.overallScore ?? null,
+    counts: {
+      failingRules: audit.totalViolations ?? 0,
+      critical: audit.criticalCount ?? 0,
+      serious: audit.seriousCount ?? 0,
+      moderate: audit.moderateCount ?? 0,
+      minor: audit.minorCount ?? 0,
+      needsReview: audit.reviewCount ?? 0,
+    },
+    notice: "Automated results. They cover part of WCAG only; verify each finding before quoting it.",
+    violations: findings.filter((finding) => finding.outcome === "violation").map(axeRule),
+    incomplete: findings.filter((finding) => finding.outcome === "review").map(axeRule),
+  }
+}
+
+export function exportJson(audit: UrlAuditResult) {
+  const json = JSON.stringify(auditToAxeJson(audit), null, 2)
+  download(new Blob([json], { type: "application/json;charset=utf-8" }), `${baseName(audit)}.json`)
+}
+
 export async function exportXlsx(audit: UrlAuditResult) {
   const XLSX = await import("xlsx")
   const workbook = XLSX.utils.book_new()

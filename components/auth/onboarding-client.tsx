@@ -161,6 +161,12 @@ export function OnboardingClient({ nextPath, firstName, initialRole, initialGoal
                   <div className="grid gap-2 py-5 sm:grid-cols-[10rem_1fr]"><dt className="font-semibold">Goals</dt><dd><ul className="space-y-2 text-muted-foreground">{goalLabels.map((label) => <li key={label} className="flex gap-2"><Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{label}</li>)}</ul></dd></div>
                   <div className="grid gap-2 py-5 sm:grid-cols-[10rem_1fr]"><dt className="font-semibold">Next page</dt><dd className="break-all text-muted-foreground">{nextPath}</dd></div>
                 </dl>
+                {/* Saying so before they finish: this one goal is passed to the founder as a possible enquiry. */}
+                {selectedGoals.includes("service-support") && (
+                  <p className="mt-5 text-sm leading-6 text-muted-foreground">
+                    Because you chose “Evaluate professional accessibility support”, that choice is shared with me, Khushwant Parihar, the founder, and I may email you about it. Go back and clear that goal if you would rather I did not.
+                  </p>
+                )}
               </div>
             )}
 

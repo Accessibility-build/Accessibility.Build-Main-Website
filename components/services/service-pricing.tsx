@@ -25,18 +25,21 @@ export function ServicePricing({ pricing }: ServicePricingProps) {
         <p className="mx-auto max-w-3xl text-lg text-muted-foreground">{pricing.intro}</p>
       </div>
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-3">
+      {/* grid-cols-1 gives phones a column that can shrink (minmax(0, 1fr)); with
+          no base column the track grows to the widest card and the page scrolls
+          sideways at 320px. */}
+      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
         {pricing.tiers.map((tier) => (
           <article
             key={tier.slug}
             className={cn(
-              "relative flex h-full flex-col rounded-lg border bg-background p-6 shadow-sm",
+              "relative flex h-full min-w-0 flex-col rounded-lg border bg-background p-6 shadow-sm",
               tier.popular && "border-primary shadow-md ring-1 ring-primary/20",
             )}
           >
             {tier.popular && (
               <p className="mb-4 w-fit rounded bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">
-                Most selected
+                Recommended
               </p>
             )}
 
@@ -89,10 +92,12 @@ export function ServicePricing({ pricing }: ServicePricingProps) {
               </ul>
             </div>
 
-            <Button asChild className="mt-7 w-full">
+            {/* The label wraps: "Select Canada Accessibility Programme" is 382px
+                on one line, wider than a phone. */}
+            <Button asChild className="mt-7 h-auto min-h-10 w-full whitespace-normal text-center">
               <Link href={`/contact?service=${pricing.contactService}&package=${tier.slug}`}>
-                Select {tier.name}
-                <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                <span className="min-w-0">Select {tier.name}</span>
+                <ArrowRight className="ml-2 h-4 w-4 shrink-0" aria-hidden="true" />
               </Link>
             </Button>
           </article>

@@ -50,6 +50,25 @@ import {
   getUnlimitedAccessRemainingTime,
   formatRemainingTime,
 } from "@/lib/unlimited-access";
+import { useUser } from "@clerk/nextjs";
+import { useCredits } from "@/hooks/use-credits";
+import { cn } from "@/lib/utils";
+import { AI_TOOL_LIMITS, IDEMPOTENCY_HEADER } from "@/lib/tools/ai-tool-limits";
+import {
+  newIdempotencyKey,
+  readApiReply,
+  signInUrlFor,
+} from "@/lib/tools/client-fetch";
+import { createSseJsonParser } from "@/lib/tools/sse-json-parser";
+
+const TOOL_PATH = "/tools/accessibility-code-generator";
+
+/** What the streaming route sends, one JSON object per event. */
+type GenerationStreamEvent =
+  | { type: "status"; message: string; phase?: string }
+  | { type: "partial"; content: string }
+  | { type: "complete"; result: ApiResponse }
+  | { type: "error"; error: string; code?: string };
 
 /**
  * Types describing the AI / backend output
@@ -80,11 +99,6 @@ type ApiResponse = {
   enhancement_suggestions?: string[];
   creditsUsed?: number;
   remainingCredits?: number;
-  trialStatus?: {
-    usageCount: number;
-    remainingUses: number;
-    limitReached: boolean;
-  };
 };
 
 /**
@@ -105,7 +119,6 @@ type GeneratedCode = {
   };
   creditsUsed?: number;
   remainingCredits?: number;
-  trialStatus?: ApiResponse["trialStatus"];
 };
 
 /**
@@ -243,6 +256,9 @@ const complianceLevels = [
  * @returns The JSX element for the accessibility code generator interface.
  */
 export default function AccessibilityCodeGenerator() {
+  const { isLoaded, isSignedIn } = useUser();
+  const { refreshCredits } = useCredits();
+
   // Form state
   const [componentType, setComponentType] = useState<string>("");
   const [framework, setFramework] = useState<string>("");
@@ -257,9 +273,15 @@ export default function AccessibilityCodeGenerator() {
     null
   );
   const [error, setError] = useState<string | null>(null);
+  // The route's reason for a refusal (INSUFFICIENT_CREDITS, SIGN_IN_REQUIRED...), which picks the next step offered.
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [copiedTab, setCopiedTab] = useState<string | null>(null);
   const [unlimitedAccess, setUnlimitedAccess] = useState(false);
   const [remainingTime, setRemainingTime] = useState(0);
+
+  // This tool has no guest allowance: the routes refuse anyone who is not signed in. Saying so
+  // before the form is filled in beats refusing after it.
+  const needsAccount = isLoaded && !isSignedIn && !unlimitedAccess;
 
   // Collapsible section states
   const [codeOpen, setCodeOpen] = useState(true);
@@ -348,8 +370,38 @@ export default function AccessibilityCodeGenerator() {
       },
       creditsUsed: parsed.creditsUsed,
       remainingCredits: parsed.remainingCredits,
-      trialStatus: parsed.trialStatus,
     };
+  }
+
+  /** The request both routes accept. One idempotency key per press of the button. */
+  function buildRequest() {
+    return {
+      headers: {
+        "Content-Type": "application/json",
+        [IDEMPOTENCY_HEADER]: newIdempotencyKey(),
+      },
+      body: JSON.stringify({
+        componentType,
+        framework,
+        wcagVersion,
+        complianceLevel,
+        componentDescription: description,
+        customRequirement: customRequirements || undefined,
+        unlimitedAccess: unlimitedAccess,
+      }),
+    };
+  }
+
+  /** Shows a refusal or failure, with the reason code that picks the next step offered. */
+  function showFailure(message: string, code: string | null) {
+    setError(message);
+    setErrorCode(code);
+  }
+
+  function showGenerated(parsed: ApiResponse) {
+    setGeneratedCode(mapAiResponseToUi(parsed));
+    setGenerationPhase("");
+    refreshCredits();
   }
 
   /**
@@ -357,6 +409,7 @@ export default function AccessibilityCodeGenerator() {
    */
   async function generateCode() {
     setError(null);
+    setErrorCode(null);
     setGeneratedCode(null);
 
     if (!componentType || !framework || !description) {
@@ -369,46 +422,31 @@ export default function AccessibilityCodeGenerator() {
     setIsGenerating(true);
 
     try {
-      // Construct request payload matching backend RequestBody
-      const reqBody = {
-        componentType,
-        framework,
-        wcagVersion,
-        complianceLevel,
-        componentDescription: description,
-        customRequirement: customRequirements || undefined,
-        unlimitedAccess: unlimitedAccess,
-      };
-
       const res = await fetch("/api/accessibility-code-generator", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(reqBody),
+        ...buildRequest(),
       });
 
-      // handle non-200 responses
-      const body = await res.text();
-      let parsedData: any | null = null;
-      try {
-        parsedData = body ? JSON.parse(body) : null;
-      } catch (parseErr) {
-        // If the server returned non-JSON (unexpected
-        throw new Error("Invalid response from server: not JSON.");
+      // The reply is read as text first: an error page from the platform is not JSON.
+      const reply = await readApiReply<ApiResponse>(
+        res,
+        "Failed to generate code. Please try again."
+      );
+      if (!reply.ok || !reply.data) {
+        showFailure(
+          reply.error ?? "Failed to generate code. Please try again.",
+          reply.code
+        );
+        return;
       }
 
-      if (!res.ok) {
-        // When backend returns errors with { error, code? }
-        const serverMsg =
-          parsedData?.error ?? `Server returned status ${res.status}`;
-        throw new Error(serverMsg);
-      }
-
-      // Map and set UI state
-      const mapped = mapAiResponseToUi(parsedData);
-      setGeneratedCode(mapped);
-    } catch (err: any) {
+      showGenerated(reply.data);
+    } catch (err) {
       console.error("Generation failed:", err);
-      setError(err?.message ?? "Failed to generate code. Please try again.");
+      showFailure(
+        "We could not reach the code generator. Check your connection and try again.",
+        null
+      );
     } finally {
       setIsGenerating(false);
     }
@@ -419,6 +457,7 @@ export default function AccessibilityCodeGenerator() {
    */
   async function generateCodeStreaming() {
     setError(null);
+    setErrorCode(null);
     setGeneratedCode(null);
     setStreamedContent("");
     setGenerationPhase("");
@@ -433,69 +472,66 @@ export default function AccessibilityCodeGenerator() {
     setIsGenerating(true);
 
     try {
-      const reqBody = {
-        componentType,
-        framework,
-        wcagVersion,
-        complianceLevel,
-        componentDescription: description,
-        customRequirement: customRequirements || undefined,
-        unlimitedAccess: unlimitedAccess,
-      };
-
       const response = await fetch("/api/accessibility-code-generator-stream", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(reqBody),
+        ...buildRequest(),
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to start generation");
+        // Not signed in, out of credits, input too long, too many requests: a JSON refusal, or an
+        // error page from the platform. Either way it becomes one plain sentence.
+        const reply = await readApiReply(
+          response,
+          "The generation could not be started. Please try again."
+        );
+        showFailure(
+          reply.error ?? "The generation could not be started. Please try again.",
+          reply.code
+        );
+        return;
       }
 
       const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-
       if (!reader) {
         throw new Error("No response stream available");
       }
 
-      let buffer = "";
+      // Events are parsed only once whole: a network chunk can end in the middle of one.
+      const parser = createSseJsonParser<GenerationStreamEvent>();
+      let answered = false;
+      const handleEvent = (event: GenerationStreamEvent) => {
+        if (event.type === "status") {
+          setGenerationPhase(event.message);
+        } else if (event.type === "partial") {
+          setStreamedContent((prev) => prev + event.content);
+        } else if (event.type === "complete") {
+          answered = true;
+          showGenerated(event.result);
+        } else if (event.type === "error") {
+          answered = true;
+          showFailure(event.error, event.code ?? null);
+        }
+      };
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n\n");
-        buffer = lines.pop() || "";
-
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            try {
-              const data = JSON.parse(line.slice(6));
-
-              if (data.type === "status") {
-                setGenerationPhase(data.message);
-              } else if (data.type === "partial") {
-                setStreamedContent((prev) => prev + data.content);
-              } else if (data.type === "complete") {
-                const mapped = mapAiResponseToUi(data.result);
-                setGeneratedCode(mapped);
-                setGenerationPhase("");
-              } else if (data.type === "error") {
-                throw new Error(data.error);
-              }
-            } catch (parseErr) {
-              console.warn("Failed to parse SSE data:", parseErr);
-            }
-          }
-        }
+        for (const event of parser.push(value)) handleEvent(event);
       }
-    } catch (err: any) {
+      for (const event of parser.flush()) handleEvent(event);
+
+      if (!answered) {
+        showFailure(
+          "The connection closed before the code arrived. Please try again.",
+          null
+        );
+      }
+    } catch (err) {
       console.error("Streaming generation failed:", err);
-      setError(err?.message ?? "Failed to generate code. Please try again.");
+      showFailure(
+        "The connection to the code generator was lost. Please try again.",
+        null
+      );
     } finally {
       setIsGenerating(false);
       setGenerationPhase("");
@@ -506,12 +542,22 @@ export default function AccessibilityCodeGenerator() {
    * Main generation handler - uses streaming or regular based on preference
    */
   function handleGenerate() {
+    // The button is aria-disabled for guests, which still lets it be pressed. Nothing is sent.
+    if (needsAccount) return;
     if (useStreaming) {
       generateCodeStreaming();
     } else {
       generateCode();
     }
   }
+
+  // What a screen reader hears while the code is written and when it is ready. The streamed
+  // preview itself is left out: it changes several times a second.
+  const liveMessage = isGenerating
+    ? generationPhase || "Generating..."
+    : generatedCode
+      ? "The component is ready. The code and its review notes are below the form."
+      : "";
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
@@ -566,6 +612,39 @@ export default function AccessibilityCodeGenerator() {
         </CardHeader>
 
         <CardContent className="space-y-6">
+          {/* Progress and the outcome, for people who cannot see the streamed preview. Always in
+              the page, so that a change to its text is announced. Errors are announced by the alert. */}
+          <div role="status" aria-live="polite" className="sr-only">
+            {liveMessage}
+          </div>
+
+          {needsAccount && (
+            <div
+              id="code-generator-account-note"
+              className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-slate-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-slate-100"
+            >
+              <p className="font-semibold">This tool needs a free account</p>
+              <p className="mt-1">
+                There are no guest tries for the code generator.{" "}
+                <Link
+                  href={signInUrlFor(TOOL_PATH)}
+                  className="font-medium underline underline-offset-2"
+                >
+                  Sign in
+                </Link>{" "}
+                or{" "}
+                <Link
+                  href={`/sign-up?redirect_url=${encodeURIComponent(TOOL_PATH)}`}
+                  className="font-medium underline underline-offset-2"
+                >
+                  create an account
+                </Link>{" "}
+                and you will come straight back to this page. New accounts
+                start with 100 free credits, and each generation costs 2.
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <Label htmlFor="component-type">Component Type</Label>
@@ -655,7 +734,13 @@ export default function AccessibilityCodeGenerator() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
+              maxLength={AI_TOOL_LIMITS.description}
+              aria-describedby="description-limit"
             />
+            <p id="description-limit" className="text-sm text-muted-foreground">
+              Up to {AI_TOOL_LIMITS.description.toLocaleString("en-US")}{" "}
+              characters.
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -666,13 +751,35 @@ export default function AccessibilityCodeGenerator() {
               value={customRequirements}
               onChange={(e) => setCustomRequirements(e.target.value)}
               rows={2}
+              maxLength={AI_TOOL_LIMITS.description}
+              aria-describedby="requirements-limit"
             />
+            <p id="requirements-limit" className="text-sm text-muted-foreground">
+              Up to {AI_TOOL_LIMITS.description.toLocaleString("en-US")}{" "}
+              characters.
+            </p>
           </div>
 
           {error && (
             <Alert>
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              <AlertDescription>
+                {error}
+                {errorCode === "INSUFFICIENT_CREDITS" && (
+                  <div className="mt-3">
+                    <Button asChild variant="outline" size="sm">
+                      <Link href="/pricing">Buy credits</Link>
+                    </Button>
+                  </div>
+                )}
+                {errorCode === "SIGN_IN_REQUIRED" && (
+                  <div className="mt-3">
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={signInUrlFor(TOOL_PATH)}>Sign in</Link>
+                    </Button>
+                  </div>
+                )}
+              </AlertDescription>
             </Alert>
           )}
 
@@ -688,12 +795,23 @@ export default function AccessibilityCodeGenerator() {
             </Alert>
           )}
 
+          {/* For a guest the button stays focusable and is marked aria-disabled, with the account
+              note as its description, so a screen reader user who lands on it hears why it does
+              nothing. A native disabled button would be skipped and explain nothing. */}
           <Button
             onClick={handleGenerate}
             disabled={
-              !componentType || !framework || !description || isGenerating
+              !needsAccount &&
+              (!componentType || !framework || !description || isGenerating)
             }
-            className="w-full"
+            aria-disabled={needsAccount ? true : undefined}
+            aria-describedby={
+              needsAccount ? "code-generator-account-note" : undefined
+            }
+            className={cn(
+              "w-full",
+              needsAccount && "cursor-not-allowed opacity-60"
+            )}
           >
             {isGenerating ? (
               <>
@@ -884,39 +1002,25 @@ export default function AccessibilityCodeGenerator() {
 
                 <TabsContent value="breakdown" className="space-y-4">
                   <div className="prose prose-sm max-w-none dark:prose-invert">
-                    <div
-                      dangerouslySetInnerHTML={{
-                        __html: (
-                          generatedCode.detailedAnalysis.code_breakdown || ""
-                        ).replace(/\n/g, "<br/>"),
-                      }}
-                    />
+                    {/* Model text is shown as text, never as HTML: explanations often name tags such as <button>,
+                        which must be read, not rendered. */}
+                    <div className="whitespace-pre-line">{generatedCode.detailedAnalysis.code_breakdown || ""}</div>
                   </div>
                 </TabsContent>
 
                 <TabsContent value="context" className="space-y-4">
                   <div className="prose prose-sm max-w-none dark:prose-invert">
-                    <div
-                      dangerouslySetInnerHTML={{
-                        __html: (
-                          generatedCode.detailedAnalysis
-                            .accessibility_context || ""
-                        ).replace(/\n/g, "<br/>"),
-                      }}
-                    />
+                    {/* Model text is shown as text, never as HTML: explanations often name tags such as <button>,
+                        which must be read, not rendered. */}
+                    <div className="whitespace-pre-line">{generatedCode.detailedAnalysis.accessibility_context || ""}</div>
                   </div>
                 </TabsContent>
 
                 <TabsContent value="example" className="space-y-4">
                   <div className="prose prose-sm max-w-none dark:prose-invert">
-                    <div
-                      dangerouslySetInnerHTML={{
-                        __html: (
-                          generatedCode.detailedAnalysis.real_world_example ||
-                          ""
-                        ).replace(/\n/g, "<br/>"),
-                      }}
-                    />
+                    {/* Model text is shown as text, never as HTML: explanations often name tags such as <button>,
+                        which must be read, not rendered. */}
+                    <div className="whitespace-pre-line">{generatedCode.detailedAnalysis.real_world_example || ""}</div>
                   </div>
                 </TabsContent>
               </Tabs>
@@ -1239,25 +1343,18 @@ export default function AccessibilityCodeGenerator() {
                     </h4>
                     <p className="text-sm text-green-700 dark:text-green-300">
                       Credits used:{" "}
-                      <strong>{generatedCode.creditsUsed ?? "—"}</strong>
+                      <strong>{generatedCode.creditsUsed ?? 0}</strong>
                       <br />
                       Remaining credits:{" "}
-                      <strong>{generatedCode.remainingCredits ?? "—"}</strong>
+                      <strong>
+                        {generatedCode.remainingCredits ?? "not available"}
+                      </strong>
                     </p>
-
-                    {generatedCode.trialStatus && (
-                      <div className="mt-3 text-sm">
-                        Trial: used {generatedCode.trialStatus.usageCount},
-                        remaining {generatedCode.trialStatus.remainingUses},
-                        limit reached:{" "}
-                        {String(generatedCode.trialStatus.limitReached)}
-                      </div>
-                    )}
                   </div>
 
                   <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
                     <h4 className="font-semibold text-blue-800 dark:text-blue-200 mb-2">
-                      Production Ready
+                      Before You Ship
                     </h4>
                     <p className="text-sm text-blue-700 dark:text-blue-300">
                       Treat this as a starting draft; run

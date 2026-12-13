@@ -1133,7 +1133,7 @@ const crumbs = [
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessible-breadcrumbs"
                 content="accessible breadcrumbs breadcrumb accessibility aria breadcrumb breadcrumb navigation accessibility aria-current page aria-current breadcrumb breadcrumb aria-label accessible breadcrumb navigation breadcrumb separators accessibility breadcrumblist schema breadcrumb structured data breadcrumb ol vs ul breadcrumb wcag wcag 2.4.8 location breadcrumb screen reader accessible breadcrumb html breadcrumb current page responsive breadcrumbs accessibility breadcrumb truncation nav aria-label breadcrumb navigation landmark ordered list current page aria-current structured data json-ld schema.org breadcrumblist landmarks page structure info and relationships 1.3.1 2.4.8 2.4.5 2.4.4 4.1.2 1.4.1 2.4.7"
               />
             </div>

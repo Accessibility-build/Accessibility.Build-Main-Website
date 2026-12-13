@@ -216,10 +216,12 @@ export default function AnnouncementRecipe() {
                 </ol>
               </nav>
 
-              <div className="grid items-center gap-10 pb-14 pt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-                <div>
+              {/* grid-cols-1 and min-w-0 keep the single column at the width of the screen. The title is one
+                  size smaller under 425px, because "announcement" at 48px is wider than a 320px screen. */}
+              <div className="grid grid-cols-1 items-center gap-10 pb-14 pt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                <div className="min-w-0">
                   <p className="font-mono text-sm font-semibold uppercase tracking-widest text-lime-300">Accessibility Recipe No. 04</p>
-                  <h1 className="mt-3 text-5xl font-black leading-[0.95] tracking-tight sm:text-7xl">The announcement that arrives</h1>
+                  <h1 className="mt-3 text-4xl font-black leading-[0.95] tracking-tight xs3:text-5xl sm:text-7xl">The announcement that arrives</h1>
                   <p className="mt-6 max-w-xl text-xl leading-relaxed text-slate-300">
                     &ldquo;Added to basket&rdquo; appears on screen, and screen reader users may hear nothing. One empty element, in the page from
                     the start, and a few lines of script make the message arrive, once each time.
@@ -228,7 +230,7 @@ export default function AnnouncementRecipe() {
                 </div>
 
                 {/* A transcript: what the screen reader says after the press. */}
-                <figure className="m-0">
+                <figure className="m-0 min-w-0">
                   <div className="rounded-2xl border border-slate-700 bg-slate-950 p-6">
                     <div className={cn(styles.wave, "flex h-16 items-center gap-1.5")} aria-hidden="true">
                       {BARS.map((h, i) => (
@@ -306,8 +308,8 @@ export default function AnnouncementRecipe() {
             </Channel>
 
             <Channel number="03" id="recipe" title="The recipe">
-              <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-                <div className="space-y-8">
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+                <div className="min-w-0 space-y-8">
                   <div>
                     <h3 className="font-mono text-sm font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400">Ingredients</h3>
                     <ul className="mt-3 space-y-3 text-lg text-slate-800 dark:text-slate-200">
@@ -353,9 +355,9 @@ export default function AnnouncementRecipe() {
             </Channel>
 
             <Channel number="04" id="fails" title="Where announcements still get lost">
-              <ol className="grid gap-5 md:grid-cols-2">
+              <ol className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 {FAILS.map((f, i) => (
-                  <li key={f.title} className="rounded-2xl border border-slate-300 p-5 dark:border-slate-700">
+                  <li key={f.title} className="min-w-0 rounded-2xl border border-slate-300 p-5 dark:border-slate-700">
                     <p className="font-mono text-xs font-bold uppercase tracking-widest text-slate-600 dark:text-lime-300">Lost {String(i + 1).padStart(2, "0")}</p>
                     <h3 className="mt-1 text-lg font-black text-slate-900 dark:text-white">{f.title}</h3>
                     <p className="mt-2 text-slate-700 dark:text-slate-300">{f.body}</p>
@@ -365,7 +367,7 @@ export default function AnnouncementRecipe() {
             </Channel>
 
             <Channel number="05" id="checklist" title="Test before you ship">
-              <ol className="grid gap-4 md:grid-cols-2">
+              <ol className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {[
                   "List every message that appears without moving focus: saved, added, results found, uploading, errors.",
                   "Check each one is written into a region that was already in the page, not one created with it.",
@@ -395,7 +397,7 @@ export default function AnnouncementRecipe() {
               <h2 id="more" className="mb-6 text-3xl font-black tracking-tight text-slate-900 dark:text-white">
                 More on screen readers
               </h2>
-              <ul className="grid gap-4 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {more.map((item) => (
                   <li key={item.href}>
                     <Link

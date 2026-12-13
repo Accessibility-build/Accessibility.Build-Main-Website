@@ -683,7 +683,7 @@ export default function WcagDataPage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/resources/wcag-data"
           content="WCAG 2.2 success criteria checklist excel download data JSON CSV levels A AA AAA guidelines"
           title="Related Resources"
           maxItems={3}

@@ -4,6 +4,50 @@ import { BreadcrumbStructuredData, FAQStructuredData } from "@/components/seo/st
 import { RelatedContent } from "@/components/seo/related-content"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { SourcesList } from "@/components/compliance/sources-list"
+import { complianceDeadlines } from "@/lib/data/compliance-deadlines"
+import { lawsuitSummary, topStates } from "@/lib/data/lawsuit-statistics"
+import { FEDERAL_WEBSITE_LAWSUITS } from "@/lib/data/site-facts"
+import { SHARED_SOURCES, deadlineSource, lawSource } from "@/lib/data/sources"
+import { DATES as TITLE_II_DATES } from "@/lib/title-ii/data"
+
+// Filing counts come from the lawsuit tracker so this page cannot drift from it.
+const californiaFilings = topStates.find((s) => s.abbreviation === "CA")
+if (!californiaFilings) throw new Error("california page: no CA row in topStates")
+const caFederalCount = californiaFilings.count
+const filingYear = FEDERAL_WEBSITE_LAWSUITS.year
+const ecommerceShare = lawsuitSummary.mostTargetedIndustryShare
+
+// Government Code 11546.7 and the CCPA notice rule, from the deadlines calendar.
+const deadlineRow = (id: string) => {
+  const row = complianceDeadlines.find((d) => d.id === id)
+  if (!row) throw new Error(`california page: no "${id}" row in compliance-deadlines.ts`)
+  return row
+}
+const longDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  })
+const gov11546 = deadlineRow("ca-gov-11546-7-cert-2027")
+const gov11546Date = longDate(gov11546.date)
+const ccpaAdmt = deadlineRow("ca-ccpa-admt-compliance")
+const ccpaAdmtDate = longDate(ccpaAdmt.date)
+
+const inlineLink = "text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"
+
+const sources = [
+  lawSource("california-unruh", "Cal. Civ. Code 51, the Unruh Civil Rights Act (California Legislative Information)"),
+  deadlineSource("ca-gov-11546-7-cert-2027", "Cal. Gov. Code 11546.7, AB 434 (California Legislative Information)", "State agency website certification"),
+  deadlineSource("ca-ccpa-admt-compliance", undefined, "Online notices must follow WCAG 2.1 (11 CCR 7003)"),
+  { ...SHARED_SOURCES.seyfarth2025, note: `Source of the ${filingYear} federal filing counts, nationally and by state` },
+  { ...SHARED_SOURCES.lawsTracker, note: "Holds the AB 1757 and AB 2190 status, last re-checked against the legislature's record on 16 September 2026" },
+  SHARED_SOURCES.lawsuitTracker,
+  SHARED_SOURCES.titleIIRule,
+  SHARED_SOURCES.deadlinesCalendar,
+]
 
 const ogTitle = encodeURIComponent("California Website Accessibility & the Unruh Act")
 
@@ -84,6 +128,15 @@ const faqs = [
       "Two reasons. First, money: the ADA alone offers no damages, while Unruh adds $4,000 minimum statutory damages per violation plus fees, and state court is the natural forum for a state-law claim. Second, case law: after California appellate decisions held that online-only businesses are not ADA places of public accommodation, federal ADA filings in California collapsed — from thousands historically to a handful in 2025 — and plaintiffs refiled the same kinds of claims in state court under Unruh. California's litigation volume did not disappear; it moved.",
   },
   {
+    question: "Did California pass AB 1757 or AB 2190 on website accessibility?",
+    answer:
+      "No. AB 1757 died without passage in 2024. Its successor, AB 2190, would have mandated WCAG conformance for California business websites. It was ordered to the Assembly inactive file on 21 May 2026 and was never taken back up, and it died when the 31 August 2026 deadline for each house to pass bills in the 2025-26 session went by. It would have to be reintroduced in the 2027-28 session. California still has no statute requiring private business websites to meet WCAG.",
+  },
+  {
+    question: "Do California state agency websites have to meet WCAG?",
+    answer: `Yes. Government Code 11546.7 (AB 434) requires the director and chief information officer of each state agency or entity to post a signed certification on the home page, before 1 July every two years, that the site meets Government Code 7405 and 11135 and WCAG 2.0 Level AA or a later version. The cycle started in 2019, so the next certification is due by ${gov11546Date}, a date we computed from the cycle. State agencies are also covered by the federal ADA Title II web rule, which requires WCAG 2.1 Level AA by ${TITLE_II_DATES.large.label}.`,
+  },
+  {
     question: "What standard should California businesses target for website accessibility?",
     answer:
       "WCAG 2.1 Level AA at minimum, and ideally WCAG 2.2 Level AA, the current version. No California statute names a technical standard for private websites, but Unruh claims are usually premised on ADA violations, and WCAG is the de facto measure of ADA website accessibility — it is what the DOJ codified for public entities, what settlements specify, and what courts reference. Conforming to WCAG 2.2 AA addresses both the federal and state theories at once.",
@@ -161,8 +214,8 @@ export default function CaliforniaCompliancePage() {
               <p className="text-slate-400 text-xs mt-1">Cal. Civ. Code &sect; 51(f)</p>
             </div>
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/10">
-              <p className="text-slate-400 text-sm font-medium mb-1">2025 CA Federal Filings</p>
-              <p className="text-2xl md:text-3xl font-bold text-white">4</p>
+              <p className="text-slate-400 text-sm font-medium mb-1">{filingYear} CA Federal Filings</p>
+              <p className="text-2xl md:text-3xl font-bold text-white">{caFederalCount}</p>
               <p className="text-slate-400 text-xs mt-1">Litigation moved to state court</p>
             </div>
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/10">
@@ -198,10 +251,10 @@ export default function CaliforniaCompliancePage() {
               <li>
                 <strong className="text-slate-900 dark:text-white">Statutory damages.</strong>{" "}
                 While the ADA offers only injunctive relief and attorney&apos;s fees, Unruh
-                authorizes actual damages and a statutory minimum of{" "}
-                <strong>$4,000 per violation</strong>{" "}(Cal. Civ. Code &sect; 52), with no proof of
-                monetary harm required. Because each blocked encounter with a barrier can count as
-                a violation, demands routinely stack multiples of $4,000.
+                authorizes actual damages plus a statutory amount of up to three times actual
+                damages, and never less than <strong>$4,000 per violation</strong>{" "}(Cal. Civ.
+                Code &sect; 52(a)), plus attorney&apos;s fees. Because each blocked encounter with
+                a barrier can count as a violation, demands routinely stack multiples of $4,000.
               </li>
             </ul>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -247,11 +300,16 @@ export default function CaliforniaCompliancePage() {
               The venue, however, has shifted dramatically. After California appellate courts held
               in <em>Martinez v. Cot&apos;n Wash</em>{" "}(2022) that an online-only business is not a
               &ldquo;place of public accommodation&rdquo; under ADA Title III, the federal pipeline
-              dried up: California recorded just <strong>4 federal website accessibility filings
-              in 2025</strong>, down from over a thousand in peak years. The claims did not go away
-              — they moved to state court as Unruh actions, which is why combined federal-plus-state
-              national totals exceed 5,000 even though the federal-only count is 3,117. Full data
-              is in our{" "}
+              dried up: California recorded just{" "}
+              <strong>
+                {caFederalCount} federal website accessibility filings in {filingYear}
+              </strong>
+              , down from over a thousand in peak years. Plaintiffs there now mostly sue in state
+              court under Unruh. That is one reason the two national counts for {filingYear} differ:
+              Seyfarth Shaw counted {FEDERAL_WEBSITE_LAWSUITS.countLabel} filings in federal court,
+              and UsableNet, which also counts New York and California state courts, reported{" "}
+              {FEDERAL_WEBSITE_LAWSUITS.combinedFederalStateLabel}. The two counts use different
+              scopes and should not be added together. Full data is in our{" "}
               <Link href="/research/accessibility-lawsuits" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                 accessibility lawsuit tracker
               </Link>
@@ -283,9 +341,98 @@ export default function CaliforniaCompliancePage() {
               storefronts to websites.
             </p>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-              Periodic legislative proposals have sought to extend cure periods or safe harbors to
-              digital accessibility claims, but businesses should not plan around a grace period
-              that does not currently exist in the statute.
+              Businesses should not plan around a grace period that does not exist in the statute.
+              The two most recent bills on business websites, covered next, did not pass.
+            </p>
+          </section>
+
+          {/* AB 1757 and AB 2190 */}
+          <section aria-labelledby="bills-heading">
+            <h2 id="bills-heading" className="text-3xl font-bold text-slate-900 dark:text-white mb-6">
+              AB 1757 and AB 2190: No WCAG Mandate for Business Websites
+            </h2>
+            <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
+              Two recent bills would have written a web standard into California law for private
+              businesses. Neither became law:
+            </p>
+            <ul className="space-y-3 text-slate-600 dark:text-slate-400 leading-relaxed list-disc pl-5 mb-4">
+              <li>
+                <strong className="text-slate-900 dark:text-white">AB 1757</strong> died without
+                passage in 2024.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">AB 2190</strong>, its successor,
+                would have mandated WCAG conformance for California business websites. It was
+                ordered to the Assembly inactive file on 21 May 2026 and was never taken back up.
+                31 August 2026 was the last day for each house to pass bills in the 2025-26
+                session, so the bill died there. It would have to be reintroduced in the 2027-28
+                session.
+              </li>
+            </ul>
+            <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+              The result is that California still has no statute requiring private business
+              websites to meet WCAG. Exposure comes through the Unruh Act and the ADA, as described
+              above. We record the status of both bills in the{" "}
+              <Link href="/research/accessibility-laws" className={inlineLink}>
+                accessibility laws tracker
+              </Link>
+              , where the legislature&apos;s record was last re-checked on 16 September 2026.
+            </p>
+          </section>
+
+          {/* Government Code 11546.7 and the CCPA notice rule */}
+          <section aria-labelledby="state-rules-heading">
+            <h2 id="state-rules-heading" className="text-3xl font-bold text-slate-900 dark:text-white mb-6">
+              Where California Law Does Name WCAG
+            </h2>
+            <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
+              Two California rules name a WCAG version. Neither is a general duty on private
+              business websites.
+            </p>
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-3">
+              State agency websites: Government Code 11546.7
+            </h3>
+            <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
+              <a href={gov11546.sourceUrl} className={inlineLink}>
+                Government Code 11546.7
+              </a>{" "}
+              (AB 434) applies to California state agencies and entities. Before 1 July
+              every two years, the director and the chief information officer post a signed
+              certification on the agency&apos;s home page that the site meets Government Code
+              7405 and 11135 and WCAG 2.0 Level AA or a later version. The cycle started in 2019,
+              so the next certification is due by <strong>{gov11546Date}</strong>. The statute
+              does not print that date: we worked it out from the two-year cycle, and it is
+              marked as computed in the{" "}
+              <Link href="/compliance/deadlines" className={inlineLink}>
+                compliance deadlines calendar
+              </Link>
+              .
+            </p>
+            <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
+              State agencies are also covered by the DOJ&apos;s{" "}
+              <Link href="/compliance/title-ii" className={inlineLink}>
+                ADA Title II web rule
+              </Link>
+              , which requires WCAG 2.1 Level AA by {TITLE_II_DATES.large.label}. Local
+              governments have until {TITLE_II_DATES.large.label} or {TITLE_II_DATES.small.label},
+              depending on population.
+            </p>
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-3">
+              Automated decision-making notices under the CCPA
+            </h3>
+            <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+              From {ccpaAdmtDate}, CCPA-covered businesses that already use automated
+              decision-making technology for significant decisions must comply with the
+              regulations&apos; pre-use notice, opt-out and access rules (11 CCR 7200(b)). Online
+              notices must follow WCAG 2.1 (11 CCR 7003). The text is in the{" "}
+              <a href={ccpaAdmt.sourceUrl} className={inlineLink}>
+                California Privacy Protection Agency&apos;s approved regulations
+              </a>
+              , and our{" "}
+              <Link href="/compliance/ai" className={inlineLink}>
+                AI accessibility law guide
+              </Link>{" "}
+              covers the rule in context.
             </p>
           </section>
 
@@ -316,8 +463,9 @@ export default function CaliforniaCompliancePage() {
             </ul>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
               E-commerce and retail dominate defendant lists, mirroring the national pattern where
-              they represent roughly 70% of filings. Restaurants, healthcare providers, and
-              hospitality follow. See how California compares with other states&apos; regimes in
+              they made up about {ecommerceShare}% of 2025 filings in UsableNet&apos;s count of
+              federal and state courts. Restaurants, healthcare providers, and hospitality follow.
+              See how California compares with other states&apos; regimes in
               our{" "}
               <Link href="/research/accessibility-laws" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                 accessibility laws tracker
@@ -405,6 +553,11 @@ export default function CaliforniaCompliancePage() {
             </div>
           </section>
 
+          <SourcesList
+            sources={sources}
+            intro="Filing counts are read from the site's lawsuit tracker. Bill status and the state agency rule are read from the laws tracker and the deadlines calendar."
+          />
+
           {/* Disclaimer */}
           <section aria-label="Disclaimer">
             <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
@@ -425,7 +578,7 @@ export default function CaliforniaCompliancePage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/compliance/california"
           content="California Unruh Act website accessibility statutory damages ADA lawsuits WCAG compliance state law"
           title="Related Resources"
           maxItems={3}

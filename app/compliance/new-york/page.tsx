@@ -4,6 +4,60 @@ import { BreadcrumbStructuredData, FAQStructuredData } from "@/components/seo/st
 import { RelatedContent } from "@/components/seo/related-content"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { SourcesList } from "@/components/compliance/sources-list"
+import { complianceDeadlines } from "@/lib/data/compliance-deadlines"
+import { lawsuitsByIndustry, lawsuitSummary, topStates } from "@/lib/data/lawsuit-statistics"
+import { FEDERAL_WEBSITE_LAWSUITS } from "@/lib/data/site-facts"
+import { SHARED_SOURCES, deadlineSource, lawSource } from "@/lib/data/sources"
+import { DATES as TITLE_II_DATES } from "@/lib/title-ii/data"
+
+// Filing counts come from the lawsuit tracker (Seyfarth Shaw's federal series
+// and UsableNet's 2025 industry shares) so this page cannot drift from it.
+const newYorkFilings = topStates.find((s) => s.abbreviation === "NY")
+if (!newYorkFilings) throw new Error("new-york page: no NY row in topStates")
+const nyCount = newYorkFilings.count.toLocaleString("en-US")
+const nationalCount = FEDERAL_WEBSITE_LAWSUITS.countLabel
+const filingYear = FEDERAL_WEBSITE_LAWSUITS.year
+const ecommerceShare = lawsuitSummary.mostTargetedIndustryShare
+const industryShare = (industry: string) => {
+  const row = lawsuitsByIndustry.find((i) => i.industry === industry)
+  if (!row) throw new Error(`new-york page: no "${industry}" row in lawsuitsByIndustry`)
+  return row.percentage
+}
+
+// N.Y. State Technology Law 103-d, from the deadlines calendar.
+const deadlineRow = (id: string) => {
+  const row = complianceDeadlines.find((d) => d.id === id)
+  if (!row) throw new Error(`new-york page: no "${id}" row in compliance-deadlines.ts`)
+  return row
+}
+const stl103d = deadlineRow("ny-stl-103d")
+const stl103dEffective = new Date(`${stl103d.date}T00:00:00Z`).toLocaleDateString("en-GB", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+})
+
+const inlineLink = "text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"
+
+// The report behind lawsuitsByIndustry, as linked from the lawsuit tracker
+// (USABLENET_2025_URL in app/research/accessibility-lawsuits/LawsuitTrackerClient.tsx).
+const usableNet2025Url = "https://info.usablenet.com/2025-year-end-report-on-web-accessibility-lawsuits"
+
+const sources = [
+  deadlineSource("ny-stl-103d", "N.Y. State Technology Law 103-d (New York State Senate)", `State agency websites, effective ${stl103dEffective}`),
+  { ...SHARED_SOURCES.seyfarth2025, note: `Source of the ${filingYear} federal filing counts, nationally and by state` },
+  {
+    label: "UsableNet, 2025 year-end report on web accessibility lawsuits",
+    href: usableNet2025Url,
+    note: "Source of the industry shares, which count federal and state courts together",
+  },
+  lawSource("ada-title-iii", "ADA.gov, introduction to the ADA"),
+  SHARED_SOURCES.titleIIRule,
+  SHARED_SOURCES.lawsuitTracker,
+  SHARED_SOURCES.deadlinesCalendar,
+]
 
 const ogTitle = encodeURIComponent("New York Website Accessibility Lawsuits & Laws")
 
@@ -56,12 +110,16 @@ const faqs = [
   {
     question: "Why are so many ADA website lawsuits filed in New York?",
     answer:
-      "Three reinforcing reasons. First, favorable case law: many decisions from the Southern and Eastern Districts of New York treat websites as covered by ADA Title III even without a tie to a physical store, so online-only businesses can be sued there. Second, damages: the New York State and New York City Human Rights Laws add compensatory damages (and under the City law, punitive damages and civil penalties) to an ADA claim that alone would yield only an injunction and fees. Third, infrastructure: an established group of plaintiffs' firms and repeat plaintiffs files hundreds of near-identical complaints per year. In 2025, New York led all states with 1,021 federal website accessibility filings.",
+      `Three reinforcing reasons. First, favorable case law: many decisions from the Southern and Eastern Districts of New York treat websites as covered by ADA Title III even without a tie to a physical store, so online-only businesses can be sued there. Second, damages: the New York State and New York City Human Rights Laws add compensatory damages (and under the City law, punitive damages and civil penalties) to an ADA claim that alone would yield only an injunction and fees. Third, infrastructure: an established group of plaintiffs' firms and repeat plaintiffs files hundreds of near-identical complaints per year. In ${filingYear}, New York led all states with ${nyCount} of the ${nationalCount} federal website accessibility filings Seyfarth Shaw counted.`,
   },
   {
     question: "Do New York's Human Rights Laws apply to websites?",
     answer:
       "Yes. The New York State Human Rights Law (NYSHRL) and the New York City Human Rights Law (NYCHRL) both prohibit disability discrimination in places of public accommodation, and courts have applied them to websites. The NYCHRL is by statute construed liberally — more broadly than its federal counterpart — and covers businesses serving New York City residents. These claims are routinely pleaded alongside ADA counts, converting a fees-and-injunction case into one with damages exposure.",
+  },
+  {
+    question: "Does New York have a web accessibility law for state agency websites?",
+    answer: `Yes. New York State Technology Law 103-d takes effect on ${stl103dEffective}. State agency websites created or modified after that date must conform to the most current WCAG Level AA to the extent practicable, or the agency posts a written progress report and updates it every year. The statute names no version number; state ITS policy NYS-P08-005 names WCAG 2.2. State agencies also fall under the federal ADA Title II web rule, which requires WCAG 2.1 Level AA by ${TITLE_II_DATES.large.label}.`,
   },
   {
     question: "Can an online-only business be sued in New York over its website?",
@@ -76,7 +134,7 @@ const faqs = [
   {
     question: "Which industries get sued most in New York?",
     answer:
-      "E-commerce and retail dominate, consistent with the national pattern where they account for roughly 70% of filings — apparel, beauty, food and beverage brands, and consumer packaged goods are especially common targets because their sites are transactional and their customer bases are national. Restaurants and food services, entertainment and media, healthcare, and financial services follow. Companies with high-revenue consumer sites and frequent template changes (which reintroduce accessibility regressions) face the greatest repeat exposure — nearly half of recent federal defendants had been sued before.",
+      `E-commerce and retail dominate. Nationally they accounted for about ${ecommerceShare}% of 2025 digital accessibility lawsuits in UsableNet's count, which covers federal and state courts together. Apparel, beauty, food and beverage brands, and consumer packaged goods are especially common targets because their sites are transactional and their customer bases are national. Food and beverage is second at ${industryShare("Food & Beverage")}%, and healthcare (${industryShare("Healthcare")}%), entertainment (${industryShare("Entertainment")}%) and banking and finance (${industryShare("Banking & Finance")}%) are far behind. Companies with high-revenue consumer sites and frequent template changes, which reintroduce accessibility regressions, face the greatest repeat exposure: nearly half of recent federal defendants had been sued before.`,
   },
   {
     question: "What damages are available under New York law that the ADA doesn't provide?",
@@ -151,8 +209,8 @@ export default function NewYorkCompliancePage() {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mt-8">
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/10">
-              <p className="text-slate-400 text-sm font-medium mb-1">2025 Federal Filings (NY)</p>
-              <p className="text-2xl md:text-3xl font-bold text-white">1,021</p>
+              <p className="text-slate-400 text-sm font-medium mb-1">{filingYear} Federal Filings (NY)</p>
+              <p className="text-2xl md:text-3xl font-bold text-white">{nyCount}</p>
               <p className="text-slate-400 text-xs mt-1">#1 state in the nation</p>
             </div>
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/10">
@@ -163,7 +221,7 @@ export default function NewYorkCompliancePage() {
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/10">
               <p className="text-slate-400 text-sm font-medium mb-1">Top Target Industry</p>
               <p className="text-2xl md:text-3xl font-bold text-white">E-Commerce</p>
-              <p className="text-slate-400 text-xs mt-1">~70% of filings nationally</p>
+              <p className="text-slate-400 text-xs mt-1">About {ecommerceShare}% of 2025 filings nationally (UsableNet)</p>
             </div>
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/10">
               <p className="text-slate-400 text-sm font-medium mb-1">State/City Law Damages</p>
@@ -182,11 +240,15 @@ export default function NewYorkCompliancePage() {
               Why New York Is the Nation&apos;s Top Filing Venue
             </h2>
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
-              In 2025, New York federal courts recorded <strong>1,021 website accessibility
-              lawsuits</strong> — more than any other state and roughly a third of the national
-              federal total of 3,117. The vast majority land in the Southern District of New York
-              (Manhattan) and the Eastern District of New York (Brooklyn). Three structural factors
-              drive the concentration:
+              In {filingYear}, New York federal courts recorded{" "}
+              <strong>{nyCount} website accessibility lawsuits</strong>, more than any other state
+              and roughly a third of the national federal total of {nationalCount} (
+              <a href={SHARED_SOURCES.seyfarth2025.href} className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                Seyfarth Shaw&apos;s count
+              </a>
+              ). The vast majority land in the Southern District of New York (Manhattan) and the
+              Eastern District of New York (Brooklyn). Three structural factors drive the
+              concentration:
             </p>
             <ul className="space-y-4 text-slate-600 dark:text-slate-400 leading-relaxed list-disc pl-5 mb-4">
               <li>
@@ -194,8 +256,8 @@ export default function NewYorkCompliancePage() {
                 While some circuits require a nexus to a physical location, many SDNY and EDNY
                 decisions have held that a website can itself be a &ldquo;place of public
                 accommodation&rdquo; under ADA Title III — <em>Andrews v. Blick Art Materials</em>{" "}
-                (EDNY 2017) is a leading example. Online-only retailers that cannot easily be sued
-                in the Ninth or Eleventh Circuits can be sued in New York.
+                (EDNY 2017) is a leading example. Online-only retailers that would face the Ninth
+                Circuit&apos;s nexus requirement can be sued in New York.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">Damages under state and city law.</strong>{" "}
@@ -257,12 +319,53 @@ export default function NewYorkCompliancePage() {
               </div>
             </div>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-              Separately, New York State policy requires state agency websites to meet WCAG-based
-              accessibility standards — so public-sector sites in New York face both the DOJ Title
-              II web rule and state policy. How New York&apos;s requirements compare with other
-              jurisdictions is mapped in our{" "}
+              State agency websites have their own statute, covered in the next section. How New
+              York&apos;s requirements compare with other jurisdictions is mapped in our{" "}
               <Link href="/research/accessibility-laws" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                 accessibility laws tracker
+              </Link>
+              .
+            </p>
+          </section>
+
+          {/* State Technology Law 103-d */}
+          <section aria-labelledby="stl-heading">
+            <h2 id="stl-heading" className="text-3xl font-bold text-slate-900 dark:text-white mb-6">
+              State Agency Websites: State Technology Law 103-d
+            </h2>
+            <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
+              New York state agencies have a statute of their own.{" "}
+              <a href={stl103d.sourceUrl} className={inlineLink}>
+                State Technology Law 103-d
+              </a>{" "}
+              takes effect on <strong>{stl103dEffective}</strong>. It sets three things:
+            </p>
+            <ul className="space-y-3 text-slate-600 dark:text-slate-400 leading-relaxed list-disc pl-5 mb-4">
+              <li>
+                <strong className="text-slate-900 dark:text-white">Which sites.</strong>{" "}
+                State agency websites created or modified after the effective date.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">Which standard.</strong>{" "}
+                The most current WCAG Level AA, to the extent practicable. The statute names no
+                version number; state ITS policy NYS-P08-005 names WCAG 2.2.
+              </li>
+              <li>
+                <strong className="text-slate-900 dark:text-white">What happens otherwise.</strong>{" "}
+                An agency whose site does not conform posts a written progress report and updates
+                it every year.
+              </li>
+            </ul>
+            <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+              The federal rule applies as well. Under the DOJ&apos;s{" "}
+              <Link href="/compliance/title-ii" className={inlineLink}>
+                ADA Title II web rule
+              </Link>
+              , state agencies must meet WCAG 2.1 Level AA by {TITLE_II_DATES.large.label}, and local
+              governments by {TITLE_II_DATES.large.label} or {TITLE_II_DATES.small.label} depending
+              on population. Both dates sit with every other dated duty in the{" "}
+              <Link href="/compliance/deadlines" className={inlineLink}>
+                compliance deadlines calendar
               </Link>
               .
             </p>
@@ -308,9 +411,15 @@ export default function NewYorkCompliancePage() {
               Industry Patterns: E-Commerce Bears the Brunt
             </h2>
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
-              E-commerce and retail account for roughly <strong>70% of website accessibility
-              filings</strong>, and New York&apos;s docket skews even harder toward online selling
-              because its case law reaches online-only businesses. Recurring defendant profiles:
+              E-commerce and retail accounted for about{" "}
+              <strong>{ecommerceShare}% of 2025 digital accessibility lawsuits</strong> nationally
+              in{" "}
+              <a href={usableNet2025Url} className={inlineLink}>
+                UsableNet&apos;s year-end count
+              </a>
+              , which covers federal and state courts together. New York&apos;s case law reaches
+              online-only businesses, so online sellers are sued there whether or not they have
+              stores. Recurring defendant profiles:
             </p>
             <ul className="space-y-3 text-slate-600 dark:text-slate-400 leading-relaxed list-disc pl-5 mb-4">
               <li>
@@ -319,13 +428,20 @@ export default function NewYorkCompliancePage() {
                 the most failures.
               </li>
               <li>
-                <strong>Food and beverage</strong> — the second-largest category nationally, from
-                CPG brands to restaurant groups with online ordering.
+                <strong>Food and beverage</strong>: the second-largest category nationally at{" "}
+                {industryShare("Food & Beverage")}%, from CPG brands to restaurant groups with
+                online ordering.
               </li>
               <li>
-                <strong>Healthcare, financial services, and entertainment</strong> — smaller
-                shares, but rising, with healthcare accelerating as federal web accessibility
-                rules for HHS-funded entities took effect.
+                <strong>Healthcare, entertainment, and banking and finance</strong>: much smaller
+                shares ({industryShare("Healthcare")}%, {industryShare("Entertainment")}% and{" "}
+                {industryShare("Banking & Finance")}% of 2025 filings). Healthcare providers that
+                receive HHS funding also have a separate federal web rule under Section 504, with
+                a first compliance date of {TITLE_II_DATES.hhsLarge.label}; see the{" "}
+                <Link href="/guides/section-504-web-accessibility-deadline" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                  Section 504 deadline guide
+                </Link>
+                .
               </li>
             </ul>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -410,6 +526,11 @@ export default function NewYorkCompliancePage() {
             </div>
           </section>
 
+          <SourcesList
+            sources={sources}
+            intro="Filing counts and industry shares are read from the site's lawsuit tracker, which holds the figures from the two reports below."
+          />
+
           {/* Disclaimer */}
           <section aria-label="Disclaimer">
             <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
@@ -430,7 +551,7 @@ export default function NewYorkCompliancePage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/compliance/new-york"
           content="New York website accessibility lawsuits SDNY EDNY human rights law serial plaintiffs ADA WCAG compliance"
           title="Related Resources"
           maxItems={3}

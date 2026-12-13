@@ -185,10 +185,12 @@ export default function TextSpacingSurvivorRecipe() {
                 </ol>
               </nav>
 
-              <div className="grid items-center gap-10 pb-14 pt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-                <div>
+              {/* grid-cols-1 and min-w-0 keep the single column at the width of the screen. The title is one
+                  size smaller under 375px, because "text-spacing" at 48px is wider than a 320px screen. */}
+              <div className="grid grid-cols-1 items-center gap-10 pb-14 pt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                <div className="min-w-0">
                   <p className="font-mono text-sm font-semibold uppercase tracking-widest text-[#9d174d] dark:text-pink-300">Accessibility Recipe No. 03</p>
-                  <h1 className="mt-3 text-5xl font-black leading-[0.95] tracking-tight sm:text-7xl">
+                  <h1 className="mt-3 text-4xl font-black leading-[0.95] tracking-tight xs2:text-5xl sm:text-7xl">
                     The text&#8209;spacing <span className="tracking-[0.12em] [word-spacing:0.16em]">survivor</span>
                   </h1>
                   <p className="mt-6 max-w-xl text-xl leading-relaxed text-stone-700 dark:text-stone-300">
@@ -199,7 +201,7 @@ export default function TextSpacingSurvivorRecipe() {
                 </div>
 
                 {/* The proof sheet: the four values a reader may apply, with proofreader's marks. */}
-                <figure className="m-0">
+                <figure className="m-0 min-w-0">
                   <div className="rounded-2xl border-2 border-stone-900 bg-white p-6 dark:border-stone-500 dark:bg-stone-950">
                     <p className="font-mono text-xs font-bold uppercase tracking-widest text-stone-600 dark:text-stone-400">As set</p>
                     <p className="mt-1 text-lg leading-snug text-stone-900 dark:text-white">Readable text gives every letter room.</p>
@@ -279,8 +281,8 @@ export default function TextSpacingSurvivorRecipe() {
             </Proof>
 
             <Proof number="02" id="recipe" title="The recipe">
-              <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-                <div className="space-y-8">
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+                <div className="min-w-0 space-y-8">
                   <div>
                     <h3 className="font-mono text-sm font-bold uppercase tracking-widest text-stone-600 dark:text-stone-400">Ingredients</h3>
                     <ul className="mt-3 space-y-3 text-lg text-stone-800 dark:text-stone-200">
@@ -345,7 +347,7 @@ export default function TextSpacingSurvivorRecipe() {
             </Proof>
 
             <Proof number="05" id="checklist" title="Test before you ship">
-              <ol className="grid gap-4 md:grid-cols-2">
+              <ol className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {[
                   "Turn on the text spacing bookmarklet, or paste the test stylesheet into dev tools, and walk through every page template.",
                   "Look for text cut off at the bottom of cards, inside buttons and tabs, and at the edge of the screen.",
@@ -375,7 +377,7 @@ export default function TextSpacingSurvivorRecipe() {
               <h2 id="more" className="mb-6 text-3xl font-black tracking-tight text-stone-900 dark:text-white">
                 More on reading comfort
               </h2>
-              <ul className="grid gap-4 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {more.map((item) => (
                   <li key={item.href}>
                     <Link

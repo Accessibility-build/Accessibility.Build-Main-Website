@@ -23,6 +23,55 @@ import { RelatedContent } from "@/components/seo/related-content"
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { SourcesList } from "@/components/compliance/sources-list"
+import pdfStudy from "@/lib/data/government-pdf-accessibility-2026.json"
+import { lawSource, siteSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
+import { DATES, EXCEPTIONS, SOURCES as TITLE_II_SOURCES } from "@/lib/title-ii/data"
+import { pdfPricing } from "@/lib/service-pricing"
+
+// Every figure added to this guide is read from a data file so it follows the source:
+// - The study numbers: lib/data/government-pdf-accessibility-2026.json, the dataset
+//   behind /research/government-pdf-accessibility-2026 (never edited by hand).
+// - The ADA Title II dates and the documents exception: lib/title-ii/data.ts.
+// - Our per-page remediation prices: pdfPricing in lib/service-pricing.ts.
+const STUDY_ROUTE = "/research/government-pdf-accessibility-2026"
+const study = pdfStudy.overall
+const pct = (n: number) => `${n}%`
+const producers = Object.fromEntries(pdfStudy.byProducer.map((p) => [p.family, p]))
+const wordPdfs = producers["Microsoft Word"]
+const scannedPdfs = producers["Scanner or OCR"]
+const newestPdfs = pdfStudy.byYear[pdfStudy.byYear.length - 1]
+const oldestPdfs = pdfStudy.byYear[0]
+const studyMeasuredOn = new Date(`${pdfStudy.measuredOn}T00:00:00Z`).toLocaleDateString("en-GB", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+})
+
+const documentsExceptionRow = EXCEPTIONS.find((exception) => exception.cite === "35.201(b)")
+if (!documentsExceptionRow) {
+  throw new Error('pdf-accessibility: no "35.201(b)" exception in lib/title-ii/data.ts')
+}
+// Re-bound after the guard so the narrowed type holds inside the page component.
+const documentsException = documentsExceptionRow
+
+const [standardPdfPage, structuredPdfPage, complexPdfPage] = pdfPricing.tiers
+
+const textLink = "text-primary underline underline-offset-4"
+
+const pageSources: PageSource[] = [
+  siteSource(STUDY_ROUTE, "US government PDF accessibility study 2026 (Accessibility.build)", `Measured on ${studyMeasuredOn}`),
+  SHARED_SOURCES.titleIIDates,
+  SHARED_SOURCES.titleIIExceptions,
+  SHARED_SOURCES.titleIIInterimRule,
+  lawSource("section-508", "Section508.gov", "The Revised 508 Standards incorporate WCAG 2.0 Level AA"),
+  { label: "W3C, PDF techniques for WCAG", href: TITLE_II_SOURCES.w3cPdfTechniques },
+  { label: "PDF Accessibility Checker (PAC)", href: TITLE_II_SOURCES.pac, note: "Free full PDF/UA checker for Windows" },
+  SHARED_SOURCES.titleIIHub,
+  siteSource("/compliance/en-301-549", "EN 301 549 guide: chapter 10 covers non-web documents (Accessibility.build)"),
+  siteSource("/services/pdf-remediation", "PDF accessibility remediation pricing (Accessibility.build)"),
+]
 
 export const metadata: Metadata = {
   title: "How to Make PDFs Accessible: WCAG & PDF/UA Guide",
@@ -48,7 +97,7 @@ export const metadata: Metadata = {
     images: [{ url: "/api/og?title=How%20to%20Make%20PDFs%20Accessible&section=Guide", width: 1200, height: 630, alt: "How to Make PDFs Accessible" }],
     title: "How to Make PDFs Accessible — WCAG & PDF/UA Guide",
     description:
-      "Complete guide to creating accessible PDFs. Learn about tags, headings, alt text, and how to test with our free PDF accessibility checker.",
+      "Complete guide to creating accessible PDFs. Learn about tags, headings, alt text, and how to test with our PDF accessibility checker.",
     type: "article",
     url: "https://accessibility.build/guides/pdf-accessibility",
   },
@@ -94,7 +143,7 @@ const faqItems = [
   {
     question: "How do I test PDF accessibility?",
     answer:
-      "Use our free PDF Accessibility Checker tool to run 14 automated checks. For thorough testing, also use the PAC (PDF Accessibility Checker) desktop tool, Adobe Acrobat Pro's built-in checker, and test with an actual screen reader like NVDA or JAWS.",
+      "Use our PDF Accessibility Checker tool to run its automated checks. For thorough testing, also use the PAC (PDF Accessibility Checker) desktop tool, Adobe Acrobat Pro's built-in checker, and test with an actual screen reader like NVDA or JAWS.",
   },
   {
     question: "Which authoring tools create accessible PDFs?",
@@ -103,8 +152,7 @@ const faqItems = [
   },
   {
     question: "Is PDF accessibility legally required?",
-    answer:
-      "Yes, in many jurisdictions. The ADA (Americans with Disabilities Act), Section 508 (US federal agencies), the European Accessibility Act (EAA), and EN 301 549 all require accessible documents. PDF accessibility has been specifically cited in ADA lawsuits.",
+    answer: `For many organizations, yes. In the United States, the ADA Title II web rule requires state and local governments to make web content, which includes PDFs, conform to WCAG 2.1 Level AA by ${DATES.large.label} (population of 50,000 or more) or ${DATES.small.label} (smaller governments and special districts). Those dates come from an April 2026 interim rule that the National Federation of the Blind is challenging in court. The rule exempts PDFs that were already online before the compliance date, but not a document that is still used to apply for, get access to, or take part in a service (28 CFR 35.201(b)). Section 508 holds US federal agencies to the Revised 508 Standards, which incorporate WCAG 2.0 Level AA. In the EU, chapter 10 of EN 301 549 applies adapted WCAG criteria to PDFs and other non-web documents.`,
   },
 ]
 
@@ -227,6 +275,50 @@ export default function PdfAccessibilityGuidePage() {
             </div>
           </section>
 
+          {/* What published PDFs look like */}
+          <section className="mb-16" aria-labelledby="study-heading">
+            <h2 id="study-heading" className="text-3xl font-bold mb-4">How Many Published PDFs Are Tagged?</h2>
+            <p className="text-muted-foreground mb-4">
+              About half. For our{" "}
+              <Link href={STUDY_ROUTE} className={textLink}>
+                US government PDF accessibility study
+              </Link>
+              , measured on {studyMeasuredOn}, we checked {study.documents.toLocaleString("en-US")} PDFs published by{" "}
+              {pdfStudy.governments.included} US state, city and county governments. The files came from Common Crawl, so
+              no government website was contacted.
+            </p>
+            <ul className="list-disc pl-6 space-y-2 text-muted-foreground mb-4">
+              <li>
+                <strong className="text-foreground">{pct(study.tagged)}</strong> were tagged.
+              </li>
+              <li>
+                <strong className="text-foreground">{pct(study.language)}</strong> declared a document language.
+              </li>
+              <li>
+                <strong className="text-foreground">{pct(study.title)}</strong> had a meaningful title. The rest were
+                blank, &ldquo;Untitled&rdquo; or a file name.
+              </li>
+              <li>
+                <strong className="text-foreground">{pct(study.textLayer)}</strong> had text that could be extracted.
+              </li>
+              <li>
+                <strong className="text-foreground">{pct(study.allFour)}</strong> passed all four of those basic checks.
+              </li>
+            </ul>
+            <p className="text-muted-foreground mb-4">
+              How the file was made decided most of the result. {pct(wordPdfs.tagged)} of the PDFs exported from
+              Microsoft Word were tagged, against {pct(scannedPdfs.tagged)} of scanned or OCR documents. Newer files
+              did better than older ones, but not by enough: {pct(newestPdfs.tagged)} of PDFs created in 2025 or 2026
+              were tagged, up from {pct(oldestPdfs.tagged)} of those created before 2015, and only{" "}
+              {pct(newestPdfs.allFour)} of the 2025 and 2026 files passed all four checks.
+            </p>
+            <p className="text-muted-foreground">
+              These four checks are a floor, not a pass mark. Tags can be in the wrong order, images can carry useless
+              alternative text and tables can have no header cells, and no automated check can judge those. The steps
+              below cover what a person has to get right.
+            </p>
+          </section>
+
           {/* Creating Accessible PDFs */}
           <section className="mb-16">
             <h2 className="text-3xl font-bold mb-4">Creating Accessible PDFs</h2>
@@ -291,7 +383,13 @@ export default function PdfAccessibilityGuidePage() {
                 <div className="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 font-bold text-sm flex-shrink-0">2</div>
                 <div>
                   <p className="font-medium">Use the PAC (PDF Accessibility Checker) desktop tool</p>
-                  <p className="text-sm text-muted-foreground">PAC validates against PDF/UA (ISO 14289) and WCAG 2.2 with detailed reporting. Free to download.</p>
+                  <p className="text-sm text-muted-foreground">
+                    <a href={TITLE_II_SOURCES.pac} className={textLink}>
+                      PAC
+                    </a>{" "}
+                    is a free PDF/UA checker for Windows with detailed reporting. Acrobat Pro&apos;s Full Check is the
+                    other common option.
+                  </p>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-4 rounded-lg border bg-card">
@@ -315,6 +413,44 @@ export default function PdfAccessibilityGuidePage() {
                 </Button>
               </Link>
             </div>
+          </section>
+
+          {/* Which PDFs the ADA Title II rule covers */}
+          <section className="mb-16" aria-labelledby="title-ii-heading">
+            <h2 id="title-ii-heading" className="text-3xl font-bold mb-4">Which PDFs to Fix First: the ADA Title II Rule</h2>
+            <p className="text-muted-foreground mb-4">
+              US state and local governments have dates to work to. The ADA Title II web rule requires web content,
+              which includes PDFs, to conform to WCAG 2.1 Level AA by{" "}
+              <a href={TITLE_II_SOURCES.s35200} className={textLink}>
+                {DATES.large.label}
+              </a>{" "}
+              for governments with a population of 50,000 or more, and by {DATES.small.label} for smaller governments
+              and special districts. The National Federation of the Blind is challenging the 2026 extension that set
+              those dates; our{" "}
+              <Link href="/compliance/title-ii" className={textLink}>
+                ADA Title II hub
+              </Link>{" "}
+              tracks the case and has a PDF check that runs in your browser without uploading the file.
+            </p>
+            <p className="text-muted-foreground mb-4">
+              The rule has an exception for older documents (
+              <a href={TITLE_II_SOURCES.s35201} className={textLink}>
+                28 CFR {documentsException.cite}
+              </a>
+              ), and its limit matters more than the exception itself:
+            </p>
+            <dl className="mb-4 rounded-lg border bg-card p-4 text-sm">
+              <dt className="font-medium">What the exception covers</dt>
+              <dd className="text-muted-foreground mb-3">{documentsException.text}</dd>
+              <dt className="font-medium">When it does not apply</dt>
+              <dd className="text-muted-foreground">{documentsException.catch}</dd>
+            </dl>
+            <p className="text-muted-foreground">
+              So the order of work is forms and anything else people use to get a service, then every document you
+              publish from now on, then the archive. In our study, {pct(pdfStudy.forms.share)} of the PDFs were fillable
+              forms. {pct(pdfStudy.forms.tagged)} of those forms were tagged and {pct(pdfStudy.forms.allFour)} passed
+              all four basic checks.
+            </p>
           </section>
 
           {/* Remediating Existing PDFs */}
@@ -361,8 +497,9 @@ export default function PdfAccessibilityGuidePage() {
                   <h3 className="font-semibold mb-2">Have It Remediated For You</h3>
                   <p className="text-sm text-muted-foreground">
                     If the backlog is larger than your team can absorb, we remediate documents per page and tag them to
-                    PDF/UA and WCAG 2.2 AA. Standard text-led pages are $3 per page, structured pages with tables or
-                    columns are $7, and complex pages with forms, charts, or scanned content are $12. See{" "}
+                    PDF/UA and WCAG 2.2 AA. Standard text-led pages are ${standardPdfPage.pricePerPage} per page,
+                    structured pages with tables or columns are ${structuredPdfPage.pricePerPage}, and complex pages
+                    with forms, charts, or scanned content are ${complexPdfPage.pricePerPage}. See{" "}
                     <Link href="/services/pdf-remediation" className="text-primary underline underline-offset-4">
                       PDF accessibility remediation pricing
                     </Link>
@@ -377,7 +514,11 @@ export default function PdfAccessibilityGuidePage() {
           <section className="mb-16">
             <h2 className="text-3xl font-bold mb-4">The PDF/UA Standard</h2>
             <p className="text-muted-foreground mb-4">
-              PDF/UA (Universal Accessibility), formally ISO 14289, defines the technical requirements for accessible PDF documents. Key requirements include:
+              PDF/UA (Universal Accessibility), formally ISO 14289, defines the technical requirements for accessible PDF documents. For meeting WCAG in a PDF, W3C publishes{" "}
+              <a href={TITLE_II_SOURCES.w3cPdfTechniques} className={textLink}>
+                PDF techniques
+              </a>
+              . Key PDF/UA requirements include:
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
@@ -414,9 +555,12 @@ export default function PdfAccessibilityGuidePage() {
             </div>
           </section>
 
+          {/* Sources */}
+          <SourcesList sources={pageSources} className="mb-16" />
+
           {/* Related Content */}
           <section>
-            <RelatedContent
+            <RelatedContent excludeUrl="/guides/pdf-accessibility"
               content="pdf accessibility document audit report checker wcag compliance"
               title="Related Tools & Resources"
               maxItems={3}

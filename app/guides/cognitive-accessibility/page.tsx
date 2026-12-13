@@ -1282,7 +1282,7 @@ p { margin-bottom: 2em !important; }`}</code></pre>
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/cognitive-accessibility"
                 content="cognitive accessibility plain language cognitive disability learning disability dyslexia adhd autism memory attention low literacy readability reading level flesch kincaid coga making content usable consistent help 3.2.6 redundant entry 3.3.7 accessible authentication 3.3.8 labels or instructions timing adjustable consistent navigation identification visual presentation text spacing error prevention forms typography wcag 2.2"
                 title="Related Guides & Tools"
                 maxItems={6}

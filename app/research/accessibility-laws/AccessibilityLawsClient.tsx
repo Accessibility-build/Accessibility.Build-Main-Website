@@ -2,27 +2,15 @@
 
 import { useState, useMemo, type ReactNode } from "react"
 import Link from "next/link"
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  Legend,
-  Cell,
-} from "recharts"
+import { LazyRecharts, chartLegendText } from "@/components/research/lazy-recharts"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   Globe,
   MapPin,
   Shield,
   Calendar,
-  Download,
   FileText,
   Scale,
   ChevronUp,
@@ -34,6 +22,7 @@ import { cn } from "@/lib/utils"
 import { StatCard } from "@/components/research/stat-card"
 import { ChartSection } from "@/components/research/chart-section"
 import { MethodologySection } from "@/components/research/methodology-section"
+import { PdfDownloadButton } from "@/components/research/report-downloads"
 import { EmbeddableWidget } from "@/components/research/embeddable-widget"
 import {
   accessibilityLaws,
@@ -45,8 +34,6 @@ import {
 } from "@/lib/data/accessibility-laws"
 import type { AccessibilityLaw } from "@/lib/data/accessibility-laws"
 import { topStates } from "@/lib/data/lawsuit-statistics"
-import jsPDF from "jspdf"
-import autoTable from "jspdf-autotable"
 
 // ---- Jurisdiction table sort types ----
 type LawSortField = "lawName" | "wcagVersion" | "penalties" | "yearEnacted" | "status"
@@ -213,7 +200,12 @@ export function AccessibilityLawsClient() {
   }, [])
 
   // ---- PDF Export ----
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
+    // jspdf is fetched on the first click, so it is not in the page's first load.
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import("jspdf"),
+      import("jspdf-autotable"),
+    ])
     const doc = new jsPDF()
 
     // Title page
@@ -610,6 +602,8 @@ export function AccessibilityLawsClient() {
             role="img"
             aria-label={`Bar chart of US federal website accessibility lawsuits by year: ${enforcementTrends.map((d) => `${d.year}, ${d.usLawsuits.toLocaleString()}`).join("; ")}.`}
           >
+            <LazyRecharts>
+              {({ ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend }) => (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={enforcementTrends}
@@ -645,14 +639,15 @@ export function AccessibilityLawsClient() {
                   labelFormatter={(label) => `Year: ${label}`}
                 />
                 <Legend
-                  formatter={(value) => {
-                    if (value === "usLawsuits") return "US federal lawsuits"
-                    return value
-                  }}
+                  formatter={(value) =>
+                    chartLegendText(value === "usLawsuits" ? "US federal lawsuits" : value)
+                  }
                 />
                 <Bar dataKey="usLawsuits" fill="#3b82f6" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
+              )}
+            </LazyRecharts>
           </div>
         </ChartSection>
       </section>
@@ -679,6 +674,8 @@ export function AccessibilityLawsClient() {
               .map((d) => `${d.jurisdiction} ${d.label}`)
               .join("; ")}.`}
           >
+            <LazyRecharts>
+              {({ ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell }) => (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={sortedPenaltyData}
@@ -738,6 +735,8 @@ export function AccessibilityLawsClient() {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+              )}
+            </LazyRecharts>
           </div>
         </ChartSection>
       </section>
@@ -882,14 +881,12 @@ export function AccessibilityLawsClient() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-3">
-              <Button
+              <PdfDownloadButton
+                onDownload={handleDownloadPDF}
                 variant="outline"
-                onClick={handleDownloadPDF}
+                label="Download Full Report (PDF)"
                 className="hover:bg-blue-50 dark:hover:bg-blue-950/30"
-              >
-                <Download className="h-4 w-4 mr-2" />
-                Download Full Report (PDF)
-              </Button>
+              />
             </div>
           </CardContent>
         </Card>

@@ -4,6 +4,7 @@ import { ServiceHero } from "@/components/services/service-hero"
 import { ProcessSteps } from "@/components/services/process-steps"
 import { FAQSection } from "@/components/services/faq-section"
 import { ServicePricing } from "@/components/services/service-pricing"
+import { ServiceProof } from "@/components/services/service-proof"
 import { ServiceStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { Button } from "@/components/ui/button"
 import { servicePricing, toStructuredOffers } from "@/lib/service-pricing"
@@ -175,7 +176,7 @@ export default function RemediationSupportPage() {
             </div>
           </div>
           <div className="bg-muted/30 p-8 rounded-2xl border border-border">
-            <h3 className="text-2xl font-bold mb-4">Benefits of Our Remediation Support</h3>
+            <h3 className="text-2xl font-bold mb-4">Benefits of My Remediation Support</h3>
             <ul className="space-y-4">
               <li className="flex items-start">
                 <div className="bg-primary/10 p-2 rounded-full mr-4 mt-1">
@@ -229,13 +230,15 @@ export default function RemediationSupportPage() {
 
       <section className="py-16 bg-muted/30 rounded-3xl px-8">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold mb-4">Our Remediation Process</h2>
+          <h2 className="text-3xl font-bold mb-4">My Remediation Process</h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
             Every engagement follows the same structured process, from assessment to validated fixes.
           </p>
         </div>
         <ProcessSteps steps={remediationProcess} />
       </section>
+
+      <ServiceProof />
 
       <ServicePricing pricing={servicePricing.remediation} />
 

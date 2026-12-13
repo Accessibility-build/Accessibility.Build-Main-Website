@@ -200,7 +200,7 @@ export default function Page() {
               </p>
             </aside>
 
-          <RelatedContent
+          <RelatedContent excludeUrl="/tools/accessibility-statement-checker"
             links={[
               {
                 url: "/guides/how-to-write-an-accessibility-statement",

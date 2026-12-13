@@ -1,430 +1,325 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { RefreshCw } from 'lucide-react'
+import type { FunnelRange, FunnelView } from '@/lib/admin/billing'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
+import { DECISIONS_HEADING_ID, Pager, rangeText, regionClass, sectionHeading, selectClass, td, th, when } from './admin-billing-operations-client'
 
-type BillingFunnelRange = '24h' | '7d' | '30d'
-type BillingProviderFilter = 'all' | 'razorpay' | 'stripe'
+// The checkout funnel for the active provider (Dodo). The retired providers' events, about 30,000
+// failed deliveries from a dead Razorpay webhook among them, are left out of every number and of
+// the feed unless "Show legacy provider events" is switched on. Numbers come from
+// getFunnelView in lib/admin/billing.ts; this file lays them out.
 
-type BillingFunnelKpis = {
-  range: BillingFunnelRange
-  checkoutClicks: number
-  checkoutAuthRequired: number
-  checkoutSessionsCreated: number
-  checkoutSessionsFailed: number
-  checkoutFallbackPaymentLinks: number
-  checkoutFallbackRate: number
-  webhookPaid: number
-  webhookPending: number
-  webhookFailed: number
-  webhookRefund: number
-  webhookDuplicate: number
-  webhookErrors: number
-  manageClicks: number
-  manageAuthRequired: number
-  manageSessionsCreated: number
-  manageSessionsFailed: number
-  checkoutConversionRate: number
-  manageSuccessRate: number
-  providerEventCounts: {
-    razorpay: number
-    stripe: number
-    unknown: number
-  }
-  paidOrdersByProvider: {
-    razorpay: number
-    stripe: number
-  }
-  paidOrdersByCurrency: {
-    usd: number
-    inr: number
-  }
-  fxDiagnostics: {
-    trackedOrders: number
-    avgUsdToInrRate: number | null
-    latestUsdToInrRate: number | null
-  }
-  pendingOrdersOlderThan30Minutes: number
-  actionRequiredOrders: number
-}
+const PAGE_SIZE = 25
+const ENDPOINT = '/api/admin/billing/funnel'
 
-type BillingFunnelEvent = {
-  id: string
-  eventType: string
-  eventSource: string
-  userId: string | null
-  orderId: string | null
-  paymentProvider: 'stripe' | 'razorpay' | null
-  catalogKey: string | null
-  currency: string | null
-  providerOrderId: string | null
-  providerPaymentId: string | null
-  stripeCheckoutSessionId: string | null
-  status: string | null
-  errorCode: string | null
-  errorMessage: string | null
-  metadata: Record<string, unknown> | null
-  createdAt: string
-}
-
-type BillingFunnelResponse = {
-  kpis: BillingFunnelKpis
-  events: BillingFunnelEvent[]
-}
-
-const RANGE_LABELS: Record<BillingFunnelRange, string> = {
-  '24h': '24 Hours',
-  '7d': '7 Days',
-  '30d': '30 Days',
-}
-
-const EVENT_FILTER_OPTIONS = [
-  { label: 'All Events', value: 'all' },
-  { label: 'Checkout Clicks', value: 'checkout_click' },
-  { label: 'Checkout Created', value: 'checkout_session_created' },
-  { label: 'Checkout Failed', value: 'checkout_session_failed' },
-  { label: 'Checkout Fallback', value: 'checkout_fallback_payment_link' },
-  { label: 'Manage Clicks', value: 'manage_click' },
-  { label: 'Manage Created', value: 'manage_session_created' },
-  { label: 'Manage Failed', value: 'manage_session_failed' },
-  { label: 'Webhook Paid', value: 'webhook_paid' },
-  { label: 'Webhook Failed', value: 'webhook_failed' },
-  { label: 'Webhook Refund', value: 'webhook_refund' },
-  { label: 'Webhook Errors', value: 'webhook_error' },
+const RANGE_OPTIONS: Array<{ value: FunnelRange; label: string }> = [
+  { value: '24h', label: 'Last 24 hours' },
+  { value: '7d', label: 'Last 7 days' },
+  { value: '30d', label: 'Last 30 days' },
+  { value: '90d', label: 'Last 90 days' },
+  { value: 'all', label: 'All time' },
+]
+const LEGACY_PROVIDER_OPTIONS = [
+  { value: 'all', label: 'All providers' },
+  { value: 'dodo', label: 'Dodo Payments' },
+  { value: 'razorpay', label: 'Razorpay (retired)' },
+  { value: 'stripe', label: 'Stripe (retired)' },
 ]
 
-const EMPTY_KPIS: BillingFunnelKpis = {
-  range: '7d',
-  checkoutClicks: 0,
-  checkoutAuthRequired: 0,
-  checkoutSessionsCreated: 0,
-  checkoutSessionsFailed: 0,
-  checkoutFallbackPaymentLinks: 0,
-  checkoutFallbackRate: 0,
-  webhookPaid: 0,
-  webhookPending: 0,
-  webhookFailed: 0,
-  webhookRefund: 0,
-  webhookDuplicate: 0,
-  webhookErrors: 0,
-  manageClicks: 0,
-  manageAuthRequired: 0,
-  manageSessionsCreated: 0,
-  manageSessionsFailed: 0,
-  checkoutConversionRate: 0,
-  manageSuccessRate: 0,
-  providerEventCounts: {
-    razorpay: 0,
-    stripe: 0,
-    unknown: 0,
-  },
-  paidOrdersByProvider: {
-    razorpay: 0,
-    stripe: 0,
-  },
-  paidOrdersByCurrency: {
-    usd: 0,
-    inr: 0,
-  },
-  fxDiagnostics: {
-    trackedOrders: 0,
-    avgUsdToInrRate: null,
-    latestUsdToInrRate: null,
-  },
-  pendingOrdersOlderThan30Minutes: 0,
-  actionRequiredOrders: 0,
+const alertClass = 'rounded-md border border-red-700 bg-red-50 p-3 text-sm text-red-800 dark:border-red-400 dark:bg-red-950 dark:text-red-200'
+const count = (value: number) => value.toLocaleString('en-GB')
+
+type Query = { range: FunnelRange; provider: string; legacy: boolean; eventType: string; page: number }
+
+function funnelUrl(query: Query, nonce: number) {
+  const params = new URLSearchParams({ range: query.range, page: String(query.page), pageSize: String(PAGE_SIZE), _: String(nonce) })
+  // No provider means the active one, which is the default view.
+  if (query.legacy && query.provider) params.set('provider', query.provider)
+  if (query.legacy) params.set('legacy', '1')
+  if (query.eventType) params.set('eventType', query.eventType)
+  return `${ENDPOINT}?${params.toString()}`
 }
 
-function prettyEventType(value: string) {
-  return value
-    .split('_')
-    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
-    .join(' ')
+function useFunnel(url: string) {
+  const [state, setState] = useState<{ url: string; data: FunnelView | null; error: string }>({ url: '', data: null, error: '' })
+  useEffect(() => {
+    let stale = false
+    fetch(url, { cache: 'no-store' })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(payload.error || 'The funnel could not be loaded')
+        if (!stale) setState({ url, data: payload as FunnelView, error: '' })
+      })
+      .catch((error: unknown) => {
+        if (!stale) setState((previous) => ({ url, data: previous.data, error: error instanceof Error ? error.message : 'The funnel could not be loaded' }))
+      })
+    return () => {
+      stale = true
+    }
+  }, [url])
+  return { data: state.data, error: state.url === url ? state.error : '', loading: state.url !== url }
+}
+
+function Stat({ term, value, children }: { term: string; value: string; children?: ReactNode }) {
+  return (
+    <div className="rounded-lg border p-4">
+      <dt className="text-sm font-medium text-foreground">{term}</dt>
+      <dd className="mt-1 text-2xl font-semibold text-foreground">{value}</dd>
+      {children ? <dd className="mt-1 text-sm text-muted-foreground">{children}</dd> : null}
+    </div>
+  )
+}
+
+function Numbers({ view }: { view: FunnelView }) {
+  const n = view.numbers
+  return (
+    <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Stat term="Checkout button presses" value={count(n.checkoutClicks)}>
+        Sign-in needed first: {count(n.signInRequired)}
+      </Stat>
+      <Stat term="Checkout sessions created" value={count(n.sessionsCreated)}>
+        Could not be created: {count(n.sessionsFailed)}
+      </Stat>
+      <Stat term="Payments confirmed" value={count(n.paymentsConfirmed)}>
+        {n.conversionPercent === null ? 'No checkout session in this period.' : `${n.conversionPercent} for every 100 checkout sessions.`}
+      </Stat>
+      <Stat term="Payments failed or cancelled" value={count(n.paymentsFailed)}>
+        Still processing: {count(n.paymentsProcessing)}
+      </Stat>
+      <Stat term="Refunds and lost disputes" value={count(n.refunds)} />
+      <Stat term="Webhook errors" value={count(n.webhookErrors)}>
+        Payments that did not match their order: {count(view.paymentMismatches)}. Duplicate deliveries ignored: {count(n.duplicateWebhooks)}.
+      </Stat>
+      <Stat term="Billing centre opened" value={count(n.billingCentreOpened)}>
+        Sessions created: {count(n.billingCentreSessions)}
+      </Stat>
+      {view.query.includeLegacy ? (
+        <Stat term="Fallback payment links (Razorpay)" value={count(n.fallbackPaymentLinks)}>
+          Used when the Razorpay checkout window could not open.
+        </Stat>
+      ) : null}
+    </dl>
+  )
+}
+
+function Orders({ view }: { view: FunnelView }) {
+  const { orders, lastSale, decisions } = view
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <section aria-labelledby="billing-funnel-orders" className="space-y-2 rounded-lg border p-4">
+        <h3 id="billing-funnel-orders" className="text-base font-semibold text-foreground">Orders started in this period</h3>
+        {orders.byStatus.length ? (
+          <ul className="list-disc space-y-1 pl-6 text-sm text-foreground">
+            {orders.byStatus.map((row) => (
+              <li key={row.status}>
+                {row.label}: {count(row.orders)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">No order was started in this period.</p>
+        )}
+        {orders.paidTotals.length ? (
+          <>
+            <p className="text-sm text-foreground">Paid, by currency (never converted or added together):</p>
+            <ul className="list-disc space-y-1 pl-6 text-sm text-foreground">
+              {orders.paidTotals.map((total) => (
+                <li key={total.currency}>
+                  {total.formatted} from {count(total.orders)} {total.orders === 1 ? 'order' : 'orders'}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+      </section>
+      <section aria-labelledby="billing-funnel-sales" className="space-y-2 rounded-lg border p-4">
+        <h3 id="billing-funnel-sales" className="text-base font-semibold text-foreground">Sales and decisions</h3>
+        <p className="text-sm text-foreground">
+          {lastSale
+            ? `Last completed sale, any provider: ${when(lastSale.at)}, ${lastSale.product}, ${lastSale.amount.formatted}, ${lastSale.providerLabel}.`
+            : 'No completed sale is on record.'}
+        </p>
+        <p className="text-sm text-foreground">
+          {decisions.total === 0 ? (
+            'No order needs a decision.'
+          ) : (
+            <>
+              {count(decisions.total)} {decisions.total === 1 ? 'order needs' : 'orders need'} a decision.{' '}
+              <a href={`#${DECISIONS_HEADING_ID}`} className="text-primary underline underline-offset-2">
+                Go to the orders that need a decision
+              </a>
+            </>
+          )}
+        </p>
+      </section>
+    </div>
+  )
+}
+
+function Feed({ view, loading, onPage }: { view: FunnelView; loading: boolean; onPage: (page: number) => void }) {
+  const { feed } = view
+  return (
+    <section aria-labelledby="billing-funnel-feed" className="space-y-3">
+      <h3 id="billing-funnel-feed" className="text-base font-semibold text-foreground">Events</h3>
+      <p role="status" className="text-sm text-foreground">
+        {loading ? 'Loading events…' : rangeText(feed.page, feed.pageSize, feed.total, ['event', 'events'])}
+      </p>
+      {feed.events.length ? (
+        <div role="region" aria-labelledby="billing-funnel-feed-cap" aria-busy={loading} tabIndex={0} className={regionClass}>
+          <table className="w-full min-w-[60rem] text-left text-sm">
+            <caption id="billing-funnel-feed-cap" className="px-3 py-3 text-left font-semibold text-foreground">
+              Checkout and payment events, newest first
+            </caption>
+            <thead className="bg-muted text-foreground">
+              <tr>
+                <th scope="col" className={th}>When</th>
+                <th scope="col" className={th}>Event</th>
+                <th scope="col" className={th}>Provider</th>
+                <th scope="col" className={th}>Product</th>
+                <th scope="col" className={th}>Order or payment</th>
+                <th scope="col" className={th}>Status or error</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {feed.events.map((event) => (
+                <tr key={event.id}>
+                  <td className={cn(td, 'whitespace-nowrap')}>
+                    <time dateTime={event.createdAt}>{when(event.createdAt)}</time>
+                  </td>
+                  <th scope="row" className={cn(td, 'text-left font-medium text-foreground')}>
+                    {event.label}
+                    <span className="block font-normal text-muted-foreground">{event.eventSource}</span>
+                  </th>
+                  <td className={td}>{event.providerLabel}</td>
+                  <td className={td}>{event.productName ?? 'Not recorded'}</td>
+                  <td className={cn(td, 'break-all')}>
+                    {event.orderId ? <span className="block">Order {event.orderId}</span> : null}
+                    {event.providerPaymentId ? <span className="block text-muted-foreground">Payment {event.providerPaymentId}</span> : null}
+                    {!event.orderId && !event.providerPaymentId ? 'None' : null}
+                  </td>
+                  <td className={td}>
+                    {event.status ?? 'None'}
+                    {event.errorCode || event.errorMessage ? (
+                      <span className="block text-red-800 dark:text-red-300">
+                        {[event.errorCode, event.errorMessage].filter(Boolean).join(': ')}
+                      </span>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      <Pager label="Pages of events" page={feed.page} pageSize={feed.pageSize} total={feed.total} loading={loading} onPage={onPage} />
+    </section>
+  )
 }
 
 export function AdminBillingFunnelClient() {
-  const [range, setRange] = useState<BillingFunnelRange>('7d')
-  const [eventType, setEventType] = useState('all')
-  const [provider, setProvider] = useState<BillingProviderFilter>('all')
-  const [refreshNonce, setRefreshNonce] = useState(0)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [kpis, setKpis] = useState<BillingFunnelKpis>(EMPTY_KPIS)
-  const [events, setEvents] = useState<BillingFunnelEvent[]>([])
-
-  const query = useMemo(() => {
-    const params = new URLSearchParams()
-    params.set('range', range)
-    params.set('limit', '100')
-    if (eventType !== 'all') {
-      params.set('eventType', eventType)
-    }
-    if (provider !== 'all') {
-      params.set('provider', provider)
-    }
-    params.set('_r', String(refreshNonce))
-
-    return params.toString()
-  }, [range, eventType, provider, refreshNonce])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const load = async () => {
-      try {
-        setIsLoading(true)
-        setError(null)
-
-        const response = await fetch(`/api/admin/billing/funnel?${query}`, {
-          method: 'GET',
-          signal: controller.signal,
-          cache: 'no-store',
-        })
-
-        if (!response.ok) {
-          const payload = await response.json().catch(() => ({}))
-          throw new Error(payload.error || 'Failed to load billing funnel metrics')
-        }
-
-        const payload = (await response.json()) as BillingFunnelResponse
-        setKpis(payload.kpis || EMPTY_KPIS)
-        setEvents(payload.events || [])
-      } catch (loadError) {
-        if ((loadError as Error).name === 'AbortError') {
-          return
-        }
-
-        setError(loadError instanceof Error ? loadError.message : 'Failed to load billing funnel data')
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    load()
-    return () => controller.abort()
-  }, [query])
+  const [query, setQuery] = useState<Query>({ range: '30d', provider: '', legacy: false, eventType: '', page: 1 })
+  const [nonce, setNonce] = useState(0)
+  const { data, error, loading } = useFunnel(funnelUrl(query, nonce))
+  const change = (next: Partial<Query>) => setQuery((current) => ({ ...current, ...next, page: next.page ?? 1 }))
+  const activeName = data ? (data.activeProvider === 'dodo' ? 'Dodo Payments' : data.activeProvider) : 'the active provider'
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">Billing funnel telemetry</h2>
-          <p className="text-slate-600 dark:text-slate-400 mt-1">
-            Monitor checkout, billing-center sessions, webhook outcomes, and FX diagnostics.
-          </p>
-        </div>
-        <Button variant="outline" onClick={() => setRefreshNonce((value) => value + 1)} disabled={isLoading}>
-          <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-          Refresh
+    <section aria-labelledby="billing-funnel-heading" className="space-y-5 rounded-xl border p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h2 id="billing-funnel-heading" className={sectionHeading}>
+          Checkout funnel
+        </h2>
+        <Button type="button" variant="outline" size="sm" onClick={() => setNonce((value) => value + 1)} aria-disabled={loading || undefined}>
+          <RefreshCw className={cn(loading && 'animate-spin')} aria-hidden="true" />
+          Refresh the funnel
         </Button>
       </div>
+      <p className="text-sm text-muted-foreground">
+        From a press of a checkout button to a confirmed payment, for {activeName}. Events from retired providers are left out of every number and of the event list unless you show them.
+      </p>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Filters</CardTitle>
-          <CardDescription>Choose range, provider, and event type for the feed.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col lg:flex-row gap-3">
-          <div className="flex gap-2 flex-wrap">
-            {(Object.keys(RANGE_LABELS) as BillingFunnelRange[]).map((option) => (
-              <Button
-                key={option}
-                type="button"
-                size="sm"
-                variant={range === option ? 'default' : 'outline'}
-                onClick={() => setRange(option)}
-                aria-pressed={range === option}
-              >
-                {RANGE_LABELS[option]}
-              </Button>
-            ))}
-          </div>
-          <select
-            className="h-9 rounded-md border bg-background px-3 text-sm lg:ml-auto"
-            value={provider}
-            onChange={(event) => setProvider(event.target.value as BillingProviderFilter)}
-            aria-label="Filter billing events by payment provider"
-          >
-            <option value="all">All Providers</option>
-            <option value="razorpay">Razorpay</option>
-            <option value="stripe">Stripe</option>
-          </select>
-          <select
-            className="h-9 rounded-md border bg-background px-3 text-sm"
-            value={eventType}
-            onChange={(event) => setEventType(event.target.value)}
-            aria-label="Filter billing events by event type"
-          >
-            {EVENT_FILTER_OPTIONS.map((option) => (
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="space-y-1">
+          <Label htmlFor="billing-funnel-range">Period</Label>
+          <select id="billing-funnel-range" className={selectClass} value={query.range} onChange={(event) => change({ range: event.target.value as FunnelRange })}>
+            {RANGE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
           </select>
-        </CardContent>
-      </Card>
-
-      {error && (
-        <Card className="border-red-200">
-          <CardContent className="pt-6 text-sm text-red-700 dark:text-red-300" role="alert">{error}</CardContent>
-        </Card>
-      )}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Checkout Clicks</CardDescription>
-            <CardTitle className="text-2xl">{kpis.checkoutClicks}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">Auth required: {kpis.checkoutAuthRequired}</CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Checkout Sessions</CardDescription>
-            <CardTitle className="text-2xl">{kpis.checkoutSessionsCreated}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">Failed: {kpis.checkoutSessionsFailed}</CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Checkout Conversion</CardDescription>
-            <CardTitle className="text-2xl">{kpis.checkoutConversionRate}%</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">Paid webhooks: {kpis.webhookPaid}</CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Fallback Link Rate</CardDescription>
-            <CardTitle className="text-2xl">{kpis.checkoutFallbackRate}%</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Link fallbacks: {kpis.checkoutFallbackPaymentLinks}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Billing Center Success</CardDescription>
-            <CardTitle className="text-2xl">{kpis.manageSuccessRate}%</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Created: {kpis.manageSessionsCreated} / Clicks: {kpis.manageClicks}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Webhook Failed</CardDescription>
-            <CardTitle className="text-2xl">{kpis.webhookFailed}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Pending: {kpis.webhookPending} / Duplicate: {kpis.webhookDuplicate}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Webhook Errors</CardDescription>
-            <CardTitle className="text-2xl">{kpis.webhookErrors}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Refund events: {kpis.webhookRefund}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Stale Pending Orders</CardDescription>
-            <CardTitle className="text-2xl">{kpis.pendingOrdersOlderThan30Minutes}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Action required: {kpis.actionRequiredOrders}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Event Provider Split</CardDescription>
-            <CardTitle className="text-2xl">{kpis.providerEventCounts.razorpay + kpis.providerEventCounts.stripe}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground space-y-1">
-            <div>Razorpay: {kpis.providerEventCounts.razorpay}</div>
-            <div>Stripe: {kpis.providerEventCounts.stripe}</div>
-            <div>Unknown: {kpis.providerEventCounts.unknown}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Paid Orders Split</CardDescription>
-            <CardTitle className="text-2xl">{kpis.paidOrdersByProvider.razorpay + kpis.paidOrdersByProvider.stripe}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground space-y-1">
-            <div>Razorpay paid: {kpis.paidOrdersByProvider.razorpay}</div>
-            <div>Stripe paid: {kpis.paidOrdersByProvider.stripe}</div>
-            <div>USD: {kpis.paidOrdersByCurrency.usd} / INR: {kpis.paidOrdersByCurrency.inr}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>FX Diagnostics</CardDescription>
-            <CardTitle className="text-2xl">
-              {kpis.fxDiagnostics.latestUsdToInrRate ? kpis.fxDiagnostics.latestUsdToInrRate.toFixed(4) : 'n/a'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground space-y-1">
-            <div>Tracked INR orders: {kpis.fxDiagnostics.trackedOrders}</div>
-            <div>
-              Avg USD→INR: {kpis.fxDiagnostics.avgUsdToInrRate ? kpis.fxDiagnostics.avgUsdToInrRate.toFixed(4) : 'n/a'}
-            </div>
-            <div>Latest USD→INR rate in paid orders</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Billing Events</CardTitle>
-          <CardDescription>Newest telemetry events first.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {events.length === 0 ? (
-            <div className="text-sm text-muted-foreground py-6">No billing events for selected filters.</div>
-          ) : (
-            <div className="space-y-3">
-              {events.map((event) => (
-                <div key={event.id} className="border rounded-md p-3 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline">{prettyEventType(event.eventType)}</Badge>
-                    {event.paymentProvider && <Badge variant="secondary">{event.paymentProvider}</Badge>}
-                    {event.currency && <Badge variant="secondary">{event.currency}</Badge>}
-                    {event.status && <Badge variant="secondary">{event.status}</Badge>}
-                    <span className="text-xs text-muted-foreground">
-                      {new Date(event.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="text-xs text-muted-foreground grid grid-cols-1 md:grid-cols-2 gap-1">
-                    <span>Source: {event.eventSource}</span>
-                    <span>User: {event.userId || 'anonymous'}</span>
-                    <span>Order: {event.orderId || 'n/a'}</span>
-                    <span>Catalog: {event.catalogKey || 'n/a'}</span>
-                    <span>Provider Order: {event.providerOrderId || 'n/a'}</span>
-                    <span>Provider Payment: {event.providerPaymentId || 'n/a'}</span>
-                    <span>Stripe Session: {event.stripeCheckoutSessionId || 'n/a'}</span>
-                  </div>
-                  {(event.errorCode || event.errorMessage) && (
-                    <div className="text-xs text-red-700 dark:text-red-300">
-                      {event.errorCode || 'error'}{event.errorMessage ? ` - ${event.errorMessage}` : ''}
-                    </div>
-                  )}
-                </div>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="billing-funnel-event">Event type in the list</Label>
+          <select id="billing-funnel-event" className={selectClass} value={query.eventType} onChange={(event) => change({ eventType: event.target.value })}>
+            <option value="">Every event type</option>
+            {(data?.eventOptions ?? []).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        {query.legacy ? (
+          <div className="space-y-1">
+            <Label htmlFor="billing-funnel-provider">Provider</Label>
+            <select id="billing-funnel-provider" className={selectClass} value={query.provider || 'all'} onChange={(event) => change({ provider: event.target.value })}>
+              {LEGACY_PROVIDER_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
               ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+            </select>
+          </div>
+        ) : null}
+      </div>
+      <label className="flex items-center gap-3 text-sm text-foreground">
+        <input
+          type="checkbox"
+          checked={query.legacy}
+          onChange={(event) => change({ legacy: event.target.checked, provider: event.target.checked ? 'all' : '' })}
+          className="h-6 w-6 shrink-0 rounded border-input accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        />
+        Show legacy provider events (Razorpay and Stripe, retired)
+      </label>
+
+      {error ? (
+        <div className="space-y-2">
+          <p role="alert" className={alertClass}>{error}</p>
+          <Button type="button" variant="outline" size="sm" onClick={() => setNonce((value) => value + 1)}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
+      {!data ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {loading ? 'Loading the funnel…' : ''}
+        </p>
+      ) : (
+        <div aria-busy={loading} className="space-y-5">
+          {data.hidden.legacyEvents > 0 ? (
+            <p className="rounded-md border border-slate-500 p-3 text-sm text-foreground dark:border-slate-400">
+              Left out: {count(data.hidden.legacyEvents)} {data.hidden.legacyEvents === 1 ? 'event' : 'events'} from retired providers in this period
+              {data.hidden.legacyWebhookNoise > 0
+                ? `, ${count(data.hidden.legacyWebhookNoise)} of them failed or pending deliveries from a webhook that no longer sells anything`
+                : ''}
+              . Switch on &quot;Show legacy provider events&quot; to include them.
+            </p>
+          ) : null}
+          <Numbers view={data} />
+          {data.query.includeLegacy && data.byProvider.length ? (
+            <p className="text-sm text-foreground">
+              Events by provider: {data.byProvider.map((row) => `${row.label} ${count(row.total)}`).join('; ')}.
+            </p>
+          ) : null}
+          <Orders view={data} />
+          <Feed view={data} loading={loading} onPage={(page) => change({ page })} />
+        </div>
+      )}
+    </section>
   )
 }

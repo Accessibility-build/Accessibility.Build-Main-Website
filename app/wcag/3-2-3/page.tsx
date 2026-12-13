@@ -707,7 +707,7 @@ const broken = [...NAV_ITEMS].sort((a, b) =>
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-2-3"
             content="consistent navigation same relative order repeated navigational mechanisms predictable navigation menus footer links skip link template layout cognitive accessibility WCAG 3.2.3 Level AA"
             maxItems={6}
           />

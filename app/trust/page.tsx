@@ -111,9 +111,17 @@ export default function TrustPage() {
               <dt className="text-sm text-muted-foreground">Business type</dt>
               <dd className="mt-1 font-semibold">{company.businessType}</dd>
             </div>
+            {/* Two dates, both from lib/company.ts: the practice began in 2023 and
+                the partnership firm that now operates it was formed in 2026. A
+                single "Established 2023" beside a 2026 registration read as a
+                contradiction. */}
             <div className="border-t pt-4">
-              <dt className="text-sm text-muted-foreground">Established</dt>
+              <dt className="text-sm text-muted-foreground">Practice founded</dt>
               <dd className="mt-1 font-semibold">{company.foundedYear}</dd>
+            </div>
+            <div className="border-t pt-4">
+              <dt className="text-sm text-muted-foreground">Partnership firm established</dt>
+              <dd className="mt-1 font-semibold">{company.firmEstablishedDate}</dd>
             </div>
             <div className="border-t pt-4">
               <dt className="text-sm text-muted-foreground">Operating location</dt>
@@ -125,7 +133,7 @@ export default function TrustPage() {
             </div>
             <div className="border-t pt-4">
               <dt className="text-sm text-muted-foreground">MSME (Udyam) registration</dt>
-              <dd className="mt-1 font-semibold">{company.udyamNumber} ({company.udyamCategory})</dd>
+              <dd className="mt-1 font-semibold">{company.udyamNumber} ({company.udyamCategory}), registered {company.udyamRegistrationDate}</dd>
             </div>
             <div className="border-t pt-4 sm:col-span-2">
               <dt className="text-sm text-muted-foreground">Registered office</dt>
@@ -134,6 +142,9 @@ export default function TrustPage() {
           </dl>
         </div>
         <p className="mt-8 max-w-3xl text-sm leading-6 text-muted-foreground">
+          {company.legalOperator} founded the practice in {company.foundedYear}. The partnership firm that now operates it, {company.legalName}, was established on {company.firmEstablishedDate} and registered under Udyam on {company.udyamRegistrationDate}.
+        </p>
+        <p className="mt-4 max-w-3xl text-sm leading-6 text-muted-foreground">
           These particulars are taken from the Government of India Udyam Registration Certificate dated {company.udyamRegistrationDate}. The registration can be checked on the official Udyam portal.
           {" "}<a className="font-medium text-foreground underline" href="https://udyamregistration.gov.in/Udyam_Verify.aspx" target="_blank" rel="noopener noreferrer">Verify Udyam registration <ExternalLink className="inline h-3.5 w-3.5" aria-hidden="true" /></a>
         </p>

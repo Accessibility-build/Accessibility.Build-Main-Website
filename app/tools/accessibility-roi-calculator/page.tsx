@@ -212,7 +212,7 @@ export default function AccessibilityROICalculatorPage() {
 
       {/* Related Content */}
       <div className="container-wide py-16">
-        <RelatedContent
+        <RelatedContent excludeUrl="/tools/accessibility-roi-calculator"
           content="accessibility ROI calculator business case investment compliance WCAG lawsuit risk revenue disability"
           title="Related Accessibility Tools & Resources"
           maxItems={6}

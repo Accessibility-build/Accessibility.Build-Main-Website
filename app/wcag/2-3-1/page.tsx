@@ -704,7 +704,7 @@ document.getElementById("stop-btn").addEventListener("click", stopBlink);`}</cod
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-3-1"
             content="three flashes or below threshold seizure prevention photosensitive epilepsy flash detection general flash threshold red flash threshold saturated red PEAT flashing content strobe animation safety pause stop hide WCAG 2.3.1 Level A seizures and physical reactions"
             maxItems={6}
           />

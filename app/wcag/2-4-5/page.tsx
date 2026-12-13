@@ -730,7 +730,7 @@ export default function WCAG245Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-4-5"
             content="multiple ways to locate a page site search sitemap table of contents navigation menus related links orphan pages process exception set of web pages navigable WCAG 2.4.5 Level AA"
             maxItems={6}
           />

@@ -25,6 +25,7 @@ import {
 import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
 
 const pageTitle = "React Accessibility Guide"
 const pageDescription =
@@ -781,10 +782,14 @@ export function TextField({ label, error, ...props }) {
                 7. Testing &amp; Tooling
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                Automated checks catch a meaningful share of issues and stop
-                regressions — but they find roughly a third to a half of WCAG
-                problems, so they supplement rather than replace manual testing.
-                Layer three tools into your workflow:
+                Automated checks stop regressions, but they find only part of
+                what is wrong: in our{" "}
+                <Link href={AUTOMATED_COVERAGE.benchmarkRoute} className="underline underline-offset-2 hover:decoration-2">
+                  four-tool benchmark
+                </Link>
+                , each checker found {AUTOMATED_COVERAGE.benchmarkRange} of
+                the seeded defects. They supplement manual testing and do not
+                replace it. Layer three tools into your workflow:
               </p>
               <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`// 1. Lint as you type — jsx-a11y ships with Next.js's ESLint config
 //    Flags <img> without alt, onClick on non-interactive elements, etc.
@@ -969,7 +974,7 @@ test("home page is accessible", async ({ page }) => {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/react-accessibility"
                 content="react accessibility jsx aria focus management route change modal live region useId accessible forms keyboard screen reader wcag 4.1.2 2.4.3 eslint-plugin-jsx-a11y jest-axe"
                 title="Related Guides & Tools"
                 maxItems={6}

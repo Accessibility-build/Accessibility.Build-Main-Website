@@ -4,6 +4,7 @@ import { ServiceHero } from "@/components/services/service-hero"
 import { ProcessSteps } from "@/components/services/process-steps"
 import { FAQSection } from "@/components/services/faq-section"
 import { ServicePricing } from "@/components/services/service-pricing"
+import { ServiceProof } from "@/components/services/service-proof"
 import { ServiceStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { Button } from "@/components/ui/button"
 import { servicePricing, toStructuredOffers } from "@/lib/service-pricing"
@@ -138,7 +139,7 @@ export default function UserTestingPage() {
             <h2 className="text-3xl font-bold mb-6">Who Needs Accessibility User Testing?</h2>
             <div className="space-y-4">
               <p className="text-lg">
-                Our accessibility user testing services are valuable for organizations that want to validate their
+                My accessibility user testing services are valuable for organizations that want to validate their
                 digital products with real users who have disabilities. They're particularly beneficial for:
               </p>
               <ul className="space-y-3">
@@ -227,13 +228,15 @@ export default function UserTestingPage() {
 
       <section className="py-16 bg-muted/30 rounded-3xl px-8">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold mb-4">Our Testing Process</h2>
+          <h2 className="text-3xl font-bold mb-4">My Testing Process</h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
             Every study follows the same structured process, from planning to a findings readout.
           </p>
         </div>
         <ProcessSteps steps={testingProcess} />
       </section>
+
+      <ServiceProof />
 
       <ServicePricing pricing={servicePricing.userTesting} />
 

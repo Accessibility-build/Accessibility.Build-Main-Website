@@ -55,7 +55,7 @@ export const MARKETING_EMAIL_TEMPLATES: MarketingEmailTemplate[] = [
       'Offer a no-strings audit on a few high-priority pages and send back a plain-English report.',
     subject: "A free accessibility audit on a few of your key pages",
     preheader:
-      "We'll audit 3–5 high-priority pages and send you a plain-English report — no strings attached.",
+      "We'll audit 3 to 5 high-priority pages and send you a plain-English report, with no strings attached.",
     heading: "A free look at your site's accessibility",
     body: `Hope you're doing well.
 
@@ -63,14 +63,14 @@ We're running a short program this month where we audit 3 to 5 high-priority pag
 
 Here's what's included:
 - A WCAG 2.2 AA scan of the pages you pick (home, checkout, account, anything critical)
-- A ranked list of the most impactful issues — not a 400-item dump
+- A ranked list of the issues that matter most, not a 400-item dump
 - Specific fixes your developers can act on this week
 
 If the report is useful and you'd like help fixing what we find, we can jump on a 20-minute call to scope the work. If it isn't, you keep the report either way.
 
 Just reply with the pages you'd like us to look at and we'll take it from there.
 
-— Khushwant Parihar, Accessibility.build`,
+Khushwant Parihar, Accessibility.build`,
     ctaLabel: 'Request your free audit',
     ctaUrl: 'https://accessibility.build/contact',
     reason: 'Cold outreach offering a free multi-page accessibility audit',
@@ -91,7 +91,7 @@ Accessibility.build provides a free risk-screening tool for a public page. It ca
 
 If it surfaces something that needs hands-on help, we're happy to talk. No pressure either way.
 
-— Khushwant Parihar, Accessibility.build`,
+Khushwant Parihar, Accessibility.build`,
     ctaLabel: "Check your site's ADA risk",
     ctaUrl: 'https://accessibility.build/tools/ada-compliance-risks',
     reason: 'Educational outreach on ADA lawsuit risk with free scan CTA',
@@ -117,7 +117,7 @@ The exact page sample, environments, assistive technologies, delivery date, and 
 
 Use the link below to inspect the published package details, or reply with the workflows you need assessed.
 
-— Khushwant Parihar, Accessibility.build`,
+Khushwant Parihar, Accessibility.build`,
     ctaLabel: 'Review audit packages',
     ctaUrl: 'https://accessibility.build/services/accessibility-audits',
     reason: 'Truthful introduction to published accessibility audit packages',
@@ -139,9 +139,9 @@ A few headlines before you open it:
 - Most of them can be addressed by your team without a full redesign
 - A smaller set are architectural and are worth a short conversation
 
-Nothing about this is urgent on our end — take your time with it. If you'd like to walk through the findings together, grab a slot on our calendar below.
+Nothing about this is urgent on our end, so take your time with it. If you'd like to walk through the findings together, grab a slot on our calendar below.
 
-— Khushwant Parihar, Accessibility.build`,
+Khushwant Parihar, Accessibility.build`,
     ctaLabel: 'Book a 20-minute review',
     ctaUrl: 'https://accessibility.build/contact',
     reason: 'Delivering completed free audit report with follow-up call offer',
@@ -163,11 +163,11 @@ At a glance, it includes:
 - Clear handoff docs and patches your developers can merge directly
 - A final re-test so you have documented evidence of the work
 
-Everything is scoped so you can start small — a single journey, a single template — and expand if it's useful.
+Everything is scoped so you can start small, with a single journey or a single template, and expand if it's useful.
 
 Happy to walk through it on a call, or just send you the full document. Whatever is easier.
 
-— Khushwant Parihar, Accessibility.build`,
+Khushwant Parihar, Accessibility.build`,
     ctaLabel: 'View the proposal',
     ctaUrl: 'https://accessibility.build/contact',
     reason: 'Following up a free audit with a paid remediation proposal',
@@ -178,20 +178,20 @@ Happy to walk through it on a call, or just send you the full document. Whatever
     category: 'newsletter',
     description:
       'Educational newsletter summarizing the three WCAG 2.2 criteria that affect most teams.',
-    subject: 'WCAG 2.2 in 5 minutes — what actually changed',
+    subject: 'WCAG 2.2 in 5 minutes: what actually changed',
     preheader:
       'Nine new success criteria, and the three that are most likely to affect your team.',
-    heading: "WCAG 2.2 is live — here's what it means",
+    heading: "WCAG 2.2: what it means for your site",
     body: `WCAG 2.2 is a W3C Recommendation and adds nine success criteria to WCAG 2.1. Laws, policies, and procurement requirements may reference different WCAG versions and conformance levels, so teams should confirm the standard that applies to their context.
 
 The three worth knowing about first:
-- Focus Not Obscured — sticky headers and cookie banners can no longer hide the focused element
-- Dragging Movements — drag-based interactions need a non-dragging alternative
-- Accessible Authentication — sign-in flows can't require users to memorize passwords or solve cognitive puzzles
+- Focus Not Obscured: sticky headers and cookie banners can no longer hide the focused element
+- Dragging Movements: drag-based interactions need a non-dragging alternative
+- Accessible Authentication: sign-in flows can't require users to memorize passwords or solve cognitive puzzles
 
 We put together a short checklist that maps each new criterion to the code patterns teams most often get wrong. It's free, no form to fill in.
 
-— Khushwant Parihar, Accessibility.build`,
+Khushwant Parihar, Accessibility.build`,
     ctaLabel: 'Read the WCAG 2.2 checklist',
     ctaUrl: 'https://accessibility.build/checklists/wcag-2-2',
     reason: 'Monthly newsletter: plain-English WCAG 2.2 summary',
@@ -218,7 +218,7 @@ The scenario and product are fictional and clearly labelled. It is a format exam
 
 The accessible HTML version is the primary format, with a downloadable PDF also available.
 
-— Khushwant Parihar, Accessibility.build`,
+Khushwant Parihar, Accessibility.build`,
     ctaLabel: 'Inspect the sample report',
     ctaUrl: 'https://accessibility.build/sample-audit-report',
     reason: 'Share a clearly labelled report-format example without client claims',
@@ -233,16 +233,16 @@ The accessible HTML version is the primary format, with a downloadable PDF also 
     preheader:
       "A low-pressure check-in and a couple of free resources if you're ready to pick it back up.",
     heading: "It's been a minute",
-    body: `We haven't heard from you in a while, which is completely fine — accessibility work rarely gets to be the top priority until it suddenly has to be.
+    body: `We haven't heard from you in a while, which is completely fine. Accessibility work rarely gets to be the top priority until it suddenly has to be.
 
 If you're ready to look at it again, a few low-friction starting points:
 - Run our free scanner on any page and see where you stand
 - Flip through our WCAG 2.2 checklist for a baseline
 - Or just reply to this email with where you're stuck and we'll point you in the right direction
 
-No follow-up sequence, no sales call — just here when it's useful.
+No follow-up sequence and no sales call. I'm here when it's useful.
 
-— Khushwant Parihar, Accessibility.build`,
+Khushwant Parihar, Accessibility.build`,
     ctaLabel: 'Run a free scan',
     ctaUrl: 'https://accessibility.build/tools/url-accessibility-auditor',
     reason: 'Re-engagement email for dormant leads with free scanner CTA',
@@ -265,7 +265,7 @@ No follow-up sequence, no sales call — just here when it's useful.
 
 These pages are public so teams can inspect how work is scoped and documented before starting a conversation. Questions or corrections are welcome by reply.
 
-— Khushwant Parihar, Accessibility.build`,
+Khushwant Parihar, Accessibility.build`,
     ctaLabel: 'Review the trust centre',
     ctaUrl: 'https://accessibility.build/trust',
     reason: 'Announce verified authority and procurement resources',
@@ -278,18 +278,18 @@ These pages are public so teams can inspect how work is scoped and documented be
       'Invite prospects to a no-pitch 20-minute working session to map a roadmap.',
     subject: '20 minutes to map out your accessibility roadmap',
     preheader:
-      'A free working session — no slides, no pitch, just a plan you can take back to your team.',
+      'A free working session: no slides, no pitch, just a plan you can take back to your team.',
     heading: 'A quick working session on us',
     body: `If accessibility is on your roadmap this quarter and you're not sure where to start, we're offering a free 20-minute working session this month.
 
 How it works:
 - You send us a URL and a rough idea of your team's size and timeline
 - We audit the page live with you on the call
-- You walk away with a prioritized list of what to tackle first — and an honest read on whether you need outside help at all
+- You walk away with a prioritized list of what to tackle first, and an honest read on whether you need outside help at all
 
 No slides, no pitch deck, no sales follow-up you didn't ask for. Just a working plan you can use however you like.
 
-— Khushwant Parihar, Accessibility.build`,
+Khushwant Parihar, Accessibility.build`,
     ctaLabel: 'Grab a session slot',
     ctaUrl: 'https://accessibility.build/contact',
     reason: 'Inviting prospects to a free 20-minute working session',

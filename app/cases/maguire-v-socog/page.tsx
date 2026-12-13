@@ -217,7 +217,7 @@ export default async function MaguireSocogCasePage() {
         </header>
 
         <div className="container-wide">
-          <div className="mx-auto grid max-w-6xl gap-x-12 py-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-x-12 py-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
             <CaseToc entries={TOC} />
             <div className="min-w-0 space-y-14">
               <CaseScopeSummary
@@ -911,7 +911,7 @@ export default async function MaguireSocogCasePage() {
 
               <CaseComments caseSlug={CASE_SLUG} caseTitle="Maguire v. SOCOG" initialComments={comments} />
 
-              <RelatedContent
+              <RelatedContent excludeUrl="/cases/maguire-v-socog"
                 content="alt text image map data tables screen reader braille disability discrimination website Australia"
                 title="Related reading"
                 maxItems={4}

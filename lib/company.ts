@@ -19,6 +19,10 @@ export const company = {
   privacyEmail: "contact@accessibility.build",
   billingEmail: "contact@accessibility.build",
   responseTime: "Within two business days",
+  // Optional scheduling link (Cal.com, Calendly or similar). While it is empty,
+  // nothing is shown. Once set, "Book a 20 minute call" appears on /contact and
+  // in the proof block on every service page.
+  bookingUrl: "" as string,
   location: {
     city: "Bengaluru",
     region: "Karnataka",

@@ -1018,7 +1018,7 @@ a, button, input, select, textarea {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/focus-management"
                 content="focus management tabindex focus-visible focus trap focus order roving tabindex skip link programmatic focus focus restoration keyboard accessibility screen reader wcag 2.4.3 2.4.7 2.4.11 2.1.2 modal dialog"
                 title="Related Guides & Tools"
                 maxItems={6}

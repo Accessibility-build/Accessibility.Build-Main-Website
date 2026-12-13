@@ -230,6 +230,14 @@ export default function WcagAuditWorkbookPage() {
             </table>
           </div>
           <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">Shortened for the preview. The workbook also lists common failures and links each criterion to W3C.</p>
+          <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">
+            Want to see every criterion before you buy? The free{" "}
+            <Link href="/checklists/wcag-2-2" className="font-medium underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-400">
+              interactive WCAG 2.2 checklist
+            </Link>{" "}
+            lists them all, with progress tracking and its own Excel export. The workbook adds the test steps,
+            the results grid, the issue log and the draft ACR remarks.
+          </p>
         </section>
 
         <BuyBox product={product} />
@@ -255,7 +263,7 @@ export default function WcagAuditWorkbookPage() {
       </div>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent content="wcag audit template checklist acr vpat conformance report evaluation" title="Related resources" />
+        <RelatedContent excludeUrl="/templates/wcag-audit-workbook" content="wcag audit template checklist acr vpat conformance report evaluation" title="Related resources" />
       </section>
     </div>
   )

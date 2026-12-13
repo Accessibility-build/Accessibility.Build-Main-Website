@@ -123,7 +123,7 @@ export function RapidFire() {
   return (
     <div className="space-y-5">
       <SpeakAloud />
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Stepper mode="every" />
         <Stepper mode="settled" />
       </div>

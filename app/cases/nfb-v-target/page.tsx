@@ -210,7 +210,7 @@ export default async function NfbTargetCasePage() {
         </header>
 
         <div className="container-wide">
-          <div className="mx-auto grid max-w-6xl gap-x-12 py-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-x-12 py-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
             <CaseToc entries={TOC} />
             <div className="min-w-0 space-y-14">
               <CaseScopeSummary
@@ -1144,7 +1144,7 @@ export default async function NfbTargetCasePage() {
                 initialComments={comments}
               />
 
-              <RelatedContent
+              <RelatedContent excludeUrl="/cases/nfb-v-target"
                 content="ADA website accessibility lawsuit class action Unruh Act nexus screen reader retail settlement"
                 title="Related reading"
                 maxItems={4}

@@ -85,7 +85,7 @@ export default function RecipesIndex() {
             <h2 id="anatomy" className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
               How every recipe is written
             </h2>
-            <ol className="mt-6 grid gap-px overflow-hidden rounded-3xl border-2 border-slate-900 bg-slate-900 sm:grid-cols-2 lg:grid-cols-5 dark:border-white dark:bg-white">
+            <ol className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-3xl border-2 border-slate-900 bg-slate-900 sm:grid-cols-2 lg:grid-cols-5 dark:border-white dark:bg-white">
               {anatomy.map(([title, body], i) => (
                 <li key={title} className="bg-white p-5 dark:bg-slate-950">
                   <span aria-hidden="true" className="font-mono text-sm font-bold text-slate-500 dark:text-slate-400">
@@ -102,7 +102,7 @@ export default function RecipesIndex() {
             <h2 id="menu" className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
               On the menu
             </h2>
-            <ul className="mt-6 grid gap-6 md:grid-cols-2">
+            <ul className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
               {recipes.map((recipe, i) => (
                 <li
                   key={recipe.slug}

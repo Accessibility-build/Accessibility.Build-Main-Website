@@ -741,7 +741,7 @@ export default function WCAG333Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-3-3"
             content="error suggestion suggest correction form error accessible error messages error recovery form validation aria-describedby helpful error messages security exception sign-in WCAG 3.3.3 Level AA form accessibility input assistance screen reader"
             maxItems={6}
           />

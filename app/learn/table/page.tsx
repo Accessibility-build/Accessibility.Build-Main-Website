@@ -37,7 +37,7 @@ export default function TablePatternPage() {
       {/* Header */}
       <div className="pt-8 pb-6 px-4 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className="max-w-6xl mx-auto">
-          <Link href="/learn" className="inline-flex items-center gap-2 text-muted-foreground hover:text-blue-600 transition-colors mb-4 group text-sm">
+          <Link href="/learn" className="inline-flex items-center gap-2 text-muted-foreground hover:text-blue-700 dark:hover:text-blue-300 transition-colors mb-4 group text-sm">
             <ChevronRight className="w-4 h-4 rotate-180 group-hover:-translate-x-1 transition-transform" /> Back to Learn Hub
           </Link>
           <div className="flex items-center gap-4">
@@ -45,11 +45,16 @@ export default function TablePatternPage() {
               <TableIcon className="w-8 h-8 text-white" />
             </div>
             <div>
-              <Badge className="bg-blue-100 text-blue-700 border-blue-200 mb-1"><Sparkles className="w-3 h-3 mr-1" /> Comprehensive Guide</Badge>
+              <Badge className="bg-blue-100 text-blue-700 border-blue-200 mb-1"><Sparkles className="w-3 h-3 mr-1" aria-hidden="true" /> Interactive Lesson</Badge>
               <h1 className="text-2xl md:text-3xl font-bold text-foreground">Accessible Data Tables</h1>
-              <p className="text-muted-foreground mt-1">Master every aspect of building tables that work for everyone</p>
+              <p className="text-muted-foreground mt-1">Semantic markup, sorting, selection, editing and small screens, with live demos</p>
             </div>
           </div>
+          {/* The lesson is the short version. Say so, and point to the full guide, before the content starts. */}
+          <p className="mt-4 max-w-3xl rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm text-foreground">
+            This lesson is the short, hands-on version. For the full reference, read the{" "}
+            <Link href="/guides/accessible-data-tables" className="font-medium text-blue-700 underline underline-offset-2 hover:decoration-2 dark:text-blue-400">accessible data tables guide</Link>.
+          </p>
         </div>
       </div>
 
@@ -125,9 +130,9 @@ function SectionHeader({ title, description }: { title: string; description: str
 
 function KeyPoint({ icon: Icon, title, children }: { icon: any; title: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-4 p-4 bg-card rounded-xl border border-border shadow-sm">
+    <div className="flex min-w-0 gap-4 p-4 bg-card rounded-xl border border-border shadow-sm">
       <div className="p-2 bg-blue-100 rounded-lg h-fit"><Icon className="w-5 h-5 text-blue-600" /></div>
-      <div><h3 className="font-semibold text-foreground mb-1">{title}</h3><p className="text-sm text-muted-foreground">{children}</p></div>
+      <div className="min-w-0"><h3 className="font-semibold text-foreground mb-1">{title}</h3><p className="text-sm text-muted-foreground">{children}</p></div>
     </div>
   );
 }
@@ -168,7 +173,7 @@ function BasicTableSection() {
       />
 
       {/* Why It Matters */}
-      <div className="grid md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <KeyPoint icon={Users} title="Screen Reader Navigation">
           Users can navigate between cells using arrow keys, jump to headers, and understand relationships between data.
         </KeyPoint>
@@ -190,7 +195,7 @@ function BasicTableSection() {
               <div className="flex bg-muted font-semibold text-sm text-foreground/90"><div className="flex-1 p-3">Name</div><div className="flex-1 p-3">Role</div><div className="flex-1 p-3">Department</div></div>
               {sampleData.slice(0, 3).map((emp) => (<div key={emp.id} className="flex border-t border-border text-sm text-muted-foreground"><div className="flex-1 p-3">{emp.name}</div><div className="flex-1 p-3">{emp.role}</div><div className="flex-1 p-3">{emp.department}</div></div>))}
             </div>
-            <p className="text-sm text-red-700 mt-3">❌ VoiceOver reads: "Alice Johnson, Frontend Developer, Engineering" — no context about columns!</p>
+            <p className="text-sm text-red-700 mt-3 flex items-start gap-2"><XCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" /><span>VoiceOver reads: "Alice Johnson, Frontend Developer, Engineering", with no context about columns!</span></p>
           </div>}
           good={<div className="space-y-4">
             <div className="flex items-center gap-2 text-green-700 dark:text-green-400 text-sm mb-4"><CheckCircle2 className="w-4 h-4" /> <strong>Solution:</strong> Screen readers can navigate by row and column!</div>
@@ -203,16 +208,16 @@ function BasicTableSection() {
               </tr></thead>
               <tbody>{sampleData.slice(0, 3).map((emp) => (<tr key={emp.id} className="border-t border-border hover:bg-muted/40"><td className="p-3 text-foreground">{emp.name}</td><td className="p-3 text-muted-foreground">{emp.role}</td><td className="p-3 text-muted-foreground">{emp.department}</td></tr>))}</tbody>
             </table>
-            <p className="text-sm text-green-700 mt-3">✅ VoiceOver reads: "Name column, Alice Johnson. Role column, Frontend Developer" — full context!</p>
+            <p className="text-sm text-green-700 mt-3 flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" /><span>VoiceOver reads: "Name column, Alice Johnson. Role column, Frontend Developer", with full context!</span></p>
           </div>}
         />
       </div>
 
       {/* Code Examples */}
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="min-w-0 p-6 rounded-2xl bg-red-50 border border-red-200">
           <h3 className="text-lg font-semibold mb-4 flex items-center gap-2 text-red-700"><XCircle className="w-5 h-5" /> Don't: "Div Soup" Tables</h3>
-          <CodeBlock code={`<!-- ❌ INACCESSIBLE -->
+          <CodeBlock code={`<!-- INACCESSIBLE -->
 <div class="table">
   <div class="row header">
     <div class="cell">Name</div>
@@ -228,7 +233,7 @@ function BasicTableSection() {
         </div>
         <div className="min-w-0 p-6 rounded-2xl bg-green-50 border border-green-200">
           <h3 className="text-lg font-semibold mb-4 flex items-center gap-2 text-green-700"><CheckCircle2 className="w-5 h-5" /> Do: Semantic HTML</h3>
-          <CodeBlock code={`<!-- ✅ ACCESSIBLE -->
+          <CodeBlock code={`<!-- ACCESSIBLE -->
 <table>
   <caption>Employee Directory</caption>
   <thead>
@@ -307,7 +312,7 @@ function SortableTableSection() {
         description="Interactive sort controls must be keyboard accessible and communicate the current sort state to screen readers using ARIA attributes."
       />
 
-      <div className="grid md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <KeyPoint icon={Keyboard} title="Keyboard Access">
           Sort buttons must be focusable and activatable with Enter or Space. Use actual <code>&lt;button&gt;</code> elements inside <code>&lt;th&gt;</code>.
         </KeyPoint>
@@ -404,7 +409,7 @@ function ResponsiveTableSection() {
         description="Tables on mobile screens are challenging. Here are two proven approaches that maintain accessibility while adapting to smaller viewports."
       />
 
-      <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <KeyPoint icon={Monitor} title="Horizontal Scroll Pattern">
           Keep the table intact but allow horizontal scrolling. Users can swipe/drag to see all columns. Best for data that must stay in table format.
         </KeyPoint>
@@ -415,10 +420,11 @@ function ResponsiveTableSection() {
 
       {/* Pattern Selector */}
       <div className="flex gap-3 flex-wrap">
-        <Button variant={viewMode === 'scroll' ? 'default' : 'outline'} onClick={() => setViewMode('scroll')} className={cn("gap-2", viewMode === 'scroll' && "bg-orange-500 hover:bg-orange-600")}>
+        {/* White on orange-700 is 5.17:1 in both themes. The default label colour on orange-500 was 2.67:1 in light mode. */}
+        <Button variant={viewMode === 'scroll' ? 'default' : 'outline'} aria-pressed={viewMode === 'scroll'} onClick={() => setViewMode('scroll')} className={cn("gap-2", viewMode === 'scroll' && "bg-orange-700 text-white hover:bg-orange-800")}>
           <Monitor className="w-4 h-4" /> Horizontal Scroll
         </Button>
-        <Button variant={viewMode === 'stacked' ? 'default' : 'outline'} onClick={() => setViewMode('stacked')} className={cn("gap-2", viewMode === 'stacked' && "bg-orange-500 hover:bg-orange-600")}>
+        <Button variant={viewMode === 'stacked' ? 'default' : 'outline'} aria-pressed={viewMode === 'stacked'} onClick={() => setViewMode('stacked')} className={cn("gap-2", viewMode === 'stacked' && "bg-orange-700 text-white hover:bg-orange-800")}>
           <Smartphone className="w-4 h-4" /> Stacked Cards
         </Button>
       </div>
@@ -448,7 +454,7 @@ function ResponsiveTableSection() {
                         <td className="p-4 text-foreground font-medium">{emp.name}</td>
                         <td className="p-4 text-muted-foreground">{emp.role}</td>
                         <td className="p-4 text-muted-foreground">{emp.department}</td>
-                        <td className="p-4"><Badge variant={emp.status === 'Active' ? 'default' : 'secondary'} className={emp.status === 'Active' ? 'bg-green-500' : ''}>{emp.status}</Badge></td>
+                        <td className="p-4"><Badge variant={emp.status === 'Active' ? 'default' : 'secondary'} className={emp.status === 'Active' ? 'bg-green-700 text-white hover:bg-green-700' : ''}>{emp.status}</Badge></td>
                         <td className="p-4 text-muted-foreground">${emp.salary.toLocaleString()}</td>
                       </tr>
                     ))}
@@ -477,13 +483,13 @@ function ResponsiveTableSection() {
               <h3 className="text-lg font-semibold text-foreground mb-2">Stacked Cards Pattern</h3>
               <p className="text-muted-foreground mb-4">On mobile, transform each row into a card. Use definition lists (<code>&lt;dl&gt;</code>) for semantic key-value pairs.</p>
               
-              <div className="grid gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 {sampleData.map((emp, idx) => (
                   <motion.article key={emp.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.05 }} 
                     className="p-5 rounded-2xl bg-card border border-border shadow-sm hover:shadow-md transition-shadow">
                     <div className="flex justify-between items-start mb-3">
                       <h3 className="font-bold text-lg text-foreground">{emp.name}</h3>
-                      <Badge variant={emp.status === 'Active' ? 'default' : 'secondary'} className={emp.status === 'Active' ? 'bg-green-500' : ''}>{emp.status}</Badge>
+                      <Badge variant={emp.status === 'Active' ? 'default' : 'secondary'} className={emp.status === 'Active' ? 'bg-green-700 text-white hover:bg-green-700' : ''}>{emp.status}</Badge>
                     </div>
                     <dl className="grid grid-cols-2 gap-3 text-sm">
                       <div><dt className="text-muted-foreground font-medium">Role</dt><dd className="text-foreground/90">{emp.role}</dd></div>
@@ -546,7 +552,7 @@ function SelectableTableSection() {
         description="Multi-select functionality with checkboxes requires proper labeling, indeterminate state handling, and keyboard support for selecting ranges."
       />
 
-      <div className="grid md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <KeyPoint icon={MousePointer} title="Hidden but Descriptive Labels">
           Every checkbox needs an accessible label. Use <code>sr-only</code> class to hide "Select Alice Johnson" visually while keeping it available to screen readers.
         </KeyPoint>
@@ -679,7 +685,7 @@ function EditableTableSection() {
         description="Allow users to edit cells directly in the table. This requires careful focus management—when editing starts, move focus to the input; when editing ends, return focus to a logical location."
       />
 
-      <div className="grid md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <KeyPoint icon={Keyboard} title="Focus Management">
           When entering edit mode, focus the input. When exiting (save/cancel), return focus to the edit button or the cell itself.
         </KeyPoint>
@@ -734,7 +740,7 @@ function EditableTableSection() {
                   <td className="p-4">
                     {editingId === emp.id ? (
                       <div className="flex gap-2">
-                        <Button size="sm" onClick={saveEdit} className="bg-green-500 hover:bg-green-600">
+                        <Button size="sm" onClick={saveEdit} className="bg-green-700 text-white hover:bg-green-800">
                           <Save className="w-4 h-4 mr-1" /> Save
                         </Button>
                         <Button size="sm" variant="outline" onClick={cancelEdit}>
@@ -829,15 +835,17 @@ function CommonIssuesSection() {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-2">
+                  {/* 700 shades, as on the other lessons: learn-theme lightens them in dark mode. The 600
+                      shades were 2.9:1 (yellow) and 3.5:1 (orange) on white, and unreadable on the dark card. */}
                   <Badge variant="outline" className={cn(
-                    issue.severity === 'critical' ? 'border-red-300 text-red-600' : 
-                    issue.severity === 'high' ? 'border-orange-300 text-orange-600' : 
-                    'border-yellow-300 text-yellow-600'
+                    issue.severity === 'critical' ? 'border-red-300 text-red-700' :
+                    issue.severity === 'high' ? 'border-orange-300 text-orange-700' :
+                    'border-yellow-300 text-yellow-700 dark:text-yellow-300'
                   )}>
                     {issue.severity}
                   </Badge>
                 </div>
-                <div className="text-red-600 line-through opacity-75 mb-1 text-sm">{issue.bad}</div>
+                <div className="text-red-700 line-through mb-1 text-sm">{issue.bad}</div>
                 <div className="text-green-700 flex items-center gap-2 mb-2">
                   <CheckCircle2 className="w-4 h-4 flex-shrink-0" /> 
                   <span className="font-medium">{issue.fix}</span>

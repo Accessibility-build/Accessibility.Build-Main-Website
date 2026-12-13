@@ -270,7 +270,7 @@ export default function AltTextCheckerPage() {
             </div>
 
             <div className="mt-14">
-              <RelatedContent
+              <RelatedContent excludeUrl="/tools/alt-text-checker"
                 content="alt text image accessibility alt attribute decorative images WCAG 1.1.1 non-text content link purpose screen reader"
                 title="Related reading"
                 maxItems={4}

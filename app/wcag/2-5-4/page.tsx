@@ -672,7 +672,7 @@ function Editor() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-5-4"
             content="motion actuation shake to undo tilt to scroll device motion accelerometer gyroscope devicemotion deviceorientation camera gesture disable motion accidental actuation motor disability WCAG 2.5.4 Level A input modalities"
             maxItems={6}
           />

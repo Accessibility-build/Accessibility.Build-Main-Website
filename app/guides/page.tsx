@@ -168,9 +168,9 @@ const guides = [
     gradient: "from-violet-600 to-fuchsia-600",
   },
   {
-    title: "Fashion Nova's $5.15M Accessibility Settlement",
+    title: "Fashion Nova's Proposed $5.15M Accessibility Settlement",
     description:
-      "A case study of Alcazar v. Fashion Nova, the second-largest web accessibility settlement on record. The ADA and California Unruh Act claims, the class structure, WCAG 2.1 remediation terms, and what every online retailer should learn from it.",
+      "Where Alcazar v. Fashion Nova stands: a proposed $5.15 million class settlement that the Department of Justice opposed and the court has not approved. What the proposal contains and what online retailers can take from it.",
     icon: Gavel,
     difficulty: "Beginner",
     readingTime: "10 min",
@@ -280,7 +280,7 @@ const guides = [
   {
     title: "How AI Is Fueling ADA Website Lawsuits in 2026",
     description:
-      "Generative AI and automated scanners have collapsed the cost of filing a web accessibility lawsuit. Why ~40% of 2025's federal cases were pro se, why 2026 is projected to top 5,500 filings, and how to protect your site from AI-assisted plaintiffs.",
+      "AI drafting tools and free scanners have lowered the cost of filing a web accessibility lawsuit. Federal pro se ADA Title III filings grew about 40% in 2025 over 2024 (Seyfarth Shaw), which is growth and not a share of cases. What the numbers say and how to protect your site.",
     icon: Bot,
     difficulty: "Beginner",
     readingTime: "10 min",
@@ -291,7 +291,7 @@ const guides = [
   {
     title: "DOJ Title II Deadline Extension",
     description:
-      "Editorial analysis of the April 20, 2026 DOJ Interim Final Rule that pushed Title II web compliance to 2027 and 2028. What changed, what didn't, and why public entities should treat April 2026 as the real deadline.",
+      "What the April 20, 2026 DOJ interim final rule changed: Title II web compliance moved to April 26, 2027 and April 26, 2028, and the WCAG 2.1 AA standard stayed the same. Plus where the NFB v. DOJ challenge to the extension stands.",
     icon: Scale,
     difficulty: "Intermediate",
     readingTime: "12 min",
@@ -1290,7 +1290,7 @@ export default function GuidesPage() {
 
       {/* Related Content */}
       <section className="container-wide pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/guides"
           links={[
             {
               url: "/research",

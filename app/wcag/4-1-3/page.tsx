@@ -789,7 +789,7 @@ export default function WCAG413Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/4-1-3"
             content="status messages 4.1.3 aria-live live region role status role alert polite assertive screen reader announcement toast notification form validation error summary result count loading progress dynamic content WCAG Level AA name role value error identification"
             maxItems={6}
           />

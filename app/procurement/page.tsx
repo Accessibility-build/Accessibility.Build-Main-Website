@@ -19,6 +19,11 @@ export const metadata = createMetadata({
   authors: [{ name: company.legalOperator, url: company.founderWebsite }],
 })
 
+// The identity lines inside these Markdown files (legal name, business type,
+// firm established date, Udyam number, registered office) are written by hand
+// from lib/company.ts. When company.ts changes, change the three files too.
+// They carry no tax registration number: that is stated on the statement of
+// work and the invoice.
 const documents = [
   {
     title: "Statement of work outline",
@@ -64,9 +69,11 @@ export default function ProcurementPage() {
           <div className="border-t pt-4"><dt className="text-sm text-muted-foreground">Business</dt><dd className="mt-1 font-semibold">{company.brandName}</dd></div>
           <div className="border-t pt-4"><dt className="text-sm text-muted-foreground">Registered legal name</dt><dd className="mt-1 font-semibold">{company.legalName}</dd></div>
           <div className="border-t pt-4"><dt className="text-sm text-muted-foreground">Structure</dt><dd className="mt-1 font-semibold">{company.businessType}</dd></div>
+          <div className="border-t pt-4"><dt className="text-sm text-muted-foreground">Practice founded</dt><dd className="mt-1 font-semibold">{company.foundedYear}</dd></div>
+          <div className="border-t pt-4"><dt className="text-sm text-muted-foreground">Partnership firm established</dt><dd className="mt-1 font-semibold">{company.firmEstablishedDate}</dd></div>
           <div className="border-t pt-4"><dt className="text-sm text-muted-foreground">Operating location</dt><dd className="mt-1 font-semibold">{businessLocation}</dd></div>
           <div className="border-t pt-4"><dt className="text-sm text-muted-foreground">Tax status</dt><dd className="mt-1 font-semibold">GST-registered in India</dd></div>
-          <div className="border-t pt-4"><dt className="text-sm text-muted-foreground">MSME (Udyam) registration</dt><dd className="mt-1 font-semibold">{company.udyamNumber} ({company.udyamCategory})</dd></div>
+          <div className="border-t pt-4"><dt className="text-sm text-muted-foreground">MSME (Udyam) registration</dt><dd className="mt-1 font-semibold">{company.udyamNumber} ({company.udyamCategory}), registered {company.udyamRegistrationDate}</dd></div>
           <div className="border-t pt-4"><dt className="text-sm text-muted-foreground">Business contact</dt><dd className="mt-1"><a className="font-semibold underline" href={`mailto:${company.email}`}>{company.email}</a></dd></div>
           <div className="border-t pt-4 sm:col-span-2"><dt className="text-sm text-muted-foreground">Registered office</dt><dd className="mt-1 font-semibold">{registeredBusinessAddress}</dd></div>
         </dl>

@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 import { getWCAGStats, wcagCriteria, type SuccessCriterion } from "@/lib/wcag-data"
-import * as XLSX from "xlsx"
+// Types only: the xlsx library itself is fetched inside the download handlers on the first click.
+import type * as XLSXTypes from "xlsx"
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -63,15 +64,15 @@ const PARSING_4_1_1: SuccessCriterion = {
 }
 
 // Professional Excel styling utilities
-const createStyledWorkbook = () => {
+const createStyledWorkbook = (XLSX: typeof XLSXTypes) => {
   const workbook = XLSX.utils.book_new()
   return workbook
 }
 
 // Apply professional styling to worksheet
-const applyProfessionalStyling = (worksheet: XLSX.WorkSheet, dataLength: number, columnCount: number) => {
+const applyProfessionalStyling = (worksheet: XLSXTypes.WorkSheet, dataLength: number, columnCount: number) => {
   // Set column widths
-  const colWidths: XLSX.ColInfo[] = []
+  const colWidths: XLSXTypes.ColInfo[] = []
   for (let i = 0; i < columnCount; i++) {
     colWidths.push({ wch: 15 })
   }
@@ -86,6 +87,8 @@ const applyProfessionalStyling = (worksheet: XLSX.WorkSheet, dataLength: number,
 export default function WCAGExcelDownload() {
   const stats = getWCAGStats()
   const [isDownloading, setIsDownloading] = useState(false)
+  // Read out by the role="status" region while a template is being built and when it is ready.
+  const [downloadMessage, setDownloadMessage] = useState('')
   const [exportOptions, setExportOptions] = useState<ExportOptions>({
     includeLevelA: true,
     includeLevelAA: true,
@@ -137,11 +140,14 @@ export default function WCAGExcelDownload() {
     }
   }
 
-  const downloadExcelTemplate = () => {
+  const downloadExcelTemplate = async () => {
+    if (isDownloading) return
     setIsDownloading(true)
+    setDownloadMessage('Preparing the template')
     try {
+      const XLSX = await import('xlsx')
       const selectedCriteria = getSelectedCriteria()
-      const workbook = createStyledWorkbook()
+      const workbook = createStyledWorkbook(XLSX)
 
       // ============================================
       // SHEET 1: WCAG 2.2 CHECKLIST (Main Sheet)
@@ -582,22 +588,28 @@ export default function WCAGExcelDownload() {
       
       if (exportOptions.format === 'csv') {
         XLSX.writeFile(workbook, fileName.replace('.xlsx', '.csv'), { bookType: 'csv' })
+        setDownloadMessage(`Template downloaded: ${fileName.replace('.xlsx', '.csv')}`)
       } else {
         XLSX.writeFile(workbook, fileName)
+        setDownloadMessage(`Template downloaded: ${fileName}`)
       }
     } catch (error) {
       console.error('Error generating Excel:', error)
+      setDownloadMessage('The template could not be generated. Please try again.')
       alert('Error generating Excel file. Please try again.')
     } finally {
       setIsDownloading(false)
     }
   }
 
-  const downloadQuickStart = () => {
+  const downloadQuickStart = async () => {
+    if (isDownloading) return
     setIsDownloading(true)
+    setDownloadMessage('Preparing the template')
     try {
+      const XLSX = await import('xlsx')
       const aaCriteria = wcagCriteria.filter(c => c.level === 'A' || c.level === 'AA')
-      const workbook = createStyledWorkbook()
+      const workbook = createStyledWorkbook(XLSX)
 
       // Create professional AA-only checklist with Excel-native format
       const headers = ['#', 'SC #', 'Success Criterion', 'Level', 'Status', 'Result', 'Notes', 'Assigned To', 'Test Date']
@@ -674,9 +686,12 @@ export default function WCAGExcelDownload() {
       summarySheet['!cols'] = [{ wch: 45 }, { wch: 20 }]
       XLSX.utils.book_append_sheet(workbook, summarySheet, 'About This Template')
 
-      XLSX.writeFile(workbook, `WCAG-AA-Quick-Checklist-${new Date().toISOString().split('T')[0]}.xlsx`)
+      const quickFileName = `WCAG-AA-Quick-Checklist-${new Date().toISOString().split('T')[0]}.xlsx`
+      XLSX.writeFile(workbook, quickFileName)
+      setDownloadMessage(`Template downloaded: ${quickFileName}`)
     } catch (error) {
       console.error('Error generating quick start Excel:', error)
+      setDownloadMessage('The template could not be generated. Please try again.')
     } finally {
       setIsDownloading(false)
     }
@@ -688,6 +703,7 @@ export default function WCAGExcelDownload() {
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-emerald-500/10 via-transparent to-transparent"></div>
       
       <div className="relative container-wide py-16">
+        <div role="status" className="sr-only">{downloadMessage}</div>
         <div className="max-w-5xl mx-auto">
           {/* Back Link */}
           <div className="mb-8">
@@ -764,14 +780,14 @@ export default function WCAGExcelDownload() {
                     </div>
                     <div className="flex-1">
                       <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-1">Quick Start (AA)</h3>
-                      <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">Level A + AA only — perfect for legal compliance audits</p>
+                      <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">Level A and AA only, for legal compliance audits</p>
                       <div className="text-xs text-emerald-600 dark:text-emerald-400 mb-3">
                         ✓ 2 sheets • ✓ {wcagCriteria.filter(c => c.level === 'A' || c.level === 'AA').length} criteria • ✓ Filters & freeze
                       </div>
                       <Button 
                         onClick={downloadQuickStart}
-                        disabled={isDownloading}
-                        className="w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-semibold shadow-lg"
+                        aria-disabled={isDownloading}
+                        className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60 w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-semibold shadow-lg"
                       >
                         <Download className="w-4 h-4 mr-2" />
                         Download AA Template
@@ -787,14 +803,14 @@ export default function WCAGExcelDownload() {
                     </div>
                     <div className="flex-1">
                       <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-1">Complete Template</h3>
-                      <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">All {stats.total} criteria including AAA — comprehensive audit</p>
+                      <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">All {stats.total} criteria including AAA, for a comprehensive audit</p>
                       <div className="text-xs text-purple-600 dark:text-purple-400 mb-3">
                         ✓ 5 sheets • ✓ All levels • ✓ Reference guides
                       </div>
                       <Button 
                         onClick={downloadExcelTemplate}
-                        disabled={isDownloading}
-                        className="w-full bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 text-white font-semibold shadow-lg"
+                        aria-disabled={isDownloading}
+                        className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60 w-full bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 text-white font-semibold shadow-lg"
                       >
                         <Download className="w-4 h-4 mr-2" />
                         Download Full Template
@@ -858,11 +874,12 @@ export default function WCAGExcelDownload() {
                 {/* Project Info */}
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
+                    <label htmlFor="export-project-name" className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
                       <Building2 className="w-4 h-4 inline mr-2" />
                       Project Name (Optional)
                     </label>
                     <Input
+                      id="export-project-name"
                       placeholder="Enter project name..."
                       value={exportOptions.projectName}
                       onChange={(e) => setExportOptions(prev => ({ ...prev, projectName: e.target.value }))}
@@ -870,11 +887,12 @@ export default function WCAGExcelDownload() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
+                    <label htmlFor="export-auditor-name" className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
                       <Users className="w-4 h-4 inline mr-2" />
                       Auditor Name (Optional)
                     </label>
                     <Input
+                      id="export-auditor-name"
                       placeholder="Enter auditor name..."
                       value={exportOptions.auditorName}
                       onChange={(e) => setExportOptions(prev => ({ ...prev, auditorName: e.target.value }))}
@@ -923,9 +941,10 @@ export default function WCAGExcelDownload() {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <label className="flex items-center p-4 bg-white dark:bg-slate-800 rounded-xl border border-emerald-200 dark:border-emerald-700/50 cursor-pointer hover:border-emerald-400 dark:hover:border-emerald-500 transition-colors">
                       <Checkbox
+                        aria-label="Level A"
                         checked={exportOptions.includeLevelA}
                         onCheckedChange={(checked) => setExportOptions(prev => ({ ...prev, includeLevelA: checked === true }))}
-                        className="border-emerald-400 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
+                        className="border-emerald-700 dark:border-emerald-400 data-[state=checked]:bg-emerald-700 data-[state=checked]:border-emerald-700 dark:data-[state=checked]:bg-emerald-500 dark:data-[state=checked]:border-emerald-500"
                       />
                       <div className="ml-3">
                         <Badge className="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-600">Level A</Badge>
@@ -935,9 +954,10 @@ export default function WCAGExcelDownload() {
                     
                     <label className="flex items-center p-4 bg-white dark:bg-slate-800 rounded-xl border border-blue-200 dark:border-blue-700/50 cursor-pointer hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
                       <Checkbox
+                        aria-label="Level AA"
                         checked={exportOptions.includeLevelAA}
                         onCheckedChange={(checked) => setExportOptions(prev => ({ ...prev, includeLevelAA: checked === true }))}
-                        className="border-blue-400 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
+                        className="border-blue-700 dark:border-blue-400 data-[state=checked]:bg-blue-700 data-[state=checked]:border-blue-700 dark:data-[state=checked]:bg-blue-500 dark:data-[state=checked]:border-blue-500"
                       />
                       <div className="ml-3">
                         <Badge className="bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-600">Level AA</Badge>
@@ -947,9 +967,10 @@ export default function WCAGExcelDownload() {
                     
                     <label className="flex items-center p-4 bg-white dark:bg-slate-800 rounded-xl border border-purple-200 dark:border-purple-700/50 cursor-pointer hover:border-purple-400 dark:hover:border-purple-500 transition-colors">
                       <Checkbox
+                        aria-label="Level AAA"
                         checked={exportOptions.includeLevelAAA}
                         onCheckedChange={(checked) => setExportOptions(prev => ({ ...prev, includeLevelAAA: checked === true }))}
-                        className="border-purple-400 data-[state=checked]:bg-purple-500 data-[state=checked]:border-purple-500"
+                        className="border-purple-700 dark:border-purple-400 data-[state=checked]:bg-purple-700 data-[state=checked]:border-purple-700 dark:data-[state=checked]:bg-purple-500 dark:data-[state=checked]:border-purple-500"
                       />
                       <div className="ml-3">
                         <Badge className="bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-600">Level AAA</Badge>
@@ -969,6 +990,7 @@ export default function WCAGExcelDownload() {
                     <div className="space-y-3">
                       <label className="flex items-center cursor-pointer">
                         <Checkbox
+                          aria-label="Notes & Findings column"
                           checked={exportOptions.includeNotes}
                           onCheckedChange={(checked) => setExportOptions(prev => ({ ...prev, includeNotes: checked === true }))}
                         />
@@ -976,6 +998,7 @@ export default function WCAGExcelDownload() {
                       </label>
                       <label className="flex items-center cursor-pointer">
                         <Checkbox
+                          aria-label="Audit Summary sheet"
                           checked={exportOptions.includeSummary}
                           onCheckedChange={(checked) => setExportOptions(prev => ({ ...prev, includeSummary: checked === true }))}
                         />
@@ -983,6 +1006,7 @@ export default function WCAGExcelDownload() {
                       </label>
                       <label className="flex items-center cursor-pointer">
                         <Checkbox
+                          aria-label="Progress Tracking sheet"
                           checked={exportOptions.includeProgressSheet}
                           onCheckedChange={(checked) => setExportOptions(prev => ({ ...prev, includeProgressSheet: checked === true }))}
                         />
@@ -1004,7 +1028,7 @@ export default function WCAGExcelDownload() {
                         />
                         <span className="ml-3 text-sm text-slate-700 dark:text-slate-200">
                           <FileSpreadsheet className="w-4 h-4 inline mr-1" />
-                          Excel (.xlsx) — Full features & multiple sheets
+                          Excel (.xlsx): full features and multiple sheets
                         </span>
                       </label>
                       <label className="flex items-center cursor-pointer">
@@ -1017,7 +1041,7 @@ export default function WCAGExcelDownload() {
                         />
                         <span className="ml-3 text-sm text-slate-700 dark:text-slate-200">
                           <FileText className="w-4 h-4 inline mr-1" />
-                          CSV — Simple format (main sheet only)
+                          CSV: simple format (main sheet only)
                         </span>
                       </label>
                     </div>
@@ -1027,9 +1051,10 @@ export default function WCAGExcelDownload() {
                 {/* Custom Download Button */}
                 <Button
                   onClick={downloadExcelTemplate}
-                  disabled={isDownloading || selectedCount === 0}
+                  disabled={selectedCount === 0}
+                  aria-disabled={isDownloading}
                   size="lg"
-                  className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold shadow-xl h-14 text-lg"
+                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60 w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold shadow-xl h-14 text-lg"
                 >
                   {isDownloading ? (
                     <>

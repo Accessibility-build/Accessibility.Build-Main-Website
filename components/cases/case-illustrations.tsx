@@ -150,9 +150,10 @@ export function ConformanceLevelsDiagram() {
                 <text
                   x={x + 18}
                   y={y + 31}
+                  // slate-600 on the slate-100 band is 6.91:1. slate-500 was 4.34:1, under the 4.5:1 minimum.
                   className={
                     l.muted
-                      ? "fill-slate-500 text-[15px] font-bold dark:fill-slate-400"
+                      ? "fill-slate-600 text-[15px] font-bold dark:fill-slate-400"
                       : "fill-rose-800 text-[15px] font-bold dark:fill-rose-300"
                   }
                 >
@@ -163,7 +164,7 @@ export function ConformanceLevelsDiagram() {
                   y={y + 31}
                   className={
                     l.muted
-                      ? "fill-slate-500 text-[12px] dark:fill-slate-400"
+                      ? "fill-slate-600 text-[12px] dark:fill-slate-400"
                       : "fill-rose-900 text-[12px] font-medium dark:fill-rose-200"
                   }
                 >

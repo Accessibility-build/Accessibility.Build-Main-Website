@@ -168,7 +168,25 @@ const sections = [
 // ---------------------------------------------------------------------------
 // Main component
 // ---------------------------------------------------------------------------
-export default function KeyboardGuideClient() {
+export interface KeyboardGuideDisabilityFact {
+  /** For example "28.7%". */
+  percentLabel: string
+  /** For example "73.4 million". */
+  adultsLabel: string
+  dataYear: number
+  /** The page on this site that holds the dataset. */
+  sourceRoute: string
+}
+
+interface KeyboardGuideClientProps {
+  /**
+   * US disability prevalence, passed in from the server page so the figure
+   * comes from lib/data/site-facts.ts and is not retyped here.
+   */
+  disability: KeyboardGuideDisabilityFact
+}
+
+export default function KeyboardGuideClient({ disability }: KeyboardGuideClientProps) {
   const [activeSection, setActiveSection] = useState("introduction")
   const [checklistState, setChecklistState] = useState<Record<number, boolean>>(
     {}
@@ -480,15 +498,20 @@ export default function KeyboardGuideClient() {
 
               <div className="prose prose-slate dark:prose-invert max-w-none space-y-4">
                 <p className="text-slate-700 dark:text-slate-300 leading-relaxed text-lg">
-                  Keyboard accessibility ensures that every feature on your
-                  website can be reached and operated using only a keyboard --
-                  no mouse or touch input required. According to the CDC,
-                  approximately <strong>26% of adults in the United States</strong> have
-                  some form of disability, and roughly <strong>7.5%</strong> have a motor
-                  disability that affects their ability to use a pointing device.
-                  These numbers represent tens of millions of people who may
-                  depend entirely on keyboard navigation to interact with the
-                  web.
+                  Keyboard accessibility means every feature on your website
+                  can be reached and operated with a keyboard alone, with no
+                  mouse or touch input. According to the CDC,{" "}
+                  <strong>
+                    {disability.percentLabel} of adults in the United States
+                  </strong>
+                  , about {disability.adultsLabel} people, reported a
+                  disability in {disability.dataYear} (see our{" "}
+                  <Link href={disability.sourceRoute}>
+                    disability statistics
+                  </Link>{" "}
+                  for the breakdown by type). Some of them cannot use a
+                  pointing device at all and depend entirely on keyboard
+                  navigation to use the web.
                 </p>
 
                 <p className="text-slate-700 dark:text-slate-300 leading-relaxed">

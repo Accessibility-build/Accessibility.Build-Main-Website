@@ -11,6 +11,16 @@ import {
 } from "lucide-react"
 import { AccessibilityToolStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
+import { getToolBySlug } from "@/lib/tool-catalog"
+
+// The check runs as a server action on this page (app/actions/mobile-accessibility-checker-action.ts):
+// robots.txt, a headless Chrome start, up to 20 seconds of navigation with one retry, a settle
+// wait, then axe-core and the touch target, viewport and timing checks. Most pages finish in 15 to
+// 30 seconds; a slow site with a cold browser start can need about 80.
+export const maxDuration = 90
+
+/** One price for the badge and the button, from the catalogue the charge is checked against. */
+const CREDIT_COST = getToolBySlug("mobile-accessibility-checker")?.credits ?? 2
 
 export const metadata: Metadata = {
   title: "Mobile Accessibility Checker | Touch Targets",
@@ -81,7 +91,7 @@ export default function MobileAccessibilityCheckerPage() {
                   <Smartphone className="h-8 w-8 text-primary" />
                 </div>
                 <Badge variant="secondary" className="text-sm font-medium">
-                  2 Credits • Mobile First
+                  {CREDIT_COST} Credits • Mobile First
                 </Badge>
               </div>
 
@@ -115,7 +125,7 @@ export default function MobileAccessibilityCheckerPage() {
 
         {/* Tool Component */}
         <div className="container-wide pb-16">
-          <MobileAccessibilityChecker />
+          <MobileAccessibilityChecker creditCost={CREDIT_COST} />
 
           {/* Benefits Section */}
           <div className="mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -198,7 +208,7 @@ export default function MobileAccessibilityCheckerPage() {
                   Touch Target Guidelines
                 </h3>
                 <ul className="space-y-2 text-muted-foreground list-disc pl-6">
-                  <li>Minimum touch target size: 44x44px (WCAG 2.2 AA)</li>
+                  <li>Minimum target size: 24 by 24 CSS pixels (WCAG 2.2 Level AA, criterion 2.5.8). 44 by 44 is the Level AAA target (2.5.5) and the size this tool recommends</li>
                   <li>Adequate spacing between interactive elements</li>
                   <li>Consider thumb reach zones and one-handed usage</li>
                   <li>Ensure targets work for both touch and stylus input</li>
@@ -235,7 +245,7 @@ export default function MobileAccessibilityCheckerPage() {
 
           {/* Related Content */}
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/mobile-accessibility-checker"
               content="mobile accessibility touch targets responsive design screen readers"
               title="Related Tools & Resources"
               maxItems={3}

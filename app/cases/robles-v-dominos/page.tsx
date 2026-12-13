@@ -43,6 +43,12 @@ import {
 const CASE_SLUG = "robles-v-dominos"
 const study = getCaseStudy(CASE_SLUG)!
 
+// Success criterion links in the barriers table. A 20px line plus 2px of padding above and below is a
+// 24px target. They had no link styling at all (inherited colour, no underline), so they also get the
+// case studies' teal and an underline: teal-700 on white is 5.47:1, teal-300 on slate-950 is 13.63:1.
+const criterionLink =
+  "inline-block py-0.5 font-medium text-teal-700 underline underline-offset-2 hover:decoration-2 dark:text-teal-300"
+
 const pageTitle = "Robles v. Domino's: The Web Accessibility Case"
 const pageDescription =
   "A sourced account of Robles v. Domino's: the alleged website and app barriers, the Ninth Circuit's ADA nexus holding, the 2021 website judgment, and what the public record does and does not establish."
@@ -219,7 +225,7 @@ export default async function RoblesDominosCasePage() {
         </header>
 
         <div className="container-wide">
-          <div className="mx-auto grid max-w-6xl gap-x-12 py-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-x-12 py-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
             <CaseToc entries={TOC} />
             <div className="min-w-0 space-y-14">
               <CaseScopeSummary
@@ -357,8 +363,10 @@ export default async function RoblesDominosCasePage() {
                   <tbody>
                     <tr>
                       <CaseTd>Website graphics with no text alternative</CaseTd>
+                      {/* inline-block with 2px of padding makes each criterion link 24px tall, so two
+                          links stacked in one cell (third row) are separate 24px targets (WCAG 2.5.8). */}
                       <CaseTd>
-                        <Link href="/wcag/1-1-1">1.1.1 Non-text Content</Link>
+                        <Link href="/wcag/1-1-1" className={criterionLink}>1.1.1 Non-text Content</Link>
                       </CaseTd>
                       <CaseTd>A</CaseTd>
                       <CaseTd>Often; alternative quality needs review</CaseTd>
@@ -366,7 +374,7 @@ export default async function RoblesDominosCasePage() {
                     <tr>
                       <CaseTd>Empty website links containing no text</CaseTd>
                       <CaseTd>
-                        <Link href="/wcag/2-4-4">2.4.4 Link Purpose (In Context)</Link>
+                        <Link href="/wcag/2-4-4" className={criterionLink}>2.4.4 Link Purpose (In Context)</Link>
                       </CaseTd>
                       <CaseTd>A</CaseTd>
                       <CaseTd>Often; link context needs review</CaseTd>
@@ -374,8 +382,8 @@ export default async function RoblesDominosCasePage() {
                     <tr>
                       <CaseTd>Linked website images with no text alternative</CaseTd>
                       <CaseTd>
-                        <Link href="/wcag/1-1-1">1.1.1 Non-text Content</Link> and{" "}
-                        <Link href="/wcag/2-4-4">2.4.4 Link Purpose (In Context)</Link>
+                        <Link href="/wcag/1-1-1" className={criterionLink}>1.1.1 Non-text Content</Link> and{" "}
+                        <Link href="/wcag/2-4-4" className={criterionLink}>2.4.4 Link Purpose (In Context)</Link>
                       </CaseTd>
                       <CaseTd>A</CaseTd>
                       <CaseTd>Often; link purpose and alternative quality need review</CaseTd>
@@ -383,7 +391,7 @@ export default async function RoblesDominosCasePage() {
                     <tr>
                       <CaseTd>iOS app buttons not clearly labelled</CaseTd>
                       <CaseTd>
-                        <Link href="/wcag/4-1-2">4.1.2 Name, Role, Value</Link>
+                        <Link href="/wcag/4-1-2" className={criterionLink}>4.1.2 Name, Role, Value</Link>
                       </CaseTd>
                       <CaseTd>A</CaseTd>
                       <CaseTd>Often; name quality needs review</CaseTd>
@@ -1596,7 +1604,7 @@ export default async function RoblesDominosCasePage() {
               />
 
               <div className="border-t-2 border-slate-900 pt-8 dark:border-slate-100">
-                <RelatedContent
+                <RelatedContent excludeUrl="/cases/robles-v-dominos"
                   content="ADA Title III web accessibility lawsuit litigation compliance nexus screen reader WCAG conformance"
                   title="Related reading"
                   maxItems={4}

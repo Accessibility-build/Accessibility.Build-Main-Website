@@ -1,12 +1,17 @@
 import { useState, useEffect } from 'react'
 import { useUser } from '@clerk/nextjs'
+import type { TrialStatusEntry } from '@/lib/trial-usage'
 
-export interface TrialStatus {
-  tool: string
-  canUse: boolean
-  usageCount: number
-  remainingUses: number
-  limitReached: boolean
+/**
+ * One tool's free-use status, exactly as GET /api/trial-status returns it: tool, allowed, remaining,
+ * limit, used, message, and resetTime as an ISO string (free uses are counted over a rolling 24
+ * hours, so this is when the next one opens, not midnight).
+ */
+export type TrialStatus = Omit<TrialStatusEntry, 'resetTime'> & { resetTime: string }
+
+function isTrialStatus(value: unknown): value is TrialStatus {
+  const entry = value as Partial<TrialStatus> | null
+  return typeof entry?.tool === 'string' && typeof entry.allowed === 'boolean' && typeof entry.remaining === 'number'
 }
 
 export interface AllTrialStatus {
@@ -28,11 +33,13 @@ export function useTrialStatus() {
     try {
       const response = await fetch('/api/trial-status')
       if (response.ok) {
-        const data = await response.json()
+        const data: unknown = await response.json()
         const statusMap: AllTrialStatus = {}
-        data.forEach((status: TrialStatus) => {
-          statusMap[status.tool] = status
-        })
+        if (Array.isArray(data)) {
+          data.filter(isTrialStatus).forEach((status) => {
+            statusMap[status.tool] = status
+          })
+        }
         setTrialStatus(statusMap)
       }
     } catch (error) {

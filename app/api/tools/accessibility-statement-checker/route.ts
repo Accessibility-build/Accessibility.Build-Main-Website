@@ -13,9 +13,17 @@ import {
 } from "@/lib/url-safety"
 import { assertRobotsAllow, botFetch } from "@/lib/bot/fetch"
 import { PublicUrlError } from "@/lib/public-url"
+import { fetchToolRateLimit } from "@/lib/rate-limit"
+import { readableLimitResponse } from "@/lib/tools/rate-limit-response"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
+
+/**
+ * One check can make up to nine requests under our signed bot identity (the page given, then up
+ * to eight candidates), so it is limited to 30 checks an hour per address.
+ */
+const rateLimit = fetchToolRateLimit()
 
 const FETCH_TIMEOUT_MS = 12_000
 const MAX_HTML_BYTES = 2_000_000
@@ -164,6 +172,9 @@ export interface StatementCheckerResponse {
 }
 
 export async function POST(request: NextRequest) {
+  const limited = await rateLimit(request)
+  if (limited) return readableLimitResponse(limited)
+
   let body: { url?: string; regime?: string }
   try {
     body = await request.json()

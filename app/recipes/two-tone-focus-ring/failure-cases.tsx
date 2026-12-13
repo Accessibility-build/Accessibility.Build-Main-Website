@@ -28,7 +28,7 @@ function Case({ number, title, criterion, children, why }: { number: string; tit
       </p>
       <h3 className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{title}</h3>
       <div className="mt-2 max-w-prose text-slate-700 dark:text-slate-300">{why}</div>
-      <div className="mt-5 grid gap-4 md:grid-cols-2">{children}</div>
+      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">{children}</div>
     </article>
   )
 }

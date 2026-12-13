@@ -8,6 +8,7 @@ import { FaqSection } from "@/components/seo/faq-section"
 import { RelatedContent } from "@/components/seo/related-content"
 import { ReportHero, ReportSectionNav } from "@/components/research/report-hero"
 import { DatasetDownloads } from "@/components/research/dataset-downloads"
+import { NextStep } from "@/components/next-step"
 import { getRouteDate } from "@/lib/site-routes"
 import { clampDescription } from "@/lib/metadata"
 import { cn } from "@/lib/utils"
@@ -524,6 +525,25 @@ export default function EaaPenaltiesPage() {
             </ul>
           </section>
 
+          <NextStep
+            source="research_eaa_penalties"
+            className="mt-16 max-w-4xl"
+            heading="Find out where you stand before a regulator asks"
+            body="Paste a page to see which WCAG failures an automated scan finds on it. It is a first look at the web part of the Act's requirements, not a conformity assessment."
+            link={[
+              {
+                label: "EAA Scope Checker",
+                href: "/tools/eaa-scope-checker",
+                description: "Answer four questions about your customers, sector and size to see whether the Act likely applies to your business.",
+              },
+              {
+                label: "EAA readiness checklist",
+                href: "/checklists/eaa",
+                description: "Every obligation in the Act as a trackable row with its article or annex reference, the evidence to keep, and Excel export.",
+              },
+            ]}
+          />
+
           <div id="faq" className="mt-16 scroll-mt-40">
             <FaqSection faqs={faqs} />
           </div>
@@ -543,7 +563,7 @@ export default function EaaPenaltiesPage() {
           </div>
 
           <div className="mt-12">
-            <RelatedContent
+            <RelatedContent excludeUrl="/research/eaa-penalties"
               content="European Accessibility Act EAA fines penalties enforcement member states transposition compliance"
               maxItems={3}
             />

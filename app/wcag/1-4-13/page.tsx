@@ -714,7 +714,7 @@ wrapper.addEventListener("focusout", () =>
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/1-4-13"
             content="content on hover or focus accessible tooltip tooltip accessibility dismissible hoverable persistent hover menu popover title attribute aria-describedby escape to dismiss keyboard accessibility focus visible magnification low vision WCAG 1.4.13 Level AA"
             maxItems={6}
           />

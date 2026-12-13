@@ -647,7 +647,7 @@ control.addEventListener("pointercancel", () => {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-5-2"
             content="pointer cancellation up-event down-event mousedown touchstart click accidental activation abort undo drag and drop cancel motor disability input modalities WCAG 2.5.2 Level A"
             maxItems={6}
           />

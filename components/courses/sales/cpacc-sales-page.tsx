@@ -269,7 +269,7 @@ export function CpaccSalesPage() {
       </div>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent content="cpacc certification study wcag universal design disability models accessibility law" title="Related resources" />
+        <RelatedContent excludeUrl={ROUTE} content="cpacc certification study wcag universal design disability models accessibility law" title="Related resources" />
       </section>
     </div>
   )

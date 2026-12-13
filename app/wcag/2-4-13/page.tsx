@@ -616,7 +616,7 @@ export default function WCAG2413Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-4-13"
             content="focus appearance focus indicator size contrast 2 CSS pixel perimeter focus-visible outline keyboard focus ring focus visible non-text contrast focus not obscured WCAG 2.2 new criteria navigable WCAG 2.4.13 Level AAA"
             maxItems={6}
           />

@@ -763,7 +763,7 @@ export default function WCAG332Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-3-2"
             content="labels or instructions form labels accessible forms input label placeholder not a label required field fieldset legend aria-label aria-describedby WCAG 3.3.2 Level A form accessibility screen reader"
             maxItems={6}
           />

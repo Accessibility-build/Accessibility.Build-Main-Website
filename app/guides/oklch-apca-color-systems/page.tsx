@@ -23,6 +23,10 @@ import {
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { getWcagVersionRows, WCAG_VERSION_SUMMARY_SENTENCE } from "@/lib/data/wcag-version-by-law"
+
+// Ontario's AODA, read from the shared table of which WCAG version each law names.
+const aodaVersion = getWcagVersionRows(["canada-aoda"])[0].version
 
 export const metadata: Metadata = {
   title: "OKLCH + APCA Color Systems for Accessible Design Systems",
@@ -114,7 +118,7 @@ const faqItems = [
   {
     question: "Should I ship APCA today?",
     answer:
-      "Use APCA as a secondary check, not a primary contractual baseline. WCAG 2.2 is the legal floor in most jurisdictions (Section 508, ADA Title II in the United States; EAA in Europe; AODA in Canada). APCA Bronze Simple thresholds (Lc ≥ 75 body, Lc ≥ 60 large, Lc ≥ 45 non-text) are the forward-compatible target that future-proofs your palette.",
+      `Use APCA as a secondary check, not a primary contractual baseline. No law names APCA. ${WCAG_VERSION_SUMMARY_SENTENCE} Ontario's AODA names ${aodaVersion}. The text contrast ratio in success criterion 1.4.3 has been the same since WCAG 2.0, so a palette that meets it meets the text contrast floor under each of those versions. APCA Bronze Simple thresholds (Lc ≥ 75 body, Lc ≥ 60 large, Lc ≥ 45 non-text) are a useful second check, especially for dark mode, but they are not part of any standard.`,
   },
   {
     question: "Why 11 stops? Why not 10 or 12?",
@@ -372,9 +376,15 @@ export default function OklchApcaColorSystemsGuidePage() {
                   </h2>
                 </div>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
-                  WCAG 2.2's contrast ratio (1.4.3, 1.4.6) is the legal baseline.
-                  Body text needs 4.5:1, large text needs 3:1, non-text UI
-                  components need 3:1. The model is the same for dark text on
+                  The WCAG 2 contrast ratio is the legal baseline. Success
+                  criterion 1.4.3 has been at Level AA since WCAG 2.0, so it
+                  applies whichever 2.x version a law names (
+                  <Link href="/compliance" className="underline underline-offset-2 hover:decoration-2">
+                    the version differs by law
+                  </Link>
+                  ). Body text needs 4.5:1 and large text needs 3:1. Non-text
+                  UI components need 3:1 under 1.4.11, which arrived in WCAG
+                  2.1. The model is the same for dark text on
                   light backgrounds as it is for light text on dark — a single
                   symmetric luminance ratio.
                 </p>

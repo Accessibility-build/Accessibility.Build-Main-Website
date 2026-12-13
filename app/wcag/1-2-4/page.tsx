@@ -583,7 +583,7 @@ hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, (_evt, data) => {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/1-2-4"
             content="live captions real-time captioning CART webinar webcast live stream deaf hard of hearing speaker identification ASR automatic captions HLS WebVTT synchronized media WCAG 1.2.4 Level AA time-based media"
             maxItems={6}
           />

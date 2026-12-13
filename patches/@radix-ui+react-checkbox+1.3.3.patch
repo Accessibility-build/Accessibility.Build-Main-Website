@@ -1,0 +1,26 @@
+diff --git a/node_modules/@radix-ui/react-checkbox/dist/index.js b/node_modules/@radix-ui/react-checkbox/dist/index.js
+index 6fb1a27..60baea1 100644
+--- a/node_modules/@radix-ui/react-checkbox/dist/index.js
++++ b/node_modules/@radix-ui/react-checkbox/dist/index.js
+@@ -85,7 +85,7 @@ function CheckboxProvider(props) {
+   const hasConsumerStoppedPropagationRef = React.useRef(false);
+   const isFormControl = control ? !!form || !!control.closest("form") : (
+     // We set this to true by default so that events bubble to forms without JS (SSR)
+-    true
++    false
+   );
+   const context = {
+     checked,
+diff --git a/node_modules/@radix-ui/react-checkbox/dist/index.mjs b/node_modules/@radix-ui/react-checkbox/dist/index.mjs
+index 3f718f6..4a5bd75 100644
+--- a/node_modules/@radix-ui/react-checkbox/dist/index.mjs
++++ b/node_modules/@radix-ui/react-checkbox/dist/index.mjs
+@@ -40,7 +40,7 @@ function CheckboxProvider(props) {
+   const hasConsumerStoppedPropagationRef = React.useRef(false);
+   const isFormControl = control ? !!form || !!control.closest("form") : (
+     // We set this to true by default so that events bubble to forms without JS (SSR)
+-    true
++    false
+   );
+   const context = {
+     checked,

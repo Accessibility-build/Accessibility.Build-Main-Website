@@ -135,8 +135,8 @@ export function CurbLeadForm({
         Get help from the team
       </h4>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">
-        Leave your details and our team will reply by email within two business days. Nothing is sent until you
-        press Send.
+        Leave your details and I, {company.legalOperator}, will reply by email within two business days. Nothing is
+        sent until you press Send.
       </p>
       <form noValidate onSubmit={submit} className="mt-3 space-y-3">
         {fields.map(({ field, label, required, type, autoComplete, multiline }) => {
@@ -228,7 +228,7 @@ export function CurbLeadSent({ name, email, autoFocus }: { name: string; email: 
     >
       <CheckCircle2 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
       <p>
-        <strong className="font-semibold">Thanks, {name}.</strong> Your request is with our team, and we will reply to{" "}
+        <strong className="font-semibold">Thanks, {name}.</strong> Your request has reached me, and I will reply to{" "}
         {email} within two business days.
       </p>
     </div>

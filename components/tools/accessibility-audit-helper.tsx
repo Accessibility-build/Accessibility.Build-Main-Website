@@ -40,6 +40,18 @@ import {
   formatRemainingTime,
 } from "@/lib/unlimited-access";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { AI_TOOL_LIMITS, IDEMPOTENCY_HEADER } from "@/lib/tools/ai-tool-limits";
+import { newIdempotencyKey, readApiReply } from "@/lib/tools/client-fetch";
+import { createSseJsonParser } from "@/lib/tools/sse-json-parser";
+
+/** What the analysis routes send down the stream, one JSON object per event. */
+type AnalysisStreamEvent =
+  | { type: "connected" }
+  | { type: "status"; message: string }
+  | { type: "partial"; content: string }
+  | { type: "complete"; result: AnalysisResult }
+  | { type: "error"; error: string; code?: string };
 
 interface AnalysisResult {
   issueTitle: string;
@@ -62,10 +74,11 @@ interface AnalysisResult {
   }>;
   creditsUsed: number;
   remainingCredits: number;
+  /** Guests only: free uses left, exactly as the trial API reports them. */
   trialStatus?: {
-    usageCount: number;
-    remainingUses: number;
-    limitReached: boolean;
+    remaining: number;
+    resetTime: string;
+    message: string;
   };
 }
 
@@ -229,34 +242,183 @@ const AVAILABLE_MODELS = [
   },
 ];
 
+// Each chip sets its own colours in both themes, and repeats them for hover so the badge's default
+// hover background cannot sit behind them. Text on background is at least 6:1 in light and dark.
 const SEVERITY_CONFIG = {
   critical: {
-    color: "bg-red-100 text-red-800 border-red-200",
+    color:
+      "bg-red-100 text-red-800 border-red-200 hover:bg-red-100 dark:bg-red-950 dark:text-red-200 dark:border-red-800 dark:hover:bg-red-950",
     icon: XCircle,
     label: "Critical",
   },
   high: {
-    color: "bg-orange-100 text-orange-800 border-orange-200",
+    color:
+      "bg-orange-100 text-orange-800 border-orange-200 hover:bg-orange-100 dark:bg-orange-950 dark:text-orange-200 dark:border-orange-800 dark:hover:bg-orange-950",
     icon: AlertCircle,
     label: "High",
   },
   medium: {
-    color: "bg-yellow-100 text-yellow-800 border-yellow-200",
+    color:
+      "bg-yellow-100 text-yellow-800 border-yellow-200 hover:bg-yellow-100 dark:bg-yellow-950 dark:text-yellow-200 dark:border-yellow-800 dark:hover:bg-yellow-950",
     icon: AlertCircle,
     label: "Medium",
   },
   low: {
-    color: "bg-blue-100 text-blue-800 border-blue-200",
+    color:
+      "bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-200 dark:border-blue-800 dark:hover:bg-blue-950",
     icon: Info,
     label: "Low",
   },
 };
 
+/** While the answer streams in: which part the model is writing, and the text of it so far. */
+function detectCurrentSection(content: string): { section: string; text: string } {
+  // Find the current field being written
+  const fieldPatterns = [
+    {
+      field: "issueTitle",
+      label: "Issue Identification",
+      pattern: /"issueTitle":\s*"([^"]*)"?$/,
+    },
+    {
+      field: "severity",
+      label: "Severity Assessment",
+      pattern: /"severity":\s*"([^"]*)"?$/,
+    },
+    {
+      field: "actualResult",
+      label: "Problem Analysis",
+      pattern: /"actualResult":\s*"([^"]*)"?$/,
+    },
+    {
+      field: "expectedResult",
+      label: "Solution Planning",
+      pattern: /"expectedResult":\s*"([^"]*)"?$/,
+    },
+    {
+      field: "userImpact",
+      label: "Impact Assessment",
+      pattern: /"userImpact":\s*"([^"]*)"?$/,
+    },
+    {
+      field: "recommendations",
+      label: "Review Recommendations",
+      pattern: /"recommendations":\s*"([^"]*)"?$/,
+    },
+    {
+      field: "codeExample",
+      label: "Code Solution",
+      pattern: /"codeExample":\s*"([^"]*)"?$/,
+    },
+  ];
+
+  // Check for WCAG criteria being written
+  if (content.includes('"wcagCriteria"') && content.includes("[")) {
+    const wcagMatch = content.match(/"wcagCriteria":\s*\[([\s\S]*?)$/);
+    if (wcagMatch) {
+      return {
+        section: "WCAG Compliance Analysis",
+        text: "Analyzing WCAG criteria and compliance requirements...",
+      };
+    }
+  }
+
+  // Check for implementation steps
+  if (content.includes('"implementationSteps"') && content.includes("[")) {
+    const stepsMatch = content.match(/"implementationSteps":\s*\[([\s\S]*?)$/);
+    if (stepsMatch) {
+      return {
+        section: "Implementation Guide",
+        text: "Creating step-by-step implementation guide...",
+      };
+    }
+  }
+
+  // Check for testing checklist
+  if (content.includes('"testingChecklist"') && content.includes("[")) {
+    return {
+      section: "Testing Checklist",
+      text: "Preparing accessibility testing checklist...",
+    };
+  }
+
+  // Check each field pattern
+  for (const { field, label, pattern } of fieldPatterns) {
+    const match = content.match(pattern);
+    if (match) {
+      // Get the partial text being written
+      const partialText = match[1] || "";
+      return { section: label, text: partialText };
+    }
+
+    // Check if we're in the middle of writing this field
+    const fieldStart = content.lastIndexOf(`"${field}":"`);
+    if (fieldStart !== -1) {
+      const afterField = content.substring(fieldStart + field.length + 4);
+      const quoteIndex = afterField.indexOf('"');
+      if (quoteIndex === -1) {
+        // Still writing this field
+        const rawText = afterField.replace(/\\n/g, "\n").replace(/\\"/g, '"');
+        return { section: label, text: rawText };
+      }
+    }
+  }
+
+  return {
+    section: "Initializing Analysis",
+    text: "Preparing accessibility analysis...",
+  };
+}
+
+/** While the answer streams in: the text fields the model has already finished writing. */
+function extractCompletedFields(content: string): Partial<AnalysisResult> {
+  const partial: Partial<AnalysisResult> = {};
+
+  // Helper function to extract completed string values
+  const extractField = (fieldName: string) => {
+    const pattern = new RegExp(
+      `"${fieldName}":\\s*"([^"]*)"(?:[^"]*"[^"]*)*`,
+      "i"
+    );
+    const match = content.match(pattern);
+    return match
+      ? match[1].replace(/\\"/g, '"').replace(/\\n/g, "\n")
+      : null;
+  };
+
+  // Only extract fully completed fields (with closing quotes)
+  const completedFields = [
+    "issueTitle",
+    "severity",
+    "actualResult",
+    "expectedResult",
+    "userImpact",
+    "recommendations",
+    "codeExample",
+  ];
+
+  completedFields.forEach((field) => {
+    const value = extractField(field);
+    if (value && content.includes(`"${field}":"${value}"`)) {
+      (partial as Record<string, unknown>)[field] = value;
+    }
+  });
+
+  // Handle severity validation
+  if (
+    partial.severity &&
+    !["critical", "high", "medium", "low"].includes(partial.severity)
+  ) {
+    delete partial.severity;
+  }
+
+  return partial;
+}
+
 export default function AccessibilityAuditHelper() {
-  const { isSignedIn, user } = useUser();
+  const { isSignedIn } = useUser();
   const { refreshCredits } = useCredits();
-  const { getTrialStatus, updateTrialStatus, fetchTrialStatus } =
-    useTrialStatus();
+  const { getTrialStatus, fetchTrialStatus } = useTrialStatus();
 
   // Form state
   const [issueDescription, setIssueDescription] = useState("");
@@ -269,8 +431,10 @@ export default function AccessibilityAuditHelper() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The route's reason for a refusal (INSUFFICIENT_CREDITS, TRIAL_LIMIT_EXCEEDED...), which picks the next step offered.
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const [streamingContent, setStreamingContent] = useState("");
+  const [, setStreamingContent] = useState("");
   const [currentStatus, setCurrentStatus] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [partialResult, setPartialResult] =
@@ -304,12 +468,14 @@ export default function AccessibilityAuditHelper() {
 
     if (!issueDescription.trim()) {
       setError("Please describe the accessibility issue you're experiencing");
+      setErrorCode(null);
       return;
     }
 
     setIsAnalyzing(true);
     setIsStreaming(true);
     setError(null);
+    setErrorCode(null);
     setResult(null);
     setStreamingContent("");
     setCurrentStatus("Connecting...");
@@ -317,295 +483,143 @@ export default function AccessibilityAuditHelper() {
     setCurrentSection("");
     setTypingText("");
 
+    // One key for this press of the button. The fallback request below repeats it, so the server
+    // charges for the submission once, whichever of the two requests ends up delivering it.
+    const headers = {
+      "Content-Type": "application/json",
+      [IDEMPOTENCY_HEADER]: newIdempotencyKey(),
+    };
+    const payload = {
+      issueDescription: issueDescription.trim(),
+      codeSnippet: codeSnippet.trim() || null,
+      techStack: techStack || null,
+      componentType: componentType || null,
+      unlimitedAccess: unlimitedAccess,
+      selectedModel: unlimitedAccess ? selectedModel : undefined,
+    };
+
+    const showResult = (data: AnalysisResult) => {
+      setResult(data);
+      setIsStreaming(false);
+      setCurrentStatus("Analysis complete");
+      if (isSignedIn) {
+        refreshCredits();
+      } else {
+        fetchTrialStatus();
+      }
+    };
+    // A refusal or a failure the server has already reported: shown as it is, never retried.
+    const showError = (message: string, code: string | null) => {
+      setError(message);
+      setErrorCode(code);
+      setIsStreaming(false);
+      setCurrentStatus("");
+      if (!isSignedIn) fetchTrialStatus();
+    };
+
+    // True once the server has answered for good: with a result, or with an error it has reported.
+    let answered = false;
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+
     try {
       const response = await fetch("/api/analyze-accessibility-issue-stream", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          issueDescription: issueDescription.trim(),
-          codeSnippet: codeSnippet.trim() || null,
-          techStack: techStack || null,
-          componentType: componentType || null,
-          unlimitedAccess: unlimitedAccess,
-          selectedModel: unlimitedAccess ? selectedModel : undefined,
-        }),
+        headers,
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        // Out of credits, out of free uses, input too long, too many requests: the other route would
+        // say the same, so the message is shown and nothing is retried.
+        const reply = await readApiReply(
+          response,
+          "The analysis could not be started. Please try again."
+        );
+        answered = true;
+        showError(
+          reply.error ?? "The analysis could not be started. Please try again.",
+          reply.code
+        );
+        return;
       }
 
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-
+      reader = response.body?.getReader();
       if (!reader) {
         throw new Error("No response stream available");
       }
 
+      // Events are parsed only once whole. A network chunk can end anywhere, including in the middle
+      // of the large final event, and the parser keeps the unfinished part for the next read.
+      const parser = createSseJsonParser<AnalysisStreamEvent>();
+      let streamed = "";
+
+      const handleEvent = (event: AnalysisStreamEvent) => {
+        switch (event.type) {
+          case "connected":
+            setCurrentStatus("Connected");
+            break;
+
+          case "status":
+            setCurrentStatus(event.message);
+            break;
+
+          case "partial": {
+            streamed += event.content;
+            setStreamingContent(streamed);
+
+            const currentInfo = detectCurrentSection(streamed);
+            setCurrentSection(currentInfo.section);
+            setTypingText(currentInfo.text);
+
+            // Also extract completed fields for final display
+            const jsonMatch = streamed.match(/\{[\s\S]*/);
+            if (jsonMatch) {
+              const completed = extractCompletedFields(jsonMatch[0]);
+              if (Object.keys(completed).length > 0) {
+                setPartialResult(completed);
+              }
+            }
+            setCurrentStatus("Analyzing accessibility issue...");
+            break;
+          }
+
+          case "complete":
+            answered = true;
+            showResult(event.result);
+            break;
+
+          case "error":
+            answered = true;
+            showError(event.error, event.code ?? null);
+            break;
+        }
+      };
+
       while (true) {
         const { done, value } = await reader.read();
-
         if (done) break;
+        for (const event of parser.push(value)) handleEvent(event);
+      }
+      for (const event of parser.flush()) handleEvent(event);
 
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split("\n");
-
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            try {
-              const data = JSON.parse(line.slice(6));
-
-              switch (data.type) {
-                case "connected":
-                  setCurrentStatus("Connected");
-                  break;
-
-                case "status":
-                  setCurrentStatus(data.message);
-                  break;
-
-                case "partial":
-                  setStreamingContent((prev) => {
-                    const newContent = prev + data.content;
-
-                    // Detect current section and typing text
-                    const detectCurrentSection = (content: string) => {
-                      // Remove markdown code blocks if present
-                      const cleanContent = content
-                        .replace(/```(?:json)?\s*/, "")
-                        .replace(/```\s*$/, "");
-
-                      // Find the current field being written
-                      const fieldPatterns = [
-                        {
-                          field: "issueTitle",
-                          label: "Issue Identification",
-                          pattern: /"issueTitle":\s*"([^"]*)"?$/,
-                        },
-                        {
-                          field: "severity",
-                          label: "Severity Assessment",
-                          pattern: /"severity":\s*"([^"]*)"?$/,
-                        },
-                        {
-                          field: "actualResult",
-                          label: "Problem Analysis",
-                          pattern: /"actualResult":\s*"([^"]*)"?$/,
-                        },
-                        {
-                          field: "expectedResult",
-                          label: "Solution Planning",
-                          pattern: /"expectedResult":\s*"([^"]*)"?$/,
-                        },
-                        {
-                          field: "userImpact",
-                          label: "Impact Assessment",
-                          pattern: /"userImpact":\s*"([^"]*)"?$/,
-                        },
-                        {
-                          field: "recommendations",
-                          label: "Review Recommendations",
-                          pattern: /"recommendations":\s*"([^"]*)"?$/,
-                        },
-                        {
-                          field: "codeExample",
-                          label: "Code Solution",
-                          pattern: /"codeExample":\s*"([^"]*)"?$/,
-                        },
-                      ];
-
-                      // Check for WCAG criteria being written
-                      if (
-                        content.includes('"wcagCriteria"') &&
-                        content.includes("[")
-                      ) {
-                        const wcagMatch = content.match(
-                          /"wcagCriteria":\s*\[([\s\S]*?)$/
-                        );
-                        if (wcagMatch) {
-                          return {
-                            section: "WCAG Compliance Analysis",
-                            text: "Analyzing WCAG criteria and compliance requirements...",
-                          };
-                        }
-                      }
-
-                      // Check for implementation steps
-                      if (
-                        content.includes('"implementationSteps"') &&
-                        content.includes("[")
-                      ) {
-                        const stepsMatch = content.match(
-                          /"implementationSteps":\s*\[([\s\S]*?)$/
-                        );
-                        if (stepsMatch) {
-                          return {
-                            section: "Implementation Guide",
-                            text: "Creating step-by-step implementation guide...",
-                          };
-                        }
-                      }
-
-                      // Check for testing checklist
-                      if (
-                        content.includes('"testingChecklist"') &&
-                        content.includes("[")
-                      ) {
-                        return {
-                          section: "Testing Checklist",
-                          text: "Preparing accessibility testing checklist...",
-                        };
-                      }
-
-                      // Check each field pattern
-                      for (const { field, label, pattern } of fieldPatterns) {
-                        const match = content.match(pattern);
-                        if (match) {
-                          // Get the partial text being written
-                          const partialText = match[1] || "";
-                          return { section: label, text: partialText };
-                        }
-
-                        // Check if we're in the middle of writing this field
-                        const fieldStart = content.lastIndexOf(`"${field}":"`);
-                        if (fieldStart !== -1) {
-                          const afterField = content.substring(
-                            fieldStart + field.length + 4
-                          );
-                          const quoteIndex = afterField.indexOf('"');
-                          if (quoteIndex === -1) {
-                            // Still writing this field
-                            const rawText = afterField
-                              .replace(/\\n/g, "\n")
-                              .replace(/\\"/g, '"');
-                            return { section: label, text: rawText };
-                          }
-                        }
-                      }
-
-                      return {
-                        section: "Initializing Analysis",
-                        text: "Preparing accessibility analysis...",
-                      };
-                    };
-
-                    const currentInfo = detectCurrentSection(newContent);
-                    setCurrentSection(currentInfo.section);
-                    setTypingText(currentInfo.text);
-
-                    // Also extract completed fields for final display
-                    try {
-                      const jsonMatch = newContent.match(/\{[\s\S]*/);
-                      if (jsonMatch) {
-                        const extractCompletedFields = (content: string) => {
-                          const partial: Partial<AnalysisResult> = {};
-
-                          // Helper function to extract completed string values
-                          const extractField = (
-                            fieldName: string,
-                            content: string
-                          ) => {
-                            const pattern = new RegExp(
-                              `"${fieldName}":\\s*"([^"]*)"(?:[^"]*"[^"]*)*`,
-                              "i"
-                            );
-                            const match = content.match(pattern);
-                            return match
-                              ? match[1]
-                                  .replace(/\\"/g, '"')
-                                  .replace(/\\n/g, "\n")
-                              : null;
-                          };
-
-                          // Only extract fully completed fields (with closing quotes)
-                          const completedFields = [
-                            "issueTitle",
-                            "severity",
-                            "actualResult",
-                            "expectedResult",
-                            "userImpact",
-                            "recommendations",
-                            "codeExample",
-                          ];
-
-                          completedFields.forEach((field) => {
-                            const value = extractField(field, content);
-                            if (
-                              value &&
-                              content.includes(`"${field}":"${value}"`)
-                            ) {
-                              (partial as any)[field] = value;
-                            }
-                          });
-
-                          // Handle severity validation
-                          if (
-                            partial.severity &&
-                            !["critical", "high", "medium", "low"].includes(
-                              partial.severity
-                            )
-                          ) {
-                            delete partial.severity;
-                          }
-
-                          return partial;
-                        };
-
-                        const completed = extractCompletedFields(jsonMatch[0]);
-                        if (Object.keys(completed).length > 0) {
-                          setPartialResult(completed);
-                        }
-                      }
-                    } catch (e) {
-                      // Ignore parsing errors during streaming
-                    }
-
-                    return newContent;
-                  });
-                  setCurrentStatus("Analyzing accessibility issue...");
-                  break;
-
-                case "complete":
-                  setResult(data.result);
-                  setIsStreaming(false);
-                  setCurrentStatus("Analysis complete!");
-                  if (isSignedIn) {
-                    refreshCredits();
-                  } else {
-                    fetchTrialStatus();
-                  }
-                  break;
-
-                case "error":
-                  if (data.code === "INSUFFICIENT_CREDITS") {
-                    setError(
-                      `${data.error} Visit your dashboard to purchase more credits.`
-                    );
-                  } else if (data.code === "TRIAL_LIMIT_EXCEEDED") {
-                    setError(
-                      `${data.error} You've used all your trial analyses for this tool. Sign up to get 100 free credits!`
-                    );
-                  } else {
-                    setError(data.error);
-                  }
-                  setIsStreaming(false);
-                  break;
-              }
-            } catch (parseError) {
-              console.error("Error parsing SSE data:", parseError);
-            }
-          }
-        }
+      if (!answered) {
+        throw new Error("The connection closed before the analysis was complete");
       }
     } catch (err) {
+      if (answered) return;
       console.error(
         "Streaming failed, falling back to non-streaming API:",
         err
       );
 
-      // Fallback to non-streaming API
+      // Close the first request so the server stops it and returns what it reserved.
+      try {
+        await reader?.cancel();
+      } catch {
+        // The stream was already closed.
+      }
+
+      // Fallback to non-streaming API, as the same submission (same idempotency key).
       try {
         setCurrentStatus("Retrying with alternative method...");
         setStreamingContent("");
@@ -617,55 +631,34 @@ export default function AccessibilityAuditHelper() {
           "/api/analyze-accessibility-issue",
           {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              issueDescription: issueDescription.trim(),
-              codeSnippet: codeSnippet.trim() || null,
-              techStack: techStack || null,
-              componentType: componentType || null,
-              unlimitedAccess: unlimitedAccess,
-            }),
+            headers,
+            body: JSON.stringify(payload),
           }
         );
 
-        const fallbackData = await fallbackResponse.json();
-
-        if (!fallbackResponse.ok) {
-          if (fallbackData.code === "INSUFFICIENT_CREDITS") {
-            setError(
-              `${fallbackData.error} Visit your dashboard to purchase more credits.`
-            );
-          } else if (fallbackData.code === "TRIAL_LIMIT_EXCEEDED") {
-            setError(
-              `${fallbackData.error} You've used all your trial analyses for this tool. Sign up to get 100 free credits!`
-            );
-          } else {
-            throw new Error(
-              fallbackData.error || "Failed to analyze accessibility issue"
-            );
-          }
+        const reply = await readApiReply<AnalysisResult>(
+          fallbackResponse,
+          "Failed to analyze accessibility issue. Please try again."
+        );
+        if (!reply.ok || !reply.data) {
+          showError(
+            reply.error ??
+              "Failed to analyze accessibility issue. Please try again.",
+            reply.code
+          );
           return;
         }
 
-        setResult(fallbackData);
-        if (isSignedIn) {
-          refreshCredits();
-        } else {
-          fetchTrialStatus();
-        }
-        setCurrentStatus("Analysis complete!");
+        showResult(reply.data);
       } catch (fallbackErr) {
-        const errorMessage =
-          fallbackErr instanceof Error
-            ? fallbackErr.message
-            : "An unknown error occurred";
-        setError(errorMessage);
+        console.error("Fallback analysis request failed:", fallbackErr);
+        showError(
+          "We could not reach the analysis service. Check your connection and try again.",
+          null
+        );
       }
-
-      setIsStreaming(false);
     } finally {
+      setIsStreaming(false);
       setIsAnalyzing(false);
     }
   };
@@ -686,6 +679,7 @@ export default function AccessibilityAuditHelper() {
     setSelectedModel("gpt-4o"); // Reset to default model
     setResult(null);
     setError(null);
+    setErrorCode(null);
     setStreamingContent("");
     setCurrentStatus("");
     setIsStreaming(false);
@@ -693,6 +687,21 @@ export default function AccessibilityAuditHelper() {
     setCurrentSection("");
     setTypingText("");
   };
+
+  // Free uses left, in the trial API's own words: from the run that just finished when there is
+  // one, otherwise from the status the page loaded. The number is never written into this file.
+  const trialMessage =
+    result?.trialStatus?.message ??
+    getTrialStatus("accessibility_audit_helper")?.message ??
+    null;
+
+  // What a screen reader hears while the analysis runs and when it is ready. The text being typed
+  // out on screen is left out: it changes several times a second.
+  const liveMessage = isAnalyzing
+    ? currentStatus || "Analyzing..."
+    : result
+      ? `Analysis complete: ${result.issueTitle}. Severity: ${SEVERITY_CONFIG[result.severity].label}. The results are below the form.`
+      : "";
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-slate-50 dark:from-slate-900 dark:via-blue-950/20 dark:to-slate-900">
@@ -779,6 +788,11 @@ export default function AccessibilityAuditHelper() {
 
             {/* Integrated Form */}
             <h2 className="sr-only">Accessibility issue analysis workspace</h2>
+            {/* Progress and the outcome, for people who cannot see the animated cards. Always in the
+                page, so that a change to its text is announced. Errors are announced by the alert. */}
+            <div role="status" aria-live="polite" className="sr-only">
+              {liveMessage}
+            </div>
             <Card className="border-2 border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
               <div className="bg-gradient-to-r from-blue-50 to-slate-50 dark:from-blue-950/20 dark:to-slate-900/50 border-b border-slate-200 dark:border-slate-700">
                 <CardHeader className="pb-6">
@@ -801,7 +815,8 @@ export default function AccessibilityAuditHelper() {
                       </p>
 
                       <AlertDescription className="text-blue-700 dark:text-blue-300 space-y-2">
-                        Guest uses come from the shared daily AI-tool allowance. Then{" "}
+                        Guests get a few free uses, shared across the AI tools
+                        and counted over a rolling 24 hours. After that,{" "}
                         <Link href="/sign-in" className="underline font-medium">
                           sign in
                         </Link>{" "}
@@ -816,10 +831,9 @@ export default function AccessibilityAuditHelper() {
                             100 free credits for new users!
                           </Badge>
                         </div>
-                        {result && result.trialStatus && (
-                          <div className="mt-2 text-sm">
-                            Trial uses: {result.trialStatus.usageCount}/2 •{" "}
-                            {result.trialStatus.remainingUses} remaining
+                        {trialMessage && (
+                          <div className="mt-2 text-sm font-medium">
+                            {trialMessage}
                           </div>
                         )}
                       </AlertDescription>
@@ -867,8 +881,18 @@ export default function AccessibilityAuditHelper() {
                           onChange={(e) => setIssueDescription(e.target.value)}
                           className="min-h-[140px] text-base border-2 focus:border-blue-500"
                           required
+                          maxLength={AI_TOOL_LIMITS.description}
+                          aria-describedby="issue-description-limit"
                           suppressHydrationWarning
                         />
+                        <p
+                          id="issue-description-limit"
+                          className="text-sm text-slate-600 dark:text-slate-400"
+                        >
+                          Up to{" "}
+                          {AI_TOOL_LIMITS.description.toLocaleString("en-US")}{" "}
+                          characters. {issueDescription.length.toLocaleString("en-US")} used.
+                        </p>
                       </div>
 
                       {/* Tech Stack */}
@@ -923,8 +947,17 @@ export default function AccessibilityAuditHelper() {
                           value={codeSnippet}
                           onChange={(e) => setCodeSnippet(e.target.value)}
                           className="min-h-[140px] font-mono text-sm border-2 focus:border-blue-500"
+                          maxLength={AI_TOOL_LIMITS.code}
+                          aria-describedby="code-snippet-limit"
                           suppressHydrationWarning
                         />
+                        <p
+                          id="code-snippet-limit"
+                          className="text-sm text-slate-600 dark:text-slate-400"
+                        >
+                          Up to {AI_TOOL_LIMITS.code.toLocaleString("en-US")}{" "}
+                          characters.
+                        </p>
                       </div>
 
                       {/* Component Type */}
@@ -1006,14 +1039,23 @@ export default function AccessibilityAuditHelper() {
                       <p className="mb-1 font-medium leading-none">Error</p>
                       <AlertDescription>
                         {error}
-                        {error.includes("Insufficient credits") && (
+                        {errorCode === "INSUFFICIENT_CREDITS" && (
                           <div className="mt-3">
-                            <Link href="/dashboard">
-                              <Button variant="outline" size="sm">
-                                <Coins className="h-4 w-4 mr-2" />
-                                Purchase Credits
-                              </Button>
-                            </Link>
+                            <Button asChild variant="outline" size="sm">
+                              <Link href="/pricing">
+                                <Coins className="h-4 w-4 mr-2" aria-hidden="true" />
+                                Buy credits
+                              </Link>
+                            </Button>
+                          </div>
+                        )}
+                        {errorCode === "TRIAL_LIMIT_EXCEEDED" && (
+                          <div className="mt-3">
+                            <Button asChild variant="outline" size="sm">
+                              <Link href="/sign-up">
+                                Create a free account (100 credits)
+                              </Link>
+                            </Button>
                           </div>
                         )}
                       </AlertDescription>
@@ -1187,7 +1229,10 @@ export default function AccessibilityAuditHelper() {
                           </div>
                           {partialResult.severity && (
                             <Badge
-                              className={`${SEVERITY_CONFIG[partialResult.severity].color} border`}
+                              className={cn(
+                                SEVERITY_CONFIG[partialResult.severity].color,
+                                "border"
+                              )}
                             >
                               {SEVERITY_CONFIG[partialResult.severity].label}
                             </Badge>
@@ -1317,7 +1362,10 @@ export default function AccessibilityAuditHelper() {
                       </CardDescription>
                     </div>
                     <Badge
-                      className={`${SEVERITY_CONFIG[result.severity].color} border text-lg px-3 py-1`}
+                      className={cn(
+                        SEVERITY_CONFIG[result.severity].color,
+                        "border text-lg px-3 py-1"
+                      )}
                     >
                       {SEVERITY_CONFIG[result.severity].label}
                     </Badge>
@@ -1544,7 +1592,8 @@ export default function AccessibilityAuditHelper() {
                   <span className="font-medium">
                     {isSignedIn
                       ? "1 credit per analysis"
-                      : "2 free trials available"}
+                      : trialMessage ||
+                        "Free trial uses available without an account"}
                   </span>
                 </div>
               </CardContent>

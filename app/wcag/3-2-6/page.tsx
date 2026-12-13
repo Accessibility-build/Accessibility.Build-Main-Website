@@ -740,7 +740,7 @@ export default function RootLayout({ children }) {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-2-6"
             content="consistent help help mechanism contact details contact form chat widget chatbot self-help FAQ support link same relative order consistent navigation cognitive accessibility WCAG 3.2.6 Level A WCAG 2.2 understandable predictable"
             maxItems={6}
           />

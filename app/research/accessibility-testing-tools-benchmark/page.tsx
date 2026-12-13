@@ -7,6 +7,7 @@ import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { PageByline } from "@/components/seo/page-byline"
 import { RelatedContent } from "@/components/seo/related-content"
 import { clampDescription } from "@/lib/metadata"
+import { NextStep } from "@/components/next-step"
 
 // Four automated checkers, one page, thirty defects we planted ourselves.
 //
@@ -286,9 +287,9 @@ export default function ToolsBenchmarkPage() {
             <div>
               <nav aria-label="Breadcrumb" className="mb-6">
                 <ol className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-                  <li><Link href="/" className="hover:text-teal-700 dark:hover:text-teal-300">Home</Link></li>
+                  <li><Link href="/" className="inline-flex min-h-6 items-center hover:text-teal-700 dark:hover:text-teal-300">Home</Link></li>
                   <li aria-hidden="true">/</li>
-                  <li><Link href="/research" className="hover:text-teal-700 dark:hover:text-teal-300">Research</Link></li>
+                  <li><Link href="/research" className="inline-flex min-h-6 items-center hover:text-teal-700 dark:hover:text-teal-300">Research</Link></li>
                   <li aria-hidden="true">/</li>
                   <li className="text-slate-900 dark:text-white" aria-current="page">Testing tools benchmark</li>
                 </ol>
@@ -436,7 +437,7 @@ export default function ToolsBenchmarkPage() {
           {/* Tools */}
           <section aria-labelledby="tools-heading" className="pt-20">
             <SectionHead id="tools-heading" eyebrow="The tools" title="Versions and totals" />
-            <div tabIndex={0} role="region" aria-label="Tools tested, versions, and totals found, missed and flagged for review" className={`${card} relative mt-10 overflow-x-auto !p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}>
+            <div tabIndex={0} role="region" aria-label="Tools tested, versions, and totals found, missed and flagged for review" className={`${card} relative mt-10 scroll-mt-28 overflow-x-auto !p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400`}>
               <table className="w-full border-collapse text-sm">
                 <caption className="sr-only">Tools tested, versions, and totals found, missed and flagged for review</caption>
                 <thead>
@@ -490,7 +491,7 @@ export default function ToolsBenchmarkPage() {
                 Wrong (reported on the right element for the wrong reason).
               </p>
             </SectionHead>
-            <div tabIndex={0} role="region" aria-label="Thirty seeded defects with the criterion each fails and the result from each of the four tools" className={`${card} relative mt-10 overflow-x-auto !p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}>
+            <div tabIndex={0} role="region" aria-label="Thirty seeded defects with the criterion each fails and the result from each of the four tools" className={`${card} relative mt-10 scroll-mt-28 overflow-x-auto !p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400`}>
               <table className="w-full border-collapse text-sm">
                 <caption className="sr-only">Thirty seeded defects with the criterion each fails and the result from each of the four tools</caption>
                 <thead>
@@ -555,12 +556,19 @@ export default function ToolsBenchmarkPage() {
             </p>
           </section>
 
+          <NextStep
+            source="research_tools_benchmark"
+            className="mt-20 max-w-4xl"
+            heading="Run the same kind of checks on your page"
+            body="The free scan uses axe-core, one of the four engines tested here, and adds keyboard, reflow and text-spacing checks. As the results above show, no automated run finds everything, so read the report as a first pass."
+          />
+
           <div className="mt-20 max-w-3xl">
             <FaqSection faqs={FAQS} />
           </div>
 
           <div className="mt-16">
-            <RelatedContent content="automated accessibility testing axe lighthouse pa11y WAVE tools comparison" title="Related reading" maxItems={4} showDescriptions />
+            <RelatedContent excludeUrl="/research/accessibility-testing-tools-benchmark" content="automated accessibility testing axe lighthouse pa11y WAVE tools comparison" title="Related reading" maxItems={4} showDescriptions />
           </div>
         </div>
       </article>

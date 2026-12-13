@@ -1246,7 +1246,7 @@ async function handleLoadMore() {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessible-pagination"
                 content="accessible pagination pagination accessibility aria pagination accessible pagination html pagination aria-current nav aria-label pagination pagination screen reader pagination previous next accessibility aria-disabled pagination accessible page numbers pagination link vs button accessible load more infinite scroll accessibility pagination wcag pagination link purpose pagination current page accessible pagination react pagination live region pagination keyboard accessibility pagination ellipsis accessibility navigation landmark aria-current page link purpose 2.4.4 1.3.1 4.1.2 2.1.1 1.4.1 2.4.7 2.5.8 4.1.3 status messages breadcrumbs focus management load more button"
               />
             </div>

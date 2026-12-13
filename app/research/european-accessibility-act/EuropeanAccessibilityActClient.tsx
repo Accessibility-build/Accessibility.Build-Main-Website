@@ -1,18 +1,8 @@
 "use client";
 
 import NextLink from "next/link";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { LazyRecharts } from "@/components/research/lazy-recharts";
 import { CircleCheck, CircleDot, Info, TriangleAlert } from "lucide-react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { ChartSection } from "@/components/research/chart-section";
 import { MethodologySection } from "@/components/research/methodology-section";
 import {
@@ -116,7 +106,12 @@ export function EuropeanAccessibilityActClient({
     );
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
+    // jspdf is fetched on the first click, so it is not in the page's first load.
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import("jspdf"),
+      import("jspdf-autotable"),
+    ]);
     const doc = new jsPDF();
     doc.setFontSize(17);
     doc.text("European Accessibility Act Tracker", 14, 20);
@@ -414,6 +409,8 @@ export function EuropeanAccessibilityActClient({
             role="img"
             aria-label={`Bar chart of national transposition measures communicated per Member State for the European Accessibility Act. ${measures[0].country} has communicated the most at ${measures[0].measures}, while Cyprus, Ireland and Malta have each communicated one. All 27 Member States have reported.`}
           >
+            <LazyRecharts>
+              {({ ResponsiveContainer, Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis }) => (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={measures}
@@ -453,6 +450,8 @@ export function EuropeanAccessibilityActClient({
                 <Bar dataKey="measures" fill="#0d9488" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
+              )}
+            </LazyRecharts>
           </div>
         </ChartSection>
 

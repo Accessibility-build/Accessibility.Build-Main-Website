@@ -146,6 +146,9 @@ function EditorialArtwork({
           alt={alt}
           fill
           priority={priority}
+          // Next 16 preloads a priority image but no longer marks the <img>
+          // itself, so the hint is set here for the LCP image.
+          fetchPriority={priority ? "high" : undefined}
           sizes={sizes}
           className={cn(
             "object-cover transition-transform duration-500 group-hover/art:scale-[1.025]",
@@ -233,7 +236,7 @@ export default async function HomeClientPage() {
 
               <div className="mt-7 flex flex-wrap gap-3 sm:mt-8">
                 <Button asChild className="w-fit">
-                  <Link href="/contact">Scope a project <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                  <Link href="/contact?topic=project">Scope a project <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
                 <Button
                   asChild
@@ -260,7 +263,11 @@ export default async function HomeClientPage() {
               <EditorialArtwork
                 src="/images/hero/accessibility-review-collage.webp"
                 alt=""
-                sizes="(min-width: 1024px) 30vw, 90vw"
+                // The frame is capped at 23rem (368px) and sits inside 20px of
+                // padding on each side on phones, so it is never wider than
+                // 368px. The old "90vw" asked for a 576 to 920px image between
+                // 640 and 1023px wide.
+                sizes="(min-width: 408px) 368px, calc(100vw - 40px)"
                 className="h-72 w-full max-w-[23rem] sm:h-80 lg:h-[26rem]"
                 imageClassName="object-[center_68%] lg:object-center"
                 clipPath="polygon(10% 0, 75% 0, 75% 7%, 100% 7%, 100% 78%, 91% 78%, 91% 100%, 24% 100%, 24% 93%, 0 93%, 0 24%, 10% 24%)"
@@ -344,7 +351,7 @@ export default async function HomeClientPage() {
                 <li className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 bg-a11y-teal" aria-hidden="true" />Reproducible findings and human review</li>
                 <li className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 bg-a11y-teal" aria-hidden="true" />Procurement, privacy, and subprocessor information</li>
               </ul>
-              <Button asChild className="mt-7"><Link href="/contact">Discuss organizational work</Link></Button>
+              <Button asChild className="mt-7"><Link href="/contact?topic=project">Discuss organizational work</Link></Button>
             </div>
             <div className="group relative border-t pt-6 transition-colors duration-300 hover:border-primary focus-within:border-primary">
               <span className="absolute -top-px left-0 h-0.5 w-16 origin-left scale-x-0 bg-primary transition-transform duration-300 group-hover:scale-x-100 group-focus-within:scale-x-100" aria-hidden="true" />

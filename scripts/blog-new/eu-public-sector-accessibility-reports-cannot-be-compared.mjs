@@ -22,7 +22,7 @@ export default {
   publishedAt: '2026-11-29T12:00:00Z',
   categoryTitles: ['Legal & Compliance', 'Opinion'],
   seo: {
-    metaTitle: 'EU Public Sector Accessibility: Why Reports Cannot Be Compared',
+    metaTitle: 'Why EU Public Sector Accessibility Reports Can’t Be Compared',
     metaDescription:
       'Every 2022 to 2024 Web Accessibility Directive report, read in full: 28 countries, six incompatible kinds of headline, and eight with no fully conformant site.',
     keywords: [

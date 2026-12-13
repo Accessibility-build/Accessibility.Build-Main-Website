@@ -4,6 +4,7 @@ import { ServiceHero } from "@/components/services/service-hero"
 import { ProcessSteps } from "@/components/services/process-steps"
 import { FAQSection } from "@/components/services/faq-section"
 import { ServicePricing } from "@/components/services/service-pricing"
+import { ServiceProof } from "@/components/services/service-proof"
 import { ServiceStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { Button } from "@/components/ui/button"
 import { servicePricing, toStructuredOffers } from "@/lib/service-pricing"
@@ -137,7 +138,7 @@ export default function AccessibilityTrainingPage() {
             <h2 className="text-3xl font-bold mb-6">Who Benefits from Accessibility Training?</h2>
             <div className="space-y-4">
               <p className="text-lg">
-                Our accessibility training programs are designed for teams and individuals involved in creating digital
+                My accessibility training programs are designed for teams and individuals involved in creating digital
                 products. They're particularly valuable for:
               </p>
               <ul className="space-y-3">
@@ -175,7 +176,7 @@ export default function AccessibilityTrainingPage() {
             </div>
           </div>
           <div className="bg-muted/30 p-8 rounded-2xl border border-border">
-            <h3 className="text-2xl font-bold mb-4">Benefits of Our Training Programs</h3>
+            <h3 className="text-2xl font-bold mb-4">Benefits of My Training Programs</h3>
             <ul className="space-y-4">
               <li className="flex items-start">
                 <div className="bg-primary/10 p-2 rounded-full mr-4 mt-1">
@@ -228,13 +229,15 @@ export default function AccessibilityTrainingPage() {
 
       <section className="py-16 bg-muted/30 rounded-3xl px-8">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold mb-4">Our Training Process</h2>
+          <h2 className="text-3xl font-bold mb-4">My Training Process</h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
             Every program follows the same structured process, from needs assessment to follow-up support.
           </p>
         </div>
         <ProcessSteps steps={trainingProcess} />
       </section>
+
+      <ServiceProof />
 
       <ServicePricing pricing={servicePricing.training} />
 

@@ -464,7 +464,7 @@ export default function UKCompliancePage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/compliance/uk"
           content="UK Equality Act website accessibility PSBAR public sector WCAG reasonable adjustments compliance law"
           title="Related Resources"
           maxItems={3}

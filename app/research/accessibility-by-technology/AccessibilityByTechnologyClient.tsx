@@ -2,17 +2,7 @@
 
 import { useMemo, useState } from "react";
 import NextLink from "next/link";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { LazyRecharts } from "@/components/research/lazy-recharts";
 import {
   Boxes,
   Check,
@@ -26,11 +16,10 @@ import {
   ShoppingCart,
   TriangleAlert,
 } from "lucide-react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { Button } from "@/components/ui/button";
 import { ChartSection } from "@/components/research/chart-section";
 import { MethodologySection } from "@/components/research/methodology-section";
+import { PdfDownloadButton } from "@/components/research/report-downloads";
 
 interface TechRow {
   name: string;
@@ -233,6 +222,8 @@ function GroupSection({
         role="img"
         aria-label={`Bar chart ranking ${group.label.toLowerCase()} by average detected accessibility errors per home page. Lowest is ${rows[0].name} at ${rows[0].avgErrors} errors and highest is ${rows[rows.length - 1].name} at ${rows[rows.length - 1].avgErrors}, against a million-page average of ${baseline}.`}
       >
+        <LazyRecharts>
+          {({ ResponsiveContainer, Bar, BarChart, CartesianGrid, Cell, ReferenceLine, Tooltip, XAxis, YAxis }) => (
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={rows}
@@ -297,6 +288,8 @@ function GroupSection({
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+          )}
+        </LazyRecharts>
       </div>
     </ChartSection>
   );
@@ -363,7 +356,12 @@ export function AccessibilityByTechnologyClient({
     );
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
+    // jspdf is fetched on the first click, so it is not in the page's first load.
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import("jspdf"),
+      import("jspdf-autotable"),
+    ]);
     const doc = new jsPDF();
     doc.setFontSize(19);
     doc.text("Web Accessibility by Technology Stack", 14, 20);
@@ -671,13 +669,7 @@ export function AccessibilityByTechnologyClient({
               The CSV contains one row per technology for your own analysis.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Button
-                onClick={handleDownloadPDF}
-                className="bg-teal-700 text-white hover:bg-teal-800"
-              >
-                <Download aria-hidden="true" />
-                Download PDF
-              </Button>
+              <PdfDownloadButton onDownload={handleDownloadPDF} />
               <Button variant="outline" onClick={handleDownloadCSV}>
                 <Download aria-hidden="true" />
                 Download CSV

@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { LearnMotion } from "@/components/learn/learn-motion"
 
 const title = "Accessible Component Patterns"
 const description =
@@ -28,6 +29,8 @@ export const metadata: Metadata = {
   },
 }
 
+// LearnMotion turns off framer-motion movement on the hub and every lesson for visitors who ask
+// their device to reduce motion.
 export default function LearnLayout({ children }: { children: React.ReactNode }) {
-  return children
+  return <LearnMotion>{children}</LearnMotion>
 }

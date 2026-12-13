@@ -742,7 +742,7 @@ export default function WCAG334Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-3-4"
             content="error prevention legal financial data reversible checked confirmed order review page confirmation step undo delete account closure input assistance form validation WCAG 3.3.4 Level AA"
             maxItems={6}
           />

@@ -102,7 +102,7 @@ export function PairBuilder() {
         ))}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="min-w-0 space-y-4">
           <ColourField label="Inner band (the outline)" value={inner} onChange={setInner} />
           <ColourField label="Outer band (the box-shadow)" value={outer} onChange={setOuter} />

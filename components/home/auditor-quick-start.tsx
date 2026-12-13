@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react"
 import { useRouter } from "next/navigation"
-import posthog from "posthog-js"
+import { capture } from "@/lib/analytics/capture"
 import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -30,7 +30,7 @@ export function AuditorQuickStart() {
       return
     }
     setError(null)
-    posthog.capture("scan_handoff_submitted", { source: "home_auditor_showcase" })
+    capture("scan_handoff_submitted", { source: "home_auditor_showcase" })
     try {
       window.sessionStorage.setItem(SCAN_HANDOFF_STORAGE_KEY, normalized.toString())
     } catch {

@@ -28,6 +28,10 @@ const RESEARCH_DATASETS: Array<{ slug: string; name: string }> = [
   { slug: "agent-readiness", name: "AI agent readiness of UK home pages, 2026" },
   { slug: "screen-reader-survey", name: "WebAIM Screen Reader User Survey #11 (2026) compared with #10 (2024)" },
   { slug: "accessibility-statements", name: "Accessibility statements of UK councils and the FTSE 100, 2026" },
+  { slug: "government-pdfs", name: "Accessibility of PDFs on US state and local government websites, 2026" },
+  { slug: "sebi-accessibility", name: "Accessibility of SEBI-regulated entities' websites, November 2026" },
+  { slug: "eu-retail-wcag22", name: "WCAG 2.2 checks on EU online retailers, November 2026" },
+  { slug: "wad-monitoring", name: "Web Accessibility Directive national monitoring reports, 2022 to 2024" },
 ]
 
 // Groups rendered, in order, with a one-line orientation for the model.

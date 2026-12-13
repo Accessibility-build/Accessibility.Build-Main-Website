@@ -5,6 +5,7 @@ import { ServiceHero } from "@/components/services/service-hero"
 import { ProcessSteps } from "@/components/services/process-steps"
 import { FAQSection } from "@/components/services/faq-section"
 import { ServicePricing } from "@/components/services/service-pricing"
+import { ServiceProof } from "@/components/services/service-proof"
 import { TriggerFacts, TriggerSources } from "@/components/services/trigger-facts"
 import { ServiceStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { Button } from "@/components/ui/button"
@@ -14,7 +15,7 @@ const pricing = servicePricing.eaaShopify
 const path = "/services/eaa-shopify-audit"
 const title = "European Accessibility Act Audit for Shopify Stores"
 const pageDescription =
-  "EAA accessibility audits for Shopify stores selling in the EU: theme, apps and content tested against EN 301 549, with an accessibility statement. Fixed prices from €590."
+  "EAA audits for Shopify stores selling in the EU: theme, apps and content tested against EN 301 549, with an accessibility statement. Fixed prices from €590."
 const ogImage = `/api/og?title=${encodeURIComponent("EAA Audit for Shopify Stores")}&section=Services`
 
 export const metadata: Metadata = {
@@ -198,6 +199,8 @@ export default function EaaShopifyAuditPage() {
         </div>
         <ProcessSteps steps={process} />
       </section>
+
+      <ServiceProof />
 
       <ServicePricing pricing={pricing} />
 

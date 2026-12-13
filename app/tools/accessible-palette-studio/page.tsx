@@ -369,7 +369,7 @@ export default function AccessiblePaletteStudioPage() {
 
           {/* Related */}
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/accessible-palette-studio"
               content="color palette contrast design system accessibility WCAG APCA OKLCH design tokens"
               title="Related Tools & Resources"
               maxItems={3}

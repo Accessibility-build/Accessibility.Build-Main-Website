@@ -969,7 +969,7 @@ export default function TextOverImagesGuidePage() {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/text-over-images"
                 content="text over image contrast background image hero image overlay scrim gradient text shadow halo colour contrast color contrast wcag 1.4.3 contrast minimum 1.4.6 contrast enhanced 1.4.11 non-text contrast forced colors high contrast prefers-contrast images of text carousel responsive design reflow"
                 title="Related Guides & Tools"
                 maxItems={6}

@@ -660,7 +660,7 @@ function ArticleCard({ title, href }) {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-5-3"
             content="label in name accessible name visible label aria-label mismatch speech input voice control Dragon voice access accessible name computation name role value WCAG 2.5.3 Level A input modalities"
             maxItems={6}
           />

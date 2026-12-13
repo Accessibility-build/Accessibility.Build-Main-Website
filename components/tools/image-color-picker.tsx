@@ -277,6 +277,7 @@ export default function ImageColorPicker() {
                       ref={fileInputRef}
                       type="file"
                       accept="image/*"
+                      aria-label="Upload an image"
                       onChange={handleImageUpload}
                       className="hidden"
                     />
@@ -378,6 +379,7 @@ export default function ImageColorPicker() {
                       ref={fileInputRef}
                       type="file"
                       accept="image/*"
+                      aria-label="Upload an image"
                       onChange={handleImageUpload}
                       className="hidden"
                     />

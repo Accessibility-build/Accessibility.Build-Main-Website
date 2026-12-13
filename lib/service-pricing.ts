@@ -201,7 +201,7 @@ export const servicePricing = {
     service: "Accessibility remediation",
     contactService: "remediation",
     intro:
-      "Remediation is packaged around an agreed backlog. We confirm the exact findings included before kickoff, so the project has a fixed price and a clear acceptance test.",
+      "Remediation is packaged around an agreed backlog. I confirm the exact findings included before kickoff, so the project has a fixed price and a clear acceptance test.",
     scopeNote:
       "Finding counts refer to distinct agreed defects, not every repeated occurrence. Shared component fixes include their repeated instances when they share one root cause.",
     tiers: [
@@ -209,7 +209,7 @@ export const servicePricing = {
         name: "Guided Remediation",
         slug: "guided-remediation",
         price: 1250,
-        description: "Your team implements while we provide technical direction and verification.",
+        description: "Your team implements while I provide technical direction and verification.",
         bestFor: "Engineering teams that need an accessibility specialist",
         timeline: "1-2 weeks",
         scope: ["Up to 20 audit findings", "One codebase", "Client implements fixes"],
@@ -225,7 +225,7 @@ export const servicePricing = {
         name: "Implementation Sprint",
         slug: "implementation-sprint",
         price: 3800,
-        description: "We implement a prioritized set of fixes in your existing codebase.",
+        description: "I implement a prioritized set of fixes in your existing codebase.",
         bestFor: "Teams with a defined audit backlog and a release deadline",
         timeline: "2-4 weeks",
         scope: ["Up to 25 agreed findings", "One codebase", "One staging environment"],
@@ -410,7 +410,7 @@ export const servicePricing = {
     assumptions: [
       "Final copy, images and brand assets are supplied by the client, or quoted separately.",
       "Hosting, domain and third-party licence costs are billed at cost and are not included.",
-      "Third-party widgets we do not build (chat, payments, embedded maps) are tested and reported, but their accessibility depends on the vendor.",
+      "Third-party widgets I do not build (chat, payments, embedded maps) are tested and reported, but their accessibility depends on the vendor.",
       "A package is fixed only after a scoping call, with the templates and features listed in the statement of work.",
     ],
   },
@@ -831,7 +831,7 @@ export const pdfPricing = {
   service: "PDF accessibility remediation",
   contactService: "pdf-remediation",
   intro:
-    "Tagged, PDF/UA-conformant documents priced per page by complexity. Send the files and we band each page before quoting, so the total is fixed before work begins.",
+    "Tagged, PDF/UA-conformant documents priced per page by complexity. Send the files and I band each page before quoting, so the total is fixed before work begins.",
   scopeNote:
     "Pages are banded individually within a document. A 40-page report with 6 table-heavy pages is billed as 34 standard pages plus 6 structured pages, not at the higher rate throughout.",
   minimumOrder: 150,

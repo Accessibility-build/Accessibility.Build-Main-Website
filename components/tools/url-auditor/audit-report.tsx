@@ -1,7 +1,7 @@
 "use client"
 
 import { forwardRef, useMemo, useState } from "react"
-import { Download, ExternalLink, FileSpreadsheet, FileText, Trash2 } from "lucide-react"
+import { Braces, Download, ExternalLink, FileSpreadsheet, FileText, X } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import type { UrlAuditResult } from "@/lib/url-accessibility-auditor-types"
@@ -10,18 +10,24 @@ import { FreeScanUnlock, AuditNextStep } from "@/components/tools/free-scan-unlo
 import { CoverageMap } from "./coverage-map"
 import { FindingsExplorer } from "./findings-explorer"
 import { AiSummaryPanel, CleanResultPanel, EngineDetails, ManualChecks, PageStructure, ScorePanel, SignalCards, parseSummary } from "./report-panels"
-import { exportCsv, exportPdf, exportXlsx } from "./export"
+import { exportCsv, exportJson, exportPdf, exportXlsx } from "./export"
 import { hostOf } from "./meta"
 
 interface AuditReportProps {
   audit: UrlAuditResult
-  isSignedIn: boolean
-  onDelete: () => void
-  onUnlocked: (findings: AuditFinding[]) => void
+  /**
+   * Takes the report off the page. It never deletes: a saved audit stays in History (where it can
+   * be deleted, with confirmation) and a stored free scan can be reopened.
+   */
+  onClose: () => void
+  /** "Close" when the result can be opened again, "Clear result" when it exists only on this page. */
+  closeLabel?: string
+  /** `emailed` is the address a link back to the report is being sent to, when one is. */
+  onUnlocked: (findings: AuditFinding[], emailed?: string | null) => void
 }
 
 /** The completed audit. The heading receives focus when a new result arrives (see UrlAuditor). */
-export const AuditReport = forwardRef<HTMLHeadingElement, AuditReportProps>(function AuditReport({ audit, isSignedIn, onDelete, onUnlocked }, headingRef) {
+export const AuditReport = forwardRef<HTMLHeadingElement, AuditReportProps>(function AuditReport({ audit, onClose, closeLabel = "Close", onUnlocked }, headingRef) {
   const [scFilter, setScFilter] = useState<string | null>(null)
   const findings = useMemo(() => audit.findings ?? [], [audit.findings])
   const summary = parseSummary(audit.aiSummary)
@@ -41,9 +47,10 @@ export const AuditReport = forwardRef<HTMLHeadingElement, AuditReportProps>(func
     document.getElementById("audit-findings")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })
   }
 
-  const runExport = async (kind: "csv" | "xlsx" | "pdf") => {
+  const runExport = async (kind: "csv" | "xlsx" | "pdf" | "json") => {
     try {
       if (kind === "csv") exportCsv(audit)
+      else if (kind === "json") exportJson(audit)
       else if (kind === "xlsx") await exportXlsx(audit)
       else await exportPdf(audit)
     } catch (error) {
@@ -82,19 +89,24 @@ export const AuditReport = forwardRef<HTMLHeadingElement, AuditReportProps>(func
             <div className="mt-5 flex flex-wrap gap-2">
               {!locked && findings.length > 0 && (
                 <>
-                  <ActionButton onClick={() => runExport("pdf")} icon={FileText}>
+                  <ActionButton onClick={() => runExport("pdf")} icon={FileText} label="Download the report as a PDF">
                     PDF
                   </ActionButton>
-                  <ActionButton onClick={() => runExport("xlsx")} icon={FileSpreadsheet}>
+                  <ActionButton onClick={() => runExport("xlsx")} icon={FileSpreadsheet} label="Download the report as an Excel workbook">
                     Excel
                   </ActionButton>
-                  <ActionButton onClick={() => runExport("csv")} icon={Download}>
+                  <ActionButton onClick={() => runExport("csv")} icon={Download} label="Download the findings as CSV">
                     CSV
+                  </ActionButton>
+                  {/* axe-shaped JSON: the Accessibility Report Generator imports it as is. */}
+                  <ActionButton onClick={() => runExport("json")} icon={Braces} label="Download the findings as JSON, in the form axe-core uses">
+                    JSON
                   </ActionButton>
                 </>
               )}
-              <ActionButton onClick={onDelete} icon={Trash2}>
-                {isSignedIn ? "Delete audit" : "Clear result"}
+              {/* Closing never deletes. Deleting a saved audit is done from History, with confirmation. */}
+              <ActionButton onClick={onClose} icon={X} label={`${closeLabel} this report`}>
+                {closeLabel}
               </ActionButton>
             </div>
           </div>
@@ -148,7 +160,14 @@ export const AuditReport = forwardRef<HTMLHeadingElement, AuditReportProps>(func
       )}
 
       <div id="audit-findings" className="scroll-mt-40">
-        <h2 className="mb-4 font-serif text-2xl font-semibold text-slate-900 dark:text-white">Findings</h2>
+        {/* Focusable from script: focus lands here when the free scan's locked findings are released. */}
+        <h2
+          id="audit-findings-title"
+          tabIndex={-1}
+          className="mb-4 rounded font-serif text-2xl font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:text-white"
+        >
+          Findings
+        </h2>
         <FindingsExplorer
           findings={findings}
           scFilter={scFilter}
@@ -185,16 +204,18 @@ export const AuditReport = forwardRef<HTMLHeadingElement, AuditReportProps>(func
         </p>
       )}
 
-      <AuditNextStep isPreview={locked} />
+      <AuditNextStep isPreview={locked} url={audit.url} />
     </section>
   )
 })
 
-function ActionButton({ onClick, icon: Icon, children }: { onClick: () => void; icon: typeof Download; children: React.ReactNode }) {
+/** `label` is the full accessible name. It always contains the visible text (WCAG 2.5.3), so speech input still finds the button. */
+function ActionButton({ onClick, icon: Icon, label, children }: { onClick: () => void; icon: typeof Download; label?: string; children: React.ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-label={label}
       className={cn(
         "inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600",
         "dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800",

@@ -6,11 +6,16 @@ import {
   trialUsage,
   urlAccessibilityAudits,
   billingOrders,
-  billingFunnelEvents,
 } from '@/lib/db/schema'
-import { eq, desc, asc, count, sum, and, gte, lte, or, ilike, sql } from 'drizzle-orm'
+import { eq, ne, desc, asc, count, sum, and, gte, lt, lte, or, ilike, inArray, sql } from 'drizzle-orm'
 import { createCreditTransaction } from '@/lib/credits'
-import type { BillingFunnelEventType, BillingProvider } from '@/lib/billing/types'
+import {
+  bulkGrantKey,
+  checkCreditAmount,
+  checkCreditReason,
+  decideIdempotentRequest,
+  planCreditAdjustment,
+} from '@/app/api/admin/credits/rules'
 
 // Types
 export interface AdminUser {
@@ -61,6 +66,8 @@ export interface AdminAuditLog {
   adminEmail: string
   action: string
   targetUserId?: string
+  /** The target account's current email, when the entry names an account that still exists. */
+  targetEmail?: string
   details: Record<string, unknown>
   timestamp: Date
 }
@@ -87,80 +94,150 @@ export interface DashboardStats {
   }>
 }
 
-export type BillingFunnelRange = '24h' | '7d' | '30d'
-
-export interface BillingFunnelKpis {
-  range: BillingFunnelRange
-  checkoutClicks: number
-  checkoutAuthRequired: number
-  checkoutSessionsCreated: number
-  checkoutSessionsFailed: number
-  checkoutFallbackPaymentLinks: number
-  checkoutFallbackRate: number
-  webhookPaid: number
-  webhookPending: number
-  webhookFailed: number
-  webhookRefund: number
-  webhookDuplicate: number
-  webhookErrors: number
-  manageClicks: number
-  manageAuthRequired: number
-  manageSessionsCreated: number
-  manageSessionsFailed: number
-  checkoutConversionRate: number
-  manageSuccessRate: number
-  providerEventCounts: {
-    razorpay: number
-    stripe: number
-    unknown: number
-  }
-  paidOrdersByProvider: {
-    razorpay: number
-    stripe: number
-  }
-  paidOrdersByCurrency: {
-    usd: number
-    inr: number
-  }
-  fxDiagnostics: {
-    trackedOrders: number
-    avgUsdToInrRate: number | null
-    latestUsdToInrRate: number | null
-  }
-  pendingOrdersOlderThan30Minutes: number
-  actionRequiredOrders: number
+export interface AdminUserFilters {
+  search?: string
+  isActive?: boolean
+  minCredits?: number
+  maxCredits?: number
 }
 
-export interface BillingFunnelEventFeedItem {
+export type AdminUserSortBy = 'name' | 'email' | 'credits' | 'created' | 'lastLogin'
+
+/** Typed text matched literally in a LIKE pattern: % and _ are not wildcards. */
+function likeLiteral(text: string): string {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`)
+}
+
+/** The WHERE conditions behind the Users screen. The list and the CSV export share them. */
+function userFilterConditions(filters: AdminUserFilters) {
+  const conditions = []
+
+  if (filters.search) {
+    const pattern = `%${likeLiteral(filters.search)}%`
+    conditions.push(
+      or(
+        ilike(users.email, pattern),
+        ilike(users.firstName, pattern),
+        ilike(users.lastName, pattern)
+      )
+    )
+  }
+
+  if (filters.isActive !== undefined) {
+    conditions.push(eq(users.isActive, filters.isActive))
+  }
+
+  if (filters.minCredits !== undefined) {
+    conditions.push(gte(users.credits, filters.minCredits))
+  }
+
+  if (filters.maxCredits !== undefined) {
+    conditions.push(lte(users.credits, filters.maxCredits))
+  }
+
+  return conditions
+}
+
+/** The most accounts one CSV export returns. The route says so when the result was cut short. */
+export const USER_EXPORT_MAX_ROWS = 5000
+
+export interface AdminUserExportRow {
   id: string
-  eventType: string
-  eventSource: string
-  userId: string | null
-  orderId: string | null
-  paymentProvider: BillingProvider | null
-  catalogKey: string | null
-  currency: string | null
-  providerOrderId: string | null
-  providerPaymentId: string | null
-  stripeCheckoutSessionId: string | null
-  status: string | null
-  errorCode: string | null
-  errorMessage: string | null
-  metadata: Record<string, unknown> | null
+  email: string
+  firstName: string | null
+  lastName: string | null
+  isActive: boolean
+  credits: number
+  totalCreditsEarned: number
+  totalCreditsUsed: number
+  toolRuns: number
+  audits: number
   createdAt: Date
 }
 
-function getBillingFunnelRangeStart(range: BillingFunnelRange) {
-  const now = Date.now()
+/**
+ * Every account that matches the Users screen's filters, in the screen's order, for the CSV
+ * export. Not paged: the export is the whole filtered result, up to USER_EXPORT_MAX_ROWS.
+ */
+export async function getUsersForExport(
+  filters: AdminUserFilters & { sortBy?: AdminUserSortBy; sortOrder?: 'asc' | 'desc' } = {}
+): Promise<{ rows: AdminUserExportRow[]; total: number; truncated: boolean }> {
+  const conditions = userFilterConditions(filters)
+  const where = conditions.length > 0 ? and(...conditions) : undefined
+  const direction = filters.sortOrder === 'asc' ? asc : desc
+  const sortColumn =
+    filters.sortBy === 'name' ? users.firstName
+      : filters.sortBy === 'email' ? users.email
+        : filters.sortBy === 'credits' ? users.credits
+          : users.createdAt
 
-  switch (range) {
-    case '24h':
-      return new Date(now - 24 * 60 * 60 * 1000)
-    case '30d':
-      return new Date(now - 30 * 24 * 60 * 60 * 1000)
-    case '7d':
-    default:
-      return new Date(now - 7 * 24 * 60 * 60 * 1000)
+  // The counts are built as nested queries, not as raw SQL with column placeholders: in a query
+  // on one table Drizzle writes such placeholders without the table name, and "id" would then
+  // mean the inner table's id.
+  const toolRuns = db.select({ n: sql<number>`count(*)::int` }).from(toolUsage).where(eq(toolUsage.userId, users.id))
+  const audits = db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(urlAccessibilityAudits)
+    .where(eq(urlAccessibilityAudits.userId, users.id))
+
+  const [rows, totalResult] = await Promise.all([
+    db
+      .select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        isActive: users.isActive,
+        credits: users.credits,
+        totalCreditsEarned: users.totalCreditsEarned,
+        totalCreditsUsed: users.totalCreditsUsed,
+        toolRuns: sql<number>`(${toolRuns})`,
+        audits: sql<number>`(${audits})`,
+        createdAt: users.createdAt,
+      })
+      .from(users)
+      .where(where)
+      .orderBy(direction(sortColumn), asc(users.id))
+      .limit(USER_EXPORT_MAX_ROWS),
+    db.select({ count: count() }).from(users).where(where),
+  ])
+
+  const total = Number(totalResult[0]?.count ?? 0)
+  return {
+    rows: rows.map((row) => ({ ...row, toolRuns: Number(row.toolRuns) || 0, audits: Number(row.audits) || 0 })),
+    total,
+    truncated: total > rows.length,
+  }
+}
+
+export type BulkCreditAudience = 'all_users' | 'active_users' | 'inactive_users'
+
+/** The most accounts one "grant to everyone" run covers. */
+export const BULK_AUDIENCE_MAX_ACCOUNTS = 5000
+
+/**
+ * The accounts a bulk grant would reach, oldest first. The Credits screen loads this list once,
+ * shows its length in the confirmation and then grants to exactly these accounts, so someone who
+ * signs up in between is not granted credits the admin never confirmed.
+ */
+export async function getUserIdsForAudience(
+  audience: BulkCreditAudience
+): Promise<{ userIds: string[]; truncated: boolean }> {
+  const where =
+    audience === 'active_users' ? eq(users.isActive, true)
+      : audience === 'inactive_users' ? eq(users.isActive, false)
+        : undefined
+
+  const rows = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(where)
+    .orderBy(asc(users.createdAt), asc(users.id))
+    .limit(BULK_AUDIENCE_MAX_ACCOUNTS + 1)
+
+  return {
+    userIds: rows.slice(0, BULK_AUDIENCE_MAX_ACCOUNTS).map((row) => row.id),
+    truncated: rows.length > BULK_AUDIENCE_MAX_ACCOUNTS,
   }
 }
 
@@ -189,30 +266,8 @@ export async function getAllUsers(filters?: {
     offset = 0
   } = filters || {}
 
-  // Build where conditions
-  const whereConditions = []
-  
-  if (search) {
-    whereConditions.push(
-      or(
-        ilike(users.email, `%${search}%`),
-        ilike(users.firstName, `%${search}%`),
-        ilike(users.lastName, `%${search}%`)
-      )
-    )
-  }
-  
-  if (isActive !== undefined) {
-    whereConditions.push(eq(users.isActive, isActive))
-  }
-  
-  if (minCredits !== undefined) {
-    whereConditions.push(gte(users.credits, minCredits))
-  }
-  
-  if (maxCredits !== undefined) {
-    whereConditions.push(lte(users.credits, maxCredits))
-  }
+  // The export (getUsersForExport) uses the same conditions, so it returns what the screen lists.
+  const whereConditions = userFilterConditions({ search, isActive, minCredits, maxCredits })
 
   // Get users with usage stats
   const usersWithStats = await db
@@ -292,6 +347,8 @@ export async function getToolPerformanceMetrics(days: number = 30): Promise<Tool
       .where(gte(toolUsage.createdAt, startDate))
       .groupBy(toolUsage.tool),
     // trial_usage rows carry a usage_count; every current writer leaves it at 1, but sum it anyway.
+    // Only success = true rows are runs: reserveTrialUse (lib/trial-usage.ts) holds a free use as a
+    // success = false row until the run finishes, and a crashed run leaves that row behind.
     db
       .select({
         tool: trialUsage.tool,
@@ -300,7 +357,7 @@ export async function getToolPerformanceMetrics(days: number = 30): Promise<Tool
         last7Days: sql<number>`COALESCE(SUM(${trialUsage.usageCount}) FILTER (WHERE ${trialUsage.createdAt} >= ${sevenDaysAgo.toISOString()}), 0)`,
       })
       .from(trialUsage)
-      .where(gte(trialUsage.createdAt, startDate))
+      .where(and(gte(trialUsage.createdAt, startDate), eq(trialUsage.success, true)))
       .groupBy(trialUsage.tool),
   ])
 
@@ -478,279 +535,294 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   }
 }
 
-export async function getBillingFunnelKpis(
-  range: BillingFunnelRange = '7d',
-  paymentProvider?: BillingProvider
-): Promise<BillingFunnelKpis> {
-  const rangeStart = getBillingFunnelRangeStart(range)
-  const stalePendingThreshold = new Date(Date.now() - 30 * 60 * 1000)
-  const eventConditions = [gte(billingFunnelEvents.createdAt, rangeStart)]
-  const paidOrderConditions = [eq(billingOrders.status, 'paid'), gte(billingOrders.createdAt, rangeStart)]
-  const pendingOrderConditions = [eq(billingOrders.status, 'pending'), lte(billingOrders.createdAt, stalePendingThreshold)]
-  const actionRequiredConditions = [eq(billingOrders.status, 'action_required')]
+export type UserStatusChange =
+  | { ok: true; changed: boolean; email: string; isActive: boolean }
+  | { ok: false; reason: 'user_not_found' }
 
-  if (paymentProvider) {
-    eventConditions.push(eq(billingFunnelEvents.paymentProvider, paymentProvider))
-    paidOrderConditions.push(eq(billingOrders.paymentProvider, paymentProvider))
-    pendingOrderConditions.push(eq(billingOrders.paymentProvider, paymentProvider))
-    actionRequiredConditions.push(eq(billingOrders.paymentProvider, paymentProvider))
+/**
+ * Turns an account on or off.
+ *
+ * An inactive account cannot spend credits on paid tools (lib/credits.ts refuses it) and is left
+ * out of the "Active users" email audience. Its balance, ledger and course licences are kept.
+ * Asking for the status the account already has changes nothing and writes no audit entry, so a
+ * double click or a retry records one change.
+ */
+export async function setUserActiveStatus(input: {
+  userId: string
+  isActive: boolean
+  adminId: string
+  /** Optional, kept in the audit log. */
+  reason?: string | null
+}): Promise<UserStatusChange> {
+  const { userId, isActive, adminId } = input
+
+  // Only a row whose status differs is updated, so "changed" is decided by the database.
+  const [updated] = await db
+    .update(users)
+    .set({ isActive, updatedAt: new Date() })
+    .where(and(eq(users.id, userId), ne(users.isActive, isActive)))
+    .returning({ email: users.email })
+
+  if (!updated) {
+    const [existing] = await db
+      .select({ email: users.email, isActive: users.isActive })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1)
+    if (!existing) return { ok: false, reason: 'user_not_found' }
+    return { ok: true, changed: false, email: existing.email, isActive: existing.isActive }
   }
 
-  const [groupedEvents, groupedProviderEvents, paidOrders, pendingStats, actionRequiredStats] = await Promise.all([
-    db
-      .select({
-        eventType: billingFunnelEvents.eventType,
-        total: count(billingFunnelEvents.id),
-      })
-      .from(billingFunnelEvents)
-      .where(and(...eventConditions))
-      .groupBy(billingFunnelEvents.eventType),
-    db
-      .select({
-        paymentProvider: billingFunnelEvents.paymentProvider,
-        total: count(billingFunnelEvents.id),
-      })
-      .from(billingFunnelEvents)
-      .where(and(...eventConditions))
-      .groupBy(billingFunnelEvents.paymentProvider),
-    db
-      .select({
-        paymentProvider: billingOrders.paymentProvider,
-        currency: billingOrders.currency,
-        fxRateUsdToInr: billingOrders.fxRateUsdToInr,
-      })
-      .from(billingOrders)
-      .where(and(...paidOrderConditions))
-      .orderBy(desc(billingOrders.createdAt)),
-    db
-      .select({
-        total: count(billingOrders.id),
-      })
-      .from(billingOrders)
-      .where(and(...pendingOrderConditions)),
-    db
-      .select({
-        total: count(billingOrders.id),
-      })
-      .from(billingOrders)
-      .where(and(...actionRequiredConditions)),
-  ])
+  await logAdminAction(adminId, 'user_status_update', {
+    targetUserId: userId,
+    targetEmail: updated.email,
+    previousStatus: isActive ? 'inactive' : 'active',
+    newStatus: isActive ? 'active' : 'inactive',
+    ...(input.reason ? { reason: input.reason } : {}),
+  })
 
-  const counts = Object.fromEntries(
-    groupedEvents.map((row) => [row.eventType, Number(row.total || 0)])
-  )
-  const providerCounts = groupedProviderEvents.reduce(
-    (acc, row) => {
-      if (row.paymentProvider === 'stripe') {
-        acc.stripe += Number(row.total || 0)
-      } else if (row.paymentProvider === 'razorpay') {
-        acc.razorpay += Number(row.total || 0)
-      } else {
-        acc.unknown += Number(row.total || 0)
-      }
-
-      return acc
-    },
-    {
-      razorpay: 0,
-      stripe: 0,
-      unknown: 0,
-    }
-  )
-
-  const checkoutClicks = counts.checkout_click || 0
-  const checkoutAuthRequired = counts.checkout_auth_required || 0
-  const checkoutSessionsCreated = counts.checkout_session_created || 0
-  const checkoutSessionsFailed = counts.checkout_session_failed || 0
-  const checkoutFallbackPaymentLinks = counts.checkout_fallback_payment_link || 0
-  const webhookPaid = counts.webhook_paid || 0
-  const webhookPending = counts.webhook_pending || 0
-  const webhookFailed = counts.webhook_failed || 0
-  const webhookRefund = counts.webhook_refund || 0
-  const webhookDuplicate = counts.webhook_duplicate || 0
-  const webhookErrors = counts.webhook_error || 0
-  // Include legacy portal events to keep one-release compatibility.
-  const manageClicks = (counts.manage_click || 0) + (counts.portal_click || 0)
-  const manageAuthRequired = (counts.manage_auth_required || 0) + (counts.portal_auth_required || 0)
-  const manageSessionsCreated =
-    (counts.manage_session_created || 0) + (counts.portal_session_created || 0)
-  const manageSessionsFailed =
-    (counts.manage_session_failed || 0) + (counts.portal_session_failed || 0)
-
-  const checkoutConversionRate =
-    checkoutSessionsCreated > 0 ? Number(((webhookPaid / checkoutSessionsCreated) * 100).toFixed(2)) : 0
-  const checkoutFallbackRate =
-    checkoutSessionsCreated > 0
-      ? Number(((checkoutFallbackPaymentLinks / checkoutSessionsCreated) * 100).toFixed(2))
-      : 0
-  const manageSuccessRate =
-    manageClicks > 0 ? Number(((manageSessionsCreated / manageClicks) * 100).toFixed(2)) : 0
-
-  let razorpayPaidOrders = 0
-  let stripePaidOrders = 0
-  let usdPaidOrders = 0
-  let inrPaidOrders = 0
-  const fxRates: number[] = []
-  let latestFxRate: number | null = null
-
-  for (const order of paidOrders) {
-    if (order.paymentProvider === 'razorpay') {
-      razorpayPaidOrders += 1
-    } else if (order.paymentProvider === 'stripe') {
-      stripePaidOrders += 1
-    }
-
-    if (order.currency === 'USD') {
-      usdPaidOrders += 1
-    } else if (order.currency === 'INR') {
-      inrPaidOrders += 1
-      const rate = Number(order.fxRateUsdToInr)
-      if (Number.isFinite(rate) && rate > 0) {
-        fxRates.push(rate)
-        if (latestFxRate === null) {
-          latestFxRate = rate
-        }
-      }
-    }
-  }
-
-  const avgFxRate =
-    fxRates.length > 0 ? Number((fxRates.reduce((sum, rate) => sum + rate, 0) / fxRates.length).toFixed(4)) : null
-  const pendingOrdersOlderThan30Minutes = Number(pendingStats[0]?.total || 0)
-  const actionRequiredOrders = Number(actionRequiredStats[0]?.total || 0)
-
-  return {
-    range,
-    checkoutClicks,
-    checkoutAuthRequired,
-    checkoutSessionsCreated,
-    checkoutSessionsFailed,
-    checkoutFallbackPaymentLinks,
-    checkoutFallbackRate,
-    webhookPaid,
-    webhookPending,
-    webhookFailed,
-    webhookRefund,
-    webhookDuplicate,
-    webhookErrors,
-    manageClicks,
-    manageAuthRequired,
-    manageSessionsCreated,
-    manageSessionsFailed,
-    checkoutConversionRate,
-    manageSuccessRate,
-    providerEventCounts: providerCounts,
-    paidOrdersByProvider: {
-      razorpay: razorpayPaidOrders,
-      stripe: stripePaidOrders,
-    },
-    paidOrdersByCurrency: {
-      usd: usdPaidOrders,
-      inr: inrPaidOrders,
-    },
-    fxDiagnostics: {
-      trackedOrders: fxRates.length,
-      avgUsdToInrRate: avgFxRate,
-      latestUsdToInrRate: latestFxRate,
-    },
-    pendingOrdersOlderThan30Minutes,
-    actionRequiredOrders,
-  }
-}
-
-export async function getBillingFunnelEventsFeed(params?: {
-  range?: BillingFunnelRange
-  eventType?: BillingFunnelEventType
-  paymentProvider?: BillingProvider
-  limit?: number
-}): Promise<BillingFunnelEventFeedItem[]> {
-  const range = params?.range || '7d'
-  const limit = Math.min(Math.max(params?.limit || 50, 1), 200)
-  const rangeStart = getBillingFunnelRangeStart(range)
-
-  const conditions = [gte(billingFunnelEvents.createdAt, rangeStart)]
-  if (params?.eventType) {
-    conditions.push(eq(billingFunnelEvents.eventType, params.eventType))
-  }
-  if (params?.paymentProvider) {
-    conditions.push(eq(billingFunnelEvents.paymentProvider, params.paymentProvider))
-  }
-
-  const rows = await db
-    .select({
-      id: billingFunnelEvents.id,
-      eventType: billingFunnelEvents.eventType,
-      eventSource: billingFunnelEvents.eventSource,
-      userId: billingFunnelEvents.userId,
-      orderId: billingFunnelEvents.orderId,
-      paymentProvider: billingFunnelEvents.paymentProvider,
-      catalogKey: billingFunnelEvents.catalogKey,
-      currency: billingFunnelEvents.currency,
-      providerOrderId: billingFunnelEvents.providerOrderId,
-      providerPaymentId: billingFunnelEvents.providerPaymentId,
-      stripeCheckoutSessionId: billingFunnelEvents.stripeCheckoutSessionId,
-      status: billingFunnelEvents.status,
-      errorCode: billingFunnelEvents.errorCode,
-      errorMessage: billingFunnelEvents.errorMessage,
-      metadata: billingFunnelEvents.metadata,
-      createdAt: billingFunnelEvents.createdAt,
-    })
-    .from(billingFunnelEvents)
-    .where(and(...conditions))
-    .orderBy(desc(billingFunnelEvents.createdAt))
-    .limit(limit)
-
-  return rows.map((row) => ({
-    id: row.id,
-    eventType: row.eventType,
-    eventSource: row.eventSource,
-    userId: row.userId,
-    orderId: row.orderId,
-    paymentProvider: row.paymentProvider,
-    catalogKey: row.catalogKey,
-    currency: row.currency,
-    providerOrderId: row.providerOrderId,
-    providerPaymentId: row.providerPaymentId,
-    stripeCheckoutSessionId: row.stripeCheckoutSessionId,
-    status: row.status,
-    errorCode: row.errorCode,
-    errorMessage: row.errorMessage,
-    metadata:
-      row.metadata && typeof row.metadata === 'object' && !Array.isArray(row.metadata)
-        ? (row.metadata as Record<string, unknown>)
-        : null,
-    createdAt: row.createdAt,
-  }))
+  return { ok: true, changed: true, email: updated.email, isActive }
 }
 
 /**
- * Update user status (activate/deactivate)
+ * @deprecated Use setUserActiveStatus, which says whether anything changed and takes a reason.
+ * Throws "User not found" for an unknown account, as before.
  */
 export async function updateUserStatus(userId: string, isActive: boolean, adminId: string): Promise<boolean> {
-  const updated = await db
-    .update(users)
-    .set({ 
-      isActive, 
-      updatedAt: new Date() 
-    })
-    .where(eq(users.id, userId))
-    .returning({ id: users.id })
-
-  if (updated.length === 0) {
-    throw new Error('User not found')
-  }
-
-  // Log admin action (best effort)
-  await logAdminAction(adminId, 'user_status_update', {
-    targetUserId: userId,
-    newStatus: isActive ? 'active' : 'inactive'
-  })
-
+  const result = await setUserActiveStatus({ userId, isActive, adminId })
+  if (!result.ok) throw new Error('User not found')
   return true
 }
 
+export type CreditAdjustmentResult =
+  | {
+      ok: true
+      /** True when an earlier request with the same key already made this change. Nothing was changed this time. */
+      replayed: boolean
+      transactionId: string
+      amount: number
+      balanceBefore: number
+      balanceAfter: number
+      targetEmail: string
+    }
+  | { ok: false; reason: 'user_not_found' }
+  | { ok: false; reason: 'would_go_negative'; balance: number; shortBy: number }
+  | { ok: false; reason: 'idempotency_conflict'; recordedAmount: number }
+
 /**
- * Assign credits to a user
+ * Adds credits to one account (a positive amount) or takes them away (a negative one).
+ *
+ * The caller validates the amount, the reason and the key first (app/api/admin/credits/rules.ts).
+ * Everything happens in one transaction that holds the account's row:
+ * - a request whose key is already on the account's ledger changes nothing and returns the first
+ *   result, so a double click, a retry or a resumed bulk run grants once;
+ * - the same key with a different amount is refused, because the first request may have gone through;
+ * - a removal that would take the balance below zero is refused and nothing is written.
+ *
+ * A grant raises total_credits_earned and a removal lowers it, so balance = earned - used still
+ * holds for the account. The change is one row on the account's ledger, and (unless `audit` is
+ * false, which bulk runs use to write one summary entry instead) one audit log entry.
+ */
+export async function adjustUserCredits(input: {
+  userId: string
+  /** Positive to grant, negative to remove. Never zero. */
+  amount: number
+  adminId: string
+  reason: string
+  idempotencyKey: string
+  /** Set by bulkGrantCredits: the key shared by every account in the run. */
+  bulkRunKey?: string
+  audit?: boolean
+}): Promise<CreditAdjustmentResult> {
+  const { userId, amount, adminId, reason, idempotencyKey } = input
+
+  const result = await db.transaction(async (tx): Promise<CreditAdjustmentResult> => {
+    // Locking the account makes a second request with the same key wait here until the first has
+    // committed, so it then finds the first one's ledger row.
+    const [account] = await tx
+      .select({ credits: users.credits, email: users.email })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for('update')
+
+    if (!account) return { ok: false, reason: 'user_not_found' }
+
+    const [recorded] = await tx
+      .select({
+        id: creditTransactions.id,
+        amount: creditTransactions.amount,
+        balanceBefore: creditTransactions.balanceBefore,
+        balanceAfter: creditTransactions.balanceAfter,
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.userId, userId),
+          sql`${creditTransactions.metadata} ->> 'adminIdempotencyKey' = ${idempotencyKey}`
+        )
+      )
+      .orderBy(desc(creditTransactions.createdAt))
+      .limit(1)
+
+    const decision = decideIdempotentRequest(recorded ?? null, amount)
+    if (recorded && decision === 'replay') {
+      return {
+        ok: true,
+        replayed: true,
+        transactionId: recorded.id,
+        amount: recorded.amount,
+        balanceBefore: recorded.balanceBefore,
+        balanceAfter: recorded.balanceAfter,
+        targetEmail: account.email,
+      }
+    }
+    if (recorded && decision === 'conflict') {
+      return { ok: false, reason: 'idempotency_conflict', recordedAmount: recorded.amount }
+    }
+
+    const plan = planCreditAdjustment(account.credits, amount)
+    if (!plan.ok) return { ok: false, reason: 'would_go_negative', balance: plan.balance, shortBy: plan.shortBy }
+
+    await tx
+      .update(users)
+      .set({
+        credits: plan.balanceAfter,
+        totalCreditsEarned:
+          amount > 0
+            ? sql`${users.totalCreditsEarned} + ${amount}`
+            : sql`GREATEST(${users.totalCreditsEarned} - ${-amount}, 0)`,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+
+    const [ledgerRow] = await tx
+      .insert(creditTransactions)
+      .values({
+        userId,
+        type: 'bonus',
+        amount,
+        balanceBefore: plan.balanceBefore,
+        balanceAfter: plan.balanceAfter,
+        description: `${amount > 0 ? 'Admin credit grant' : 'Admin credit removal'}: ${reason}`,
+        metadata: {
+          adminAdjustment: true,
+          adminId,
+          reason,
+          adminIdempotencyKey: idempotencyKey,
+          ...(input.bulkRunKey ? { bulkRunKey: input.bulkRunKey } : {}),
+        },
+      })
+      .returning({ id: creditTransactions.id })
+
+    return {
+      ok: true,
+      replayed: false,
+      transactionId: ledgerRow.id,
+      amount,
+      balanceBefore: plan.balanceBefore,
+      balanceAfter: plan.balanceAfter,
+      targetEmail: account.email,
+    }
+  })
+
+  if (result.ok && !result.replayed && input.audit !== false) {
+    await logAdminAction(adminId, amount > 0 ? 'credit_assignment' : 'credit_removal', {
+      targetUserId: userId,
+      targetEmail: result.targetEmail,
+      amount,
+      reason,
+      balanceBefore: result.balanceBefore,
+      balanceAfter: result.balanceAfter,
+      idempotencyKey,
+    })
+  }
+
+  return result
+}
+
+export type BulkGrantOutcome = 'granted' | 'already_granted' | 'failed'
+
+export interface BulkGrantResult {
+  results: Array<{ userId: string; outcome: BulkGrantOutcome; error?: string }>
+  granted: number
+  alreadyGranted: number
+  failed: number
+}
+
+/**
+ * Grants the same amount to each account, one at a time, each under its own key made from the
+ * run key and the account id. Sending the same accounts again with the same run key grants only
+ * the ones not yet granted, which is what makes a bulk run safe to retry and to resume.
+ *
+ * Every grant is a row on that account's ledger (with `bulkRunKey` in its metadata). The audit
+ * log gets one entry per call, not one per account, and none when nothing new happened.
+ */
+export async function bulkGrantCredits(input: {
+  userIds: string[]
+  amount: number
+  adminId: string
+  reason: string
+  runKey: string
+}): Promise<BulkGrantResult> {
+  const results: BulkGrantResult['results'] = []
+
+  for (const userId of input.userIds) {
+    try {
+      const result = await adjustUserCredits({
+        userId,
+        amount: input.amount,
+        adminId: input.adminId,
+        reason: input.reason,
+        idempotencyKey: bulkGrantKey(input.runKey, userId),
+        bulkRunKey: input.runKey,
+        audit: false,
+      })
+
+      if (result.ok) {
+        results.push({ userId, outcome: result.replayed ? 'already_granted' : 'granted' })
+      } else {
+        results.push({
+          userId,
+          outcome: 'failed',
+          error:
+            result.reason === 'user_not_found'
+              ? 'No such account'
+              : result.reason === 'idempotency_conflict'
+                ? `This run already granted this account ${result.recordedAmount} credits`
+                : 'The balance cannot go below zero',
+        })
+      }
+    } catch (error) {
+      console.error(`Bulk credit grant failed for user ${userId}:`, error)
+      results.push({ userId, outcome: 'failed', error: 'The grant could not be saved' })
+    }
+  }
+
+  const granted = results.filter((entry) => entry.outcome === 'granted').length
+  const alreadyGranted = results.filter((entry) => entry.outcome === 'already_granted').length
+  const failed = results.filter((entry) => entry.outcome === 'failed').length
+
+  if (granted > 0 || failed > 0) {
+    await logAdminAction(input.adminId, 'bulk_credit_assignment', {
+      runKey: input.runKey,
+      totalUsers: input.userIds.length,
+      amount: input.amount,
+      reason: input.reason,
+      success: granted,
+      alreadyGranted,
+      failed,
+      creditsGranted: granted * input.amount,
+      failedUserIds: results.filter((entry) => entry.outcome === 'failed').map((entry) => entry.userId).slice(0, 50),
+    })
+  }
+
+  return { results, granted, alreadyGranted, failed }
+}
+
+/**
+ * @deprecated Use adjustUserCredits, which takes the caller's idempotency key. Kept for any
+ * caller that still has the old signature: it applies the same ceiling and reason rules, but
+ * each call is a new grant.
  */
 export async function assignCreditsToUser(
   userId: string, 
@@ -758,49 +830,29 @@ export async function assignCreditsToUser(
   adminId: string, 
   reason: string
 ): Promise<boolean> {
-  await db.transaction(async (tx) => {
-    const [updatedUser] = await tx
-      .update(users)
-      .set({
-        credits: sql`${users.credits} + ${amount}`,
-        totalCreditsEarned: sql`${users.totalCreditsEarned} + ${amount}`,
-        updatedAt: new Date()
-      })
-      .where(eq(users.id, userId))
-      .returning({
-        credits: users.credits
-      })
+  const checkedAmount = checkCreditAmount(amount)
+  if (!checkedAmount.ok) throw new Error(checkedAmount.error)
+  const checkedReason = checkCreditReason(reason)
+  if (!checkedReason.ok) throw new Error(checkedReason.error)
 
-    if (!updatedUser) {
-      throw new Error('User not found')
-    }
-
-    const balanceAfter = updatedUser.credits
-    const balanceBefore = balanceAfter - amount
-
-    await tx.insert(creditTransactions).values({
-      userId,
-      type: 'bonus',
-      amount,
-      balanceBefore,
-      balanceAfter,
-      description: `Admin credit assignment: ${reason}`,
-      metadata: { adminId, reason }
-    })
+  const result = await adjustUserCredits({
+    userId,
+    amount: checkedAmount.amount,
+    adminId,
+    reason: checkedReason.reason,
+    idempotencyKey: `single:${crypto.randomUUID()}`,
   })
 
-  // Log admin action (best effort)
-  await logAdminAction(adminId, 'credit_assignment', {
-    targetUserId: userId,
-    amount,
-    reason
-  })
+  if (!result.ok) {
+    throw new Error(result.reason === 'user_not_found' ? 'User not found' : 'Credits could not be assigned')
+  }
 
   return true
 }
 
 /**
- * Bulk assign credits to multiple users
+ * @deprecated Use bulkGrantCredits, which takes the run key that makes a retry safe. Each call
+ * of this one is a new run.
  */
 export async function bulkAssignCredits(
   userIds: string[], 
@@ -808,37 +860,112 @@ export async function bulkAssignCredits(
   adminId: string, 
   reason: string
 ): Promise<{ success: number; failed: number }> {
-  let success = 0
-  let failed = 0
+  const checkedAmount = checkCreditAmount(amount)
+  if (!checkedAmount.ok) throw new Error(checkedAmount.error)
+  const checkedReason = checkCreditReason(reason)
+  if (!checkedReason.ok) throw new Error(checkedReason.error)
 
-  for (const userId of userIds) {
-    try {
-      const result = await assignCreditsToUser(userId, amount, adminId, reason)
-      if (result) {
-        success++
-      } else {
-        failed++
-      }
-    } catch (error) {
-      console.error(`Bulk credit assignment failed for user ${userId}:`, error)
-      failed++
-    }
-  }
-
-  // Log bulk action (best effort)
-  await logAdminAction(adminId, 'bulk_credit_assignment', {
-    totalUsers: userIds.length,
-    amount,
-    reason,
-    success,
-    failed
+  const result = await bulkGrantCredits({
+    userIds,
+    amount: checkedAmount.amount,
+    adminId,
+    reason: checkedReason.reason,
+    runKey: `bulk:${crypto.randomUUID()}`,
   })
 
-  return { success, failed }
+  return { success: result.granted, failed: result.failed }
+}
+
+export interface AdminLedgerEntry {
+  id: string
+  type: string
+  status: string
+  amount: number
+  balanceBefore: number
+  balanceAfter: number
+  description: string
+  toolUsed: string | null
+  createdAt: Date
 }
 
 /**
- * Log admin actions for audit trail
+ * One page of an account's credit ledger, newest first: every purchase, grant, removal, tool
+ * charge and refund, with the balance after each. This is how "why is my balance X" is answered.
+ *
+ * The audit log lives in the same table as zero-credit rows on the admin's own account. They are
+ * left out here; the Audit log screen shows them.
+ */
+export async function getUserCreditLedger(
+  userId: string,
+  options: { limit?: number; offset?: number } = {}
+): Promise<{
+  user: { id: string; email: string; credits: number; totalCreditsEarned: number; totalCreditsUsed: number } | null
+  entries: AdminLedgerEntry[]
+  total: number
+}> {
+  const limit = Math.min(Math.max(options.limit ?? 20, 1), 100)
+  const offset = Math.max(options.offset ?? 0, 0)
+
+  const [user] = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      credits: users.credits,
+      totalCreditsEarned: users.totalCreditsEarned,
+      totalCreditsUsed: users.totalCreditsUsed,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1)
+
+  if (!user) return { user: null, entries: [], total: 0 }
+
+  const where = and(
+    eq(creditTransactions.userId, userId),
+    sql`(${creditTransactions.metadata} ->> 'adminAction') is distinct from 'true'`
+  )
+
+  const [entries, totalResult] = await Promise.all([
+    db
+      .select({
+        id: creditTransactions.id,
+        type: creditTransactions.type,
+        status: creditTransactions.status,
+        amount: creditTransactions.amount,
+        balanceBefore: creditTransactions.balanceBefore,
+        balanceAfter: creditTransactions.balanceAfter,
+        description: creditTransactions.description,
+        toolUsed: creditTransactions.toolUsed,
+        createdAt: creditTransactions.createdAt,
+      })
+      .from(creditTransactions)
+      .where(where)
+      .orderBy(desc(creditTransactions.createdAt), desc(creditTransactions.id))
+      .limit(limit)
+      .offset(offset),
+    db.select({ count: count() }).from(creditTransactions).where(where),
+  ])
+
+  return { user, entries, total: Number(totalResult[0]?.count ?? 0) }
+}
+
+/** JSON for a log line that must never throw, whatever the details hold. */
+function auditDetailsForLog(details: Record<string, unknown>): string {
+  try {
+    return JSON.stringify(details)
+  } catch {
+    return '[details could not be serialised]'
+  }
+}
+
+/**
+ * Log admin actions for audit trail.
+ *
+ * The entry is a zero-credit row on the admin's own account in credit_transactions (there is no
+ * audit table). Two things stop it being written: the admin having no row in `users`, and a
+ * failed insert. Neither is allowed to break the action that was just carried out, so this never
+ * throws. Both write an error line starting "[admin-audit] NOT RECORDED" with the action and its
+ * details, so the server log still holds what the audit log is missing.
  */
 export async function logAdminAction(
   adminId: string, 
@@ -846,8 +973,6 @@ export async function logAdminAction(
   details: Record<string, unknown>
 ): Promise<void> {
   try {
-    // For now, we'll create a simple credit transaction to track admin actions
-    // In a full implementation, you might want a dedicated admin_audit_log table
     const [adminUser] = await db
       .select({ id: users.id, credits: users.credits })
       .from(users)
@@ -855,7 +980,9 @@ export async function logAdminAction(
       .limit(1)
 
     if (!adminUser) {
-      console.warn(`Skipping admin action log for missing admin user ${adminId}`)
+      console.error(
+        `[admin-audit] NOT RECORDED: admin ${adminId} has no row in the users table, so "${action}" has no audit log entry. Details: ${auditDetailsForLog(details)}`
+      )
       return
     }
 
@@ -869,46 +996,161 @@ export async function logAdminAction(
       metadata: { adminAction: true, action, details, timestamp: new Date() }
     })
   } catch (error) {
-    console.warn('Failed to write admin action log:', error)
+    console.error(
+      `[admin-audit] NOT RECORDED: the audit log entry for "${action}" by admin ${adminId} could not be written. Details: ${auditDetailsForLog(details)}`,
+      error
+    )
   }
 }
 
 /**
- * Get recent admin actions
+ * Whether logAdminAction can write for this admin: it needs the admin's own row in `users`.
+ * The Audit log screen warns when it cannot, and the campaign sender refuses to start, because
+ * the audit log is its record of what has already been sent.
  */
-export async function getRecentAdminActions(limit: number = 50): Promise<AdminAuditLog[]> {
-  const actions = await db
+export async function canRecordAdminActions(adminId: string): Promise<boolean> {
+  const [adminUser] = await db.select({ id: users.id }).from(users).where(eq(users.id, adminId)).limit(1)
+  return Boolean(adminUser)
+}
+
+/** The audit log is the rows of credit_transactions that logAdminAction wrote. */
+const isAuditRow = sql`${creditTransactions.metadata} ->> 'adminAction' = 'true'`
+
+type AuditRow = {
+  id: string
+  userId: string
+  metadata: unknown
+  createdAt: Date
+  adminEmail: string | null
+}
+
+function toAuditLogEntry(row: AuditRow): AdminAuditLog {
+  const metadata = row.metadata as { action?: string; details?: Record<string, unknown> } | null
+  const details: Record<string, unknown> =
+    metadata?.details && typeof metadata.details === 'object' ? metadata.details : {}
+  const targetUserId = typeof details.targetUserId === 'string' ? details.targetUserId : undefined
+
+  return {
+    id: row.id,
+    adminId: row.userId,
+    adminEmail: row.adminEmail || '',
+    action: metadata?.action || 'unknown',
+    targetUserId,
+    details,
+    timestamp: row.createdAt,
+  }
+}
+
+export interface AdminAuditLogQuery {
+  limit?: number
+  offset?: number
+  /** Exact action name, for example "credit_assignment". */
+  action?: string
+  /** Entries at or after this moment. */
+  from?: Date
+  /** Entries before this moment. */
+  before?: Date
+}
+
+export const AUDIT_LOG_PAGE_MAX = 200
+
+function auditLogConditions(query: AdminAuditLogQuery) {
+  const conditions = [isAuditRow]
+  if (query.action) conditions.push(sql`${creditTransactions.metadata} ->> 'action' = ${query.action}`)
+  if (query.from) conditions.push(gte(creditTransactions.createdAt, query.from))
+  if (query.before) conditions.push(lt(creditTransactions.createdAt, query.before))
+  return and(...conditions)
+}
+
+/**
+ * One page of the audit log, newest first, filtered on the server by action and date, with the
+ * number of entries that match. Each entry that names an account also carries that account's
+ * current email.
+ */
+export async function getAdminAuditLog(
+  query: AdminAuditLogQuery = {}
+): Promise<{ actions: AdminAuditLog[]; total: number }> {
+  const limit = Math.min(Math.max(query.limit ?? 50, 1), AUDIT_LOG_PAGE_MAX)
+  const offset = Math.max(query.offset ?? 0, 0)
+  const where = auditLogConditions(query)
+
+  const [rows, totalResult] = await Promise.all([
+    db
+      .select({
+        id: creditTransactions.id,
+        userId: creditTransactions.userId,
+        metadata: creditTransactions.metadata,
+        createdAt: creditTransactions.createdAt,
+        adminEmail: users.email,
+      })
+      .from(creditTransactions)
+      .leftJoin(users, eq(creditTransactions.userId, users.id))
+      .where(where)
+      .orderBy(desc(creditTransactions.createdAt), desc(creditTransactions.id))
+      .limit(limit)
+      .offset(offset),
+    db.select({ count: count() }).from(creditTransactions).where(where),
+  ])
+
+  const actions = rows.map(toAuditLogEntry)
+
+  const targetIds = [...new Set(actions.map((entry) => entry.targetUserId).filter((id): id is string => Boolean(id)))]
+  if (targetIds.length > 0) {
+    const targets = await db.select({ id: users.id, email: users.email }).from(users).where(inArray(users.id, targetIds))
+    const emailById = new Map(targets.map((target) => [target.id, target.email]))
+    for (const entry of actions) {
+      const email = entry.targetUserId ? emailById.get(entry.targetUserId) : undefined
+      if (email) entry.targetEmail = email
+    }
+  }
+
+  return { actions, total: Number(totalResult[0]?.count ?? 0) }
+}
+
+/** Every action name in the audit log with how many entries it has, most frequent first. */
+export async function getAdminAuditActionTypes(): Promise<Array<{ action: string; count: number }>> {
+  const rows = await db
     .select({
-      id: creditTransactions.id,
-      userId: creditTransactions.userId,
-      description: creditTransactions.description,
-      metadata: creditTransactions.metadata,
-      createdAt: creditTransactions.createdAt,
-      adminEmail: users.email
+      action: sql<string | null>`${creditTransactions.metadata} ->> 'action'`,
+      total: count(),
     })
     .from(creditTransactions)
-    .leftJoin(users, eq(creditTransactions.userId, users.id))
-    .where(sql`${creditTransactions.metadata} ->> 'adminAction' = 'true'`)
-    .orderBy(desc(creditTransactions.createdAt))
-    .limit(limit)
+    .where(isAuditRow)
+    .groupBy(sql`${creditTransactions.metadata} ->> 'action'`)
+    .orderBy(desc(count()))
 
-  // Transform to AdminAuditLog format
-  return actions.map(action => {
-    const metadata = action.metadata as {
-      action?: string
-      details?: Record<string, unknown>
-    } | null
-    const details = metadata?.details ?? {}
-    const targetUserId = typeof details.targetUserId === 'string' ? details.targetUserId : undefined
+  return rows.map((row) => ({ action: row.action || 'unknown', count: Number(row.total) || 0 }))
+}
 
+/**
+ * Audit log entries whose details hold `value` under `key`, oldest first. The campaign sender
+ * reads its own batch entries this way (key "campaignId") to see how far a campaign has got.
+ */
+export async function getAdminActionsByDetail(
+  key: string,
+  value: string,
+  limit: number = 500
+): Promise<Array<{ id: string; action: string; details: Record<string, unknown>; timestamp: Date }>> {
+  const rows = await db
+    .select({
+      id: creditTransactions.id,
+      metadata: creditTransactions.metadata,
+      createdAt: creditTransactions.createdAt,
+    })
+    .from(creditTransactions)
+    .where(and(isAuditRow, sql`${creditTransactions.metadata} -> 'details' ->> ${key}::text = ${value}::text`))
+    .orderBy(asc(creditTransactions.createdAt), asc(creditTransactions.id))
+    .limit(Math.min(Math.max(limit, 1), 2000))
+
+  return rows.map((row) => {
+    const metadata = row.metadata as { action?: string; details?: Record<string, unknown> } | null
+    const details: Record<string, unknown> =
+      metadata?.details && typeof metadata.details === 'object' ? metadata.details : {}
     return {
-      id: action.id,
-      adminId: action.userId,
-      adminEmail: action.adminEmail || '',
+      id: row.id,
       action: metadata?.action || 'unknown',
-      targetUserId,
       details,
-      timestamp: action.createdAt
+      timestamp: row.createdAt,
     }
   })
 }

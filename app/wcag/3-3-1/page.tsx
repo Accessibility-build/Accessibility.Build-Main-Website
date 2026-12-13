@@ -739,7 +739,7 @@ export default function WCAG331Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-3-1"
             content="error identification accessible form errors form validation aria-invalid aria-describedby error message error summary role alert aria-live live region inline validation WCAG 3.3.1 Level A form accessibility screen reader"
             maxItems={6}
           />

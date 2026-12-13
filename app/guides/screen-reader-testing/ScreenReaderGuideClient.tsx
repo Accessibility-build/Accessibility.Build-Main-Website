@@ -157,7 +157,32 @@ const checklistData: { title: string; items: string[] }[] = [
 /*  Main Component                                                             */
 /* -------------------------------------------------------------------------- */
 
-export default function ScreenReaderGuideClient({ byline }: { byline?: React.ReactNode }) {
+/**
+ * Usage figures from WebAIM's Screen Reader User Survey #11, already formatted
+ * ("55.0%"). The server page reads them from lib/data/screen-reader-survey-2026.json
+ * and passes them in, so no survey figure is typed in this file.
+ */
+export interface ScreenReaderUsage {
+  surveyName: string
+  surveyUrl: string
+  surveyPeriod: string
+  validResponses: string
+  /** Primary desktop or laptop screen reader. */
+  jawsPrimary: string
+  nvdaPrimary: string
+  voiceOverPrimary: string
+  narratorPrimary: string
+  /** Mobile or tablet screen readers commonly used. */
+  voiceOverMobile: string
+  talkBackMobile: string
+  /** Most common screen reader and browser combinations. */
+  jawsChrome: string
+  nvdaChrome: string
+  jawsEdge: string
+  nvdaFirefox: string
+}
+
+export default function ScreenReaderGuideClient({ byline, usage }: { byline?: React.ReactNode; usage: ScreenReaderUsage }) {
   const [activeSection, setActiveSection] = useState("introduction")
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean[]>>({})
 
@@ -361,57 +386,72 @@ export default function ScreenReaderGuideClient({ byline }: { byline?: React.Rea
                 sometimes rendering a site completely unusable.
               </p>
 
-              {/* Market share table */}
+              {/* Usage table: every figure comes from the `usage` prop */}
               <div>
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-4">
-                  Screen Reader Market Share
+                  Screen Reader Usage
                 </h3>
-                <div tabIndex={0} role="region" aria-label="Screen Reader Market Share" className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                <div tabIndex={0} role="region" aria-label="Screen reader usage in WebAIM's 2026 survey" className="relative overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <table className="w-full border-collapse text-sm">
+                    <caption className="sr-only">Screen reader usage in WebAIM&apos;s 2026 survey, with platform and cost</caption>
                     <thead>
                       <tr className="bg-slate-100 dark:bg-slate-800">
                         <th scope="col" className="text-left p-3 font-semibold text-slate-900 dark:text-white">Screen Reader</th>
                         <th scope="col" className="text-left p-3 font-semibold text-slate-900 dark:text-white">Platform</th>
                         <th scope="col" className="text-left p-3 font-semibold text-slate-900 dark:text-white">Cost</th>
-                        <th scope="col" className="text-left p-3 font-semibold text-slate-900 dark:text-white">Market Share</th>
+                        <th scope="col" className="text-left p-3 font-semibold text-slate-900 dark:text-white">Usage in the survey</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr className="border-b border-slate-200 dark:border-slate-700">
-                        <td className="p-3 font-medium text-slate-900 dark:text-white">JAWS</td>
+                        <th scope="row" className="p-3 text-left font-medium text-slate-900 dark:text-white">JAWS</th>
                         <td className="p-3 text-slate-700 dark:text-slate-300">Windows</td>
-                        <td className="p-3 text-slate-700 dark:text-slate-300">$90/yr or $1,000+</td>
-                        <td className="p-3 text-slate-700 dark:text-slate-300">~40%</td>
+                        <td className="p-3 text-slate-700 dark:text-slate-300">Home Annual $104.50/yr (US, non-commercial); Professional $1,003/yr</td>
+                        <td className="p-3 text-slate-700 dark:text-slate-300">Primary desktop reader for {usage.jawsPrimary}</td>
                       </tr>
                       <tr className="border-b border-slate-200 dark:border-slate-700">
-                        <td className="p-3 font-medium text-slate-900 dark:text-white">NVDA</td>
+                        <th scope="row" className="p-3 text-left font-medium text-slate-900 dark:text-white">NVDA</th>
                         <td className="p-3 text-slate-700 dark:text-slate-300">Windows</td>
                         <td className="p-3 text-slate-700 dark:text-slate-300">Free (open source)</td>
-                        <td className="p-3 text-slate-700 dark:text-slate-300">~30%</td>
+                        <td className="p-3 text-slate-700 dark:text-slate-300">Primary desktop reader for {usage.nvdaPrimary}</td>
                       </tr>
                       <tr className="border-b border-slate-200 dark:border-slate-700">
-                        <td className="p-3 font-medium text-slate-900 dark:text-white">VoiceOver</td>
+                        <th scope="row" className="p-3 text-left font-medium text-slate-900 dark:text-white">VoiceOver</th>
                         <td className="p-3 text-slate-700 dark:text-slate-300">macOS / iOS</td>
                         <td className="p-3 text-slate-700 dark:text-slate-300">Free (built-in)</td>
-                        <td className="p-3 text-slate-700 dark:text-slate-300">~15%</td>
+                        <td className="p-3 text-slate-700 dark:text-slate-300">Primary desktop reader for {usage.voiceOverPrimary}; used on mobile by {usage.voiceOverMobile}</td>
                       </tr>
                       <tr className="border-b border-slate-200 dark:border-slate-700">
-                        <td className="p-3 font-medium text-slate-900 dark:text-white">TalkBack</td>
+                        <th scope="row" className="p-3 text-left font-medium text-slate-900 dark:text-white">TalkBack</th>
                         <td className="p-3 text-slate-700 dark:text-slate-300">Android</td>
                         <td className="p-3 text-slate-700 dark:text-slate-300">Free (built-in)</td>
-                        <td className="p-3 text-slate-700 dark:text-slate-300">~10%</td>
+                        <td className="p-3 text-slate-700 dark:text-slate-300">Used on mobile by {usage.talkBackMobile}</td>
                       </tr>
                       <tr className="border-b border-slate-200 dark:border-slate-700">
-                        <td className="p-3 font-medium text-slate-900 dark:text-white">Narrator</td>
+                        <th scope="row" className="p-3 text-left font-medium text-slate-900 dark:text-white">Narrator</th>
                         <td className="p-3 text-slate-700 dark:text-slate-300">Windows</td>
                         <td className="p-3 text-slate-700 dark:text-slate-300">Free (built-in)</td>
-                        <td className="p-3 text-slate-700 dark:text-slate-300">~5%</td>
+                        <td className="p-3 text-slate-700 dark:text-slate-300">Primary desktop reader for {usage.narratorPrimary}</td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400 mt-2">
-                  Source: WebAIM Screen Reader User Survey (approximate figures based on primary screen reader usage)
+                  Source:{" "}
+                  <a href={usage.surveyUrl} className="underline hover:no-underline">
+                    {usage.surveyName}
+                  </a>{" "}
+                  ({usage.surveyPeriod}, {usage.validResponses} valid responses). Figures © WebAIM. They are shares of a
+                  self-selected survey sample, not market share, and mobile respondents could name more than one screen
+                  reader. JAWS prices are from the Vispero store in November 2026, as listed in our{" "}
+                  <Link href="/guides/nvda-vs-jaws" className="underline hover:no-underline">
+                    NVDA vs JAWS comparison
+                  </Link>
+                  . Every figure, compared with 2024, is in our{" "}
+                  <Link href="/research/screen-reader-survey-2026" className="underline hover:no-underline">
+                    2026 survey analysis
+                  </Link>
+                  .
                 </p>
               </div>
 
@@ -423,20 +463,24 @@ export default function ScreenReaderGuideClient({ byline }: { byline?: React.Rea
                 <InfoBox variant="info">
                   <p className="mb-2"><strong className="text-slate-900 dark:text-white">Each screen reader works best with a specific browser.</strong> Using the wrong pairing can produce misleading test results.</p>
                   <ul className="space-y-1 ml-4 list-disc">
-                    <li><strong>NVDA + Firefox</strong> -- Recommended starting point. The best free combination for comprehensive testing.</li>
-                    <li><strong>JAWS + Chrome or Edge</strong> -- The industry-standard enterprise pairing. JAWS also works well with Firefox.</li>
-                    <li><strong>VoiceOver + Safari</strong> -- Required on Apple platforms. Safari is the only browser that fully exposes macOS/iOS accessibility APIs to VoiceOver.</li>
-                    <li><strong>TalkBack + Chrome</strong> -- The standard pairing for Android mobile testing.</li>
+                    <li><strong>NVDA + Chrome:</strong> the recommended starting point. It is free, and in WebAIM&apos;s 2026 survey NVDA with Chrome ({usage.nvdaChrome}) was a more common pairing than NVDA with Firefox ({usage.nvdaFirefox}). Add Firefox when you have time for broader coverage.</li>
+                    <li><strong>JAWS + Chrome:</strong> the most common pairing in the survey ({usage.jawsChrome}). JAWS with Edge is next ({usage.jawsEdge}).</li>
+                    <li><strong>VoiceOver + Safari:</strong> required on Apple platforms. Safari is the only browser that fully exposes macOS/iOS accessibility APIs to VoiceOver.</li>
+                    <li><strong>TalkBack + Chrome:</strong> the standard pairing for Android mobile testing.</li>
                   </ul>
                 </InfoBox>
               </div>
 
               <InfoBox variant="tip">
                 <strong className="text-slate-900 dark:text-white">You do not need to test with every screen reader.</strong>{" "}
-                Start with NVDA + Firefox for the best free testing experience. This single combination
-                catches the vast majority of accessibility issues. Add VoiceOver testing when you need to
-                cover macOS or iOS. Add JAWS only when required by your organization&apos;s testing policy
-                or to reproduce a specific user-reported issue.
+                Start with NVDA and Chrome during development: it is free, quick to install and exposes
+                markup errors. Add JAWS with Chrome before release, especially for products used at work,
+                in government or in education, where JAWS is common. Add VoiceOver with Safari on iPhone
+                for anything people use on mobile. The order follows our{" "}
+                <Link href="/guides/nvda-vs-jaws" className="text-blue-600 dark:text-blue-400 underline hover:no-underline">
+                  NVDA vs JAWS comparison
+                </Link>
+                .
               </InfoBox>
             </section>
 
@@ -454,7 +498,7 @@ export default function ScreenReaderGuideClient({ byline }: { byline?: React.Rea
                 <p className="text-slate-600 dark:text-slate-400">
                   NVDA (NonVisual Desktop Access) is a free, open-source screen reader for Windows.
                   It is the recommended starting point for developers new to screen reader testing because
-                  it costs nothing, receives frequent updates, and pairs excellently with Firefox.
+                  it costs nothing, receives frequent updates, and works with Chrome and Firefox.
                 </p>
 
                 <div>
@@ -550,14 +594,14 @@ export default function ScreenReaderGuideClient({ byline }: { byline?: React.Rea
               <ScreenReaderCard
                 name="JAWS"
                 platform="Windows"
-                cost="$90/year"
+                cost="From $104.50/year"
                 icon={<Monitor className="h-6 w-6 text-blue-600 dark:text-blue-400" />}
                 downloadUrl="https://www.freedomscientific.com/products/software/jaws/"
               >
                 <p className="text-slate-600 dark:text-slate-400">
-                  JAWS (Job Access With Speech) by Freedom Scientific is the most widely used commercial
-                  screen reader, holding approximately 40% of the desktop screen reader market. It is the
-                  industry standard in enterprise and government environments and includes advanced scripting
+                  JAWS (Job Access With Speech) by Freedom Scientific is the primary desktop screen reader
+                  for {usage.jawsPrimary} of respondents in WebAIM&apos;s 2026 survey, more than any other. It is
+                  common at work, in government and in education, and includes advanced scripting
                   capabilities for customizing behavior on specific applications and websites.
                 </p>
 

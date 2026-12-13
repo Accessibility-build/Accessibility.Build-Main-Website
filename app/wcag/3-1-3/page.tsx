@@ -546,7 +546,7 @@ export default function WCAG313Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-1-3"
             content="unusual words jargon idioms definitions glossary dfn element description list plain language reading level abbreviations readable understandable WCAG 3.1.3 Level AAA"
             maxItems={6}
           />

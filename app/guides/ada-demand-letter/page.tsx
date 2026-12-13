@@ -1,6 +1,9 @@
 import Link from "next/link"
 import { GuideShell, GuideTable, guideMetadata } from "@/components/guides/guide-shell"
 import type { FaqItem } from "@/components/seo/faq-section"
+import { SourcesList } from "@/components/compliance/sources-list"
+import { FEDERAL_WEBSITE_LAWSUITS } from "@/lib/data/site-facts"
+import { SHARED_SOURCES, lawSource, rulingSource, type PageSource } from "@/lib/data/sources"
 
 // Buyer-intent page: people search for this after a letter arrives, the moment an audit
 // is actually needed. Legal facts: ADA Title III private remedies are injunctive relief
@@ -76,6 +79,35 @@ const sections = [
   { id: "mistakes", title: "Mistakes that make it worse" },
   { id: "audit", title: "Where an audit helps" },
   { id: "after", title: "After it is resolved" },
+  { id: "sources", title: "Sources" },
+]
+
+// Every URL below is already used on this site for the same statute or figure:
+// the helpers read them from the laws tracker and the lawsuit tracker, the DOJ
+// guidance link is the one on /compliance/ada, and the UsableNet tracker link
+// is the one on /tools/overlay-detector. The 21-day answer deadline (FRCP
+// 12(a)(1)(A)(i)) has no source link in the repo, so it is cited in the text
+// by rule number only.
+const pageSources: PageSource[] = [
+  lawSource("ada-title-iii", "ADA.gov, introduction to the ADA", "Title III covers businesses open to the public"),
+  {
+    label: "US Department of Justice, guidance on web accessibility and the ADA (ADA.gov)",
+    href: "https://www.ada.gov/resources/web-guidance/",
+    note: "Published 18 March 2022",
+  },
+  lawSource(
+    "california-unruh",
+    "California Civil Code section 51, Unruh Civil Rights Act (leginfo)",
+    "The $4,000 minimum per violation is in section 52(a)",
+  ),
+  { ...SHARED_SOURCES.seyfarth2025, note: `Source of the ${FEDERAL_WEBSITE_LAWSUITS.year} federal filing count` },
+  {
+    label: "UsableNet, ADA website compliance lawsuit tracker",
+    href: "https://info.usablenet.com/ada-website-compliance-lawsuit-tracker",
+    note: "Source of the October 2026 monthly figures",
+  },
+  rulingSource("accessiBe", "Federal Trade Commission, final order against accessiBe (22 April 2025)"),
+  SHARED_SOURCES.lawsuitTracker,
 ]
 
 export default function AdaDemandLetterGuidePage() {
@@ -162,10 +194,12 @@ export default function AdaDemandLetterGuidePage() {
         </tbody>
       </GuideTable>
       <p>
-        Website claims are common. Seyfarth Shaw counted 3,117 website accessibility lawsuits in US federal
-        courts in 2025, 27% more than in 2024, and many more cases are filed in New York and California state
-        courts. See the <Link href="/research/accessibility-lawsuits">accessibility lawsuit tracker</Link> for
-        the current figures.
+        Website claims are common. <a href={FEDERAL_WEBSITE_LAWSUITS.sourceUrl}>Seyfarth Shaw</a> counted{" "}
+        {FEDERAL_WEBSITE_LAWSUITS.countLabel} website accessibility lawsuits in US federal courts in{" "}
+        {FEDERAL_WEBSITE_LAWSUITS.year}, {FEDERAL_WEBSITE_LAWSUITS.changePercent}% more than the year before, and
+        many more cases are filed in New York and California state courts. See the{" "}
+        <Link href="/research/accessibility-lawsuits">accessibility lawsuit tracker</Link> for the current
+        figures.
       </p>
 
       <h2 id="what-it-claims">What the letter usually claims</h2>
@@ -301,6 +335,8 @@ export default function AdaDemandLetterGuidePage() {
         For the wider legal picture, see the <Link href="/compliance/ada">ADA website compliance guide</Link> and,
         for California, the <Link href="/compliance/california">Unruh Act and California guide</Link>.
       </p>
+
+      <SourcesList sources={pageSources} headingId="sources" className="mt-10" />
     </GuideShell>
   )
 }

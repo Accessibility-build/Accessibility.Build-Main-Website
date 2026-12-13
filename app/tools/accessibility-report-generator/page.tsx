@@ -11,7 +11,7 @@ import { clampDescription } from "@/lib/metadata"
 export const metadata: Metadata = {
   title: "Accessibility Report Generator | PDF & Excel",
   description:
-    clampDescription("Generate professional accessibility audit reports in PDF, Excel, HTML, or Markdown format. Import violation data or create reports manually with our free report generator."),
+    clampDescription("Build an accessibility audit report from axe-core results or your own findings, then export it as PDF, Excel, HTML, or Markdown. Free, no account needed."),
   keywords: [
     "accessibility report generator",
     "accessibility audit report",
@@ -27,8 +27,8 @@ export const metadata: Metadata = {
     "free accessibility report tool"
   ],
   openGraph: {
-    title: "Accessibility Report Generator - Professional PDF & Excel Reports",
-    description: "Generate professional accessibility audit reports in PDF, Excel, HTML, or Markdown format. Free tool for creating compliance reports.",
+    title: "Accessibility Report Generator: PDF, Excel, HTML and Markdown",
+    description: "Build an accessibility audit report from axe-core results or your own findings, and export it as PDF, Excel, HTML, or Markdown.",
     type: "website",
     url: "https://accessibility.build/tools/accessibility-report-generator",
     images: [
@@ -42,8 +42,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Accessibility Report Generator - Professional Reports",
-    description: "Generate professional accessibility audit reports in multiple formats. Free tool.",
+    title: "Accessibility Report Generator: PDF, Excel, HTML, Markdown",
+    description: "Build an accessibility audit report from axe-core results or your own findings. Free tool.",
     images: ["https://accessibility.build/images/tools/report-generator-og.png"]
   },
   alternates: {
@@ -67,17 +67,17 @@ const faqs: FaqItem[] = [
   {
     question: "What formats can I export accessibility reports in?",
     answer:
-      "You can export as PDF for a professional layout to hand to a client or stakeholder, Excel for detailed data across multiple sheets that a team can filter and assign, HTML for publishing on an intranet, or Markdown for a repository or docs site. Every format includes the summary statistics, the detailed violation listings, and the recommendations, so the choice is about who is reading it rather than what it contains.",
+      "Four. HTML and Markdown carry the whole report: the summary by severity and the full violation listing. HTML suits an intranet page and Markdown suits a repository or docs site. Excel gives a summary sheet and a violations sheet that a team can filter and assign. The PDF is a landscape table of the violations with the report details at the top, and long descriptions wrap rather than being cut short. The Excel and PDF files also carry each finding's reference link in its own column.",
   },
   {
     question: "Can I import violation data from other tools?",
     answer:
-      "Yes. The generator accepts violation data from JSON files, including the output formats produced by axe-core, WAVE, and other common testing tools. Importing means you do not retype findings, which is where transcription errors normally creep in. You can also build a report manually if your findings came from a manual audit rather than a scanner, which is usually the case for the more serious issues.",
+      "Yes, two kinds of file. It reads axe-core results saved as JSON, and the CSV file you can download from our URL Accessibility Auditor. On import, axe rule tags such as wcag143 become named success criteria such as 1.4.3 Contrast (Minimum), and each rule's help link is kept as a reference, apart from the fix. Items the auditor marked as needing review are left out because they are not confirmed violations. Other tools' formats are not read yet, and the tool says so plainly if a file cannot be used. You can also build a report by hand if your findings came from a manual audit rather than a scanner, which is usually the case for the more serious issues.",
   },
   {
     question: "What information is included in the report?",
     answer:
-      "Organisation and scope details, summary statistics broken down by severity (critical, serious, moderate, and minor), the detailed violation listing with the WCAG success criterion each one maps to, recommendations, and suggested next steps. Every section is editable, so you can cut what does not apply and expand what matters to your audience.",
+      "The organisation, the website and the report date, summary statistics broken down by severity (critical, serious, moderate, and minor), and the violation listing. Each violation carries its description, its severity, the WCAG success criteria it maps to by number and name, the number of elements affected, a suggested fix where you have one, and a reference link where the source supplied one. You can add, remove and reword violations before you export.",
   },
   {
     question: "How should I set severity on each finding?",
@@ -111,7 +111,7 @@ export default function AccessibilityReportGeneratorPage() {
     <>
       <AccessibilityToolStructuredData
         name="Accessibility Report Generator"
-        description="Generate professional accessibility audit reports in PDF, Excel, HTML, or Markdown format. Import violation data or create reports manually."
+        description="Build an accessibility audit report from axe-core results or your own findings, and export it as PDF, Excel, HTML, or Markdown."
         url="https://accessibility.build/tools/accessibility-report-generator"
         applicationCategory="DeveloperApplication"
         operatingSystem="Web Browser"
@@ -134,21 +134,21 @@ export default function AccessibilityReportGeneratorPage() {
               Accessibility Report Generator
             </h1>
             <p className="text-xl text-muted-foreground mb-8">
-              Create professional accessibility audit reports in minutes. 
-              Generate PDF, Excel, HTML, or Markdown reports with customizable content and branding.
+              Turn a list of accessibility findings into a report you can hand over.
+              Enter violations by hand or import them, then export as PDF, Excel, HTML, or Markdown.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-green-500" />
-                <span>Multiple Export Formats</span>
+                <CheckCircle className="w-4 h-4 text-green-500" aria-hidden="true" />
+                <span>PDF, Excel, HTML and Markdown</span>
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-blue-500" />
-                <span>Data Import Support</span>
+                <CheckCircle className="w-4 h-4 text-blue-500" aria-hidden="true" />
+                <span>Imports axe-core JSON and auditor CSV</span>
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-purple-500" />
-                <span>Professional Templates</span>
+                <CheckCircle className="w-4 h-4 text-purple-500" aria-hidden="true" />
+                <span>Findings mapped to WCAG criteria</span>
               </div>
             </div>
           </div>
@@ -163,29 +163,32 @@ export default function AccessibilityReportGeneratorPage() {
               </CardHeader>
               <CardContent>
                 <CardDescription>
-                  Import violation data from JSON files or manually enter violations with full control
+                  Import axe-core results as JSON or the CSV from our URL Accessibility Auditor, or enter
+                  violations by hand
                 </CardDescription>
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
-                <FileSpreadsheet className="w-8 h-8 text-green-600 mb-2" />
-                <CardTitle className="text-lg">Multiple Formats</CardTitle>
+                <FileSpreadsheet className="w-8 h-8 text-green-600 mb-2" aria-hidden="true" />
+                <CardTitle className="text-lg">Four Formats</CardTitle>
               </CardHeader>
               <CardContent>
                 <CardDescription>
-                  Export to PDF (professional layout), Excel (detailed data), HTML, or Markdown
+                  Export to PDF, Excel, HTML, or Markdown. Long descriptions wrap in the PDF instead of being
+                  cut short
                 </CardDescription>
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
-                <FileText className="w-8 h-8 text-purple-600 mb-2" />
-                <CardTitle className="text-lg">Customizable Reports</CardTitle>
+                <FileText className="w-8 h-8 text-purple-600 mb-2" aria-hidden="true" />
+                <CardTitle className="text-lg">Readable Findings</CardTitle>
               </CardHeader>
               <CardContent>
                 <CardDescription>
-                  Add recommendations, next steps, and customize all report sections to your needs
+                  Rule tags become named WCAG success criteria, and each rule&apos;s help link is kept as a
+                  reference, apart from the fix
                 </CardDescription>
               </CardContent>
             </Card>
@@ -340,7 +343,7 @@ export default function AccessibilityReportGeneratorPage() {
 
           {/* Related Content */}
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/accessibility-report-generator"
               content="accessibility report generator audit report WCAG 2.2 violation severity critical serious moderate minor VPAT accessibility conformance report ACR PDF Excel export remediation"
               title="Related Tools & Resources"
               maxItems={4}

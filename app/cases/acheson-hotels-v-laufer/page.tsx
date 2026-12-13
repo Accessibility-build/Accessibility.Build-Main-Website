@@ -207,7 +207,7 @@ export default async function AchesonLauferCasePage() {
         </header>
 
         <div className="container-wide">
-          <div className="mx-auto grid max-w-6xl gap-x-12 py-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-x-12 py-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
             <CaseToc entries={TOC} />
             <div className="min-w-0 space-y-14">
               <CaseScopeSummary
@@ -949,7 +949,7 @@ export default async function AchesonLauferCasePage() {
 
               <CaseComments caseSlug={CASE_SLUG} caseTitle="Acheson Hotels v. Laufer" initialComments={comments} />
 
-              <RelatedContent
+              <RelatedContent excludeUrl="/cases/acheson-hotels-v-laufer"
                 content="ADA tester standing hotel reservation website accessibility Supreme Court mootness"
                 title="Related reading"
                 maxItems={4}

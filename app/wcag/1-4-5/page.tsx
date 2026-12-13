@@ -599,7 +599,7 @@ export default function WCAG145Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/1-4-5"
             content="images of text real text web fonts logotype exception essential presentation customizable banner image text alt text pixelated zoom font-face styled headings WCAG 1.4.5 Level AA distinguishable"
             maxItems={6}
           />

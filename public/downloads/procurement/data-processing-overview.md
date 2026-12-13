@@ -4,8 +4,10 @@ This outline supports procurement discussion. Final obligations depend on the ac
 
 ## Business role
 
-- Accessibility.build is operated by KHUSHWANT PARIHAR as a sole proprietorship, with registered principal place of business in Beawar, Rajasthan, India.
-- GSTIN: 08FGIPP1206G1ZH (regular registration).
+- Accessibility.build is operated by ACCESSIBILITY BUILD, a partnership firm established on 1 October 2026 and registered as a micro enterprise under Udyam (UDYAM-RJ-41-0020390, certificate dated 28 November 2026).
+- Registered office: 318, Near Bus Stand, Chawandiya Kalan, Jaitaran, Beawar, Rajasthan, 306305, India. Main office: Bengaluru, Karnataka, India.
+- Founder Khushwant Parihar leads the practice and is the named practitioner responsible for delivery.
+- Tax registration details are stated on the statement of work and invoice.
 - The controller/processor relationship depends on the feature and engagement.
 - Client instructions and permitted purposes must be documented when Accessibility.build acts as a processor.
 

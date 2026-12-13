@@ -2,23 +2,8 @@
 
 import { useMemo } from "react";
 import NextLink from "next/link";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Line,
-  LineChart,
-  ReferenceArea,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { LazyRecharts, chartLegendText } from "@/components/research/lazy-recharts";
 import { Brain, Eye, TriangleAlert } from "lucide-react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { ChartSection } from "@/components/research/chart-section";
 import { MethodologySection } from "@/components/research/methodology-section";
 import {
@@ -235,7 +220,12 @@ export function DisabilityStatisticsClient({
     );
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
+    // jspdf is fetched on the first click, so it is not in the page's first load.
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import("jspdf"),
+      import("jspdf-autotable"),
+    ]);
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text("US Disability Prevalence", 14, 20);
@@ -355,6 +345,8 @@ export function DisabilityStatisticsClient({
             role="img"
             aria-label={`Bar chart of disability prevalence among United States adults in ${data.dataYear}. Cognitive is highest at ${cognitive?.prevalence}%, followed by mobility at 12.2%, independent living at 7.7%, hearing at 6.2%, vision at 5.5%, and self-care at 3.6%.`}
           >
+            <LazyRecharts>
+              {({ ResponsiveContainer, Bar, BarChart, CartesianGrid, Cell, Tooltip, XAxis, YAxis }) => (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={byType}
@@ -401,6 +393,8 @@ export function DisabilityStatisticsClient({
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+              )}
+            </LazyRecharts>
           </div>
         </ChartSection>
       </section>
@@ -443,6 +437,8 @@ export function DisabilityStatisticsClient({
             role="img"
             aria-label={`Line chart of disability prevalence among United States adults from 2016 to 2022 by type. Cognitive disability rises from ${first.cognitive}% to ${last.cognitive}% and is the largest increase. All series dip in 2020 because of a change in survey data collection, then recover.`}
           >
+            <LazyRecharts>
+              {({ ResponsiveContainer, CartesianGrid, Legend, Line, LineChart, ReferenceArea, Tooltip, XAxis, YAxis }) => (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={data.trend}
@@ -487,7 +483,7 @@ export function DisabilityStatisticsClient({
                     );
                   }}
                 />
-                <Legend />
+                <Legend formatter={(value) => chartLegendText(value)} />
                 {SERIES.map((series) => (
                   <Line
                     key={series.id}
@@ -501,6 +497,8 @@ export function DisabilityStatisticsClient({
                 ))}
               </LineChart>
             </ResponsiveContainer>
+              )}
+            </LazyRecharts>
           </div>
         </ChartSection>
       </section>

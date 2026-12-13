@@ -636,7 +636,7 @@ export default function WCAG135Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/1-3-5"
             content="identify input purpose autocomplete attribute autofill tokens input purposes form fields user information shipping billing section cc-number cognitive accessibility personalization WCAG 1.3.5 Level AA adaptable"
             maxItems={6}
           />

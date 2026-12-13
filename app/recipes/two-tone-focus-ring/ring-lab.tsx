@@ -61,7 +61,7 @@ export function RingLab() {
   const slider = "h-11 w-full cursor-pointer accent-slate-900 dark:accent-white"
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="min-w-0 space-y-5">
         <div>
           <label htmlFor={ids.l} className="flex justify-between text-sm font-medium text-slate-900 dark:text-white">
@@ -159,7 +159,7 @@ export function RingLab() {
           className="flex min-h-56 flex-wrap items-center justify-center gap-6 rounded-3xl p-8 ring-1 ring-inset ring-black/10 dark:ring-white/15"
           style={{ background, color: readableOn(background) }}
         >
-          <p className="sr-only">Both buttons are drawn as if focused. You can also Tab to them.</p>
+          <p className="sr-only">Both buttons are drawn as if focused. You can also Tab to them; real focus underlines the label.</p>
           <button type="button" className={cn("min-h-11 rounded-full bg-white px-5 text-sm font-semibold text-slate-900", styles.bluePreview, styles.blue)}>
             Single blue ring
           </button>

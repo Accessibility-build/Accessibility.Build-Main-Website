@@ -17,7 +17,40 @@ import {
 import { Button } from "@/components/ui/button"
 import { BreadcrumbStructuredData, FAQStructuredData } from "@/components/seo/structured-data"
 import { PageByline } from "@/components/seo/page-byline"
+import { SourcesList } from "@/components/compliance/sources-list"
 import { clampDescription } from "@/lib/metadata"
+import { lawSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
+import { DATES, TITLE_II_REVIEWED_ISO } from "@/lib/title-ii/data"
+
+// Title II dates and the status of the court challenge are read from
+// lib/title-ii/data.ts, the same file the ADA Title II hub uses.
+const usDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  })
+
+const titleIILargeDate = usDate(DATES.large.iso)
+const titleIISmallDate = usDate(DATES.small.iso)
+const nfbCheckedOn = usDate(TITLE_II_REVIEWED_ISO)
+
+// One sentence on the challenge to the extension, reused in the copy below.
+const nfbChallengeSentence = `The National Federation of the Blind is challenging the extension in NFB v. DOJ (D. Md. No. 1:26-cv-02007), and we found no ruling as of ${nfbCheckedOn}, so a court could still restore one or both of the earlier dates.`
+
+const sources: PageSource[] = [
+  { ...SHARED_SOURCES.titleIIRule, note: "WCAG 2.1 Level A and AA for state and local government web content and mobile apps, including public schools, colleges and universities" },
+  { ...SHARED_SOURCES.titleIIDates, note: `Compliance dates of ${titleIILargeDate} and ${titleIISmallDate}` },
+  { ...SHARED_SOURCES.titleIIExceptions, note: "The five exceptions" },
+  { ...SHARED_SOURCES.titleIIInterimRule, note: "Moved both dates back one year; the standard, scope and exceptions are unchanged" },
+  { ...SHARED_SOURCES.nfbComplaint, note: "The challenge to the extension" },
+  SHARED_SOURCES.titleIIFactSheet,
+  lawSource("ada-title-iii", "ADA.gov, introduction to the ADA", "Title III covers private schools and universities"),
+  SHARED_SOURCES.wcag21,
+  SHARED_SOURCES.titleIIHub,
+  SHARED_SOURCES.deadlinesCalendar,
+]
 
 export const metadata = {
   title: "Education & EdTech Accessibility Compliance",
@@ -72,8 +105,7 @@ const legalExposure = [
   {
     icon: Gavel,
     title: "The DOJ Title II web rule — hard deadlines for public education",
-    description:
-      "In April 2024, the DOJ finalized its ADA Title II regulation requiring the web content and mobile apps of state and local government entities — including public school districts, community colleges, and state universities — to conform to WCAG 2.1 Level AA. The original deadlines were April 24, 2026 for entities serving populations of 50,000 or more and April 26, 2027 for smaller entities and special districts. In April 2026, a DOJ Interim Final Rule extended those deadlines by one year, to April 26, 2027 and April 26, 2028 respectively. The standard, scope, and exceptions did not change — only the dates. Treat the original timeline as your internal target: OCR complaints, private Section 504 suits, and state laws did not pause.",
+    description: `In April 2024, the DOJ finalized its ADA Title II regulation requiring the web content and mobile apps of state and local government entities, including public school districts, community colleges, and state universities, to conform to WCAG 2.1 Level AA. The original deadlines were April 24, 2026 for entities serving populations of 50,000 or more and April 26, 2027 for smaller entities and special districts. In April 2026, a DOJ Interim Final Rule extended those deadlines by one year, to ${titleIILargeDate} and ${titleIISmallDate} respectively. The standard, scope, and exceptions did not change, only the dates. ${nfbChallengeSentence} OCR complaints, private Section 504 suits, and state laws were never paused, so keep remediating.`,
   },
   {
     icon: Scale,
@@ -91,7 +123,7 @@ const legalExposure = [
     icon: CalendarClock,
     title: "The exceptions are narrower than they look",
     description:
-      "The Title II rule exempts certain archived web content, preexisting electronic documents, and individualized password-protected documents — but the exceptions collapse exactly when it matters. Password-protected course content (an LMS course, for example) loses its exception once a student with a relevant disability enrolls in the class, and any archived or preexisting document must be made accessible on request as a matter of effective communication. Planning around the exceptions rather than the rule is how institutions end up remediating a semester's content in two weeks.",
+      "The Title II rule lists five exceptions (28 CFR 35.201): archived web content, older PDFs and office documents, content posted by third parties, secured documents about one specific person, and older social media posts. Each has a catch. An older document loses its exception if anyone still uses it to apply for, get access to, or take part in a service, program or activity, so a syllabus or form still in use is covered. Content a vendor posts for you under contract is not third-party content. None of the five covers course content in a learning management system, password-protected or not, so course pages, documents and video are covered from your compliance date like any other web content. Planning around the exceptions rather than the rule is how institutions end up remediating a semester's content in two weeks.",
   },
 ]
 
@@ -172,16 +204,14 @@ const roadmap = [
   },
   {
     step: "Institutionalize before the deadline",
-    detail:
-      "Adopt a formal digital accessibility policy, name a coordinator, publish an accessibility statement with a working barrier-report channel, and schedule recurring audits. With Title II deadlines now at April 2027 and April 2028 after the extension, institutions that treat the original 2026 date as their internal target will clear the real one with room to spare — and be defensible in any OCR complaint filed meanwhile.",
+    detail: `Adopt a formal digital accessibility policy, name a coordinator, publish an accessibility statement with a working barrier-report channel, and schedule recurring audits. The Title II compliance dates are ${titleIILargeDate} and ${titleIISmallDate} after the extension, and a court ruling could still move them earlier. An institution with a policy, a coordinator and a dated remediation record is ready for either outcome and has evidence to show in any OCR complaint filed meanwhile.`,
   },
 ]
 
 const faqs = [
   {
     question: "What are the current ADA Title II deadlines for schools and universities?",
-    answer:
-      "Under the DOJ's 2024 final rule, public entities serving populations of 50,000 or more originally had until April 24, 2026, and smaller entities and special district governments until April 26, 2027, to conform web content and mobile apps to WCAG 2.1 Level AA. In April 2026, a DOJ Interim Final Rule extended those deadlines by one year — to April 26, 2027 and April 26, 2028. The technical standard and scope are unchanged, and OCR complaints and private lawsuits continue in the meantime, so the extension is breathing room, not a pause.",
+    answer: `Under the DOJ's 2024 final rule, public entities serving populations of 50,000 or more originally had until April 24, 2026, and smaller entities and special district governments until April 26, 2027, to conform web content and mobile apps to WCAG 2.1 Level AA. In April 2026, a DOJ Interim Final Rule extended those deadlines by one year, to ${titleIILargeDate} and ${titleIISmallDate}. The technical standard and scope are unchanged. ${nfbChallengeSentence} OCR complaints and private lawsuits continue in the meantime, so the extension is breathing room, not a pause.`,
   },
   {
     question: "Do private schools and universities have to comply with WCAG too?",
@@ -191,7 +221,7 @@ const faqs = [
   {
     question: "Is password-protected course content in the LMS exempt from the Title II rule?",
     answer:
-      "Only conditionally, and the exemption is fragile. The rule's exceptions for certain password-protected course content and preexisting documents stop applying once a student with a relevant disability enrolls in the course — at which point the content must be made accessible, on a tight timeline, mid-semester. Because institutions rarely know in advance which courses will need it, the only operationally sane approach is to author new course content accessibly by default and remediate high-enrollment courses proactively.",
+      "No exception in the rule covers it. 28 CFR 35.201 lists five exceptions: archived web content, older PDFs and office documents, content posted by third parties, secured documents about one specific person, and older social media posts. A password-protected course is none of these, so its pages, documents and video are covered from the institution's compliance date like any other web content. Course documents posted before that date do not escape through the older-documents exception either, because it ends when a document is still used to take part in a program or activity. The practical approach is to author new course content accessibly by default and remediate high-enrollment courses first.",
   },
   {
     question: "What happens when someone files an OCR complaint about our website?",
@@ -290,10 +320,11 @@ export default function EducationIndustryPage() {
           <p>
             The upside mirrors the risk. Accessible course design — captions, structured documents, flexible
             interaction — measurably helps students who are multilingual, studying in noisy environments, or learning
-            with ADHD and dyslexia. Institutions that fix their content pipelines see fewer accommodation escalations,
-            faster course production, and stronger positions in the OCR complaint statistics we track alongside{" "}
+            with ADHD and dyslexia. Institutions that fix their content pipelines see fewer accommodation escalations
+            and faster course production, and they are better placed if an OCR complaint arrives. Private lawsuits
+            are followed in our{" "}
             <Link href="/research/accessibility-lawsuits" className="text-primary underline underline-offset-2 hover:decoration-2">
-              accessibility litigation
+              accessibility lawsuit tracker
             </Link>
             .
           </p>
@@ -325,11 +356,15 @@ export default function EducationIndustryPage() {
           })}
         </div>
         <p className="text-sm text-muted-foreground text-center mt-6 max-w-2xl mx-auto">
-          Deep dive: our analysis of the{" "}
+          To find which date applies to your institution and follow the court challenge, use the{" "}
+          <Link href="/compliance/title-ii" className="text-primary underline underline-offset-2 hover:decoration-2">
+            ADA Title II hub
+          </Link>
+          . Our guide to the{" "}
           <Link href="/guides/doj-title-ii-deadline-extension" className="text-primary underline underline-offset-2 hover:decoration-2">
             DOJ Title II deadline extension
           </Link>{" "}
-          — what changed, what didn&apos;t, and why you shouldn&apos;t slow down.
+          covers what changed and what did not.
         </p>
       </section>
 
@@ -455,6 +490,12 @@ export default function EducationIndustryPage() {
           ))}
         </div>
       </section>
+
+      <SourcesList
+        sources={sources}
+        intro="The Title II standard, dates, exceptions and the status of the court challenge on this page come from these documents."
+        className="max-w-4xl mx-auto mb-16"
+      />
 
       {/* CTA */}
       <div className="max-w-4xl mx-auto bg-primary/5 rounded-2xl p-8 border border-primary/20">

@@ -1386,7 +1386,7 @@ export default function UsingAriaGuidePage() {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/using-aria"
                 content="how to use aria wai-aria aria roles states properties five rules of aria when not to use aria no aria is better than bad aria aria-label aria-labelledby aria-describedby accessible name computation aria-hidden landmark roles banner navigation main complementary contentinfo aria live regions role status role alert 4.1.2 name role value 1.3.1 info and relationships 4.1.3 status messages 2.5.3 label in name semantic html accessibility tree screen reader"
                 title="Related Guides & References"
                 maxItems={6}

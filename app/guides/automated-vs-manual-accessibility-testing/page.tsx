@@ -22,10 +22,10 @@ import {
 import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
 
 const pageTitle = "Automated vs Manual Accessibility Testing"
-const pageDescription =
-  "Automated tools catch roughly 30-40% of WCAG issues; manual testing finds the rest. What each method catches, misses, and how to combine them in one workflow."
+const pageDescription = `In our benchmark, automated checkers found ${AUTOMATED_COVERAGE.benchmarkRange} of seeded WCAG defects. What each method catches and misses, and how to combine them.`
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -85,7 +85,7 @@ const faqs = [
   {
     question: "What percentage of accessibility issues can automated testing find?",
     answer:
-      "Commonly cited industry estimates put automated detection at roughly 30-40% of WCAG issues, though the true figure depends on how you count. Studies that measure by distinct success criteria tend to land in that range, while Deque has reported that axe-core rules can surface a higher share (around 57%) when measured by issue volume, because the failures automation catches — like missing alt attributes and low contrast — occur very frequently. The consistent finding across studies is that a meaningful majority of issue types require human judgment, so no automated tool can verify full WCAG conformance on its own.",
+      `There is no single figure, because it depends on how you count. ${AUTOMATED_COVERAGE.sentence} ${AUTOMATED_COVERAGE.byVolumeCaveat} A share by volume comes out higher than a share of criteria because the failures automation catches, such as missing alt attributes and low contrast, are also the most frequent ones. No automated tool can verify full WCAG conformance on its own.`,
   },
   {
     question: "Can automated testing replace manual accessibility audits?",
@@ -171,10 +171,10 @@ export default function AutomatedVsManualTestingGuidePage() {
                 Catches
               </h1>
               <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Automated scanners are fast, cheap, and tireless — and they
-                still miss most of what makes a site unusable for people with
-                disabilities. Here is an honest breakdown of what each method
-                catches, what it misses, and how to combine them.
+                Automated scanners are fast, cheap and tireless, and they
+                still miss much of what makes a site unusable for people with
+                disabilities. Here is what each method catches, what it
+                misses, and how to combine them.
               </p>
               <PageByline route="/guides/automated-vs-manual-accessibility-testing" variant="hero" align="center" />
             </div>
@@ -188,18 +188,39 @@ export default function AutomatedVsManualTestingGuidePage() {
               </h2>
               <div className="prose prose-slate dark:prose-invert max-w-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The most commonly cited industry estimate is that automated
-                  tools detect roughly <strong>30-40% of WCAG issues</strong>.
-                  It is worth being honest about where that number comes from:
-                  it is an estimate range, not a single definitive study, and
-                  the answer depends heavily on how you count. Measured by
-                  distinct WCAG success criteria that can be fully verified by
-                  a machine, coverage sits near the low end. Measured by raw
-                  issue volume, it can look higher — Deque, the maker of axe,
-                  has reported that axe-core rules surfaced about 57% of
-                  issues by volume in its own dataset, largely because the
+                  There is no single figure, because the answer depends on how
+                  you count. We measured it ourselves: in our{" "}
+                  <Link href={AUTOMATED_COVERAGE.benchmarkRoute}>
+                    testing tools benchmark
+                  </Link>
+                  , four checkers were run against one page seeded with{" "}
+                  {AUTOMATED_COVERAGE.benchmarkSeededDefects} known WCAG
+                  defects, and each found between{" "}
+                  <strong>
+                    {AUTOMATED_COVERAGE.benchmarkLowPercent}% and{" "}
+                    {AUTOMATED_COVERAGE.benchmarkHighPercent}% of them
+                  </strong>
+                  , depending on the tool.{" "}
+                  {AUTOMATED_COVERAGE.benchmarkFoundByNonePercent}% of the
+                  defects were found by none. That is a share of seeded defects
+                  on one test page, not a share of the issues on real sites.
+                </p>
+                <p className="text-muted-foreground leading-relaxed mb-4">
+                  Counted by issue volume across real audits, the picture
+                  changes.{" "}
+                  <a href={AUTOMATED_COVERAGE.dequeUrl}>
+                    Deque&apos;s 2021 study
+                  </a>{" "}
+                  found that axe covered{" "}
+                  {AUTOMATED_COVERAGE.dequeByVolumePercent}% of issues by
+                  volume across more than 2,000 audits, largely because the
                   failures automation catches best (missing alt text, low
-                  contrast, unlabeled fields) are also the most numerous.
+                  contrast, unlabeled fields) are also the most numerous. Those
+                  issues fell under only{" "}
+                  {AUTOMATED_COVERAGE.dequeCriteriaCovered} of{" "}
+                  {AUTOMATED_COVERAGE.dequeCriteriaTotal} success criteria, so
+                  a volume figure says little about the criteria that need
+                  human judgement.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Under any counting method, the conclusion is the same: a
@@ -452,8 +473,13 @@ export default function AutomatedVsManualTestingGuidePage() {
                         WCAG coverage
                       </th>
                       <td className="px-4 py-3">
-                        Roughly 30-40% of issues (common industry estimates;
-                        varies by study and counting method)
+                        {AUTOMATED_COVERAGE.benchmarkRange} of seeded defects
+                        in our four-tool benchmark;{" "}
+                        {AUTOMATED_COVERAGE.dequeByVolumePercent}% of issues by
+                        volume in Deque&apos;s 2021 study, under{" "}
+                        {AUTOMATED_COVERAGE.dequeCriteriaCovered} of{" "}
+                        {AUTOMATED_COVERAGE.dequeCriteriaTotal} success
+                        criteria
                       </td>
                       <td className="px-4 py-3">
                         Full coverage, including all judgment-based criteria
@@ -742,7 +768,7 @@ export default function AutomatedVsManualTestingGuidePage() {
               </p>
             </div>
 
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/automated-vs-manual-accessibility-testing"
                 content="automated manual accessibility testing audit screen reader keyboard wcag tools"
                 title="Related Tools & Resources"
                 maxItems={6}

@@ -295,7 +295,7 @@ export default function WebsiteVisionSimulatorPage() {
             </div>
 
             <div className="mt-14">
-              <RelatedContent
+              <RelatedContent excludeUrl="/tools/website-vision-simulator"
                 content="colour blindness simulator vision deficiency use of colour WCAG 1.4.1 contrast low vision"
                 title="Related reading"
                 maxItems={4}

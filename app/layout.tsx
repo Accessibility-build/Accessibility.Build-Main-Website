@@ -16,7 +16,7 @@ import { AdminLayoutWrapper } from "@/components/admin/admin-layout-wrapper"
 import { BrowserSafetyProvider } from "@/components/browser-safety-provider"
 import { clerkThemeAppearance } from "@/lib/clerk-auth-appearance"
 import { AnalyticsConsent } from "@/components/privacy/analytics-consent"
-import { CurbAssistant } from "@/components/assistant/curb-assistant"
+import { CurbLauncher } from "@/components/assistant/curb-launcher"
 import { CurbSkipLink } from "@/components/assistant/curb-skip-link"
 import { PostHogProvider } from "@/components/analytics/posthog-provider"
 import { company, founderCredentialSchema } from "@/lib/company"
@@ -353,7 +353,9 @@ export default function RootLayout({
             <SiteOnly>
               <Toaster />
               <AnalyticsConsent />
-              <CurbAssistant />
+              {/* The "Ask Curb" button only. The panel (components/assistant/curb-assistant.tsx)
+                  is fetched the first time a visitor opens it. */}
+              <CurbLauncher />
             </SiteOnly>
             <Analytics />
             <SpeedInsights />

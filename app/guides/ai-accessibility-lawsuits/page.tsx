@@ -6,14 +6,57 @@ import {
   BreadcrumbStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
+import { SourcesList } from "@/components/compliance/sources-list"
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { lawsuitSummary } from "@/lib/data/lawsuit-statistics"
+import { AUTOMATED_COVERAGE, FEDERAL_WEBSITE_LAWSUITS, USABLENET_2026_PROJECTION } from "@/lib/data/site-facts"
+import { SHARED_SOURCES, siteSource, type PageSource } from "@/lib/data/sources"
+
+// The litigation figures on this page are read from the lawsuit tracker's data
+// (lib/data/lawsuit-statistics.ts, through lib/data/site-facts.ts). Two things
+// the page used to get wrong, so do not reintroduce them:
+// - Seyfarth Shaw's 40% is year-on-year GROWTH in federal pro se ADA Title III
+//   filings (2025 over 2024, average monthly filings). It is not the share of
+//   cases filed pro se.
+// - The tracker holds no 2026 projection of federal filings. The only 2026
+//   projection it holds is UsableNet's, for federal and state courts combined.
+
+/** 40 */
+const proSeGrowth = FEDERAL_WEBSITE_LAWSUITS.proSeGrowthPercent
+/** "1,427" */
+const repeatDefendants = lawsuitSummary.repeatDefendants2025.toLocaleString("en-US")
+/** 46 */
+const repeatShare = lawsuitSummary.repeatDefendantFederalShare2025
+
+// Seyfarth Shaw's post on the 2025 rise in federal pro se filings and its AI
+// attribution. The URL is the one cited for the same claim in the sources of
+// /cases/robles-v-dominos.
+const SEYFARTH_PRO_SE: PageSource = {
+  label: "Seyfarth Shaw, federal pro se ADA Title III lawsuit numbers surge, likely powered by AI (October 2025)",
+  href: "https://www.adatitleiii.com/2025/10/federal-pro-se-ada-title-iii-and-fha-lawsuit-numbers-surge-likely-powered-by-ai/",
+}
+
+const pageDescription = `Federal pro se ADA Title III filings grew about ${proSeGrowth}% in 2025, a rise Seyfarth Shaw links to AI drafting tools. What changed and how to protect your site.`
+
+const pageSources: PageSource[] = [
+  SEYFARTH_PRO_SE,
+  SHARED_SOURCES.seyfarth2025,
+  SHARED_SOURCES.usableNetMidYear2026,
+  SHARED_SOURCES.dequeCoverageStudy,
+  SHARED_SOURCES.toolsBenchmark,
+  SHARED_SOURCES.lawsuitTracker,
+  siteSource("/research/web-accessibility-statistics", "Web accessibility statistics, with a source for each figure (Accessibility.build)"),
+  siteSource(
+    "/blog/chatgpt-is-filing-ada-lawsuits-pro-se-surge-2026",
+    "ChatGPT and the pro se ADA lawsuit surge (Accessibility.build)",
+  ),
+]
 
 export const metadata: Metadata = {
   title: "How AI Is Fueling ADA Website Lawsuits in 2026",
-  description:
-    clampDescription("Generative AI and automated scanners have collapsed the cost of filing a web accessibility lawsuit. ~40% of 2025's federal ADA cases were pro se, 46% targeted repeat defendants, and 2026 is projected to top 5,500 filings. Here's how AI changed the litigation math — and how to protect your site."),
+  description: clampDescription(pageDescription),
   keywords: [
     "AI accessibility lawsuits",
     "AI generated ADA lawsuits",
@@ -30,8 +73,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "How AI Is Fueling ADA Website Lawsuits in 2026",
-    description:
-      "AI drafts the complaint, scanners find the violations, and pro se filings surge. Why 2026 is projected to top 5,500 web accessibility lawsuits — and how to protect your site.",
+    description: pageDescription,
     url: "https://accessibility.build/guides/ai-accessibility-lawsuits",
     type: "article",
     siteName: "Accessibility.build",
@@ -47,21 +89,18 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "How AI Is Fueling ADA Website Lawsuits in 2026",
-    description:
-      "AI drafts the complaint, scanners find the violations, pro se filings surge. Why 2026 is projected to top 5,500 web accessibility lawsuits.",
+    description: pageDescription,
   },
 }
 
 const faqs = [
   {
     question: "How is AI increasing accessibility lawsuits?",
-    answer:
-      "AI removes two barriers that used to slow filings: legal drafting and technical detection. Generative AI can draft a coherent ADA complaint — citing the right statutes and describing specific barriers — in minutes, so plaintiffs no longer need a lawyer to get started. At the same time, free automated accessibility scanners flag technical violations like missing alt text and empty links without any expertise. Together they let a single person file volume complaints, which is a major reason roughly 40% of 2025's federal ADA Title III cases were filed pro se.",
+    answer: `AI removes two barriers that used to slow filings: legal drafting and technical detection. A general-purpose AI tool can draft a complaint that cites the right statutes and describes specific barriers in minutes, so a plaintiff no longer needs a lawyer to get started. Free automated accessibility scanners flag technical violations like missing alt text and empty links without any expertise. Seyfarth Shaw, which tracks these filings, reported that federal pro se ADA Title III filings grew about ${proSeGrowth}% in 2025 over 2024 and described the rise as likely powered by AI.`,
   },
   {
     question: "What does 'pro se' mean and why does it matter?",
-    answer:
-      "Pro se means the plaintiff files without an attorney. It matters because it signals how cheap filing has become: when someone can generate a complaint and identify violations with free tools, the economic friction that once limited these cases largely disappears. In 2025, pro se filings made up about 40% of federal ADA Title III cases and grew sharply year over year, contributing to the projection that 2026 will exceed 5,500 federal filings.",
+    answer: `Pro se means the plaintiff files without an attorney. It matters because it shows how cheap filing has become when a person can generate a complaint and identify violations with free tools. Federal pro se ADA Title III filings grew about ${proSeGrowth}% in 2025 over 2024, by Seyfarth Shaw's comparison of average monthly filings. That figure is growth, not the share of cases filed pro se. For 2026, the only projection our lawsuit tracker holds is UsableNet's: about ${USABLENET_2026_PROJECTION.combinedFilingsLabel} lawsuits across federal and state courts combined, which cannot be compared with a federal-only count.`,
   },
   {
     question: "Can AI scanners really find enough to sue over?",
@@ -95,7 +134,7 @@ export default function AILawsuitsPage() {
       <BreadcrumbStructuredData breadcrumbs={breadcrumbs} />
       <ArticleStructuredData
         headline="How AI Is Fueling ADA Website Lawsuits in 2026 (Pro Se, Scanners & Complaints)"
-        description="How generative AI and automated scanners collapsed the cost of filing a web accessibility lawsuit — pro se surge, repeat-defendant activity, 2026 projections — and how businesses can protect their sites."
+        description={pageDescription}
         author={{
           name: "Accessibility.build Editorial",
           url: "https://accessibility.build/about",
@@ -149,39 +188,47 @@ export default function AILawsuitsPage() {
           <header className="mb-12">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 text-xs font-semibold uppercase tracking-wide mb-5">
               <span aria-hidden="true">●</span>
-              Trends · Updated October 14, 2026
+              Trends
             </div>
             <h1 className="text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white tracking-tight mb-6 leading-tight">
               AI Writes the Complaint. A Scanner Finds the Violations. You Get Sued.
             </h1>
             <p className="text-xl text-slate-600 dark:text-slate-300 leading-relaxed">
-              The economics of web accessibility litigation just changed. For a
-              decade, filing a lawsuit required a lawyer to draft it and some
-              expertise to spot the barriers. Generative AI erased both. The
-              result: roughly <strong>40% of 2025&apos;s federal ADA cases were
-              filed pro se</strong>, filings are accelerating, and 2026 is
-              projected to top <strong>5,500 federal suits</strong>. Here is how
-              the machine works — and how to stay off its list.
+              Filing a web accessibility lawsuit used to need a lawyer to draft
+              it and some expertise to spot the barriers. General-purpose AI
+              tools and free scanners now do both. Seyfarth Shaw reported that{" "}
+              <strong>
+                federal pro se ADA Title III filings grew about {proSeGrowth}%
+                in 2025
+              </strong>{" "}
+              over 2024 and called the rise likely powered by AI. That figure
+              is growth in filings by people without a lawyer, not their share
+              of all cases. Here is how the mechanism works and how to keep
+              your site out of it.
             </p>
-            <PageByline route="/guides/ai-accessibility-lawsuits" variant="hero" />
+            <PageByline
+              route="/guides/ai-accessibility-lawsuits"
+              variant="hero"
+              source={{ label: "Seyfarth Shaw on the pro se rise", href: SEYFARTH_PRO_SE.href }}
+            />
           </header>
 
-          <section className="mb-10 grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <section aria-label="Key figures" className="mb-10 grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-2xl font-bold text-slate-900 dark:text-white">~40%</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">2025 federal filings pro se</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white">+{proSeGrowth}%</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Growth in federal pro se ADA Title III filings, 2025 over 2024 (Seyfarth Shaw)</p>
             </div>
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-2xl font-bold text-slate-900 dark:text-white">5,500+</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Projected 2026 federal filings</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white">{FEDERAL_WEBSITE_LAWSUITS.countLabel}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Federal website accessibility lawsuits in {FEDERAL_WEBSITE_LAWSUITS.year}, up {FEDERAL_WEBSITE_LAWSUITS.changePercent}% (Seyfarth Shaw)</p>
             </div>
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-2xl font-bold text-slate-900 dark:text-white">46%</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">2025 federal repeat defendants</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white">{repeatShare}%</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Of 2025 federal website cases were against a company sued before</p>
             </div>
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-2xl font-bold text-slate-900 dark:text-white">+37%</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">H1 2025 YoY growth</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white">{USABLENET_2026_PROJECTION.combinedFilingsLabel}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">UsableNet&apos;s 2026 projection, federal and state courts combined</p>
             </div>
           </section>
 
@@ -209,11 +256,40 @@ export default function AILawsuitsPage() {
               </li>
               <li>
                 <strong>Scale.</strong> Combine the two and one person can
-                identify targets and generate filings in volume. That is the
-                mechanism behind the pro se surge — and behind the projection
-                that 2026 will exceed 5,500 federal filings.
+                identify targets and generate filings in volume.{" "}
+                <a href={SEYFARTH_PRO_SE.href}>Seyfarth Shaw</a> describes the
+                2025 rise in federal pro se filings as likely powered by AI.
               </li>
             </ol>
+
+            <h2>What the numbers do and do not say</h2>
+            <ul>
+              <li>
+                <strong>About {proSeGrowth}% growth, not a {proSeGrowth}% share.</strong>{" "}
+                Federal pro se ADA Title III filings grew about {proSeGrowth}%
+                in 2025 over 2024, by Seyfarth Shaw&apos;s comparison of
+                average monthly filings. The figure is for ADA Title III
+                filings as a whole, not a count of website cases, and it does
+                not say what share of cases are filed pro se.
+              </li>
+              <li>
+                <strong>
+                  {FEDERAL_WEBSITE_LAWSUITS.countLabel} federal website cases in{" "}
+                  {FEDERAL_WEBSITE_LAWSUITS.year}.
+                </strong>{" "}
+                That is <a href={FEDERAL_WEBSITE_LAWSUITS.sourceUrl}>Seyfarth Shaw&apos;s count</a>,{" "}
+                {FEDERAL_WEBSITE_LAWSUITS.changePercent}% more than the year
+                before.
+              </li>
+              <li>
+                <strong>No federal projection for 2026.</strong> Our{" "}
+                <Link href="/research/accessibility-lawsuits">lawsuit tracker</Link>{" "}
+                carries no 2026 count of federal website filings.{" "}
+                {USABLENET_2026_PROJECTION.sentence} The source is the{" "}
+                <a href={USABLENET_2026_PROJECTION.sourceUrl}>UsableNet mid-year report</a>
+                .
+              </li>
+            </ul>
 
             <div className="not-prose rounded-xl border-2 border-purple-300 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/30 p-6 my-8">
               <p className="text-sm font-bold uppercase tracking-wide text-purple-800 dark:text-purple-200 mb-3">
@@ -233,8 +309,8 @@ export default function AILawsuitsPage() {
             <h2>What the scanners actually catch</h2>
             <p>
               Automated tools are good at a specific, high-frequency slice of
-              WCAG — and that slice maps almost perfectly onto the most-cited
-              allegations in real complaints:
+              WCAG. These are failures a scanner can document without any
+              judgement:
             </p>
             <ul>
               <li>
@@ -258,22 +334,24 @@ export default function AILawsuitsPage() {
               </li>
             </ul>
             <p>
-              A caveat that cuts both ways: automated scanning detects only a
-              fraction of real accessibility barriers. That means a clean scan
-              does not equal compliance — but it also means the low-hanging
-              fruit plaintiffs rely on is exactly what you can eliminate fastest.
+              A caveat that cuts both ways: automated scanning finds only part
+              of what is wrong. {AUTOMATED_COVERAGE.sentence}{" "}
+              {AUTOMATED_COVERAGE.byVolumeCaveat} So a clean scan does not
+              mean a page conforms, but the failures a scanner can find are
+              also the ones you can remove fastest (
+              <Link href={AUTOMATED_COVERAGE.benchmarkRoute}>benchmark</Link>,{" "}
+              <a href={AUTOMATED_COVERAGE.dequeUrl}>Deque study</a>).
             </p>
 
             <h2>Why this compounds: repeat defendants</h2>
             <p>
-              AI lowers the cost of the <em>first</em> filing; repeat-defendant
-              dynamics do the rest. In 2025, <strong>46% of federal cases</strong>{" "}
-              targeted companies that had already been sued: 1,427 of the
-              year&apos;s 3,117 federal website suits hit prior defendants. The pattern is
-              predictable: a business settles, does minimal or no remediation,
-              and a new plaintiff — often using the same automated tools — files
-              again months later. Paying to settle without fixing the site is an
-              invitation, not a resolution. See the full picture on the{" "}
+              AI lowers the cost of the <em>first</em> filing, and a site that
+              stays broken invites the next one. In 2025,{" "}
+              <strong>{repeatShare}% of federal website cases</strong> were
+              filed against a company that had already been sued at least
+              once, and {repeatDefendants} defendants were repeat defendants.
+              A settlement that does not fix the site leaves the same barriers
+              for the next plaintiff to find. See the full picture on the{" "}
               <Link href="/research/accessibility-lawsuits">lawsuit tracker</Link>.
             </p>
 
@@ -312,9 +390,10 @@ export default function AILawsuitsPage() {
                 .
               </li>
               <li>
-                <strong>Don&apos;t rely on an overlay.</strong> Overlay widgets
-                are named in hundreds of suits a year and do not stop AI-assisted
-                filings. Read{" "}
+                <strong>Don&apos;t rely on an overlay.</strong> UsableNet&apos;s{" "}
+                <a href={SHARED_SOURCES.usableNetMidYear2026.href}>mid-year 2026 report</a>{" "}
+                found that roughly 20% of sued companies were running an
+                accessibility widget or overlay. Read{" "}
                 <Link href="/guides/accessibility-overlays">why overlays fail</Link>.
               </li>
               <li>
@@ -380,10 +459,16 @@ export default function AILawsuitsPage() {
               ))}
             </div>
           </section>
+
+          <SourcesList
+            sources={pageSources}
+            className="mb-12"
+            intro="Litigation figures follow our lawsuit tracker. Seyfarth Shaw counts federal filings only. UsableNet counts federal courts plus New York and California state courts, so the two series cannot be added or compared."
+          />
         </article>
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/guides/ai-accessibility-lawsuits"
             content="accessibility lawsuit AI automated scanner ADA compliance audit litigation pro se WCAG overlay"
             maxItems={6}
           />

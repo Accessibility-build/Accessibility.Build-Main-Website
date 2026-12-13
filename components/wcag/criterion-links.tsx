@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { ArrowLeft, ArrowRight } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { NextStep } from "@/components/next-step"
 import {
   getAdjacentCriteria,
   getRelatedCriteria,
@@ -8,13 +9,21 @@ import {
   wcagPath,
 } from "@/lib/wcag-pages"
 
-// Shared cross-linking block for every /wcag/<criterion> page:
-// related-criteria cards plus previous/next navigation in spec order.
+// Shared cross-linking block for every /wcag/<criterion> page: the next step
+// (the free page scan), related-criteria cards, and
+// previous/next navigation in spec order.
 export function CriterionLinks({ number }: { number: string }) {
   const related = getRelatedCriteria(number).filter((c) => isWcagPageBuilt(c.number))
   const { prev, next } = getAdjacentCriteria(number)
 
   return (
+    <>
+    <NextStep
+      source="wcag_criterion"
+      className="my-12"
+      heading="Check a live page against WCAG 2.2"
+      body="Reading a success criterion is the first half. Paste the address of a page to see which failures an automated scan finds on it. Many criteria need a person to judge them, so use the result as a starting list and test the rest by hand."
+    />
     <section aria-label="Related WCAG success criteria" className="my-12">
       {related.length > 0 && (
         <>
@@ -74,5 +83,6 @@ export function CriterionLinks({ number }: { number: string }) {
         )}
       </nav>
     </section>
+    </>
   )
 }

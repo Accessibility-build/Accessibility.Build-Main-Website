@@ -61,3 +61,8 @@ gcp-*.json
 # Title II readiness study: raw per-entity data (frame, URLs, scan rows).
 # Owner decision: aggregates only are published; per-entity rows stay private.
 /research-data/
+
+# Lead and prospect spreadsheets: personal data, NEVER commit (repo is public)
+/Accessibility.build Leads*.xlsx
+/*Leads*.xlsx
+/*leads*.xlsx

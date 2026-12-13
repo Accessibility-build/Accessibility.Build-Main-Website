@@ -120,6 +120,8 @@ export async function POST(request: NextRequest) {
         .filter(Boolean)
         .join(" "),
       score,
+      services: serviceLabels,
+      pagePath,
     }).catch((error) => {
       console.error("Curb lead prospect upsert failed:", error)
       return null
@@ -128,6 +130,7 @@ export async function POST(request: NextRequest) {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://accessibility.build"
     const sent = await sendAssistantLeadNotification({
       leadId: lead.id,
+      prospectId,
       to: process.env.LEAD_NOTIFICATION_EMAIL || company.email,
       name: body.name,
       email: body.email,

@@ -17,6 +17,12 @@ import {
   type ToolCatalogItem,
   type ToolCategory,
 } from "@/lib/tool-catalog"
+import {
+  readFavoriteTools,
+  readRecentTools,
+  subscribeToToolPreferences,
+  toggleFavoriteTool,
+} from "@/lib/tools/favorites"
 
 // The hub lists accessibility tools only. The generic developer utilities
 // (JSON, Base64, URL, password) are noindexed and off-topic here; they remain
@@ -24,16 +30,11 @@ import {
 const hubTools = toolCatalog.filter((tool) => tool.category !== "Developer utilities")
 const hubCategories = toolCategories.filter((category) => category !== "Developer utilities")
 
-const FAVORITES_KEY = "accessibility-build-tool-favorites"
-const RECENTS_KEY = "accessibility-build-tool-recents"
-
-function readStoredList(key: string): string[] {
-  try {
-    const value = JSON.parse(window.localStorage.getItem(key) || "[]")
-    return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []
-  } catch {
-    return []
-  }
+/** "Free", "2 credits", or the catalogue's own wording where one number would mislead. */
+function creditsLabel(tool: ToolCatalogItem): string {
+  if (tool.creditsNote) return tool.creditsNote
+  if (tool.credits === 0) return "Free"
+  return `${tool.credits} ${tool.credits === 1 ? "credit" : "credits"}`
 }
 
 function ToolCard({
@@ -67,7 +68,7 @@ function ToolCard({
                 aria-label={isFavorite ? `Remove ${tool.title} from saved tools` : `Save ${tool.title}`}
                 className="h-9 w-9"
               >
-                <Star className={isFavorite ? "fill-amber-400 text-amber-500" : "text-slate-500"} aria-hidden="true" />
+                <Star className={isFavorite ? "fill-amber-400 text-amber-700 dark:text-amber-400" : "text-slate-500 dark:text-slate-400"} aria-hidden="true" />
               </Button>
             </TooltipTrigger>
             <TooltipContent>{isFavorite ? "Remove from saved tools" : "Save tool"}</TooltipContent>
@@ -78,7 +79,7 @@ function ToolCard({
       <div className="mt-5 min-w-0 flex-1">
         <p className="text-xs font-semibold text-teal-700 dark:text-teal-300">{tool.category}</p>
         <h2 className="mt-1.5 text-lg font-semibold text-slate-950 dark:text-white">
-          <Link href={getToolHref(tool)} className="rounded-sm hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:hover:text-teal-300">
+          <Link href={getToolHref(tool)} className="rounded-sm hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:hover:text-teal-300 dark:focus-visible:ring-teal-300">
             {tool.title}
           </Link>
         </h2>
@@ -95,11 +96,12 @@ function ToolCard({
       </div>
 
       <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
-        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-          {tool.credits === 0 ? "Free" : `${tool.credits} ${tool.credits === 1 ? "credit" : "credits"}`}
+        <span className="min-w-0 text-xs font-medium text-slate-600 dark:text-slate-400">
+          {creditsLabel(tool)}
         </span>
-        <Button size="sm" variant="outline" asChild>
-          <Link href={getToolHref(tool)}>
+        <Button size="sm" variant="outline" asChild className="shrink-0">
+          {/* "Open" alone is the same on every card; the name says which tool it opens. */}
+          <Link href={getToolHref(tool)} aria-label={`Open ${tool.title}`}>
             Open
             <ArrowRight aria-hidden="true" />
           </Link>
@@ -115,20 +117,14 @@ export default function ToolsClientPage() {
   const [favorites, setFavorites] = useState<string[]>([])
   const [recents, setRecents] = useState<string[]>([])
 
-  useEffect(() => {
-    const updateStoredTools = () => {
-      setFavorites(readStoredList(FAVORITES_KEY))
-      setRecents(readStoredList(RECENTS_KEY))
-    }
-    const frame = window.requestAnimationFrame(updateStoredTools)
-    window.addEventListener("storage", updateStoredTools)
-    window.addEventListener("tool-preferences-change", updateStoredTools)
-    return () => {
-      window.cancelAnimationFrame(frame)
-      window.removeEventListener("storage", updateStoredTools)
-      window.removeEventListener("tool-preferences-change", updateStoredTools)
-    }
-  }, [])
+  useEffect(
+    () =>
+      subscribeToToolPreferences(() => {
+        setFavorites(readFavoriteTools())
+        setRecents(readRecentTools())
+      }),
+    []
+  )
 
   const filteredTools = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
@@ -147,12 +143,7 @@ export default function ToolsClientPage() {
     .slice(0, 5)
 
   const toggleFavorite = (slug: string) => {
-    const next = favorites.includes(slug)
-      ? favorites.filter((item) => item !== slug)
-      : [...favorites, slug]
-    setFavorites(next)
-    window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(next))
-    window.dispatchEvent(new Event("tool-preferences-change"))
+    setFavorites(toggleFavoriteTool(slug).favorites)
   }
 
   const freeCount = hubTools.filter((tool) => tool.credits === 0).length
@@ -221,7 +212,8 @@ export default function ToolsClientPage() {
             <div>
               <div>
                 <h2 id="tool-directory-heading" className="text-2xl font-semibold text-slate-950 dark:text-white">Tool directory</h2>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                {/* A status message, so the count is announced as the search or filter changes (WCAG 4.1.3). */}
+                <p role="status" className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                   {filteredTools.length} {filteredTools.length === 1 ? "tool" : "tools"} shown
                 </p>
               </div>

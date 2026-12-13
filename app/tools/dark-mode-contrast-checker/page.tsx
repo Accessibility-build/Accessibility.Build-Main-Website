@@ -331,7 +331,7 @@ export default function DarkModeContrastCheckerPage() {
                   tabIndex={0}
                   role="region"
                   aria-label="Code example: declaring dark mode support"
-                  className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 p-4 font-mono text-sm leading-6 text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:border-slate-800"
+                  className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 p-4 font-mono text-sm leading-6 text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300 dark:border-slate-800"
                 >
                   <code>{`<meta name="color-scheme" content="light dark">
 
@@ -407,7 +407,7 @@ body { color: var(--text); background: var(--surface); }
             </div>
 
             <div className="mt-14">
-              <RelatedContent
+              <RelatedContent excludeUrl="/tools/dark-mode-contrast-checker"
                 content="dark mode contrast color-scheme prefers-color-scheme Safari Adaptive Dark Mode WCAG 1.4.3 contrast checker light dark theme"
                 title="Related reading"
                 maxItems={4}

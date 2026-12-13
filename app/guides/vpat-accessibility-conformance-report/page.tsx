@@ -5,8 +5,67 @@ import { RelatedContent } from "@/components/seo/related-content"
 import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { SourcesList } from "@/components/compliance/sources-list"
+import { deadlineSource, siteSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
 
 const ogTitle = encodeURIComponent("VPAT & ACR Guide: How to Read and Produce One")
+
+// Every address below is already used for the same document elsewhere on this
+// site: the ITI, Section508.gov and Access Board links on /compliance/section-508
+// and in the sources list of /guides/vpat-request-deadline, the ETSI V3.2.1 PDF
+// on /compliance/en-301-549, and the two EUR-Lex directives in
+// /guides/accessibility-rfp-clauses. The rest come from the data files.
+const pageSources: PageSource[] = [
+  {
+    label: "Information Technology Industry Council (ITI), VPAT page",
+    href: "https://www.itic.org/policy/accessibility/vpat",
+    note: "The template, free to download, in its four editions (508, EU, WCAG and INT)",
+  },
+  {
+    label: "Section508.gov, how to create an ACR with a VPAT",
+    href: "https://www.section508.gov/sell/how-to-create-acr-with-vpat/",
+    note: "Which editions US federal buyers need",
+  },
+  {
+    label: "Section508.gov, ACR and VPAT FAQ",
+    href: "https://www.section508.gov/sell/acr-vpat-faq/",
+  },
+  {
+    label: "Section508.gov, understand claims",
+    href: "https://www.section508.gov/buy/understand-claims/",
+    note: "How federal buyers read the conformance levels in a report",
+  },
+  { ...SHARED_SOURCES.section508Buy, note: "How agencies evaluate accessibility when they buy" },
+  {
+    label: "US Access Board, Revised 508 Standards (36 CFR part 1194)",
+    href: "https://www.access-board.gov/ict/",
+    note: "The standards the VPAT 508 edition maps",
+  },
+  deadlineSource(
+    "etsi-en-301-549-v4-published",
+    "ETSI EN 301 549 V4.1.1 (2026-09), the published standard (PDF)",
+  ),
+  {
+    label: "ETSI EN 301 549 V3.2.1 (2021-03), the published standard (PDF)",
+    href: "https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf",
+  },
+  deadlineSource(
+    "eu-eaa-transition-end",
+    "Directive (EU) 2019/882, the European Accessibility Act (EUR-Lex)",
+  ),
+  {
+    label: "Directive 2014/24/EU on public procurement (EUR-Lex)",
+    href: "https://eur-lex.europa.eu/eli/dir/2014/24/oj",
+    note: "Article 42(1): technical specifications must take account of accessibility for persons with disabilities",
+  },
+  siteSource("/compliance/section-508", "Section 508 guide (Accessibility.build)"),
+  siteSource("/compliance/en-301-549", "EN 301 549 guide (Accessibility.build)", "Which edition is cited for which EU law"),
+  siteSource(
+    "/guides/vpat-request-deadline",
+    "Customer asked for a VPAT? What to do this week (Accessibility.build)",
+    "The longer, fully cited treatment of editions and conformance terms",
+  ),
+]
 
 export const metadata: Metadata = {
   title: "VPAT & ACR Guide: How to Read and Produce One",
@@ -491,6 +550,12 @@ export default function VpatAcrGuidePage() {
             </p>
           </section>
 
+          {/* Sources */}
+          <SourcesList
+            sources={pageSources}
+            intro="The template, the standards each edition maps, and the federal guidance on how buyers read a report."
+          />
+
           {/* FAQ */}
           <section aria-labelledby="faq-heading">
             <h2 id="faq-heading" className="text-3xl font-bold text-slate-900 dark:text-white mb-10">
@@ -528,7 +593,7 @@ export default function VpatAcrGuidePage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/guides/vpat-accessibility-conformance-report"
           content="VPAT accessibility conformance report Section 508 EN 301 549 procurement WCAG documentation"
           title="Related Resources"
           maxItems={3}

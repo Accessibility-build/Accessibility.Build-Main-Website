@@ -31,8 +31,8 @@ export function BookmarkletInstall() {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <div className="self-start rounded-3xl border-2 border-stone-900 bg-[#f5f0e6] p-5 sm:p-6 dark:border-stone-500 dark:bg-stone-900">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="min-w-0 self-start rounded-3xl border-2 border-stone-900 bg-[#f5f0e6] p-5 sm:p-6 dark:border-stone-500 dark:bg-stone-900">
         {/* A drawing of a browser, so it is plain where the button goes. Decorative: the steps say the same in words. */}
         <div aria-hidden="true" className="overflow-hidden rounded-2xl border-2 border-stone-900 bg-white dark:border-stone-500 dark:bg-stone-950">
           <div className="flex items-center gap-2 border-b border-stone-300 px-3 py-2 dark:border-stone-700">
@@ -130,7 +130,7 @@ export function BookmarkletInstall() {
         </div>
       </div>
 
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <div>
           <h3 className="font-mono text-sm font-bold uppercase tracking-widest text-stone-600 dark:text-stone-400">On a computer</h3>
           <ol className="mt-3 list-decimal space-y-2 pl-6 text-stone-800 marker:font-mono marker:font-bold dark:text-stone-200">

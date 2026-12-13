@@ -10,12 +10,16 @@ import {
   CheckCircle,
   Target,
   Paintbrush,
-  Download,
-  Sparkles
+  Download
 } from "lucide-react"
 import { AccessibilityToolStructuredData, BreadcrumbStructuredData, FAQStructuredData } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { clampDescription } from "@/lib/metadata"
+import disabilityData from "@/lib/data/disability-statistics.json"
+
+// The share of US adults reporting a vision disability, read from the same CDC dataset as
+// /research/disability-statistics so the two pages cannot drift apart.
+const visionDisability = disabilityData.types.find((type) => type.id === "vision")
 
 export const metadata: Metadata = {
   title: "Accessible Color Palette Generator | WCAG 2.2",
@@ -98,7 +102,7 @@ export default function ColorPaletteGeneratorPage() {
     <>
       <AccessibilityToolStructuredData
         name="Accessible Color Palette Generator"
-        description="Generate WCAG-aware color palettes and preview real UI states including buttons, forms, cards, alerts, links, charts, hover states, disabled states, and focus states."
+        description="Generate a color-harmony palette from a base color, then preview it on buttons, forms, cards, alerts, links, charts, hover states, disabled states, and focus states in light and dark mode, with WCAG contrast ratios for text and buttons."
         url="https://accessibility.build/tools/color-palette-generator"
         applicationCategory="DesignApplication"
         operatingSystem="Any"
@@ -107,11 +111,14 @@ export default function ColorPaletteGeneratorPage() {
           priceCurrency: "USD"
         }}
         featureList={[
-          "WCAG 2.2 contrast-aware palette generation",
+          "Palettes from six color harmonies (complementary, analogous, triadic, monochromatic, split-complementary, tetradic)",
+          "WCAG 2.2 contrast ratios for text and button pairings in the preview",
           "Light and dark mode preview",
           "Real UI state previews (buttons, forms, cards, alerts, links, charts)",
-          "Hover, focus, and disabled state checks",
-          "Copyable colour tokens",
+          "Hover, focus, and disabled state previews",
+          "Color-blindness preview",
+          "CSS, SCSS and JSON export",
+          "Shareable palette links",
         ]}
         accessibilityFeatures={[
           "highContrastDisplay",
@@ -123,54 +130,25 @@ export default function ColorPaletteGeneratorPage() {
       <FAQStructuredData faqs={colorPaletteFaqs} />
 
       <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
-        {/* Hero Section */}
+        {/* Hero: an eyebrow, the h1 and one sentence, nothing else. The longer version pushed
+            the tool to about 740px on a 761px laptop viewport. Keep this short enough that the
+            first control stays on the first screen of a 1366 by 768 laptop and a 390 by 844
+            phone. The rest of the copy that was here is below the tool. */}
         <div className="relative overflow-hidden">
           <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
-          <div className="container-wide py-16 relative">
-            <div className="max-w-4xl mx-auto text-center">
-              <div className="flex items-center justify-center gap-3 mb-6">
-                <div className="p-3 rounded-full bg-primary/10 border border-primary/20">
-                  <Palette className="h-8 w-8 text-primary" />
-                </div>
-                <Badge variant="secondary" className="text-sm font-medium">
-                  Free Tool • No Credits Required
-                </Badge>
-              </div>
+          <div className="container-wide relative pt-8 pb-6 md:pt-10 md:pb-8">
+            <div className="max-w-3xl mx-auto text-center">
+              <Badge variant="secondary" className="mb-3 text-sm font-medium">
+                Free Tool • No Credits Required
+              </Badge>
 
-              <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+              <h1 className="mb-3 text-3xl md:text-4xl font-bold tracking-tight">
                 Accessible Color Palette Generator
               </h1>
 
-              <p className="text-xl md:text-2xl text-muted-foreground mb-8 leading-relaxed">
-                Generate WCAG-aware palettes and preview real UI states instantly.
-                <br className="hidden md:block" />
-                Test buttons, cards, forms, alerts, links, charts, focus states, and dark mode.
-              </p>
-
-              <div className="flex flex-wrap items-center justify-center gap-6 mb-8">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <CheckCircle className="h-5 w-5 text-green-600" />
-                  <span className="font-medium">WCAG Compliant</span>
-                </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Sparkles className="h-5 w-5 text-purple-600" />
-                  <span className="font-medium">Live UI Preview</span>
-                </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Download className="h-5 w-5 text-blue-600" />
-                  <span className="font-medium">Export Ready</span>
-                </div>
-              </div>
-
-              <p className="mb-12 text-sm text-muted-foreground">
-                Need a full design system? Try the new{" "}
-                <Link
-                  href="/tools/accessible-palette-studio"
-                  className="font-semibold underline underline-offset-4 hover:text-foreground"
-                >
-                  Accessible Palette Studio
-                </Link>
-                {" "}— OKLCH 11-stop scales, APCA grading, color-blindness simulation, and Tailwind/Figma/iOS/Android exports.
+              <p className="text-base md:text-lg text-muted-foreground leading-relaxed">
+                Pick a base color and a harmony, then preview the palette on buttons, forms, cards
+                and charts in light and dark mode, with WCAG contrast ratios for text and buttons.
               </p>
             </div>
           </div>
@@ -179,6 +157,18 @@ export default function ColorPaletteGeneratorPage() {
         {/* Tool Component */}
         <div className="container-wide pb-16">
           <ColorPaletteGenerator />
+
+          <p className="mx-auto mt-8 max-w-6xl text-sm text-muted-foreground">
+            Need a full design system? Try the{" "}
+            <Link
+              href="/tools/accessible-palette-studio"
+              className="font-semibold underline underline-offset-4 hover:text-foreground"
+            >
+              Accessible Palette Studio
+            </Link>
+            {" "}for OKLCH 11-stop scales, APCA grading, color-blindness simulation, and
+            Tailwind, Figma, iOS and Android exports.
+          </p>
 
           {/* Benefits Section */}
           <div className="mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -189,15 +179,16 @@ export default function ColorPaletteGeneratorPage() {
                     <CheckCircle className="h-6 w-6 text-green-600 dark:text-green-400" />
                   </div>
                   <div>
-                    <CardTitle className="text-lg">WCAG Compliance</CardTitle>
-                    <CardDescription>Meets Accessibility Standards</CardDescription>
+                    <CardTitle className="text-lg">WCAG Contrast Readings</CardTitle>
+                    <CardDescription>Ratios in the Live Preview</CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
-                  Preview generated colors against WCAG 2.2 contrast thresholds for text,
-                  UI components, focus indicators, and common interface states.
+                  The live preview reports the WCAG 2.2 contrast ratio of body text and button
+                  text in light and dark mode, and shows the palette on focus rings, borders,
+                  alerts and charts so you can judge them in context.
                 </p>
               </CardContent>
             </Card>
@@ -229,15 +220,15 @@ export default function ColorPaletteGeneratorPage() {
                     <Download className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                   </div>
                   <div>
-                    <CardTitle className="text-lg">Multiple Export Formats</CardTitle>
-                    <CardDescription>Ready for Any Tool</CardDescription>
+                    <CardTitle className="text-lg">CSS, SCSS and JSON Export</CardTitle>
+                    <CardDescription>Download, Copy or Share</CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
-                  Export your palettes in CSS, SCSS, Figma, Adobe Swatches, and more.
-                  Seamlessly integrate with your existing design and development workflow.
+                  Download your palette as CSS custom properties, SCSS variables or JSON, or copy
+                  the CSS to your clipboard. A share link reopens the same palette for a teammate.
                 </p>
               </CardContent>
             </Card>
@@ -261,7 +252,21 @@ export default function ColorPaletteGeneratorPage() {
                   Why Accessibility Matters
                 </h3>
                 <ul className="space-y-2 text-muted-foreground list-disc pl-6">
-                  <li>15% of the global population has some form of visual impairment</li>
+                  {/* Was "15% of the global population has some form of visual impairment",
+                      which is the figure for all disability applied to vision. */}
+                  {visionDisability && (
+                    <li>
+                      {visionDisability.prevalence}% of US adults report a vision disability
+                      (CDC survey data for {disabilityData.dataYear}; see our{" "}
+                      <Link
+                        href="/research/disability-statistics"
+                        className="underline underline-offset-4 hover:text-foreground"
+                      >
+                        disability statistics
+                      </Link>
+                      )
+                    </li>
+                  )}
                   <li>Good contrast improves readability for everyone, not just those with disabilities</li>
                   <li>Accessible design is often required by law (ADA, AODA, etc.)</li>
                   <li>Better contrast can improve conversion rates and user engagement</li>
@@ -289,7 +294,7 @@ export default function ColorPaletteGeneratorPage() {
                 </h3>
                 <ul className="space-y-2 text-muted-foreground list-disc pl-6">
                   <li>Test your colors with actual users, including those with visual impairments</li>
-                  <li>Use tools like this generator to ensure WCAG compliance from the start</li>
+                  <li>Check each text and background pairing with a contrast checker before it ships</li>
                   <li>Consider how colors will appear in different lighting conditions</li>
                   <li>Don't rely solely on color to convey important information</li>
                   <li>Create a consistent color system across your entire product</li>
@@ -390,7 +395,7 @@ export default function ColorPaletteGeneratorPage() {
 
           {/* Related Content */}
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/color-palette-generator"
               content="color palette contrast design system accessibility"
               title="Related Tools & Resources"
               maxItems={3}

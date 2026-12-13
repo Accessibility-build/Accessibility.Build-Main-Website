@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { ArrowRight } from "lucide-react"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { PageByline } from "@/components/seo/page-byline"
@@ -12,6 +11,11 @@ import { STUDY_CHART_CSS, ValueBarTable } from "@/components/research/study-char
 import { clampDescription } from "@/lib/metadata"
 import { AXE_RULE_LABEL as RULE_LABEL } from "@/components/research/axe-rule-labels"
 import data from "@/lib/data/sebi-digital-accessibility-2026.json"
+import { NextStep } from "@/components/next-step"
+import { formatServicePrice, servicePricing } from "@/lib/service-pricing"
+
+// Entry package of the SEBI audit service, so the price on this page follows the pricing file.
+const sebiEntry = servicePricing.sebiAudit.tiers[0]
 
 // Original measurement, November 2026. Public pages of 106 SEBI-regulated entities (every AMFI
 // member AMC, the 30 largest brokers by active clients, the market infrastructure institutions and
@@ -151,9 +155,9 @@ export default function SebiStudyPage() {
             <div>
               <nav aria-label="Breadcrumb" className="mb-6">
                 <ol className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-                  <li><Link href="/" className="hover:text-teal-700 dark:hover:text-teal-300">Home</Link></li>
+                  <li><Link href="/" className="inline-flex min-h-6 items-center hover:text-teal-700 dark:hover:text-teal-300">Home</Link></li>
                   <li aria-hidden="true">/</li>
-                  <li><Link href="/research" className="hover:text-teal-700 dark:hover:text-teal-300">Research</Link></li>
+                  <li><Link href="/research" className="inline-flex min-h-6 items-center hover:text-teal-700 dark:hover:text-teal-300">Research</Link></li>
                   <li aria-hidden="true">/</li>
                   <li className="text-slate-900 dark:text-white" aria-current="page">SEBI accessibility 2026</li>
                 </ol>
@@ -356,23 +360,17 @@ export default function SebiStudyPage() {
             </div>
           </section>
 
-          <section aria-labelledby="next-heading" className="pt-20">
-            <div className="flex min-w-0 flex-col gap-6 rounded-2xl bg-slate-900 p-6 text-white sm:p-10 lg:flex-row lg:items-center lg:justify-between">
-              <div className="max-w-2xl">
-                <h2 id="next-heading" className="font-serif text-2xl font-semibold sm:text-3xl">Run the same checks on your own pages</h2>
-                <p className="mt-3 leading-7 text-slate-300">
-                  Our free URL auditor runs axe-core plus keyboard, reflow and text-spacing checks on any public page. It is
-                  a starting point for the audit SEBI requires, not a replacement for one.
-                </p>
-              </div>
-              <Link
-                href="/tools/url-accessibility-auditor"
-                className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-              >
-                Open the URL auditor <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </Link>
-            </div>
-          </section>
+          <NextStep
+            source="research_sebi"
+            className="pt-20"
+            heading="Run the same checks on your own pages"
+            body="Paste any public page from your website or web app. The scan is a starting point for the audit SEBI requires, not a replacement for one."
+            link={{
+              label: `SEBI accessibility audit, from ${formatServicePrice(sebiEntry.price, "INR")} plus GST`,
+              href: "/services/sebi-accessibility-audit",
+              description: `${sebiEntry.name}: a manual WCAG 2.2 AA audit of one website with usability testing by persons with disabilities, signed by an IAAP-certified auditor for your filing.`,
+            }}
+          />
 
           <section aria-labelledby="method-heading" className="pt-20">
             <SectionHead id="method-heading" eyebrow="Method" title="How the sites were chosen and tested" />

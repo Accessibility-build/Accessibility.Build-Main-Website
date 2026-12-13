@@ -56,7 +56,8 @@ const replacements = new Map([
   ["lib/email/service", `export const formatAmountForEmail = () => '$4.99';
     export const sendPurchaseConfirmationEmail = async () => {};
     export const sendRefundNotificationEmail = async () => {};
-    export const sendPaymentFailedEmail = async () => {};`],
+    export const sendPaymentFailedEmail = async () => {};
+    export const sendOwnerAlert = async () => {};`],
   ["lib/posthog-server", "export const getPostHogClient = () => null"],
 ])
 const bundled = await build({
@@ -112,7 +113,9 @@ try {
       method: "POST", headers: { "Content-Type": "application/json", "x-forwarded-for": ip }, body: JSON.stringify({ item }),
     })
     const orderRow = async (id) => (await tx.select().from(billingOrders).where(eq(billingOrders.id, id)))[0]
-    const webhook = (type, order, extra = {}) => ({ type, data: { payment_id: `test_payment_${order.id}`, metadata: { order_id: order.id }, ...extra } })
+    // Fulfilment now checks the payment against the order (lib/billing/dodo-verify.ts), so the fake
+    // payment states what was paid: the order's own price, no tax, in the order's currency.
+    const webhook = (type, order, extra = {}) => ({ type, data: { payment_id: `test_payment_${order.id}`, metadata: { order_id: order.id }, total_amount: order.amountTotal, tax: 0, currency: order.currency, ...extra } })
     const status = async (id, cookie) => app.orderStatus(new NextRequest(`https://accessibility.build/api/billing/orders/${id}`, { headers: cookie ? { cookie } : {} }), { params: Promise.resolve({ orderId: id }) })
 
     for (const key of ["course:cpacc-crash-course:individual", "template:wcag-audit-workbook:individual"]) {

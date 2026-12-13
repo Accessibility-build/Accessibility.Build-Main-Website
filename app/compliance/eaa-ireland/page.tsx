@@ -3,6 +3,50 @@ import Link from "next/link"
 import { BreadcrumbStructuredData, FAQStructuredData } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { PageByline } from "@/components/seo/page-byline"
+import { SourcesList } from "@/components/compliance/sources-list"
+import eaaData from "@/lib/data/european-accessibility-act.json"
+import eaaPenalties from "@/lib/data/eaa-penalties.json"
+import { EN_301_549_V4_CITATION, EN_301_549_V4_CITATION_PARAGRAPH } from "@/lib/data/en-301-549-citation"
+import { deadlineSource, siteSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
+
+// Whether EN 301 549 V4.1.1 has been cited in the Official Journal is stated in
+// one place, lib/data/en-301-549-citation.ts. The FAQ answer and the compliance
+// route section below both read it.
+const v4Citation = EN_301_549_V4_CITATION
+
+// The Irish Regulations and the Fines Act, read from the Ireland entry of the
+// EAA penalties register so the links here are the ones verified there.
+interface PenaltyStateEntry {
+  code: string
+  law: string
+  lawUrl: string
+  routes: { crossReference: string | null }[]
+}
+const irelandEntry = (eaaPenalties.states as unknown as PenaltyStateEntry[]).find((state) => state.code === "IE")
+const finesActUrl = irelandEntry?.routes
+  .map((route) => route.crossReference?.match(/https?:\/\/\S+/)?.[0])
+  .find((url): url is string => Boolean(url))
+
+const pageSources: PageSource[] = [
+  ...(irelandEntry ? [{ label: `${irelandEntry.law} (Irish Statute Book)`, href: irelandEntry.lawUrl }] : []),
+  ...(finesActUrl
+    ? [{ label: "Fines Act 2010, section 3: the meaning of a class A fine (Irish Statute Book)", href: finesActUrl }]
+    : []),
+  { label: `${eaaData.directive.title} (EUR-Lex)`, href: eaaData.directive.textUrl },
+  deadlineSource("etsi-en-301-549-v4-published", "ETSI EN 301 549 V4.1.1 (2026-09), the published standard (PDF)"),
+  deadlineSource(
+    "eu-en-301-549-v4-oj-expected",
+    undefined,
+    "The source for the date on which the Authority said it expected the Official Journal citation",
+  ),
+  // The ACM address is the one already used on /research/eaa-penalties.
+  {
+    label: "ACM (Netherlands), publication of 24 March 2026 on the accessibility of large online stores",
+    href: "https://www.acm.nl/en/publications/acm-majority-large-online-stores-are-not-accessible-customers-disabilities",
+  },
+  SHARED_SOURCES.eaaPenalties,
+  siteSource("/research/european-accessibility-act", "EAA research hub: dates, transposition and enforcement status (Accessibility.build)"),
+]
 
 const ogTitle = encodeURIComponent("EAA Compliance in Ireland: S.I. 636/2023 Explained")
 
@@ -74,8 +118,7 @@ const faqs = [
   },
   {
     question: "What standard do I need to meet?",
-    answer:
-      "The technical route to compliance is EN 301 549, the harmonised European standard, which incorporates WCAG at Level AA for web content. Once a version is cited in the Official Journal under the EAA, conforming to it gives a presumption of conformity with the accessibility requirements. ETSI published V4.1.1, aligned to WCAG 2.2 and mapped to the EAA, on 2 September 2026; the National Disability Authority expects its citation on 16 December 2026. Until then v3.2.1 is cited only for the Web Accessibility Directive, so building to WCAG 2.2 Level AA now is the sensible target for web content.",
+    answer: `The technical route to compliance is EN 301 549, the harmonised European standard, which incorporates WCAG at Level AA for web content. Once a version is cited in the Official Journal under the EAA, conforming to it gives a presumption of conformity with the accessibility requirements. ETSI published V4.1.1, aligned to WCAG 2.2 and mapped to the EAA, on ${v4Citation.publishedOn}. ${EN_301_549_V4_CITATION_PARAGRAPH} Building to WCAG 2.2 Level AA is the sensible target for web content.`,
   },
   {
     question: "Which Irish regulator do I answer to?",
@@ -380,12 +423,10 @@ export default function EAAIrelandCompliancePage() {
               put itself in.
             </p>
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
-              For web content, EN 301 549 incorporates WCAG at Level AA. Version 3.2.1 (WCAG 2.1)
-              is the edition cited today, for the Web Accessibility Directive. ETSI published V4.1.1,
-              aligned to WCAG 2.2, on 2 September 2026, and the National Disability Authority
-              expects it to be cited in the Official Journal on 16 December 2026, which would make
-              it the first edition cited under the EAA. Building to WCAG 2.2 Level AA now means you
-              meet the current benchmark and are already positioned for the next one.
+              For web content, EN 301 549 incorporates WCAG at Level AA: WCAG 2.1 in version 3.2.1,
+              and WCAG 2.2 in V4.1.1, which ETSI published on {v4Citation.publishedOn}.{" "}
+              {EN_301_549_V4_CITATION_PARAGRAPH} WCAG 2.2 is backwards-compatible with WCAG 2.1, so
+              building to WCAG 2.2 Level AA meets the web benchmark in both editions.
             </p>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
               Our{" "}
@@ -566,6 +607,12 @@ export default function EAAIrelandCompliancePage() {
             </div>
           </section>
 
+          <SourcesList
+            sources={pageSources}
+            headingId="eaa-ireland-sources"
+            intro={`The Irish Regulations, the Directive they transpose, and the standard. The Official Journal was last checked for a citation of EN 301 549 V4.1.1 on ${v4Citation.checkedOn}.`}
+          />
+
           {/* Disclaimer */}
           <section aria-label="Disclaimer">
             <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
@@ -586,7 +633,7 @@ export default function EAAIrelandCompliancePage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/compliance/eaa-ireland"
           content="European Accessibility Act Ireland EAA compliance EN 301 549 WCAG e-commerce banking enforcement CCPC"
           title="Related Resources"
           maxItems={3}

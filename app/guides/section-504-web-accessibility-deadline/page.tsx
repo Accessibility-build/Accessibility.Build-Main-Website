@@ -564,7 +564,7 @@ export default function Section504DeadlinePage() {
         </article>
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/guides/section-504-web-accessibility-deadline"
             content="Section 504 HHS healthcare web accessibility WCAG 2.1 AA patient portal Medicaid Rehabilitation Act"
             maxItems={6}
           />

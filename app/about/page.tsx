@@ -123,9 +123,15 @@ export default function AboutPage() {
           </div>
 
           <dl className="grid gap-5 border-l border-slate-700 pl-6 text-sm">
+            {/* Both dates, from lib/company.ts, so the 2023 founding and the 2026
+                firm registration do not read as a contradiction. */}
             <div>
-              <dt className="text-slate-400">Established</dt>
+              <dt className="text-slate-400">Practice founded</dt>
               <dd className="mt-1 text-lg font-medium">{company.foundedYear}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-400">Partnership firm established</dt>
+              <dd className="mt-1 text-lg font-medium">{company.firmEstablishedDate}</dd>
             </div>
             <div>
               <dt className="text-slate-400">Main office</dt>
@@ -143,7 +149,7 @@ export default function AboutPage() {
             </div>
             <div>
               <dt className="text-slate-400">MSME registration</dt>
-              <dd className="mt-1 text-lg font-medium">Udyam micro enterprise</dd>
+              <dd className="mt-1 text-lg font-medium">Udyam micro enterprise, registered {company.udyamRegistrationDate}</dd>
             </div>
           </dl>
         </div>

@@ -73,7 +73,7 @@ export default function Base64ConverterPage() {
           <Base64Converter />
 
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/base64-converter"
               content="data encoding developer tools web utilities base64"
               title="Related Tools & Resources"
               maxItems={3}

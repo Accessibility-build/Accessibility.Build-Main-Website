@@ -1183,7 +1183,7 @@ function ToastProvider({ children }) {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessible-notifications"
                 content="accessible notifications accessible toast toast accessibility accessible toast notification aria-live toast role status vs role alert snackbar accessibility aria-live polite vs assertive accessible notification react screen reader notification toast wcag wcag 4.1.3 status messages live region toast auto dismiss accessibility notification focus management accessible alert banner react toast accessibility aria live region not announcing toast screen reader not reading role status role alert role log timing adjustable 2.2.1 focus not obscured 2.4.11 use of color name role value live region dialog"
               />
             </div>

@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils"
 import { displayStatus, formatAmount, formatDay, round2, todayIso, type Invoice } from "@/lib/invoices/model"
 import { InvoicePaper, Notice, StatusBadge, btn, card, dangerBtn, input, labelCls, primary, ring, sectionTitle } from "./ui"
 
-type DialogKind = "payment" | "void" | "delete"
+type DialogKind = "payment" | "void" | "delete" | "remove-payment"
+type RecordedPayment = Invoice["payments"][number]
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
 
@@ -23,8 +24,13 @@ export function InvoiceDetail({ id }: { id: string }) {
   const [dialogErr, setDialogErr] = useState("")
   const [pay, setPay] = useState({ amount: "", date: todayIso(), method: "Bank transfer", reference: "", note: "" })
   const [reason, setReason] = useState("")
+  // The payment the remove-payment dialog is about. Kept apart from the list so the dialog
+  // states exactly the payment that was chosen, even if the list reloads meanwhile.
+  const [paymentToRemove, setPaymentToRemove] = useState<RecordedPayment | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const returnFocus = useRef<HTMLElement | null>(null)
+  const focusAfterClose = useRef<HTMLElement | null>(null)
+  const paymentsHeadingRef = useRef<HTMLHeadingElement>(null)
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/admin/invoices/${id}`, { cache: "no-store" })
@@ -56,21 +62,31 @@ export function InvoiceDetail({ id }: { id: string }) {
     return {}
   }
 
-  function open(kind: DialogKind, trigger: HTMLElement) {
+  function open(kind: DialogKind, trigger: HTMLElement, payment?: RecordedPayment) {
     returnFocus.current = trigger
     setDialog(kind)
     setDialogErr("")
     setReason("")
+    setPaymentToRemove(kind === "remove-payment" ? (payment ?? null) : null)
     if (kind === "payment" && inv) setPay({ amount: String(round2(inv.total - inv.amountPaid)), date: todayIso(), method: "Bank transfer", reference: "", note: "" })
     requestAnimationFrame(() => dialogRef.current?.showModal())
   }
 
   async function submitDialog(e: React.FormEvent) {
     e.preventDefault()
+    if (busy) return
     setDialogErr("")
     let result: { error?: string } = {}
     if (dialog === "payment") result = await act({ action: "payment", payment: pay }, "Payment recorded.")
     if (dialog === "void") result = await act({ action: "void", reason }, "Invoice voided.")
+    if (dialog === "remove-payment" && paymentToRemove && inv) {
+      result = await act(
+        { action: "remove-payment", paymentId: paymentToRemove.id },
+        `Payment of ${formatAmount(paymentToRemove.amount, inv.currency)} received ${formatDay(paymentToRemove.date)} removed.`
+      )
+      // Its Remove button is gone once the list reloads, so focus goes to the Payments heading.
+      if (!result.error) focusAfterClose.current = paymentsHeadingRef.current
+    }
     if (dialog === "delete") {
       const res = await fetch(`/api/admin/invoices/${id}`, { method: "DELETE" })
       const data = await res.json().catch(() => ({}))
@@ -97,7 +113,18 @@ export function InvoiceDetail({ id }: { id: string }) {
   const balance = round2(inv.total - inv.amountPaid)
   const canEdit = inv.status === "draft" || inv.status === "sent"
   const canPay = inv.status === "sent"
-  const dialogTitle = dialog === "payment" ? "Record a payment" : dialog === "void" ? `Void ${inv.number}` : `Delete draft ${inv.number}`
+  const dialogTitle =
+    dialog === "payment"
+      ? "Record a payment"
+      : dialog === "void"
+        ? `Void ${inv.number}`
+        : dialog === "remove-payment"
+          ? paymentToRemove
+            ? `Remove the payment of ${formatAmount(paymentToRemove.amount, inv.currency)}?`
+            : "Remove a payment?"
+          : `Delete draft ${inv.number}`
+  const receivedAfterRemoval = paymentToRemove ? round2(inv.amountPaid - paymentToRemove.amount) : inv.amountPaid
+  const balanceAfterRemoval = paymentToRemove ? round2(balance + paymentToRemove.amount) : balance
 
   return (
     <div className="space-y-6">
@@ -190,7 +217,7 @@ export function InvoiceDetail({ id }: { id: string }) {
           </section>
 
           <section aria-labelledby="pay-h" className={cn(card, "p-5")}>
-            <h2 id="pay-h" className={sectionTitle}>
+            <h2 id="pay-h" ref={paymentsHeadingRef} tabIndex={-1} className={cn(sectionTitle, "focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600")}>
               Payments
             </h2>
             {inv.payments.length ? (
@@ -211,7 +238,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                         type="button"
                         className={cn("min-h-[32px] rounded px-2 text-xs font-medium text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950", ring)}
                         disabled={busy}
-                        onClick={() => act({ action: "remove-payment", paymentId: p.id }, "Payment removed.")}
+                        onClick={(e) => open("remove-payment", e.currentTarget, p)}
                         aria-label={`Remove payment of ${formatAmount(p.amount, inv.currency)} on ${formatDay(p.date)}`}
                       >
                         Remove
@@ -272,7 +299,9 @@ export function InvoiceDetail({ id }: { id: string }) {
         aria-labelledby="dlg-title"
         onClose={() => {
           setDialog(null)
-          returnFocus.current?.focus()
+          const target = focusAfterClose.current ?? returnFocus.current
+          focusAfterClose.current = null
+          target?.focus()
         }}
         className="w-[min(92vw,460px)] rounded-lg border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/50 dark:border-slate-800 dark:bg-slate-950 dark:text-white"
       >
@@ -322,12 +351,43 @@ export function InvoiceDetail({ id }: { id: string }) {
               </label>
             ) : null}
             {dialog === "delete" ? <p className="text-sm text-slate-700 dark:text-slate-300">The draft is removed for good and its number can be used again.</p> : null}
+            {dialog === "remove-payment" ? (
+              paymentToRemove ? (
+                <div className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+                  <p className="font-medium text-slate-900 dark:text-white">
+                    {formatAmount(paymentToRemove.amount, inv.currency)} received {formatDay(paymentToRemove.date)}
+                    {paymentToRemove.method ? ` by ${paymentToRemove.method}` : ""}
+                    {paymentToRemove.reference ? `, reference ${paymentToRemove.reference}` : ""}
+                  </p>
+                  <p>
+                    {inv.number} will then show {formatAmount(Math.max(0, receivedAfterRemoval), inv.currency)} received and{" "}
+                    {formatAmount(balanceAfterRemoval, inv.currency)} still due, and its status goes back to sent
+                    {inv.status === "paid" ? " (no longer paid)" : ""}. The removal is listed under Activity.
+                  </p>
+                  <p>Removing it cannot be undone here; to put it back, record the payment again.</p>
+                </div>
+              ) : (
+                <p className="text-sm text-slate-700 dark:text-slate-300">That payment is no longer on this invoice.</p>
+              )
+            ) : null}
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" className={btn} onClick={() => dialogRef.current?.close()}>
                 Cancel
               </button>
-              <button type="submit" className={dialog === "payment" ? primary : cn(primary, "bg-red-700 hover:bg-red-800 dark:bg-red-600 dark:text-white dark:hover:bg-red-700")} disabled={busy}>
-                {dialog === "payment" ? "Record payment" : dialog === "void" ? "Void invoice" : "Delete draft"}
+              <button
+                type="submit"
+                className={dialog === "payment" ? primary : cn(primary, "bg-red-700 hover:bg-red-800 dark:bg-red-600 dark:text-white dark:hover:bg-red-700")}
+                disabled={busy || (dialog === "remove-payment" && !paymentToRemove)}
+              >
+                {dialog === "payment"
+                  ? "Record payment"
+                  : dialog === "void"
+                    ? "Void invoice"
+                    : dialog === "remove-payment"
+                      ? paymentToRemove
+                        ? `Remove ${formatAmount(paymentToRemove.amount, inv.currency)} payment`
+                        : "Remove payment"
+                      : "Delete draft"}
               </button>
             </div>
           </form>

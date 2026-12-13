@@ -2,41 +2,145 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import {
   ArticleStructuredData,
-  FAQStructuredData,
   BreadcrumbStructuredData,
 } from "@/components/seo/structured-data"
+import { FaqSection } from "@/components/seo/faq-section"
 import { RelatedContent } from "@/components/seo/related-content"
+import { SourcesList } from "@/components/compliance/sources-list"
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { accessibilityLaws } from "@/lib/data/accessibility-laws"
+import {
+  keyRulings,
+  lawsuitSummary,
+  may2026RegulatorySnapshot,
+  settlementData,
+} from "@/lib/data/lawsuit-statistics"
+import { AUDIT_MARKET_PRICE, AUTOMATED_COVERAGE, US_DISABILITY } from "@/lib/data/site-facts"
+import { SHARED_SOURCES, lawSource, rulingSource, siteSource, type PageSource } from "@/lib/data/sources"
+
+// This page tracks a case that is not finished. The status, the amount and the
+// terms are read from the Fashion Nova entry in keyRulings and from
+// lawsuitSummary (lib/data/lawsuit-statistics.ts), so the page follows the
+// lawsuit tracker when it is re-verified. Never write "settled for": the
+// settlement is proposed, and the court has not approved it. When the court
+// rules, update keyRulings and lawsuitSummary first, then the badge, the lead
+// paragraph and the "Where the settlement stands" section here.
+
+const ROUTE = "/guides/fashion-nova-accessibility-settlement"
+const PAGE_URL = `https://accessibility.build${ROUTE}`
+
+/** Fails the build, instead of printing a stale page, if a row this page reads is removed. */
+function required<T>(value: T | undefined, what: string): T {
+  if (value === undefined) {
+    throw new Error(`fashion-nova-accessibility-settlement: ${what} is missing from the data files`)
+  }
+  return value
+}
+
+const fashionNova = required(
+  keyRulings.find((ruling) => ruling.caseName.includes("Fashion Nova")),
+  "the Fashion Nova entry in keyRulings",
+)
+
+const usd = (amount: number) => `$${amount.toLocaleString("en-US")}`
+
+const longDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  })
+
+/** "$5.15 million", from lawsuitSummary.largestSettlement2025. */
+const proposedAmount = `$${(lawsuitSummary.largestSettlement2025 / 1_000_000).toFixed(2)} million`
+/** "$5.15M" */
+const proposedAmountShort = `$${(lawsuitSummary.largestSettlement2025 / 1_000_000).toFixed(2)}M`
+
+/** "12 December 2026", the date the lawsuit tracker was last re-verified. */
+const trackerCheckedOn = longDate(may2026RegulatorySnapshot.asOfDate)
+
+// The Justice Department's statement of interest is not in the data file. The
+// date, the fee figure and the objections below are as stated, with this press
+// release as the source, on /cases/robles-v-dominos ("What has happened since")
+// and in the 2 February 2026 entry on /research/web-accessibility-statistics.
+// The inaccessible claims website objection is from
+// /blog/doj-opposes-website-accessibility-class-settlement-2026.
+const DOJ_STATEMENT = {
+  /** The date of the Justice Department's announcement, as given on the two pages named above. */
+  announcedOn: "2 February 2026",
+  feesOpposed: "$2.52 million",
+  pressReleaseUrl:
+    "https://www.justice.gov/opa/pr/department-justice-opposes-unfair-class-action-settlement-involving-accessibility-website",
+  blogRoute: "/blog/doj-opposes-website-accessibility-class-settlement-2026",
+} as const
+
+// NFB v. Target: a $6 million fund for California claimants, announced on
+// 27 August 2008. Source: /cases/nfb-v-target.
+const TARGET_SETTLEMENT = { fund: "$6 million", announced: "August 2008", route: "/cases/nfb-v-target" } as const
+
+const outOfCourt = required(
+  settlementData.find((row) => row.category === "Out-of-Court Settlement"),
+  "the out-of-court row in settlementData",
+)
+const unruh = required(
+  accessibilityLaws.find((law) => law.id === "california-unruh"),
+  "the california-unruh row in accessibilityLaws",
+)
+const ftcOrder = required(
+  keyRulings.find((ruling) => ruling.caseName.includes("accessiBe")),
+  "the accessiBe entry in keyRulings",
+)
+/** "$4,000", the Unruh statutory minimum per violation (Civ. Code 52(a)). */
+const unruhMinimum = usd(unruh.penalties.maxFineNumeric)
+/** "22 April 2025", the date of the FTC's final order. The $1 million figure is in the same keyRulings entry. */
+const ftcOrderDate = longDate(ftcOrder.date)
+
+const pageTitle = `Fashion Nova's Proposed ${proposedAmountShort} Accessibility Settlement`
+const pageDescription = `Alcazar v. Fashion Nova is a proposed ${proposedAmount} class settlement that the court has not approved. The Justice Department opposed it in February 2026.`
+
+const pageSources: PageSource[] = [
+  rulingSource("Fashion Nova", "Alcazar v. Fashion Nova settlement website"),
+  {
+    label: "US Department of Justice, statement opposing the proposed class settlement (2 February 2026)",
+    href: DOJ_STATEMENT.pressReleaseUrl,
+  },
+  siteSource(DOJ_STATEMENT.blogRoute, "The Justice Department opposes a website accessibility class settlement (Accessibility.build)"),
+  rulingSource("accessiBe", "Federal Trade Commission, final order against accessiBe (22 April 2025)"),
+  lawSource("california-unruh", "California Civil Code section 51, Unruh Civil Rights Act (leginfo)"),
+  lawSource("ada-title-iii", "ADA.gov, introduction to the ADA"),
+  SHARED_SOURCES.usableNetMidYear2026,
+  SHARED_SOURCES.cdcDisabilityData,
+  siteSource(TARGET_SETTLEMENT.route, "NFB v. Target case study (Accessibility.build)"),
+  SHARED_SOURCES.lawsuitTracker,
+  SHARED_SOURCES.auditCostGuide,
+  SHARED_SOURCES.toolsBenchmark,
+]
 
 export const metadata: Metadata = {
-  title:
-    "$5.15M Fashion Nova Accessibility Settlement Explained",
-  description:
-    clampDescription("Alcazar v. Fashion Nova settled for $5.15 million in 2025 — the second-largest web accessibility settlement on record. A breakdown of the case, the ADA and California Unruh Act claims, the class structure, WCAG 2.1 remediation terms, and the lessons for every online retailer."),
+  title: pageTitle,
+  description: clampDescription(pageDescription),
   keywords: [
     "Fashion Nova settlement",
     "Fashion Nova accessibility lawsuit",
     "Alcazar v Fashion Nova",
-    "5.15 million web accessibility settlement",
+    "Fashion Nova proposed settlement status",
     "web accessibility class action",
     "ADA website settlement",
     "Unruh Act website lawsuit",
     "ecommerce accessibility lawsuit",
     "screen reader lawsuit",
-    "largest ADA website settlement",
+    "DOJ statement of interest accessibility settlement",
   ],
   alternates: {
-    canonical:
-      "https://accessibility.build/guides/fashion-nova-accessibility-settlement",
+    canonical: PAGE_URL,
   },
   openGraph: {
-    title:
-      "The $5.15M Fashion Nova Web Accessibility Settlement: What It Means",
-    description:
-      "Alcazar v. Fashion Nova settled for $5.15M — the second-largest web accessibility settlement ever. What happened, what the class got, and what it means for e-commerce.",
-    url: "https://accessibility.build/guides/fashion-nova-accessibility-settlement",
+    title: pageTitle,
+    description: pageDescription,
+    url: PAGE_URL,
     type: "article",
     siteName: "Accessibility.build",
     images: [
@@ -44,48 +148,41 @@ export const metadata: Metadata = {
         url: "https://accessibility.build/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Fashion Nova $5.15M Web Accessibility Settlement — Case Study",
+        alt: "Fashion Nova's proposed web accessibility class settlement: status and terms",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "The $5.15M Fashion Nova Web Accessibility Settlement",
-    description:
-      "The second-largest web accessibility settlement on record. What happened in Alcazar v. Fashion Nova and what it means for online retailers.",
+    title: pageTitle,
+    description: pageDescription,
   },
 }
 
 const faqs = [
   {
-    question: "What was the Fashion Nova accessibility lawsuit about?",
-    answer:
-      "Alcazar v. Fashion Nova was a class action brought by Juan Alcazar, a legally blind shopper, who alleged that Fashion Nova's website could not be used with screen-reading software. The complaint claimed the barriers violated Title III of the Americans with Disabilities Act (ADA) and California's Unruh Civil Rights Act, which ties statutory damages to ADA violations for California residents.",
+    question: "What is the Fashion Nova accessibility lawsuit about?",
+    answer: `Alcazar v. Fashion Nova is a class action in the ${fashionNova.court} over claims that Fashion Nova's website was inaccessible to blind shoppers using screen readers. Fashion Nova denies wrongdoing, and the proposed settlement is not an admission of liability.`,
   },
   {
-    question: "How much did Fashion Nova pay?",
-    answer:
-      "Fashion Nova agreed to a $5.15 million class-action settlement in 2025 without admitting wrongdoing. It is the second-largest publicly known web accessibility settlement on record, behind only the National Federation of the Blind v. Target class settlement from 2008. Class counsel's fees were capped at roughly 25% ($1,287,500), with additional amounts for litigation costs, and the remainder available to eligible class members.",
+    question: `Did Fashion Nova pay ${proposedAmount}?`,
+    answer: `No payment has been approved. The status in our lawsuit tracker, last re-verified on ${trackerCheckedOn}, is: ${lawsuitSummary.largestSettlementStatus}. ${fashionNova.summary}`,
   },
   {
-    question: "Who was eligible for a payment?",
-    answer:
-      "The settlement created a nationwide class of blind individuals for injunctive relief (website fixes) and a California subclass for cash payments. Legally blind California residents who tried to use Fashion Nova's website with a screen reader between February 26, 2018 and 2025 could file a claim for up to $4,000 — the amount tied to the Unruh Act's statutory damages. The claim deadline was October 20, 2025.",
+    question: "Why did the Justice Department oppose the settlement?",
+    answer: `In a statement of interest announced on ${DOJ_STATEMENT.announcedOn}, the Department of Justice objected that the injunctive relief set out no concrete steps, that monitoring was optional, and that ${DOJ_STATEMENT.feesOpposed} in fees was disproportionate to what class members received. It also noted that the settlement's own claims website was not accessible to blind users, and recorded that the same counsel had filed substantially the same lawsuit more than 500 times between 2019 and 2023.`,
   },
   {
-    question: "What did Fashion Nova agree to fix?",
-    answer:
-      "As part of the settlement, Fashion Nova agreed to bring its website into 'substantial conformance' with the Web Content Accessibility Guidelines (WCAG) 2.1 — which in practice means conforming to most Level AA success criteria. Injunctive terms like this are common in web accessibility settlements because plaintiffs' primary goal under the ADA is remediation, not just damages.",
+    question: "Who would be eligible for a payment?",
+    answer: `Under the proposal, eligible California class members could receive up to ${unruhMinimum} each. The class definitions and claim terms are on the settlement website. Nothing is payable unless the court approves the settlement.`,
   },
   {
-    question: "Why does the Unruh Act make California cases more expensive?",
-    answer:
-      "California's Unruh Civil Rights Act provides for statutory damages of at least $4,000 per violation and treats an ADA violation as an automatic Unruh violation. That means a plaintiff does not have to prove actual monetary harm to recover damages, and in a class action those $4,000 increments multiply across every affected class member. This is why California-linked cases — like Fashion Nova's — can reach settlement figures far above the typical $5,000–$50,000 single-plaintiff range.",
+    question: "Why are California class members the ones offered money?",
+    answer: `The federal ADA gives private plaintiffs no damages under Title III, only injunctive relief and attorney fees. California's Unruh Civil Rights Act is different: it provides actual damages plus a statutory amount of up to three times actual damages, and never less than ${unruhMinimum} per violation (Civil Code section 52(a)), plus attorney fees. The ${unruhMinimum} ceiling on payments in this proposal is the same figure as that statutory minimum.`,
   },
   {
-    question: "What should online retailers learn from this settlement?",
-    answer:
-      "Three things. First, class-action exposure is real: most accessibility cases settle quietly for five figures, but a well-pleaded class claim under a statutory-damages regime like the Unruh Act can reach seven figures. Second, an accessibility overlay or widget would not have prevented this — courts and the FTC have rejected overlays as a compliance substitute. Third, the cheapest path is proactive remediation: an audit and WCAG 2.2 AA remediation program costs a fraction of a single class settlement.",
+    question: "What should online retailers take from this case?",
+    answer: `Three things. A signed settlement is not the end: a court has to approve a class settlement, and here the Justice Department argued that the deal did not deliver access. An overlay is not a defense: the FTC's final order of ${ftcOrderDate} required accessiBe to pay $1 million over claims that its AI tool could make any website WCAG compliant. And an audit costs far less than a class case: published prices run from ${AUDIT_MARKET_PRICE.smallSiteRange} for a small business site to ${AUDIT_MARKET_PRICE.enterprise} for large enterprise work, before the cost of fixing what the audit finds.`,
   },
 ]
 
@@ -103,8 +200,8 @@ export default function FashionNovaSettlementPage() {
     <>
       <BreadcrumbStructuredData breadcrumbs={breadcrumbs} />
       <ArticleStructuredData
-        headline="The $5.15M Fashion Nova Web Accessibility Settlement: What It Means for E-Commerce"
-        description="A case study of Alcazar v. Fashion Nova — the $5.15 million web accessibility class-action settlement, the ADA and Unruh Act claims behind it, the class structure, WCAG 2.1 remediation terms, and the lessons for online retailers."
+        headline={pageTitle}
+        description={pageDescription}
         author={{
           name: "Accessibility.build Editorial",
           url: "https://accessibility.build/about",
@@ -114,10 +211,10 @@ export default function FashionNovaSettlementPage() {
           logo: "https://accessibility.build/android-chrome-512x512.png",
         }}
         datePublished="2026-07-09"
-        dateModified={getRouteDate("/guides/fashion-nova-accessibility-settlement") ?? "2026-07-09"}
+        dateModified={getRouteDate(ROUTE) ?? "2026-07-09"}
         image="https://accessibility.build/og-image.png"
-        url="https://accessibility.build/guides/fashion-nova-accessibility-settlement"
-        wordCount={2100}
+        url={PAGE_URL}
+        wordCount={1900}
         keywords={[
           "Fashion Nova settlement",
           "web accessibility class action",
@@ -125,7 +222,6 @@ export default function FashionNovaSettlementPage() {
           "ecommerce accessibility lawsuit",
         ]}
       />
-      <FAQStructuredData faqs={faqs} />
 
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
@@ -158,207 +254,253 @@ export default function FashionNovaSettlementPage() {
           <header className="mb-12">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-200 text-xs font-semibold uppercase tracking-wide mb-5">
               <span aria-hidden="true">●</span>
-              Case Study · Updated October 14, 2026
+              Case status: proposed, not approved
             </div>
             <h1 className="text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white tracking-tight mb-6 leading-tight">
-              A $5.15 Million Reminder That Websites Are Places of Business
+              Fashion Nova&apos;s proposed {proposedAmount} accessibility settlement: where it stands
             </h1>
             <p className="text-xl text-slate-600 dark:text-slate-300 leading-relaxed">
-              In 2025, online fashion retailer Fashion Nova agreed to a{" "}
-              <strong>$5.15 million</strong> class-action settlement after
-              blind shoppers alleged its website could not be used with a screen
-              reader. It is the second-largest publicly known web accessibility
-              settlement ever recorded — behind only the landmark 2008 Target
-              case. Here is what happened, how the money was structured, and why
-              every e-commerce operator should read it as a warning.
+              In 2025 the online retailer Fashion Nova agreed to a proposed{" "}
+              <strong>{proposedAmount}</strong> class settlement of claims that
+              its website was inaccessible to blind shoppers using screen
+              readers. The court has not approved it. The Department of Justice
+              opposed the deal in February 2026, and no final approval had been
+              reported when our lawsuit tracker was last checked. This page
+              follows the status and sets out what the proposal contains.
             </p>
-            <PageByline route="/guides/fashion-nova-accessibility-settlement" variant="hero" />
+            <PageByline
+              route={ROUTE}
+              variant="hero"
+              source={{ label: "Lawsuit tracker", href: "/research/accessibility-lawsuits" }}
+            />
           </header>
 
-          <section className="mb-10 grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <section aria-label="The proposal at a glance" className="mb-10 grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-2xl font-bold text-slate-900 dark:text-white">$5.15M</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Total settlement</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white">{proposedAmountShort}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Proposed class settlement</p>
             </div>
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-2xl font-bold text-slate-900 dark:text-white">#2</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Largest on record</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white">Status</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{lawsuitSummary.largestSettlementStatus}</p>
             </div>
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-2xl font-bold text-slate-900 dark:text-white">$4,000</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Max per CA claimant</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white">{unruhMinimum}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Most an eligible California class member could receive</p>
             </div>
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-2xl font-bold text-slate-900 dark:text-white">WCAG 2.1</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Remediation standard</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white">Feb 2026</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">Justice Department opposed the deal</p>
             </div>
           </section>
 
           <section className="prose prose-slate dark:prose-invert max-w-none mb-12">
-            <h2>What happened</h2>
+            <h2>Where the settlement stands</h2>
             <p>
-              The case, <em>Alcazar v. Fashion Nova</em>, was filed by Juan
-              Alcazar, a legally blind Californian who relies on screen-reading
-              software to navigate the web. His complaint alleged that Fashion
-              Nova&apos;s online store — one of the most trafficked
-              fast-fashion sites in the United States — presented barriers that
-              made it impossible to browse and buy independently: unlabeled
-              images and buttons, form fields a screen reader could not
-              interpret, and navigation that broke down without a mouse.
+              <strong>{lawsuitSummary.largestSettlementStatus}.</strong> A class
+              settlement takes effect only if the court approves it, and this
+              one has been contested. Our{" "}
+              <Link href="/research/accessibility-lawsuits">lawsuit tracker</Link>{" "}
+              was last re-verified on {trackerCheckedOn}. Its entry for the
+              case reads:
             </p>
+            <blockquote>
+              <p>{fashionNova.summary}</p>
+            </blockquote>
             <p>
-              Those are textbook{" "}
-              <Link href="/wcag/1-1-1">WCAG 1.1.1 (Non-text Content)</Link>,{" "}
-              <Link href="/wcag/4-1-2">4.1.2 (Name, Role, Value)</Link>, and{" "}
-              <Link href="/wcag/2-1-1">2.1.1 (Keyboard)</Link>{" "}failures. The
-              legal theory was equally standard: under Title III of the ADA, a
-              retailer&apos;s website is an extension of a place of public
-              accommodation and must be accessible. Because Alcazar is a
-              California resident, the complaint also invoked the{" "}
-              <strong>Unruh Civil Rights Act</strong>, which converts an ADA
-              violation into a state-law claim carrying statutory damages of at
-              least $4,000 per person.
+              The case is <em>Alcazar v. Fashion Nova</em>, in the{" "}
+              {fashionNova.court}. Until there is an approval order, describe
+              the {proposedAmount} as a proposed settlement. It is not a
+              judgment and not a paid award.
             </p>
 
-            <h2>How the $5.15 million breaks down</h2>
-            <p>
-              Fashion Nova settled without admitting wrongdoing — the norm in
-              these cases. The settlement was structured as a class action with
-              two groups:
-            </p>
+            <h2>What the proposal contains</h2>
             <ul>
               <li>
-                <strong>A nationwide injunctive-relief class</strong> — every
-                blind U.S. user benefits from the website being fixed, but this
-                group does not receive cash.
+                <strong>A {proposedAmount} class settlement.</strong> Fashion
+                Nova denies wrongdoing, and the agreement is not an admission
+                of liability.
               </li>
               <li>
-                <strong>A California damages subclass</strong> — legally blind
-                California residents who tried to use the site with a screen
-                reader between February 26, 2018 and 2025 could file a claim for
-                up to <strong>$4,000</strong>{" "}each, reflecting the Unruh
-                Act&apos;s statutory damages. The exact per-person payout
-                depended on how many valid claims were filed against the net
-                fund. The claim deadline was October 20, 2025.
+                <strong>Injunctive relief.</strong> The proposal includes
+                commitments about the website as well as money. The Justice
+                Department&apos;s objection, below, is that those commitments
+                set out no concrete steps.
+              </li>
+              <li>
+                <strong>Payments of up to {unruhMinimum}</strong> for eligible
+                California class members.
               </li>
             </ul>
             <p>
-              Of the $5.15 million, roughly 25% (about $1,287,500) was allocated
-              to class counsel&apos;s fees, with additional amounts reimbursing
-              out-of-pocket litigation costs. Fashion Nova also agreed to bring
-              the site into &ldquo;substantial conformance&rdquo; with WCAG 2.1
-              — the injunctive heart of the deal.
+              The class definitions, claim terms and notices are on the{" "}
+              <a href={fashionNova.sourceUrl}>settlement website</a>. We do not
+              repeat them here, because they can change before approval.
+            </p>
+
+            <h2>Why the Justice Department opposed it</h2>
+            <p>
+              In February 2026 the Department of Justice filed a{" "}
+              <a href={DOJ_STATEMENT.pressReleaseUrl}>statement of interest</a>
+              , announced on {DOJ_STATEMENT.announcedOn}, asking the court not
+              to approve the deal as structured. That is
+              unusual: the government was objecting to a settlement the
+              plaintiffs had agreed to. Its objections were:
+            </p>
+            <ul>
+              <li>
+                The injunctive relief set out no concrete steps, and monitoring
+                was optional.
+              </li>
+              <li>
+                {DOJ_STATEMENT.feesOpposed} in fees was disproportionate to
+                what class members would receive.
+              </li>
+              <li>
+                The settlement&apos;s own claims website was not accessible to
+                blind users.
+              </li>
+              <li>
+                The same counsel had filed substantially the same lawsuit more
+                than 500 times between 2019 and 2023, mostly resolving in
+                undisclosed individual settlements.
+              </li>
+            </ul>
+            <p>
+              We covered the filing in{" "}
+              <Link href={DOJ_STATEMENT.blogRoute}>
+                the Justice Department opposes a website accessibility class
+                settlement
+              </Link>
+              , and the{" "}
+              <Link href="/cases/robles-v-dominos">Robles v. Domino&apos;s case study</Link>{" "}
+              sets it in the longer argument about serial filing.
             </p>
 
             <div className="not-prose rounded-xl border-2 border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-6 my-8">
-              <p className="text-sm font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200 mb-3">
-                Why California cases cost more
-              </p>
+              <h3 className="text-sm font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200 mb-3">
+                Why California class members are the ones offered money
+              </h3>
               <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
-                The ADA itself does not provide money damages to private
-                plaintiffs — only injunctive relief and attorney&apos;s fees.
-                California&apos;s Unruh Act is what turns an accessibility case
-                into a damages case: it grants a minimum of $4,000{" "}
-                <em>per violation</em>, and a plaintiff need not prove any actual
-                financial loss. In a class action, those $4,000 increments stack
-                across every affected member, which is how a single
-                inaccessible checkout flow becomes a seven-figure exposure.
+                Under Title III of the ADA a private plaintiff can win
+                injunctive relief and attorney fees, but no damages.
+                California&apos;s{" "}
+                <a href={unruh.sourceUrl} className="font-medium underline underline-offset-2 hover:decoration-2">
+                  Unruh Civil Rights Act
+                </a>{" "}
+                is different. It provides actual damages plus a statutory
+                amount of up to three times actual damages, and never less than{" "}
+                {unruhMinimum} per violation (Civil Code section 52(a)), plus
+                attorney fees. The {unruhMinimum} ceiling on payments in this
+                proposal is the same figure as that statutory minimum.
               </p>
             </div>
 
-            <h2>Where it ranks</h2>
+            <h2>How it compares</h2>
             <p>
-              The $5.15 million figure puts Fashion Nova second only to{" "}
-              <em>National Federation of the Blind v. Target Corp.</em>, the 2008
-              case that first established a retailer&apos;s website could be sued
-              under the ADA and settled for roughly $6 million plus remediation.
-              For seventeen years no case came close. That Fashion Nova now sits
-              in the number-two spot signals how much the stakes have risen as
-              online retail has grown and plaintiff&apos;s firms have
-              industrialized these filings.
+              Our tracker describes the proposed amount as one of the largest
+              publicly reported resolutions involving website accessibility.
+              The best-known comparison is{" "}
+              <Link href={TARGET_SETTLEMENT.route}>
+                <em>National Federation of the Blind v. Target</em>
+              </Link>
+              , which settled in {TARGET_SETTLEMENT.announced} with a{" "}
+              {TARGET_SETTLEMENT.fund} fund for California claimants. Unlike
+              Target, the Fashion Nova figure has not been approved by a
+              court.
             </p>
             <p>
-              It is worth keeping perspective: the overwhelming majority of the{" "}
-              <Link href="/research/accessibility-lawsuits">
-                roughly 4,000 to 5,000 web accessibility suits filed each year
-              </Link>{" "}
-              (4,928 in 2025 by UsableNet&apos;s count of federal and New York and California
-              state courts) resolve quietly for $5,000–$50,000. Fashion Nova is the tail of
-              the distribution, not the median. But it is the tail that ends
-              careers and board meetings.
+              Most cases are far smaller. UsableNet counted{" "}
+              {lawsuitSummary.combinedFederalStateTotal2025.toLocaleString("en-US")}{" "}
+              digital accessibility lawsuits in 2025 across federal courts and
+              the New York and California state courts, and the cost table in
+              our{" "}
+              <Link href="/research/accessibility-lawsuits">lawsuit tracker</Link>{" "}
+              puts out-of-court settlements at a median of{" "}
+              {usd(outOfCourt.medianCost)} and an average of{" "}
+              {usd(outOfCourt.averageCost)}. A class case under a law with
+              statutory damages is a different order of exposure.
             </p>
 
-            <h2>Three lessons for e-commerce</h2>
-            <h3>1. Class actions are a different category of risk</h3>
+            <h2>Three things retailers can take from it</h2>
+            <h3>1. A signed settlement is not the end</h3>
             <p>
-              A single-plaintiff demand letter is a nuisance you can budget for.
-              A class action under a statutory-damages regime is an existential
-              line item. If you sell into California — and virtually every
-              national e-commerce brand does — you carry Unruh Act exposure
-              whether or not you have ever been sued. The trigger is the same
-              inaccessible code either way.
+              A class settlement needs court approval, and the government can
+              tell the court whether it serves the class. Here it said the deal
+              paid lawyers and left the barrier in place. Resolving a lawsuit
+              and fixing a website are separate jobs, and a settlement that
+              does only the first can draw further scrutiny.
             </p>
-            <h3>2. Overlays would not have saved them</h3>
+            <h3>2. An overlay is not a defense</h3>
             <p>
-              Accessibility overlay widgets market themselves as instant
-              compliance. They are not. In the first half of 2025 alone,
-              hundreds of lawsuits named sites that <em>had</em> an overlay
-              installed, and in 2025 the FTC settled with a major overlay vendor
-              over misleading claims. If you are relying on a script to defend
-              you, read our{" "}
+              On {ftcOrderDate} the Federal Trade Commission approved a{" "}
+              <a href={ftcOrder.sourceUrl}>final order</a> requiring the
+              overlay vendor accessiBe to pay $1 million over claims that its
+              AI tool could make any website WCAG compliant. UsableNet&apos;s{" "}
+              <a href={SHARED_SOURCES.usableNetMidYear2026.href}>mid-year 2026 report</a>{" "}
+              found that roughly 20% of sued companies were running an
+              accessibility widget or overlay. Read the{" "}
               <Link href="/guides/accessibility-overlays">
-                guide on why overlays fail
+                guide to accessibility overlays
               </Link>{" "}
               and check your own site with the{" "}
               <Link href="/tools/overlay-detector">overlay detector</Link>.
             </p>
-            <h3>3. Remediation is the cheap option</h3>
+            <h3>3. An audit costs far less than a class case</h3>
             <p>
-              A thorough{" "}
+              Published prices for a website accessibility audit run from{" "}
+              {AUDIT_MARKET_PRICE.smallSiteRange} for a small business site to{" "}
+              {AUDIT_MARKET_PRICE.enterprise} for large enterprise work (
+              <Link href={AUDIT_MARKET_PRICE.sourceRoute}>audit cost guide</Link>
+              ). Fixing what the audit finds costs more and depends on the
+              site, but the work also removes the barrier for the{" "}
+              {US_DISABILITY.percentLabel} of US adults, about{" "}
+              {US_DISABILITY.adultsLabel} people, who report a disability (
+              <Link href={US_DISABILITY.sourceRoute}>disability statistics</Link>
+              ). The{" "}
               <Link href="/guides/how-to-audit-website-accessibility">
-                WCAG 2.2 AA audit and remediation program
+                audit guide
               </Link>{" "}
-              for a large e-commerce site costs a small fraction of a single
-              class settlement — and unlike a settlement, it also improves
-              conversion, SEO, and reach to the ~27% of U.S. adults who live
-              with a disability. Run the numbers with our{" "}
+              explains the process, and the{" "}
               <Link href="/tools/accessibility-roi-calculator">
                 ROI calculator
               </Link>{" "}
-              and you will almost always find that proactive work pays for
-              itself before litigation is even in the picture.
+              lets you put your own numbers in.
             </p>
 
-            <h2>What to do this week</h2>
+            <h2>What to do on your own site</h2>
             <ol>
               <li>
                 <strong>Test your checkout and product pages with a screen
-                reader.</strong>{" "}Those are the flows plaintiffs target first,
-                because a broken checkout is the clearest &ldquo;denial of
-                goods and services.&rdquo; See our{" "}
+                reader.</strong>{" "}They are where a barrier stops a purchase.
+                See the{" "}
                 <Link href="/guides/screen-reader-testing">
                   screen reader testing guide
                 </Link>
                 .
               </li>
               <li>
-                <strong>Run an automated scan for the quick wins.</strong>{" "}
-                Missing alt text, empty links, and unlabeled buttons are the
-                most-cited violations. Use the{" "}
+                <strong>Run an automated scan, and know its limits.</strong>{" "}
+                The{" "}
                 <Link href="/tools/url-accessibility-auditor">
                   URL accessibility auditor
                 </Link>{" "}
-                to find them fast.
+                finds detectable failures such as missing alt text, empty
+                links and unlabeled buttons. {AUTOMATED_COVERAGE.sentence} The
+                rest needs manual testing (
+                <Link href={AUTOMATED_COVERAGE.benchmarkRoute}>benchmark</Link>
+                ).
               </li>
               <li>
-                <strong>Publish an honest accessibility statement</strong> with
-                a real feedback channel — it demonstrates good faith and gives
-                users an alternative to a lawsuit.
+                <strong>Publish an accurate accessibility statement</strong>{" "}
+                with a working feedback channel, so a customer who meets a
+                barrier has a way to report it and get help.
               </li>
               <li>
-                <strong>Budget for remediation, not just defense.</strong>{" "}
-                Fixing the code ends the exposure; paying a settlement without
-                fixing it just invites the next plaintiff.
+                <strong>Budget for fixing the site, not only for defending a
+                claim.</strong>{" "}The Justice Department&apos;s objection in
+                this case was to a settlement that, in its view, did not
+                deliver access.
               </li>
             </ol>
           </section>
@@ -366,11 +508,11 @@ export default function FashionNovaSettlementPage() {
           <section className="mb-16">
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8">
               <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
-                Find your exposure before a plaintiff does
+                Check your own store
               </h2>
               <p className="text-slate-600 dark:text-slate-300 mb-6">
-                The barriers in the Fashion Nova complaint are the same ones on
-                most e-commerce sites. Find and fix them first.
+                Scan a page for detectable barriers, follow the case in the
+                lawsuit tracker, or see what these cases cost.
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link
@@ -395,33 +537,17 @@ export default function FashionNovaSettlementPage() {
             </div>
           </section>
 
-          <section className="mb-12">
-            <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-6">
-              Frequently asked questions
-            </h2>
-            <div className="space-y-4">
-              {faqs.map((faq) => (
-                <details
-                  key={faq.question}
-                  className="group rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6"
-                >
-                  <summary className="cursor-pointer text-lg font-semibold text-slate-900 dark:text-white list-none flex justify-between items-start gap-4">
-                    <span>{faq.question}</span>
-                    <span aria-hidden="true" className="text-slate-400 group-open:rotate-180 transition-transform flex-shrink-0">
-                      ▾
-                    </span>
-                  </summary>
-                  <p className="mt-4 text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {faq.answer}
-                  </p>
-                </details>
-              ))}
-            </div>
-          </section>
+          <FaqSection faqs={faqs} title="Frequently asked questions" className="mb-12" />
+
+          <SourcesList
+            sources={pageSources}
+            className="mb-12"
+            intro={`The status of the case follows our lawsuit tracker, last re-verified on ${trackerCheckedOn}. The Justice Department's objections are as reported in its statement of ${DOJ_STATEMENT.announcedOn}.`}
+          />
         </article>
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/guides/fashion-nova-accessibility-settlement"
             content="accessibility lawsuit ecommerce settlement cost ADA Unruh Act overlay WCAG audit litigation"
             maxItems={6}
           />

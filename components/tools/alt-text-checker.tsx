@@ -212,6 +212,7 @@ export default function AltTextChecker() {
           <div className="flex items-start gap-3">
             <Checkbox
               id={aiId}
+              aria-label="Also run the AI review on every image"
               checked={aiReview}
               onCheckedChange={(value) => setAiReview(value === true)}
               aria-describedby={`${aiId}-help`}

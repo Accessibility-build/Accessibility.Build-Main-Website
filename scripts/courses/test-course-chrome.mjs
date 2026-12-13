@@ -72,7 +72,7 @@ try {
       export { isCourseLearningPath } from "./lib/courses/routes";
       export { isAuthPath, isDashboardPath, isAccountWorkspacePath } from "./lib/account-routes";
       export { isFocusedWorkspacePath } from "./lib/site-layout";
-      export { focusedEntryUrl, SiteDocumentEnhancements } from "./components/site-document-enhancements";
+      export { focusedEntryUrl, hasDocumentLinks, SiteDocumentEnhancements } from "./components/site-document-enhancements";
       export { CurbSkipLink } from "./components/assistant/curb-skip-link";
       export { ANALYTICS_CONSENT_STORAGE_KEY, ANALYTICS_CONSENT_EVENT } from "./lib/analytics/consent";
       export { ASSISTANT_OPEN_EVENT } from "./lib/assistant/config";
@@ -96,7 +96,7 @@ try {
   const { act, createElement: h } = React
   const { createRoot } = require("react-dom/client")
   const { renderToStaticMarkup } = require("react-dom/server")
-  const { RootLayout, RootBody, isCourseLearningPath, isAuthPath, isDashboardPath, isAccountWorkspacePath, isFocusedWorkspacePath, focusedEntryUrl, SiteDocumentEnhancements, CurbSkipLink, ANALYTICS_CONSENT_STORAGE_KEY: consentKey, ANALYTICS_CONSENT_EVENT, ASSISTANT_OPEN_EVENT, toast } = require(join(temp, "chrome.cjs"))
+  const { RootLayout, RootBody, isCourseLearningPath, isAuthPath, isDashboardPath, isAccountWorkspacePath, isFocusedWorkspacePath, focusedEntryUrl, hasDocumentLinks, SiteDocumentEnhancements, CurbSkipLink, ANALYTICS_CONSENT_STORAGE_KEY: consentKey, ANALYTICS_CONSENT_EVENT, ASSISTANT_OPEN_EVENT, toast } = require(join(temp, "chrome.cjs"))
   const mount = document.getElementById("mount")
   let root = createRoot(mount)
   const pause = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -125,6 +125,13 @@ try {
     finally { await reset() }
   }
   const button = (label) => [...mount.querySelectorAll("button")].find((element) => element.textContent.trim() === label)
+  // The viewer loads only once the page holds a PDF, and looks when the browser is idle (a 200 ms wait in jsdom).
+  const viewerLook = () => act(async () => { await pause(260) })
+  const viewerScript = () => document.getElementById("site-document-enhancements")
+  function pdfLink(href = "/files/report.pdf?v=2#page=3", text = "Annual report") {
+    const a = document.createElement("a"); a.href = href; a.textContent = text; document.body.append(a)
+    return a
+  }
   const noSiteChrome = (marker = "data-course-workspace") => {
     for (const selector of ["[data-site-header]", "[data-site-footer]", "[data-assistant]", "[data-sonner-toaster]", "#analytics-consent-title"]) assert.equal(mount.querySelector(selector), null, `${selector} must leave the learning workspace`)
     assert.equal(mount.querySelectorAll("main").length, 1)
@@ -272,6 +279,39 @@ try {
     assert.equal(mount.querySelector("[data-consent-script]"), null)
   })
 
+  // Must run before any other test opens Curb: the panel's code stays loaded for the rest of the page session.
+  await test("Curb loads on first open and returns focus to whatever opened it", async () => {
+    const settleFocus = () => act(async () => { await pause(25) })
+    const dialog = () => mount.querySelector('[data-assistant] [role="dialog"]')
+    const launcher = () => mount.querySelector("[data-curb-launcher]")
+    const opened = () => beacons.filter((beacon) => JSON.parse(beacon.body).type === "opened").length
+    await route("/courses/example")
+    assert.equal(dialog(), null, "The panel is not in the page until Curb is first opened")
+    assert(launcher()?.hasAttribute("data-floating-control"))
+    const skip = button("Ask Curb, the accessibility assistant")
+    await act(async () => skip.click())
+    await settleFocus()
+    assert(document.activeElement === mount.querySelector("[data-assistant] textarea"), "Opening moves focus into the panel")
+    assert.equal(launcher(), null)
+    assert(mount.querySelector('[data-assistant] [aria-label="Conversation"]').classList.contains("relative"), "The conversation region stays positioned")
+    await act(async () => { document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })) })
+    await settleFocus()
+    assert(document.activeElement === skip, "Escape returns focus to the skip link that opened Curb")
+    assert.equal(dialog().parentElement.hidden, true, "The panel stays in the page, hidden, once loaded")
+    await act(async () => skip.click())
+    await settleFocus()
+    await act(async () => button("Close Curb").click())
+    await settleFocus()
+    assert(document.activeElement === skip, "Close returns focus to the skip link that opened Curb")
+    await act(async () => launcher().click())
+    await settleFocus()
+    assert(document.activeElement === mount.querySelector("[data-assistant] textarea"))
+    await act(async () => button("Close Curb").click())
+    await settleFocus()
+    assert(document.activeElement === launcher(), "Opened from the launcher, focus returns to the launcher")
+    assert.equal(opened(), 3, "Each open is reported once")
+  })
+
   await test("entering a course aborts Curb and removes its open-event/focus behavior", async () => {
     await route("/courses/example")
     await act(async () => button("Ask Curb, the accessibility assistant").click())
@@ -332,7 +372,17 @@ try {
     await route("/courses/example/learn/practice", SiteDocumentEnhancements, {})
     assert.equal(navigationIntents.length, 0, "A fresh course never triggers a reload")
     await route("/courses/example", SiteDocumentEnhancements, {})
-    const script = document.getElementById("site-document-enhancements")
+    const mention = pdfLink("/tools/pdf-accessibility-checker", "PDF accessibility checker")
+    await viewerLook()
+    assert.equal(viewerScript(), null, "A page without a PDF never loads the viewer, even if a link mentions PDF")
+    assert.equal(hasDocumentLinks(), false)
+    mention.remove()
+    const pdf = pdfLink()
+    assert.equal(hasDocumentLinks(), true)
+    assert.equal(viewerScript(), null, "The viewer waits for an idle moment")
+    await viewerLook()
+    pdf.remove()
+    const script = viewerScript()
     assert.equal(script?.getAttribute("src"), "https://docaccessible.com/site/v1.js")
     assert.equal(script?.async, true)
     await route("/courses", SiteDocumentEnhancements, {})
@@ -355,6 +405,26 @@ try {
     await route("/courses/example/learn", SiteDocumentEnhancements, {})
     assert.equal(document.getElementById("site-document-enhancements"), null)
     assert.equal(navigationIntents.length, 0, "The replacement fresh course document needs no second reload")
+    const waiting = pdfLink()
+    await route("/courses/example", SiteDocumentEnhancements, {})
+    await route("/courses/example/learn", SiteDocumentEnhancements, {})
+    await viewerLook()
+    assert.equal(viewerScript(), null, "A look still waiting never follows the learner into the course")
+    assert.equal(navigationIntents.length, 0)
+    await route("/embed/contrast-checker", SiteDocumentEnhancements, {})
+    await viewerLook()
+    assert.equal(viewerScript(), null, "Embedded widgets never load the viewer")
+    waiting.remove()
+    for (const [markup, expected] of [
+      ['<a href="/a/b.PDF">x</a>', true], ['<a href="/a/b%2Epdf">x</a>', true], ['<iframe src="https://other.test/doc.pdf"></iframe>', true],
+      ['<object data="/doc.pdf"></object>', true], ['<a href="/download?id=7" type="application/pdf">x</a>', true],
+      ['<a href="/download?id=7" download="Report.pdf">x</a>', true], ['<span data-docaccessible-url="/download?id=7">x</span>', true],
+      ['<a href="/a/b.pdf" data-docaccessible-ignore>x</a>', false], ['<a href="/guides/pdf-accessibility">PDF guide</a>', false],
+      ['<a href="/search?file=a.pdf">x</a>', false], ['<a href="mailto:a@b.test?subject=x.pdf">x</a>', false], ['<a href="/a/b.pdfx">x</a>', false],
+    ]) {
+      const holder = document.createElement("div"); holder.innerHTML = markup
+      assert.equal(hasDocumentLinks(holder), expected, markup)
+    }
   })
 
   await test("auth and dashboard entries isolate the document while internal account navigation stays client-side", async () => {
@@ -370,8 +440,11 @@ try {
       assert.equal(focusedEntryUrl(event, "https://example.test/dashboard"), null)
       assert.equal(focusedEntryUrl(event, "https://example.test/courses/example/learn"), null)
     }
+    const pdf = pdfLink()
     await route("/tools", SiteDocumentEnhancements, {})
-    assert(document.getElementById("site-document-enhancements"))
+    await viewerLook()
+    pdf.remove()
+    assert(viewerScript())
     await route("/sign-in/factor-one?redirect_url=%2Fdashboard#form", SiteDocumentEnhancements, {})
     assert.equal(navigationIntents.length, 1, "Programmatic authentication entry discards an already-loaded public observer")
     assert.equal(window.location.pathname, "/sign-in/factor-one")

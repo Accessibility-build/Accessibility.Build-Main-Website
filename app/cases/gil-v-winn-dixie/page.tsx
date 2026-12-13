@@ -197,7 +197,7 @@ export default async function GilWinnDixieCasePage() {
         </header>
 
         <div className="container-wide">
-          <div className="mx-auto grid max-w-6xl gap-x-12 py-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-x-12 py-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
             <CaseToc entries={TOC} />
             <div className="min-w-0 space-y-14">
               <CaseScopeSummary
@@ -1309,7 +1309,7 @@ export default async function GilWinnDixieCasePage() {
                 initialComments={comments}
               />
 
-              <RelatedContent
+              <RelatedContent excludeUrl="/cases/gil-v-winn-dixie"
                 content="ADA website accessibility lawsuit Eleventh Circuit public accommodation nexus WCAG injunction"
                 title="Related reading"
                 maxItems={4}

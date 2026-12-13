@@ -274,7 +274,7 @@ function FindingRow({ finding }: { finding: AuditFinding }) {
                   )}
                   {node.note && <p className={cn("text-sm text-slate-700 dark:text-slate-300", node.selector && "mt-1.5")}>{node.note}</p>}
                   {node.html && (
-                    <pre tabIndex={0} aria-label={`HTML of element ${index + 1}`} className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md bg-slate-900 p-2.5 font-mono text-xs leading-5 text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:bg-black">
+                    <pre tabIndex={0} aria-label={`HTML of element ${index + 1}`} className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md bg-slate-900 p-2.5 font-mono text-xs leading-5 text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300 dark:bg-black">
                       {node.html}
                     </pre>
                   )}

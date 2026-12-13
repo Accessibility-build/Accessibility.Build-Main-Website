@@ -1,30 +1,25 @@
 "use server"
 
-import { assertRobotsAllow } from '@/lib/bot/fetch'
-import { identifyPageAsBot } from '@/lib/bot/page'
 import { AxePuppeteer } from '@axe-core/puppeteer'
-import chromium from '@sparticuz/chromium-min'
-
-const CHROMIUM_REMOTE_URL =
-  "https://github.com/Sparticuz/chromium/releases/download/v143.0.0/chromium-v143.0.0-pack.x64.tar"
-import puppeteerCore, { Page } from 'puppeteer-core'
+import type { Page } from 'puppeteer-core'
 import { currentUser } from "@clerk/nextjs/server"
-import { creditTransactions, db, toolUsage, users } from "@/lib/db"
-import { and, eq, gte, sql } from "drizzle-orm"
-import { checkTrialLimit, recordTrialUsage } from "@/lib/trial-usage"
+import { completeTrialUse, releaseTrialUse, reserveTrialUse } from "@/lib/trial-usage"
 import { hasServerUnlimitedAccess } from "@/lib/unlimited-access-server"
-import { logFailedToolRun } from "@/lib/credits"
+import { refundCredits, reserveCredits, settleCredits, type CreditReservation } from "@/lib/credits"
+import { PublicUrlError, parsePublicUrl } from "@/lib/public-url"
+import { withRenderedPage } from "@/lib/render/browser"
+import type { MobileCheckOutcome } from "@/lib/tools/mobile-check"
+import { creditRefusal, trialRefusal, unavailableRefusal, type RefusedRun } from "@/lib/tools/tool-refusals"
 
-import { 
+import {
   AccessibilityImpact,
   AccessibilityIssue,
-  DeviceConfig, 
-  MOBILE_ACCESSIBILITY_AUDIT_DEVICES, 
+  MOBILE_ACCESSIBILITY_AUDIT_DEVICES,
   MobileFriendlyIssue,
   MobileAccessibilityAuditResult,
 } from '@/lib/mobile-accessibility-checker-types'
 
-const CREDIT_COST = 2
+const TOOL = "mobile_accessibility_checker" as const
 const AXE_IMPACT_WEIGHTS: Record<AccessibilityImpact, number> = {
   critical: 12,
   serious: 8,
@@ -33,102 +28,12 @@ const AXE_IMPACT_WEIGHTS: Record<AccessibilityImpact, number> = {
 }
 
 /**
- * Create and launch a Puppeteer Browser instance appropriate for the runtime environment.
- *
- * In production this connects to Sparticuz Chromium via puppeteer-core; in development it dynamically imports
- * the locally installed Puppeteer package and launches a browser with sandbox flags.
- *
- * @returns A Puppeteer `Browser` connected to the selected Chromium executable.
- * @throws If the local Puppeteer package cannot be imported in development, an error is thrown.
+ * A modern iOS user agent, for sites that pick their mobile layout from it. The shared renderer
+ * appends our bot token and signs every request (Web Bot Auth), so sites can see and verify who
+ * is asking.
  */
-
-async function getBrowser(): Promise<any> {
-  const isProduction = process.env.NODE_ENV === 'production'
-
-  if (isProduction) {
-    return puppeteerCore.launch({
-      args: chromium.args,
-      defaultViewport: { width: 1920, height: 1080 },
-      executablePath: await chromium.executablePath(CHROMIUM_REMOTE_URL),
-      headless: true,
-      ignoreHTTPSErrors: true,
-    } as any)
-  }
-
-  // Development: dynamic import to avoid bundling local puppeteer
-  try {
-    const puppeteer = (await import('puppeteer')).default
-    return puppeteer.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
-      ignoreHTTPSErrors: true,
-    } as any)
-  } catch (error) {
-    console.error("Failed to load local puppeteer for development:", error)
-    throw new Error("Puppeteer not found. Make sure it's installed in devDependencies.")
-  }
-}
-
-/**
- * Configure a Puppeteer page for a mobile device and inject runtime performance observers for CLS and LCP.
- *
- * Sets viewport and mobile user agent based on the provided device configuration, and installs a
- * PerformanceObserver in each new document that populates `window.__perfMetrics` with `cls` and `lcp`.
- *
- * @param page - The Puppeteer `Page` to configure.
- * @param deviceConfig - Device settings used to set viewport and touch/mobile flags (`width`, `height`, `isMobile`, `hasTouch`, etc.).
- */
-
-async function setupPage(page: Page, deviceConfig: DeviceConfig) {
-  await page.setViewport({
-    width: deviceConfig.width,
-    height: deviceConfig.height,
-    isMobile: deviceConfig.isMobile,
-    hasTouch: deviceConfig.hasTouch,
-    deviceScaleFactor: 2,
-  })
-  
-  // A modern iOS user agent for high compatibility, with our bot token appended and every request
-  // signed (Web Bot Auth), so sites can see and verify who is asking.
-  await identifyPageAsBot(
-    page,
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1'
-  )
-
-  // Inject PerformanceObserver to capture CLS and LCP dynamically
-  await page.evaluateOnNewDocument(() => {
-    (window as any).__perfMetrics = {
-      cls: 0,
-      lcp: 0
-    };
-
-    // Monitor Layout Shifts
-    try {
-      new PerformanceObserver((entryList) => {
-        for (const entry of entryList.getEntries()) {
-          if (!(entry as any).hadRecentInput) {
-            (window as any).__perfMetrics.cls += (entry as any).value;
-          }
-        }
-      }).observe({ type: 'layout-shift', buffered: true });
-    } catch (e) {
-      console.warn('CLS Observer failed', e);
-    }
-
-    // Monitor Largest Contentful Paint
-    try {
-      new PerformanceObserver((entryList) => {
-        const entries = entryList.getEntries();
-        const lastEntry = entries[entries.length - 1];
-        if (lastEntry) {
-          (window as any).__perfMetrics.lcp = lastEntry.startTime;
-        }
-      }).observe({ type: 'largest-contentful-paint', buffered: true });
-    } catch (e) {
-        console.warn('LCP Observer failed', e);
-    }
-  });
-}
+const PHONE_USER_AGENT =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1'
 
 /**
  * Evaluates a page's accessibility using Axe (WCAG 2.2 and best-practice tags), extracts violations, and reports a simple screen-reader compatibility indicator.
@@ -141,8 +46,7 @@ async function setupPage(page: Page, deviceConfig: DeviceConfig) {
  */
 async function analyzeAccessibility(page: Page) {
   // Use WCAG 2.2 tags explicitly
-  // @ts-ignore - AxePuppeteer type compatibility
-  const axeResults = await new AxePuppeteer(page)
+  const axeResults = await new AxePuppeteer(page as unknown as ConstructorParameters<typeof AxePuppeteer>[0])
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
     .analyze()
 
@@ -330,34 +234,51 @@ async function analyzeTouchTargets(page: Page) {
 }
 
 /**
- * Collects page performance metrics (CLS and LCP/FCP) and returns aggregated timing values.
- *
- * @param page - Puppeteer page instance from which metrics are retrieved
- * @param loadTime - Navigation duration in milliseconds used as a fallback for missing paint timings
- * @returns An object with:
- *  - `loadTime`: the provided navigation duration in milliseconds,
- *  - `cumulativeLayoutShift`: the page's cumulative layout shift (CLS) value,
- *  - `firstContentfulPaint`: the largest-contentful/first-contentful paint time in milliseconds (falls back to `loadTime` if no paint timing is available)
+ * Reads the page's own timings once it has loaded. The shared renderer hands the page over after
+ * navigation, so nothing can be injected beforehand; the browser keeps these entries for us:
+ *  - `loadTime`: navigation start to the end of the load event (Navigation Timing),
+ *  - `cumulativeLayoutShift`: the sum of buffered layout-shift entries without recent input,
+ *  - `firstContentfulPaint`: the largest contentful paint, or first contentful paint when the
+ *    browser reported none, or `loadTime` when neither exists.
  */
-async function analyzePerformance(page: Page, loadTime: number) {
-  // Retrieve captured metrics
-  const metrics = await page.evaluate(() => {
-    return (window as any).__perfMetrics || { cls: 0, lcp: 0 };
-  });
+async function analyzePerformance(page: Page) {
+  const metrics = await page.evaluate(async () => {
+    /** Entries of a type the browser buffered since navigation, read through an observer. */
+    const buffered = (type: string) =>
+      new Promise<PerformanceEntry[]>((resolve) => {
+        const entries: PerformanceEntry[] = []
+        try {
+          const observer = new PerformanceObserver((list) => {
+            list.getEntries().forEach((entry) => entries.push(entry))
+          })
+          observer.observe({ type, buffered: true })
+          // Buffered entries are delivered in the next task.
+          setTimeout(() => {
+            observer.takeRecords().forEach((entry) => entries.push(entry))
+            observer.disconnect()
+            resolve(entries)
+          }, 150)
+        } catch {
+          resolve(entries)
+        }
+      })
 
-  // Calculate First Contentful Paint if not captured via observer (fallback to Paint Timing API)
-  if (!metrics.lcp) {
-    const fcp = await page.evaluate(() => {
-        const paint = performance.getEntriesByType('paint').find(entry => entry.name === 'first-contentful-paint');
-        return paint ? paint.startTime : 0;
-    });
-    metrics.lcp = fcp; 
-  }
+    const [shifts, paints] = await Promise.all([buffered('layout-shift'), buffered('largest-contentful-paint')])
+    const cls = shifts.reduce((sum, entry) => {
+      const shift = entry as PerformanceEntry & { value?: number; hadRecentInput?: boolean }
+      return shift.hadRecentInput ? sum : sum + (shift.value ?? 0)
+    }, 0)
+    const lcp = paints.length ? paints[paints.length - 1].startTime : 0
+    const fcp = performance.getEntriesByType('paint').find((entry) => entry.name === 'first-contentful-paint')?.startTime ?? 0
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+    const loadTime = navigation?.loadEventEnd || navigation?.domContentLoadedEventEnd || performance.now()
+    return { cls, lcp, fcp, loadTime }
+  })
 
   return {
-    loadTime,
+    loadTime: metrics.loadTime,
     cumulativeLayoutShift: metrics.cls || 0,
-    firstContentfulPaint: metrics.lcp || loadTime // Use loadTime as worst-case fallback if no paint detected
+    firstContentfulPaint: metrics.lcp || metrics.fcp || metrics.loadTime,
   }
 }
 
@@ -531,125 +452,21 @@ async function analyzeMobileFriendliness(page: Page, touchFailingCount: number) 
   }
 }
 
-/**
- * Run a headless-browser mobile accessibility audit for the given URL and return a consolidated report.
- *
- * Validates the URL, enforces credit or trial limits (unless bypassed), navigates the page using a device
- * configuration, performs accessibility, touch target, performance, and mobile-friendliness audits, computes
- * a composite accessibility score, records usage/credits or trial consumption, and ensures browser cleanup.
- *
- * @param url - The target page URL to audit; must be a valid absolute URL
- * @param deviceName - The key identifying the device configuration to emulate (falls back to "iPhone 14" if unknown)
- * @param unlimitedAccess - When true, bypasses authentication, credit checks, and trial limits for this run
- * @returns The aggregated mobile accessibility audit result containing device, viewport, touchTargets, performance, accessibility (composite), and mobileFriendly data
- */
-
-export async function runMobileAccessibilityChecker(
-  url: string, 
+/** The checks themselves, on a page the shared renderer has already loaded. Throws when axe-core cannot run. */
+async function auditLoadedPage(
+  page: Page,
   deviceName: string,
-  unlimitedAccess: boolean = false
+  deviceConfig: MobileAccessibilityAuditResult["viewport"],
 ): Promise<MobileAccessibilityAuditResult> {
-  let browser: any = null
-  // Signed-in, credit-paying user; failed runs are recorded for them (see logFailedToolRun).
-  let creditUserId: string | null = null
-  
-  try {
-    // 1. Validation & Auth Logic
-    try {
-      new URL(url)
-    } catch {
-      throw new Error("Invalid URL provided")
-    }
-
-    const user = await currentUser();
-    const hasUnlimitedAccess = await hasServerUnlimitedAccess();
-    const effectiveUnlimitedAccess = unlimitedAccess && hasUnlimitedAccess;
-    let userRecord = null;
-    let currentCredits = 0;
-
-    if (effectiveUnlimitedAccess) {
-      console.log("🚀 Unlimited access active - bypassing limits for mobile checker");
-    } else {
-      if (user) {
-        [userRecord] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, user.id))
-          .limit(1);
-
-        if (!userRecord) {
-           throw new Error("User record not found");
-        }
-
-        currentCredits = userRecord.credits;
-        creditUserId = userRecord.id;
-
-        if (currentCredits < CREDIT_COST) {
-          throw new Error(`Insufficient credits. You need ${CREDIT_COST} credits.`);
-        }
-      } else {
-        const trialStatus = await checkTrialLimit("mobile_accessibility_checker");
-        if (!trialStatus.allowed) {
-          throw new Error(`Trial limit exceeded. ${trialStatus.message}`);
-        }
-      }
-    }
-
-    // A site whose robots.txt names AccessibilityBuildBot and disallows this page is not loaded.
-    await assertRobotsAllow(new URL(url))
-
-    // 2. Browser Setup
-    browser = await getBrowser()
-    const page = await browser.newPage()
-    
-    // Set a default navigation timeout for all page operations
-    page.setDefaultNavigationTimeout(30000)
-    
-    const deviceConfig = MOBILE_ACCESSIBILITY_AUDIT_DEVICES[deviceName] || MOBILE_ACCESSIBILITY_AUDIT_DEVICES["iPhone 14"]
-    await setupPage(page, deviceConfig)
-
-    const startTime = performance.now()
-    
-    // 3. Robust Navigation
-    try {
-      await page.goto(url, { waitUntil: 'networkidle0', timeout: 25000 })
-    } catch (navError) {
-      console.warn(`Network idle timeout for ${url}, falling back to domcontentloaded`, navError)
-      // Fallback: if networkidle0 fails, try to salvage if DOM is ready
-      try {
-        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 })
-      } catch (fallbackError) {
-         throw new Error(`Failed to load page: ${fallbackError instanceof Error ? fallbackError.message : 'Unknown navigation error'}`)
-      }
-    }
-    
-    const loadTime = performance.now() - startTime
-
-    // 4. Defensive Audit Execution
-    // Wrap each audit in try-catch so one failure doesn't crash the whole report
-    
-    // Accessibility (Critical)
+    // Each secondary check has its own try-catch so one failure does not lose the whole report.
+    // axe-core is the exception: without it there is no result worth charging for, so its failure
+    // fails the run and the caller gives the credits or the free use back.
     let accessibility: MobileAccessibilityAuditResult["accessibility"]
     try {
       accessibility = await analyzeAccessibility(page)
     } catch (e) {
       console.error("Accessibility audit failed", e)
-      accessibility = {
-        score: 0,
-        summary: { total: 1, critical: 1, serious: 0, moderate: 0, minor: 0 },
-        issues: [{
-          id: 'accessibility-audit-failed',
-          impact: 'critical' as const,
-          title: 'Failed to run accessibility checks',
-          description: 'The automated accessibility audit could not complete.',
-          recommendation: 'Retry the scan and review server logs for the underlying runtime error.',
-          helpUrl: '',
-          wcagCriteria: [],
-          affectedNodes: 0,
-          sampleNodes: [],
-        }],
-        screenReaderCompatibility: false,
-      }
+      throw new PublicUrlError("The accessibility checks could not run on this page, so there is no result to show. Nothing was charged. Try again in a minute.", 502)
     }
 
     // Touch Targets (Critical)
@@ -664,10 +481,10 @@ export async function runMobileAccessibilityChecker(
     // Performance (Non-critical)
     let perfMetrics: MobileAccessibilityAuditResult["performance"]
     try {
-      perfMetrics = await analyzePerformance(page, loadTime)
+      perfMetrics = await analyzePerformance(page)
     } catch (e) {
       console.warn("Performance audit failed", e)
-      perfMetrics = { loadTime, cumulativeLayoutShift: 0, firstContentfulPaint: loadTime }
+      perfMetrics = { loadTime: 0, cumulativeLayoutShift: 0, firstContentfulPaint: 0 }
     }
     
     // Mobile Friendly (Composite)
@@ -709,54 +526,6 @@ export async function runMobileAccessibilityChecker(
       score: compositeScore 
     };
 
-    // 5. Post-Audit Logging & Credit Deduction (if successful)
-    
-    if (effectiveUnlimitedAccess) {
-       console.log("🚀 Unlimited access active - bypassing all limits");
-    } else {
-        if (user && userRecord) {
-          await db.transaction(async (tx) => {
-            const [updatedUser] = await tx
-              .update(users)
-              .set({
-                credits: sql`${users.credits} - ${CREDIT_COST}`,
-                totalCreditsUsed: sql`${users.totalCreditsUsed} + ${CREDIT_COST}`,
-                updatedAt: new Date()
-              })
-              .where(and(eq(users.id, user.id), gte(users.credits, CREDIT_COST)))
-              .returning({ credits: users.credits })
-
-            if (!updatedUser) {
-              throw new Error(`Insufficient credits. You need ${CREDIT_COST} credits.`);
-            }
-
-            const newBalance = updatedUser.credits
-            const balanceBefore = newBalance + CREDIT_COST
-
-            await tx.insert(creditTransactions).values({
-              userId: userRecord.id,
-              type: 'usage',
-              amount: -CREDIT_COST,
-              balanceBefore,
-              balanceAfter: newBalance,
-              description: `Mobile Accessibility Checker`,
-              toolUsed: 'mobile_accessibility_checker',
-              metadata: { url, deviceName }
-            })
-
-            await tx.insert(toolUsage).values({
-              userId: userRecord.id,
-              tool: 'mobile_accessibility_checker',
-              creditsUsed: CREDIT_COST,
-              inputData: { url, deviceName },
-              success: true
-            })
-          })
-        } else {
-          await recordTrialUsage("mobile_accessibility_checker");
-        }
-    }
-
     return {
       device: deviceName,
       viewport: deviceConfig,
@@ -765,19 +534,116 @@ export async function runMobileAccessibilityChecker(
       accessibility: finalAccessibility,
       mobileFriendly
     }
+}
 
+/**
+ * Checks one public page at a phone or tablet viewport: axe-core, touch target sizes, viewport and
+ * text-size heuristics, and the page's own load timings.
+ *
+ * The page is loaded only through the shared renderer (lib/render/browser.ts), so the address is
+ * resolved and refused if it is private or not http(s), every request the page makes is checked
+ * the same way, certificate errors are not ignored, robots.txt is honoured and the request is
+ * signed as AccessibilityBuildBot.
+ *
+ * Payment is taken BEFORE the browser starts: a hold on a signed-in user's credits, or one of an
+ * anonymous visitor's free uses. It is settled when the check succeeds and given back when it
+ * fails.
+ *
+ * Nothing is thrown. A refusal (bad address, too few credits, free uses spent, robots.txt) and a
+ * failed scan both come back as `{ status: "failed", errorMessage }`, because Next.js hides the
+ * message of an error thrown from a server action in production.
+ *
+ * @param url - The page to check; "example.com" is accepted as readily as a full URL
+ * @param deviceName - A key of MOBILE_ACCESSIBILITY_AUDIT_DEVICES (falls back to "iPhone 14")
+ * @param unlimitedAccess - Honoured only when the server also finds a valid unlimited-access cookie
+ */
+export async function runMobileAccessibilityChecker(
+  url: string,
+  deviceName: string,
+  unlimitedAccess: boolean = false
+): Promise<MobileCheckOutcome> {
+  const started = Date.now()
+  const failed = (run: string | RefusedRun): MobileCheckOutcome =>
+    typeof run === "string" ? { status: "failed", errorMessage: run } : { status: "failed", errorMessage: run.message, refusal: run.refusal }
+
+  // 1. The address, before anything is reserved.
+  let target: URL
+  try {
+    target = await parsePublicUrl(url)
   } catch (error) {
-    console.error("Mobile Audit Critical Failure:", error)
-    await logFailedToolRun({ userId: creditUserId, tool: "mobile_accessibility_checker", error, inputData: { url, deviceName } })
-    const message = error instanceof Error ? error.message : "Unknown error occurred"
-    throw new Error(`Audit failed: ${message}`)
-  } finally {
-    if (browser) {
-      try {
-        await browser.close()
-      } catch (closeError) {
-        console.error("Error closing browser:", closeError)
+    return failed(error instanceof PublicUrlError ? error.message : "Enter a website address, for example https://example.com")
+  }
+  const knownDevice = Object.prototype.hasOwnProperty.call(MOBILE_ACCESSIBILITY_AUDIT_DEVICES, deviceName)
+  const device = knownDevice ? deviceName : "iPhone 14"
+  const deviceConfig = MOBILE_ACCESSIBILITY_AUDIT_DEVICES[device]
+  const inputData = { url: target.toString(), deviceName: device }
+
+  // 2. Who pays. Fails closed: if the allowance cannot be read, the run does not start.
+  let credits: CreditReservation | null = null
+  let trialReservationId: string | null = null
+  try {
+    const user = await currentUser()
+    const effectiveUnlimitedAccess = unlimitedAccess && (await hasServerUnlimitedAccess())
+    if (!effectiveUnlimitedAccess) {
+      if (user) {
+        const reserved = await reserveCredits({ userId: user.id, tool: TOOL, metadata: inputData })
+        if (!reserved.ok) return failed(creditRefusal(reserved, "A mobile check"))
+        credits = reserved.reservation
+      } else {
+        const trial = await reserveTrialUse(TOOL)
+        if (!trial.allowed || !trial.reservationId) return failed(trial.allowed ? unavailableRefusal() : trialRefusal(trial))
+        trialReservationId = trial.reservationId
       }
     }
+  } catch (error) {
+    console.error("Mobile checker could not reserve credits or a free use:", error)
+    return failed(unavailableRefusal())
   }
+
+  // 3. The check.
+  let result: MobileAccessibilityAuditResult
+  try {
+    result = await withRenderedPage(
+      target,
+      {
+        viewport: { width: deviceConfig.width, height: deviceConfig.height, deviceScaleFactor: 2, isMobile: deviceConfig.isMobile, hasTouch: deviceConfig.hasTouch },
+        userAgent: PHONE_USER_AGENT,
+        navigationTimeoutMs: 20_000,
+      },
+      ({ page }) => auditLoadedPage(page, device, deviceConfig),
+    )
+  } catch (error) {
+    console.error("Mobile check failed:", error)
+    // Give back what was taken. For a signed-in user refundCredits also records the failed run
+    // for Admin → Tools; an anonymous failure is never written as a used free run.
+    if (credits) await refundCredits(credits, "the mobile check failed", { error, inputData, processingTime: Date.now() - started })
+    await releaseTrialUse(trialReservationId)
+    return failed(
+      error instanceof PublicUrlError
+        ? error.message
+        : "The mobile check could not finish. Nothing was charged. Try again in a minute.",
+    )
+  }
+
+  // 4. Record the finished run. The result is already paid for (the hold stands), so a problem
+  // writing the record is logged and the result is still returned.
+  try {
+    if (credits) {
+      await settleCredits(credits, {
+        success: true,
+        processingTime: Date.now() - started,
+        inputData,
+        outputData: {
+          score: result.accessibility.score,
+          axeViolations: result.accessibility.summary.total,
+          touchTargetErrors: result.touchTargets.errorCount,
+        },
+      })
+    }
+    await completeTrialUse(trialReservationId, { inputData })
+  } catch (error) {
+    console.error("Mobile checker could not record the finished run:", error)
+  }
+
+  return { status: "completed", result }
 }

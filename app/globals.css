@@ -27,7 +27,10 @@
     --destructive-foreground: 210 40% 98%;
     --destructive-hover: 0 70% 35.3%;
     --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
+    /* The boundary of text fields, selects, outline buttons and the unchecked switch track.
+       slate-500 (#64748b): 4.76:1 on white, 4.34:1 on slate-100. shadcn's default equalled
+       --border (#e2e8f0), 1.23:1, under the 3:1 WCAG 1.4.11 asks of a control's boundary. */
+    --input: 215.4 16.3% 46.9%;
     --ring: 221.2 83.2% 53.3%;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
@@ -65,7 +68,9 @@
     --destructive-foreground: 222.2 84% 4.9%;
     --destructive-hover: 0 93.5% 81.8%;
     --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
+    /* #718198: 5.04:1 on the page background, 4.5:1 on slate-900 and 3.69:1 on slate-800,
+       the surfaces dark-mode fields sit on. The old value (#1e293b) was 1.37:1. */
+    --input: 215 16% 52%;
     --ring: 224.3 76.3% 94.1%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
@@ -469,3 +474,23 @@ progress.course-progress::-moz-progress-bar { background-color: #1d4ed8; border-
 /* Fieldsets default to min-width: min-content, so a long code line or word inside one widens the
    whole page on phones. Let them shrink like any other block. */
 fieldset { min-width: 0; }
+
+/* The site menu (components/header.tsx) is a modal sheet. While it is open the header sets
+   data-mobile-menu-open on <html>, and the floating assistant button is taken away: it sat on
+   top of the menu's theme control, and nothing outside a modal should stay reachable. */
+html[data-mobile-menu-open] [data-curb-launcher] {
+  display: none;
+}
+
+/* Site search results (components/search/search-dialog.tsx). The selected option needs more
+   than a background tint to be told apart (WCAG 1.4.11), so it also gets a bar on its left edge
+   that survives forced-colors mode, where backgrounds are replaced. */
+[data-site-search] [cmdk-item][data-selected="true"] {
+  box-shadow: inset 3px 0 0 hsl(var(--primary));
+}
+@media (forced-colors: active) {
+  [data-site-search] [cmdk-item][data-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

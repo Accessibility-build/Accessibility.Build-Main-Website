@@ -577,7 +577,7 @@ video_720p.m3u8`}</code>
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/1-2-5"
             content="audio description prerecorded video described version blind low vision narration visual information alternate audio track descriptions track media alternative transcript synchronized media WCAG 1.2.5 Level AA time-based media"
             maxItems={6}
           />

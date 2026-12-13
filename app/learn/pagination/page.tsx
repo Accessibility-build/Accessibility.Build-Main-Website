@@ -31,7 +31,7 @@ export default function PaginationPatternPage() {
       {/* Header */}
       <div className="pt-8 pb-6 px-4 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className="max-w-6xl mx-auto">
-          <Link href="/learn" className="inline-flex items-center gap-2 text-muted-foreground hover:text-violet-600 transition-colors mb-4 group text-sm">
+          <Link href="/learn" className="inline-flex items-center gap-2 text-muted-foreground hover:text-violet-700 dark:hover:text-violet-300 transition-colors mb-4 group text-sm">
             <ChevronRight className="w-4 h-4 rotate-180 group-hover:-translate-x-1 transition-transform" /> Back to Learn Hub
           </Link>
           <div className="flex items-center gap-4">
@@ -39,11 +39,16 @@ export default function PaginationPatternPage() {
               <ListOrdered className="w-8 h-8 text-white" />
             </div>
             <div>
-              <Badge className="bg-violet-100 text-violet-700 border-violet-200 mb-1"><Sparkles className="w-3 h-3 mr-1" /> Comprehensive Guide</Badge>
+              <Badge className="bg-violet-100 text-violet-700 border-violet-200 mb-1"><Sparkles className="w-3 h-3 mr-1" aria-hidden="true" /> Interactive Lesson</Badge>
               <h1 className="text-2xl md:text-3xl font-bold text-foreground">Accessible Pagination Patterns</h1>
               <p className="text-muted-foreground mt-1">Every pattern from classic page numbers to infinite scroll</p>
             </div>
           </div>
+          {/* The lesson is the short version. Say so, and point to the full guide, before the content starts. */}
+          <p className="mt-4 max-w-3xl rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm text-foreground">
+            This lesson is the short, hands-on version. For the full reference, read the{" "}
+            <Link href="/guides/accessible-pagination" className="font-medium text-blue-700 underline underline-offset-2 hover:decoration-2 dark:text-blue-400">accessible pagination guide</Link>.
+          </p>
         </div>
       </div>
 
@@ -114,9 +119,9 @@ function SectionHeader({ title, description }: { title: string; description: str
 
 function KeyPoint({ icon: Icon, title, children }: { icon: any; title: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-4 p-4 bg-card rounded-xl border border-border shadow-sm">
+    <div className="flex min-w-0 gap-4 p-4 bg-card rounded-xl border border-border shadow-sm">
       <div className="p-2 bg-violet-100 rounded-lg h-fit"><Icon className="w-5 h-5 text-violet-600" /></div>
-      <div><h3 className="font-semibold text-foreground mb-1">{title}</h3><p className="text-sm text-muted-foreground">{children}</p></div>
+      <div className="min-w-0"><h3 className="font-semibold text-foreground mb-1">{title}</h3><p className="text-sm text-muted-foreground">{children}</p></div>
     </div>
   );
 }
@@ -172,7 +177,7 @@ function BasicPaginationSection() {
         description="The most common pagination pattern. The key ingredients: wrap in a <nav> landmark, use proper list structure, and indicate the current page with aria-current."
       />
 
-      <div className="grid md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <KeyPoint icon={Info} title="<nav> Landmark">
           Wrapping pagination in <code>&lt;nav aria-label="Pagination"&gt;</code> creates a landmark that screen reader users can jump to directly.
         </KeyPoint>
@@ -197,7 +202,7 @@ function BasicPaginationSection() {
               <div className="w-10 h-10 flex items-center justify-center rounded-lg cursor-pointer hover:bg-muted text-foreground/90">10</div>
               <div className="w-10 h-10 flex items-center justify-center rounded-lg cursor-pointer hover:bg-muted text-muted-foreground"><ChevronRight className="w-5 h-5" /></div>
             </div>
-            <p className="text-sm text-red-700 mt-3">❌ VoiceOver: "1, 2, 3, 10" — no context that these are page numbers!</p>
+            <p className="text-sm text-red-700 mt-3 flex items-start gap-2"><XCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" /><span>VoiceOver: "1, 2, 3, 10", with no context that these are page numbers!</span></p>
           </div>}
           good={<div className="space-y-4">
             <div className="flex items-center gap-2 text-green-700 text-sm mb-4"><CheckCircle2 className="w-4 h-4" /> <strong>Solution:</strong> Proper nav, list, and aria-current!</div>
@@ -235,16 +240,16 @@ function BasicPaginationSection() {
                 </li>
               </ul>
             </nav>
-            <p className="text-sm text-green-700 text-center mt-3">✅ VoiceOver: "Pagination, navigation. List 7 items. Go to page 1, current page, button."</p>
+            <p className="text-sm text-green-700 mt-3 flex items-start justify-center gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" /><span>VoiceOver: "Pagination, navigation. List 7 items. Go to page 1, current page, button."</span></p>
           </div>}
         />
       </div>
 
       {/* Code Examples */}
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="min-w-0 p-6 rounded-2xl bg-red-50 border border-red-200">
           <h3 className="text-lg font-semibold mb-4 flex items-center gap-2 text-red-700"><XCircle className="w-5 h-5" /> Don't: Divs with Click Handlers</h3>
-          <CodeBlock code={`<!-- ❌ INACCESSIBLE -->
+          <CodeBlock code={`<!-- INACCESSIBLE -->
 <div class="pagination">
   <div onclick="prevPage()">‹</div>
   <div onclick="goToPage(1)" class="active">1</div>
@@ -261,7 +266,7 @@ function BasicPaginationSection() {
         </div>
         <div className="min-w-0 p-6 rounded-2xl bg-green-50 border border-green-200">
           <h3 className="text-lg font-semibold mb-4 flex items-center gap-2 text-green-700"><CheckCircle2 className="w-5 h-5" /> Do: Semantic Navigation</h3>
-          <CodeBlock code={`<!-- ✅ ACCESSIBLE -->
+          <CodeBlock code={`<!-- ACCESSIBLE -->
 <nav aria-label="Pagination">
   <ul>
     <li>
@@ -328,7 +333,7 @@ function InfiniteScrollSection() {
         description="Content loads automatically as users scroll. While popular, this pattern has significant accessibility challenges that require careful handling."
       />
 
-      <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <KeyPoint icon={AlertTriangle} title="Focus Management Challenge">
           When new items load, focus should NOT jump around. The user should stay where they are in the content flow.
         </KeyPoint>
@@ -344,7 +349,7 @@ function InfiniteScrollSection() {
       </div>
 
       {/* Live Demo */}
-      <div className="grid lg:grid-cols-5 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         <div className="min-w-0 lg:col-span-3 p-6 rounded-2xl bg-blue-50 border border-blue-200">
           <h3 className="text-xl font-semibold text-foreground mb-4 flex items-center gap-2"><Play className="w-5 h-5 text-blue-500" /> Interactive Demo</h3>
           <p className="text-muted-foreground mb-4">Scroll down in this container to load more articles. Watch the status announcements below.</p>
@@ -356,7 +361,7 @@ function InfiniteScrollSection() {
             {items.map((item, idx) => (
               <motion.article key={item.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(idx * 0.03, 0.3) }}
                 className="p-4 rounded-xl border border-border hover:border-blue-300 transition-all cursor-pointer group bg-muted/40">
-                <h4 className="font-bold text-foreground group-hover:text-blue-600 transition-colors mb-1">{item.title}</h4>
+                <h4 className="font-bold text-foreground group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors mb-1">{item.title}</h4>
                 <p className="text-sm text-muted-foreground line-clamp-2 mb-2">{item.excerpt}</p>
                 <span className="text-xs text-muted-foreground">{item.date}</span>
               </motion.article>
@@ -364,14 +369,14 @@ function InfiniteScrollSection() {
             {hasMore && (
               <div ref={loadMoreRef} className="flex justify-center py-6">
                 {loading && (
-                  <div className="flex items-center gap-2 text-blue-600">
-                    <Loader2 className="w-5 h-5 animate-spin" />
+                  <div className="flex items-center gap-2 text-blue-700">
+                    <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                     <span className="text-sm font-medium">Loading more...</span>
                   </div>
                 )}
               </div>
             )}
-            {!hasMore && <div className="text-center py-4 text-muted-foreground text-sm">✅ All {items.length} articles loaded</div>}
+            {!hasMore && <div className="flex items-center justify-center gap-2 py-4 text-muted-foreground text-sm"><CheckCircle2 className="h-4 w-4 flex-shrink-0" aria-hidden="true" /> All {items.length} articles loaded</div>}
           </div>
 
           {/* Visual status indicator */}
@@ -444,7 +449,7 @@ function LoadMoreSection() {
         description="A more accessible alternative to infinite scroll. Users explicitly request more content, and you have a clear opportunity for focus management."
       />
 
-      <div className="grid md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <KeyPoint icon={MousePointer} title="User-Initiated">
           Unlike infinite scroll, the user decides when to load more. This gives them control and predictability.
         </KeyPoint>
@@ -457,7 +462,7 @@ function LoadMoreSection() {
       </div>
 
       {/* Live Demo */}
-      <div className="grid lg:grid-cols-5 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         <div className="min-w-0 lg:col-span-3 p-6 rounded-2xl bg-green-50 border border-green-200">
           <h3 className="text-xl font-semibold text-foreground mb-4 flex items-center gap-2"><Play className="w-5 h-5 text-green-500" /> Interactive Demo</h3>
           <p className="text-muted-foreground mb-4">Click "Load More" and notice how <strong>focus moves to the first new article</strong>. This is critical for accessibility!</p>
@@ -496,7 +501,7 @@ function LoadMoreSection() {
               </Button>
             </div>
           ) : (
-            <div className="text-center mt-6 text-muted-foreground">✅ All {items.length} articles loaded</div>
+            <div className="flex items-center justify-center gap-2 mt-6 text-muted-foreground"><CheckCircle2 className="h-4 w-4 flex-shrink-0" aria-hidden="true" /> All {items.length} articles loaded</div>
           )}
         </div>
 
@@ -545,7 +550,7 @@ function CursorPaginationSection() {
         description="A backend pattern for efficiently paginating large datasets. The frontend accessibility requirements remain the same—it's about HOW you fetch data, not how you display it."
       />
 
-      <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <KeyPoint icon={Database} title="What is Cursor Pagination?">
           Instead of "give me page 5", you say "give me 10 items after this cursor token". More efficient for databases and handles real-time data changes.
         </KeyPoint>
@@ -554,7 +559,7 @@ function CursorPaginationSection() {
         </KeyPoint>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="min-w-0 p-6 rounded-2xl bg-orange-50 border border-orange-200">
           <h3 className="text-xl font-semibold text-foreground mb-4 flex items-center gap-2"><Database className="w-5 h-5 text-orange-500" /> How It Works</h3>
           <p className="text-muted-foreground mb-4">The API response includes a cursor token pointing to the next batch of results.</p>

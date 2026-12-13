@@ -76,7 +76,7 @@ const researchLinks: FooterLink[] = [
   { href: "/research", label: "Research Hub", icon: LibraryBig },
   { href: "/research/state-of-accessibility", label: "State of Accessibility", icon: BarChart3 },
   { href: "/research/accessibility-lawsuits", label: "Lawsuit Tracker", icon: Gavel },
-  { href: "/cases", label: "Case Studies", icon: Scale },
+  { href: "/cases", label: "Court cases", icon: Scale },
   { href: "/compliance", label: "Compliance & Laws", icon: Scale },
   { href: "/wcag-3", label: "WCAG 3.0 Guide", icon: BookOpen },
   { href: "/industries", label: "Industry Guidance", icon: Building2 },
@@ -146,8 +146,11 @@ export function Footer() {
         <div className="grid gap-10 py-12 lg:grid-cols-12 lg:gap-12 lg:py-16">
           <div className="min-w-0 lg:col-span-7">
             <div className="flex items-start gap-4">
+              {/* Footer links are not prefetched: there are about fifty, and prefetching each one as
+                  the footer scrolled into view meant hundreds of requests per visit. */}
               <Link
                 href="/"
+                prefetch={false}
                 aria-label="Accessibility.build home"
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-white text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
               >
@@ -155,7 +158,9 @@ export function Footer() {
               </Link>
               <div className="min-w-0">
                 <p className="break-words text-sm font-medium text-teal-300 [overflow-wrap:anywhere]">Independent accessibility practice</p>
-                <p className="mt-1 break-words text-3xl font-semibold text-white [overflow-wrap:anywhere] sm:text-4xl">Accessibility.build</p>
+                {/* The name stays on one line. The size follows the viewport between 22px and
+                    36px, so it still fits beside the logo on a 320px screen. */}
+                <p className="mt-1 whitespace-nowrap text-[length:clamp(1.375rem,7vw,2.25rem)] font-semibold leading-tight text-white">Accessibility.build</p>
               </div>
             </div>
 
@@ -165,12 +170,12 @@ export function Footer() {
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Button asChild size="lg" className="w-full justify-between bg-white text-slate-950 hover:bg-slate-200 sm:w-auto sm:min-w-48">
-                <Link href="/contact">
+                <Link href="/contact" prefetch={false}>
                   Discuss a project <ArrowRight className="ml-3 h-4 w-4" aria-hidden="true" />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="w-full justify-start border-slate-700 bg-transparent text-white hover:bg-slate-900 hover:text-white sm:w-auto sm:min-w-48">
-                <Link href="/services">
+                <Link href="/services" prefetch={false}>
                   <BriefcaseBusiness className="mr-2 h-4 w-4" aria-hidden="true" /> Explore services
                 </Link>
               </Button>
@@ -216,13 +221,15 @@ export function Footer() {
                 compact={true}
                 placeholder="Email address"
                 buttonText="Join the brief"
-                className="mt-5 [&_form]:flex-col sm:[&_form]:flex-row [&_input]:h-12 [&_input]:min-w-0 [&_input]:rounded-md [&_input]:border-slate-700 [&_input]:bg-slate-900 [&_input]:text-white [&_input]:placeholder:text-slate-400 [&_button]:h-12 [&_button]:w-full [&_button]:rounded-md [&_button]:bg-teal-400 [&_button]:px-5 [&_button]:font-semibold [&_button]:text-slate-950 [&_button:hover]:bg-teal-300 sm:[&_button]:w-auto [&_.alert]:border-slate-700"
+                // The field's border is slate-400: 7.87:1 on the footer and 6.96:1 on the field's
+                // own fill. slate-700 was 1.95:1, under the 3:1 a control boundary needs.
+                className="mt-5 [&_form]:flex-col sm:[&_form]:flex-row [&_input]:h-12 [&_input]:min-w-0 [&_input]:rounded-md [&_input]:border-slate-400 [&_input]:bg-slate-900 [&_input]:text-white [&_input]:placeholder:text-slate-400 [&_button]:h-12 [&_button]:w-full [&_button]:rounded-md [&_button]:bg-teal-400 [&_button]:px-5 [&_button]:font-semibold [&_button]:text-slate-950 [&_button:hover]:bg-teal-300 sm:[&_button]:w-auto [&_.alert]:border-slate-700"
               />
             </ClientOnly>
 
             <div className="mt-4 flex flex-col items-start gap-2 border-t border-slate-800 pt-4 text-xs leading-5 text-slate-400 sm:flex-row sm:items-center sm:justify-between">
               <p>Sent occasionally. Unsubscribe at any time.</p>
-              <Link href="/privacy" className="inline-flex min-h-8 items-center gap-1.5 font-medium text-slate-200 hover:text-white">
+              <Link href="/privacy" prefetch={false} className="inline-flex min-h-8 items-center gap-1.5 font-medium text-slate-200 hover:text-white">
                 <LockKeyhole className="h-3.5 w-3.5 text-teal-300" aria-hidden="true" /> How your email is handled
               </Link>
             </div>
@@ -261,7 +268,7 @@ export function Footer() {
                   const Icon = item.icon
                   return (
                   <li key={item.href}>
-                    <Link href={item.href} className={linkClassName}>
+                    <Link href={item.href} prefetch={false} className={linkClassName}>
                       <Icon className="h-4 w-4 shrink-0 text-slate-500 transition-colors group-hover:text-teal-300" aria-hidden="true" />
                       <span>{item.label}</span>
                     </Link>

@@ -189,11 +189,13 @@ export default function TwoToneFocusRingRecipe() {
                 className="relative flex h-64 items-center justify-center border-y-2 border-slate-900 sm:h-80 dark:border-white"
                 style={{ background: "linear-gradient(105deg, #ffffff 0 50%, #000000 50% 100%)" }}
               >
+                {/* twoTonePreview draws the ring all the time; heroPreview gives real keyboard focus its own look, so the two states differ. */}
                 <a
                   href="#lab"
                   className={cn(
                     "relative inline-flex min-h-16 items-center rounded-full bg-[#767676] px-8 text-lg font-bold text-white no-underline sm:px-12 sm:text-xl",
                     styles.twoTonePreview,
+                    styles.heroPreview,
                   )}
                 >
                   Try to break it
@@ -201,7 +203,8 @@ export default function TwoToneFocusRingRecipe() {
               </div>
               <figcaption className="mx-auto max-w-6xl px-4 pt-3 text-sm text-slate-600 sm:px-6 lg:px-8 dark:text-slate-400">
                 One ring, two backgrounds. On white the black band shows; on black the white band does. The button is #767676, the grey
-                where black and white come closest to a tie.
+                where black and white come closest to a tie. The ring is drawn here all the time; when the link really has keyboard
+                focus, it lifts away from the button and doubles, and the label is underlined.
               </figcaption>
             </figure>
 
@@ -256,8 +259,8 @@ export default function TwoToneFocusRingRecipe() {
               </Section>
 
               <Section number="02" id="lab" title="Why it can't lose">
-                <div className="mb-8 grid gap-8 lg:grid-cols-2">
-                  <div className="max-w-prose space-y-4 text-lg leading-relaxed text-slate-700 dark:text-slate-300">
+                <div className="mb-8 grid grid-cols-1 gap-8 lg:grid-cols-2">
+                  <div className="min-w-0 max-w-prose space-y-4 text-lg leading-relaxed text-slate-700 dark:text-slate-300">
                     <p>
                       Every colour has a contrast ratio against white and another against black. Multiply the two and you always get 21,
                       the contrast between white and black themselves.
@@ -268,7 +271,7 @@ export default function TwoToneFocusRingRecipe() {
                       of a black and white ring has at least 4.58:1, comfortably over the 3:1 a focus indicator needs.
                     </p>
                   </div>
-                  <div className="rounded-3xl bg-slate-100 p-6 font-mono text-slate-900 dark:bg-slate-900 dark:text-white">
+                  <div className="min-w-0 rounded-3xl bg-slate-100 p-6 font-mono text-slate-900 dark:bg-slate-900 dark:text-white">
                     <p className="text-xs font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400">The working</p>
                     <p className="mt-4 text-sm leading-7">
                       against white = 1.05 ÷ (L + 0.05)
@@ -293,8 +296,8 @@ export default function TwoToneFocusRingRecipe() {
               </Section>
 
               <Section number="03" id="recipe" title="The recipe">
-                <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-                  <div className="space-y-8">
+                <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+                  <div className="min-w-0 space-y-8">
                     <div>
                       <h3 className="font-mono text-sm font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400">Ingredients</h3>
                       <ul className="mt-3 space-y-3 text-lg text-slate-800 dark:text-slate-200">
@@ -371,7 +374,7 @@ export default function TwoToneFocusRingRecipe() {
               </Section>
 
               <Section number="06" id="checklist" title="Taste it before you serve it">
-                <ol className="grid gap-4 md:grid-cols-2">
+                <ol className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {[
                     "Tab through every page template with the keyboard alone. Every stop shows the ring.",
                     "Search for outline: none, outline: 0 and outline-none. Each one needs a reason or a replacement.",
@@ -401,7 +404,7 @@ export default function TwoToneFocusRingRecipe() {
                 <h2 id="more" className="mb-6 text-3xl font-black tracking-tight text-slate-900 dark:text-white">
                   More on focus
                 </h2>
-                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {moreOnFocus.map((item) => (
                     <li key={item.href}>
                       <Link

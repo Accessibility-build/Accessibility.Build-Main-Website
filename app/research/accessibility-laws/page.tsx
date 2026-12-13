@@ -8,6 +8,7 @@ import { AccessibilityLawsClient } from "./AccessibilityLawsClient"
 import { getRouteDate } from "@/lib/site-routes"
 import { clampDescription } from "@/lib/metadata"
 import { DatasetDownloads } from "@/components/research/dataset-downloads"
+import { NextStep } from "@/components/next-step"
 
 const lawCounts = `${lawsSummary.totalLawsTracked} accessibility laws across ${lawsSummary.totalJurisdictions} jurisdictions`
 
@@ -201,6 +202,14 @@ export default function AccessibilityLawsPage() {
         <AccessibilityLawsClient />
       </div>
 
+      <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
+        <NextStep
+          source="research_accessibility_laws"
+          heading="See how your own site measures up"
+          body="Most of the laws in this tracker point to WCAG as the technical test. Paste a page to see which WCAG failures an automated scan finds on it. A clean scan does not prove compliance with any of them, but it shows the failures anyone can find in minutes."
+        />
+      </div>
+
       {/* FAQ Section with Schema.org Microdata for SEO */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20">
         <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-10 text-center">
@@ -247,7 +256,7 @@ export default function AccessibilityLawsPage() {
                 websites. The European Accessibility Act references EN 301 549, which aligns with
                 WCAG 2.1 AA. ETSI published EN 301 549 v4.1.1, which incorporates WCAG 2.2, on
                 September 2, 2026; once it is cited in the EU Official Journal (not yet cited as of
-                December 11, 2026; Ireland&apos;s National Disability Authority expects December 16,
+                December 11, 2026; Ireland&apos;s National Disability Authority said it expected December 16,
                 2026) it becomes the first edition that gives a presumption of conformity under the
                 EAA. The UK already uses WCAG 2.2 AA as its public sector benchmark, while US
                 Section 508 still incorporates WCAG 2.0 AA.
@@ -409,7 +418,7 @@ export default function AccessibilityLawsPage() {
               ]}
             />
         <PreferredSource className="mb-10" />
-        <RelatedContent
+        <RelatedContent excludeUrl="/research/accessibility-laws"
           content="accessibility laws global regulations WCAG compliance ADA Section 508 European Accessibility Act legal requirements"
           title="Related Resources"
           maxItems={3}

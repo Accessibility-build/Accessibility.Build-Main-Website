@@ -12,6 +12,8 @@ export interface ReportData {
     wcagCriteria: string[]
     elementCount?: number
     fixSuggestion?: string
+    /** Link to guidance for this finding (for example the axe-core help page). */
+    reference?: string
   }>
   summary: {
     critical: number
@@ -28,6 +30,36 @@ export interface ReportData {
   }
 }
 
+/** Escape text for HTML content and attribute values. Every value in a report comes from user input or an imported file. */
+function esc(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+}
+
+/** Only http and https addresses may become links; anything else is printed as text. */
+function safeHref(value: unknown): string | null {
+  const raw = String(value ?? "").trim()
+  if (!raw) return null
+  try {
+    const url = new URL(raw)
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
+function linkOrText(value: unknown): string {
+  const href = safeHref(value)
+  return href ? `<a href="${esc(href)}">${esc(value)}</a>` : esc(value)
+}
+
+const IMPACTS = ["critical", "serious", "moderate", "minor"] as const
+const impactClass = (impact: unknown) => (IMPACTS.includes(impact as (typeof IMPACTS)[number]) ? String(impact) : "minor")
+
 export function generateReportHTML(data: ReportData): string {
   const scoreColor = data.overallScore 
     ? data.overallScore >= 90 ? '#10b981' 
@@ -40,7 +72,7 @@ export function generateReportHTML(data: ReportData): string {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Accessibility Report - ${data.organizationName}</title>
+    <title>Accessibility Report - ${esc(data.organizationName)}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -150,40 +182,40 @@ export function generateReportHTML(data: ReportData): string {
         <h1>Accessibility Audit Report</h1>
         
         <div style="margin-bottom: 30px;">
-            <p><strong>Organization:</strong> ${data.organizationName}</p>
-            <p><strong>Website:</strong> <a href="${data.websiteUrl}">${data.websiteUrl}</a></p>
-            <p><strong>Report Date:</strong> ${data.reportDate}</p>
-            <p><strong>Report Type:</strong> ${data.reportType.charAt(0).toUpperCase() + data.reportType.slice(1)}</p>
+            <p><strong>Organization:</strong> ${esc(data.organizationName)}</p>
+            <p><strong>Website:</strong> ${linkOrText(data.websiteUrl)}</p>
+            <p><strong>Report Date:</strong> ${esc(data.reportDate)}</p>
+            <p><strong>Report Type:</strong> ${esc(data.reportType.charAt(0).toUpperCase() + data.reportType.slice(1))}</p>
         </div>
 
         <div class="summary-grid">
             ${data.overallScore ? `
             <div class="summary-card score">
-                <h3 style="color: ${scoreColor};">${data.overallScore}</h3>
+                <h3 style="color: ${scoreColor};">${esc(data.overallScore)}</h3>
                 <p>Overall Score</p>
             </div>
             ` : ''}
             <div class="summary-card critical">
-                <h3>${data.summary.critical}</h3>
+                <h3>${esc(data.summary.critical)}</h3>
                 <p>Critical Issues</p>
             </div>
             <div class="summary-card serious">
-                <h3>${data.summary.serious}</h3>
+                <h3>${esc(data.summary.serious)}</h3>
                 <p>Serious Issues</p>
             </div>
             <div class="summary-card moderate">
-                <h3>${data.summary.moderate}</h3>
+                <h3>${esc(data.summary.moderate)}</h3>
                 <p>Moderate Issues</p>
             </div>
             <div class="summary-card minor">
-                <h3>${data.summary.minor}</h3>
+                <h3>${esc(data.summary.minor)}</h3>
                 <p>Minor Issues</p>
             </div>
         </div>
 
         <h2>Executive Summary</h2>
-        <p>This accessibility audit identified <strong>${data.totalViolations}</strong> accessibility violations across the website. 
-        The audit was conducted on ${data.reportDate} and covers WCAG 2.2 compliance requirements.</p>
+        <p>This accessibility audit identified <strong>${esc(data.totalViolations)}</strong> accessibility violations across the website. 
+        The audit was conducted on ${esc(data.reportDate)} and covers WCAG 2.2 compliance requirements.</p>
 
         <h2>Violations</h2>
         <table>
@@ -194,16 +226,18 @@ export function generateReportHTML(data: ReportData): string {
                     <th>Impact</th>
                     <th>WCAG Criteria</th>
                     <th>Count</th>
+                    <th>Reference</th>
                 </tr>
             </thead>
             <tbody>
                 ${data.violations.map(v => `
                 <tr>
-                    <td>${v.id}</td>
-                    <td>${v.description}</td>
-                    <td><span class="impact-badge impact-${v.impact}">${v.impact.toUpperCase()}</span></td>
-                    <td>${v.wcagCriteria.join(', ')}</td>
-                    <td>${v.elementCount || 1}</td>
+                    <td>${esc(v.id)}</td>
+                    <td>${esc(v.description)}</td>
+                    <td><span class="impact-badge impact-${impactClass(v.impact)}">${esc(String(v.impact).toUpperCase())}</span></td>
+                    <td>${esc(v.wcagCriteria.join(', '))}</td>
+                    <td>${esc(v.elementCount || 1)}</td>
+                    <td>${v.reference ? linkOrText(v.reference) : ""}</td>
                 </tr>
                 `).join('')}
             </tbody>
@@ -212,20 +246,20 @@ export function generateReportHTML(data: ReportData): string {
         ${data.recommendations.length > 0 ? `
         <h2>Recommendations</h2>
         <ul>
-            ${data.recommendations.map(r => `<li>${r}</li>`).join('')}
+            ${data.recommendations.map(r => `<li>${esc(r)}</li>`).join('')}
         </ul>
         ` : ''}
 
         ${data.nextSteps.length > 0 ? `
         <h2>Next Steps</h2>
         <ol>
-            ${data.nextSteps.map(s => `<li>${s}</li>`).join('')}
+            ${data.nextSteps.map(s => `<li>${esc(s)}</li>`).join('')}
         </ol>
         ` : ''}
 
         <div class="footer">
             <p>Generated by <a href="https://accessibility.build">Accessibility.build</a> Report Generator</p>
-            <p>Report Date: ${data.reportDate}</p>
+            <p>Report Date: ${esc(data.reportDate)}</p>
         </div>
     </div>
 </body>
@@ -258,6 +292,7 @@ ${data.violations.map(v => `
 - **WCAG Criteria:** ${v.wcagCriteria.join(', ')}
 - **Element Count:** ${v.elementCount || 1}
 ${v.fixSuggestion ? `- **Fix Suggestion:** ${v.fixSuggestion}` : ''}
+${v.reference ? `- **Reference:** ${v.reference}` : ''}
 `).join('\n')}
 
 ${data.recommendations.length > 0 ? `## Recommendations\n\n${data.recommendations.map(r => `- ${r}`).join('\n')}\n` : ''}

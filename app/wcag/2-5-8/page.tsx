@@ -718,7 +718,7 @@ export default function WCAG258Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-5-8"
             content="target size minimum 24 pixels tap target touch target pointer input mobile accessibility button size WCAG 2.2 2.5.8 spacing exception keyboard accessibility focus"
             maxItems={6}
           />

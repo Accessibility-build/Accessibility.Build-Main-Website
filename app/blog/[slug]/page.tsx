@@ -1,10 +1,11 @@
+import { cache } from "react"
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, unstable_rethrow } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Calendar, Clock, ArrowLeft } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { client } from "@/lib/sanity"
-import { urlFor } from "@/lib/sanity"
+import { urlFor } from "@/components/sanity/image-url"
 import PortableTextRenderer from "@/components/sanity/portable-text"
 import { AuthorAvatar } from "@/components/blog/author-avatar"
 import { ArticleToc } from "@/components/blog/article-toc"
@@ -32,6 +33,12 @@ type PortableTextChild = {
 
 type PortableTextBlock = {
   children?: PortableTextChild[]
+}
+
+type ListenSourceBlock = PortableTextBlock & {
+  _type?: string
+  style?: string
+  listItem?: string
 }
 
 // Revalidate individual posts hourly so edits in Sanity reflect promptly.
@@ -63,8 +70,9 @@ export async function generateStaticParams() {
   }
 }
 
-// Get post data from Sanity
-async function getPost(slug: string) {
+// Get post data from Sanity. Wrapped in React cache() so generateMetadata and the page share one
+// request for the same slug instead of fetching the post twice per render.
+const getPost = cache(async (slug: string) => {
   const query = `
     *[_type == "post" && slug.current == $slug][0] {
       _id,
@@ -93,7 +101,7 @@ async function getPost(slug: string) {
 
   const post = await client.fetch(query, { slug });
   return post;
-}
+})
 
 // Generate metadata for the page
 export async function generateMetadata({
@@ -221,6 +229,21 @@ export default async function BlogPostPage({
       : undefined
     const heroImage = post.mainImage ? urlFor(post.mainImage).width(1400).height(700).url() : null
     const primaryCategory: string | undefined = post.categories?.[0]?.title
+    // The listen control is a Client Component, so its props are serialised into the page. It reads
+    // only each text block's style, list flag and text, so that is all it is given, in the same
+    // order, instead of the whole Portable Text body with its marks, keys, images and code.
+    const listenContent = Array.isArray(post.body)
+      ? (post.body as ListenSourceBlock[]).map((block) =>
+          block?._type === "block" && Array.isArray(block.children)
+            ? {
+                _type: "block",
+                style: block.style,
+                listItem: block.listItem,
+                children: [{ text: block.children.map((child) => child?.text || "").join("") }],
+              }
+            : { _type: block?._type }
+        )
+      : post.body
 
     const formattedDate = new Date(post.publishedAt).toLocaleDateString('en-US', {
       year: 'numeric',
@@ -340,7 +363,7 @@ export default async function BlogPostPage({
                           </div>
                         </div>
                       </div>
-                      <ListenFeature title={post.title} content={post.body} />
+                      <ListenFeature title={post.title} content={listenContent} />
                     </div>
                   </header>
 
@@ -431,6 +454,7 @@ export default async function BlogPostPage({
           <section className="border-t border-slate-200 bg-slate-50/70 py-16 dark:border-slate-800 dark:bg-slate-900/40">
             <div className="mx-auto max-w-6xl px-5 font-sans sm:px-6">
               <RelatedContent
+                excludeUrl={`/blog/${slug}`}
                 content={`${post.title} ${post.excerpt} ${post.categories?.map((category: BlogCategory) => category.title).join(' ')}`}
                 title="Continue reading"
                 maxItems={3}
@@ -452,7 +476,13 @@ export default async function BlogPostPage({
       </div>
     )
   } catch (error) {
+    // notFound() above works by throwing, so let it (and any other framework signal) pass through
+    // untouched: that is the real 404.
+    unstable_rethrow(error);
+    // Anything else is a real failure, such as a Sanity outage. Throw it rather than answer 404:
+    // a 404 would be cached by ISR for an hour, whereas a failed regeneration keeps serving the
+    // last good copy of the post.
     console.error("Error loading blog post:", error);
-    notFound();
+    throw error;
   }
 }

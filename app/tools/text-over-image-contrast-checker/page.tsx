@@ -313,7 +313,7 @@ export default function TextOverImageContrastCheckerPage() {
             </div>
 
             <div className="mt-14">
-              <RelatedContent
+              <RelatedContent excludeUrl="/tools/text-over-image-contrast-checker"
                 content="text over image contrast background image overlay hero WCAG 1.4.3 colour contrast gradient"
                 title="Related reading"
                 maxItems={4}

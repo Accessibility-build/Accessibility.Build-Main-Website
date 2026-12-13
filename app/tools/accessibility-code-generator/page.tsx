@@ -60,7 +60,7 @@ const faqs: FaqItem[] = [
   {
     question: "How much does a generation cost?",
     answer:
-      "Two credits per generation for signed-in users. Guests can try the tool a limited number of times from the shared daily allowance before signing in. Unlimited access accounts are not charged.",
+      "Two credits per generation. The tool needs a free account: there are no guest tries. New accounts start with 100 free credits, which is 50 generations. The credits are held when you press Generate and returned in full if the generation fails or comes back unusable. Unlimited access accounts are not charged.",
   },
   {
     question: "Which frameworks and component types are supported?",
@@ -70,7 +70,7 @@ const faqs: FaqItem[] = [
   {
     question: "Why do some result cards say no items were provided?",
     answer:
-      "The model is required to return every section, but it is told to pad a list with empty entries rather than invent content when it has nothing substantive to say, and the interface shows an empty list as 'No items provided'. If several cards are empty, or the code block itself is blank, the request was too vague or too long for a useful answer. Try again with a shorter, more specific description of the behaviour you need.",
+      "The model is required to return every section, but it is told to pad a list with empty entries rather than invent content when it has nothing substantive to say, and the interface shows an empty list as 'No items provided'. If several cards are empty, the request was too vague or too long for a useful answer, so try again with a shorter, more specific description of the behaviour you need. A reply with no code in it at all is treated as a failure: you see an error and the credits are returned.",
   },
   {
     question: "Should I pick WCAG 2.2 or an earlier version?",
@@ -110,6 +110,9 @@ export default function AccessibilityCodeGeneratorPage() {
             <p className="text-xl text-muted-foreground mb-8">
               Generate accessible component drafts with structured AI analysis. Get detailed
               code intended to support WCAG 2.2 implementation, with explanations, examples, and review guidance.
+            </p>
+            <p className="text-base text-slate-700 dark:text-slate-300 mb-8">
+              Needs a free account. Each generation costs 2 credits, and new accounts start with 100.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
@@ -324,7 +327,7 @@ export default function AccessibilityCodeGeneratorPage() {
           </div>
 
           <div className="mt-16">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/accessibility-code-generator"
               content="accessibility code components ARIA React Vue HTML WCAG keyboard focus management dialog combobox pattern"
               title="Related Tools & Resources"
               maxItems={3}

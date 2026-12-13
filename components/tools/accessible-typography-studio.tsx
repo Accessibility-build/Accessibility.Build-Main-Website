@@ -406,6 +406,7 @@ export default function AccessibleTypographyStudio() {
                 <div className="flex items-center justify-between">
                   <Label className="text-xs">Fluid sizing (clamp)</Label>
                   <Switch
+                    aria-label="Fluid sizing (clamp)"
                     checked={state.fluid}
                     onCheckedChange={(v) => setState((s) => ({ ...s, fluid: v }))}
                   />
@@ -494,7 +495,7 @@ export default function AccessibleTypographyStudio() {
           </label>
           <label className="flex items-center gap-2 text-xs">
             <span className="font-medium text-muted-foreground">WCAG 1.4.12 override</span>
-            <Switch checked={applyOverride} onCheckedChange={setApplyOverride} />
+            <Switch aria-label="WCAG 1.4.12 override" checked={applyOverride} onCheckedChange={setApplyOverride} />
           </label>
         </div>
       </div>

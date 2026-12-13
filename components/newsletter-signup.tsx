@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -28,28 +28,64 @@ export function NewsletterSignup({
   const [isLoading, setIsLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState<'success' | 'error' | null>(null)
-  const [formToken, setFormToken] = useState('')
   const [website, setWebsite] = useState('')
 
-  // The API refuses posts without a fresh token from this endpoint, which
-  // stops scripts that post straight to it (see lib/newsletter/guard.ts).
-  const loadFormToken = async () => {
-    try {
-      const response = await fetch('/api/newsletter/subscribe', { cache: 'no-store' })
-      const data = await response.json()
-      if (typeof data.token === 'string') setFormToken(data.token)
-    } catch {
-      // The submit handler surfaces the failure if the token never arrives.
-    }
-  }
+  // The API refuses posts without a token from this endpoint that is at least
+  // 1.5 seconds old and under two hours old, which stops scripts that post
+  // straight to it (see lib/newsletter/guard.ts).
+  //
+  // The token is fetched when the visitor first touches the field, not when
+  // the form mounts: the form is in the footer of every page, so fetching on
+  // mount cost an API call per page view for a form most visitors never use.
+  // By the time an address is typed the token is old enough. If the form is
+  // submitted without the field ever taking focus (a password manager filling
+  // it, say), handleSubmit fetches the token and waits out the minimum age.
+  const tokenRef = useRef<{ value: string; receivedAt: number } | null>(null)
+  const tokenRequestRef = useRef<Promise<void> | null>(null)
 
-  useEffect(() => {
-    loadFormToken()
+  const loadFormToken = useCallback((options?: { fresh?: boolean }) => {
+    if (options?.fresh) {
+      tokenRef.current = null
+      tokenRequestRef.current = null
+    }
+    if (tokenRef.current) return Promise.resolve()
+    tokenRequestRef.current ??= fetch('/api/newsletter/subscribe', { cache: 'no-store' })
+      .then((response) => response.json())
+      .then((data) => {
+        if (typeof data.token === 'string') {
+          // Timed from when it arrived, so a slow response can only make the token
+          // look younger to us than it is to the server, never older.
+          tokenRef.current = { value: data.token, receivedAt: Date.now() }
+        }
+      })
+      .catch(() => {
+        // The submit handler surfaces the failure if the token never arrives.
+      })
+      .finally(() => {
+        tokenRequestRef.current = null
+      })
+    return tokenRequestRef.current
   }, [])
+
+  /** A token the server will accept: present, old enough, and not about to expire. */
+  const getUsableToken = async (): Promise<string> => {
+    const MIN_AGE_MS = 1_800 // the server asks for 1,500
+    const MAX_AGE_MS = 100 * 60 * 1000 // the server allows 120 minutes
+    if (tokenRef.current && Date.now() - tokenRef.current.receivedAt > MAX_AGE_MS) {
+      await loadFormToken({ fresh: true })
+    } else {
+      await loadFormToken()
+    }
+    const token = tokenRef.current
+    if (!token) return ''
+    const wait = MIN_AGE_MS - (Date.now() - token.receivedAt)
+    if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait))
+    return token.value
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     if (!email) {
       setMessage('Please enter your email address')
       setMessageType('error')
@@ -61,6 +97,7 @@ export function NewsletterSignup({
     setMessageType(null)
 
     try {
+      const formToken = await getUsableToken()
       const response = await fetch('/api/newsletter/subscribe', {
         method: 'POST',
         headers: {
@@ -77,7 +114,7 @@ export function NewsletterSignup({
         setEmail('')
       } else {
         // A stale or missing token gets a 400; fetch a new one for the retry.
-        loadFormToken()
+        void loadFormToken({ fresh: true })
         setMessage(data.error || 'Failed to subscribe. Please try again.')
         setMessageType('error')
       }
@@ -112,7 +149,12 @@ export function NewsletterSignup({
             autoComplete="email"
             aria-label={inputLabel}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onFocus={() => void loadFormToken()}
+            onChange={(e) => {
+              setEmail(e.target.value)
+              // Autofill can change the value without the field taking focus.
+              void loadFormToken()
+            }}
             placeholder={placeholder}
             className="flex-1 h-10 text-sm"
             disabled={isLoading}
@@ -124,7 +166,10 @@ export function NewsletterSignup({
             className="px-4 h-10 text-sm"
           >
             {isLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span className="sr-only">Subscribing</span>
+              </>
             ) : (
               buttonText
             )}
@@ -185,7 +230,12 @@ export function NewsletterSignup({
             autoComplete="email"
             aria-label={inputLabel}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onFocus={() => void loadFormToken()}
+            onChange={(e) => {
+              setEmail(e.target.value)
+              // Autofill can change the value without the field taking focus.
+              void loadFormToken()
+            }}
             placeholder={placeholder}
             className="flex-1"
             disabled={isLoading}
@@ -197,7 +247,10 @@ export function NewsletterSignup({
             className="px-6"
           >
             {isLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span className="sr-only">Subscribing</span>
+              </>
             ) : (
               buttonText
             )}

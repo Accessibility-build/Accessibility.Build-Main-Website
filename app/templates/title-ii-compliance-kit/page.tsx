@@ -189,6 +189,14 @@ export default function TitleIiKitPage() {
             </Link>
             .
           </p>
+          <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">
+            New to the rule? The free{" "}
+            <Link href="/compliance/title-ii" className="font-medium underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-400">
+              ADA Title II guide
+            </Link>{" "}
+            works out which date applies to you, explains what is covered and what is not, and checks your PDFs
+            in the browser. The kit holds the templates for the steps that guide sets out.
+          </p>
         </section>
 
         <section aria-labelledby="why-heading">
@@ -227,7 +235,7 @@ export default function TitleIiKitPage() {
       </div>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent content="ada title ii web rule state local government wcag 2.1 deadline section 504 policy" title="Related resources" />
+        <RelatedContent excludeUrl="/templates/title-ii-compliance-kit" content="ada title ii web rule state local government wcag 2.1 deadline section 504 policy" title="Related resources" />
       </section>
     </div>
   )

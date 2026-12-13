@@ -5,6 +5,68 @@ import { FaqSection } from "@/components/seo/faq-section"
 import { RelatedContent } from "@/components/seo/related-content"
 import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
+import { SourcesList } from "@/components/compliance/sources-list"
+import {
+  EN_301_549_V4_CITATION,
+  EN_301_549_V4_CITATION_EFFECT,
+  EN_301_549_V4_CITATION_SENTENCE,
+} from "@/lib/data/en-301-549-citation"
+import { keyRulings } from "@/lib/data/lawsuit-statistics"
+import {
+  deadlineSource,
+  lawSource,
+  rulingSource,
+  siteSource,
+  SHARED_SOURCES,
+  type PageSource,
+} from "@/lib/data/sources"
+
+// The FTC order follows the "FTC final order against accessiBe" row of keyRulings
+// in lib/data/lawsuit-statistics.ts: proposed 3 January 2025, approved 22 April
+// 2025, $1 million. The EN 301 549 status sentences come from
+// lib/data/en-301-549-citation.ts so they stay true before and after citation.
+const ftcOrderRow = keyRulings.find((ruling) => ruling.caseName.includes("accessiBe"))
+if (!ftcOrderRow) {
+  throw new Error('accessibility-overlays-eu-uk-law: no "accessiBe" row in keyRulings (lib/data/lawsuit-statistics.ts)')
+}
+// Re-bound after the guard so the narrowed type holds inside the page component.
+const ftcOrder = ftcOrderRow
+const ftcOrderDate = new Date(`${ftcOrder.date}T00:00:00Z`).toLocaleDateString("en-GB", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+})
+const FTC_ORDER_PROPOSED = "3 January 2025"
+
+// Which WCAG version the EAA benchmark points at, before and after V4.1.1 is cited.
+const eaaBenchmarkSentence = EN_301_549_V4_CITATION.cited
+  ? "V4.1.1 incorporates WCAG 2.2, so meeting the Act's benchmark for a website means conforming to WCAG 2.2 AA."
+  : "Until then the working benchmark is V3.2.1, which incorporates WCAG 2.1 AA. V4.1.1 incorporates WCAG 2.2, so testing against WCAG 2.2 AA covers both editions."
+
+// URLs below are the ones already used for the same facts on /research/eaa-penalties,
+// /guides/eaa-complaint-notice and /compliance/uk.
+const CAEN_ORDER_URL =
+  "https://www.interetaagir.org/wp-content/uploads/2026/06/TJ-de-Caen-ord.-4-juin-2026_API-DV-et-DROIT-PLURIEL-c.-CARREFOUR.pdf"
+const ACM_URL =
+  "https://www.acm.nl/en/publications/acm-majority-large-online-stores-are-not-accessible-customers-disabilities"
+const EQUALITY_ACT_S20_URL = "https://www.legislation.gov.uk/ukpga/2010/15/section/20"
+
+const textLink = "text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"
+
+const pageSources: PageSource[] = [
+  lawSource("eu-eaa", "European Commission, European Accessibility Act (Directive (EU) 2019/882)"),
+  deadlineSource("etsi-en-301-549-v4-published"),
+  SHARED_SOURCES.ndaIrelandEn301549,
+  { label: "Tribunal judiciaire de Caen, order of 4 June 2026, API-DV and Droit Pluriel v Carrefour", href: CAEN_ORDER_URL },
+  { label: "ACM, the Dutch consumer and market regulator, publication of 24 March 2026 on large online stores", href: ACM_URL },
+  { label: "Equality Act 2010, section 20: duty to make adjustments (legislation.gov.uk)", href: EQUALITY_ACT_S20_URL },
+  rulingSource("accessiBe", `FTC approves final order requiring accessiBe to pay $1 million (FTC press release, ${ftcOrderDate})`),
+  SHARED_SOURCES.usableNetMidYear2026,
+  SHARED_SOURCES.eaaPenalties,
+  siteSource("/compliance/en-301-549", "EN 301 549 guide (Accessibility.build)"),
+  siteSource("/compliance/uk", "UK accessibility law guide (Accessibility.build)"),
+]
 
 const ogTitle = encodeURIComponent("Do Accessibility Overlays Meet the EAA and UK Law?")
 
@@ -57,8 +119,7 @@ export const metadata: Metadata = {
 const faqs = [
   {
     question: "Will an overlay make my site EAA compliant?",
-    answer:
-      "No. The European Accessibility Act requires that in-scope services meet accessibility requirements, and its benchmark is the European standard EN 301 549, which incorporates WCAG at Level AA (conformity is formally presumed once a version is cited in the Official Journal under the Act; V4.1.1 was not yet cited as of 11 November 2026). WCAG conformance is evaluated on the content as delivered: if a button is unlabeled in your markup, it remains unlabeled with an overlay widget running on top. No provision of the EAA, EN 301 549, or any national transposition names an overlay as a route to compliance. What satisfies the law is remediating the underlying code and verifying it through testing.",
+    answer: `No. The European Accessibility Act requires that in-scope services meet accessibility requirements, and its benchmark is the European standard EN 301 549, which incorporates WCAG at Level AA. ${EN_301_549_V4_CITATION_SENTENCE} ${EN_301_549_V4_CITATION_EFFECT} Either way, WCAG conformance is evaluated on the content as delivered: if a button is unlabeled in your markup, it remains unlabeled with an overlay widget running on top. No provision of the EAA, EN 301 549, or any national transposition names an overlay as a route to compliance. What satisfies the law is remediating the underlying code and verifying it through testing.`,
   },
   {
     question: "Can I be sued in Europe if I use an overlay?",
@@ -72,8 +133,7 @@ const faqs = [
   },
   {
     question: "Why do overlay vendors claim compliance?",
-    answer:
-      "Because compliance is what they are selling, and the claims have outrun the technology. Vendor marketing has promised automated conformance with WCAG, the ADA, and now the EAA. Those claims have drawn regulatory action: in January 2025 the US Federal Trade Commission ordered overlay vendor accessiBe to pay $1 million over claims it misrepresented what its AI product could do for compliance. Treat compliance guarantees from any overlay vendor as marketing claims, and test the actual service with the widget running before relying on them.",
+    answer: `Because compliance is what they are selling, and the claims have outrun the technology. Vendor marketing has promised automated conformance with WCAG, the ADA, and now the EAA. Those claims have drawn regulatory action: on ${ftcOrderDate} the US Federal Trade Commission approved a final order, first proposed on ${FTC_ORDER_PROPOSED}, requiring overlay vendor accessiBe to pay $1 million over claims that its AI tool could make any website WCAG compliant. Treat compliance guarantees from any overlay vendor as marketing claims, and test the actual service with the widget running before relying on them.`,
   },
   {
     question: "Do regulators test sites with the overlay running?",
@@ -159,7 +219,7 @@ export default function OverlaysEuUkLawPage() {
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/10">
               <p className="text-slate-400 text-sm font-medium mb-1">FTC Order vs. accessiBe</p>
               <p className="text-2xl md:text-3xl font-bold text-white">$1M</p>
-              <p className="text-slate-400 text-xs mt-1">Over compliance claims, Jan 2025</p>
+              <p className="text-slate-400 text-xs mt-1">Final order, {ftcOrderDate}</p>
             </div>
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/10">
               <p className="text-slate-400 text-sm font-medium mb-1">The Caen Court&apos;s Framing</p>
@@ -222,11 +282,10 @@ export default function OverlaysEuUkLawPage() {
               <Link href="/compliance/en-301-549" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                 EN 301 549
               </Link>
-              , which incorporates WCAG at Level AA for web content; conformity with it becomes a
-              formal presumption of conformity once a version is cited in the Official Journal under
-              the Act. V4.1.1 was not yet cited as of 11 November 2026; Ireland&apos;s National
-              Disability Authority expects that on 16 December 2026. In practice, meeting the EAA
-              means your pages conform to WCAG 2.2 AA.
+              , which incorporates WCAG at Level AA for web content. Conforming to an edition
+              that is cited in the Official Journal under the Act gives a formal presumption of
+              conformity. {EN_301_549_V4_CITATION_SENTENCE} {EN_301_549_V4_CITATION_EFFECT}{" "}
+              {eaaBenchmarkSentence}
             </p>
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
               Here is where overlays run into a structural problem. WCAG conformance is evaluated on
@@ -277,7 +336,11 @@ export default function OverlaysEuUkLawPage() {
               The Obligation of Result: What Caen Signals
             </h2>
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
-              In June 2026 the Tribunal judiciaire de Caen, in an interim first-instance order, told
+              In June 2026 the Tribunal judiciaire de Caen, in an{" "}
+              <a href={CAEN_ORDER_URL} className={textLink}>
+                interim first-instance order
+              </a>
+              , told
               Carrefour France to bring its e-commerce services into line with the accessibility
               rules. Two features of the order matter beyond France. First, the court said the site
               cannot be only slightly accessible; it must be <strong>totally accessible</strong>.
@@ -307,7 +370,10 @@ export default function OverlaysEuUkLawPage() {
             </h2>
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
               The UK is no longer bound by the EAA, but its own law asks a similar question. The
-              Equality Act 2010 places a duty on service providers to make reasonable adjustments
+              Equality Act 2010 places a duty on service providers to{" "}
+              <a href={EQUALITY_ACT_S20_URL} className={textLink}>
+                make reasonable adjustments
+              </a>{" "}
               for disabled people, and that duty is <strong>anticipatory</strong>: you must plan for
               disabled users in advance, not react after someone is excluded. The measure of whether
               the duty is met is practical: can disabled users actually use the service?
@@ -340,22 +406,35 @@ export default function OverlaysEuUkLawPage() {
             </h2>
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
               If overlays worked as a legal shield, companies running them would not get sued. They
-              do, at scale. Per UsableNet&apos;s mid-year 2026 reporting, roughly{" "}
+              do, at scale. Per{" "}
+              <a href={SHARED_SOURCES.usableNetMidYear2026.href} className={textLink}>
+                UsableNet&apos;s mid-year 2026 reporting
+              </a>
+              , roughly{" "}
               <strong>20% of companies sued for digital accessibility in 2026 had an accessibility
               widget or overlay installed</strong>. Plaintiffs&apos; firms are not deterred by
               overlays; some treat the widget itself as evidence that the defendant knew about
               accessibility obligations and chose a shortcut.
             </p>
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
-              The vendors&apos; own compliance claims have also drawn regulatory fire. In January
-              2025, the US Federal Trade Commission ordered overlay vendor accessiBe to pay{" "}
-              <strong>$1 million</strong>{" "}over claims it misrepresented what its AI-powered product
-              could do for compliance. A regulator formally acting against the flagship vendor&apos;s
-              compliance marketing is about as direct a warning as buyers will get.
+              The vendors&apos; own compliance claims have also drawn regulatory action. On{" "}
+              {ftcOrderDate} the US Federal Trade Commission{" "}
+              <a href={ftcOrder.sourceUrl} className={textLink}>
+                approved a final order
+              </a>
+              , first proposed on {FTC_ORDER_PROPOSED}, requiring overlay vendor accessiBe to pay{" "}
+              <strong>$1 million</strong>{" "}over claims that its AI tool could make any website
+              WCAG compliant, and over reviews presented as independent. A regulator acting against
+              a leading vendor&apos;s compliance marketing is about as direct a warning as buyers
+              will get.
             </p>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
               European enforcement is heading the same way, because it tests outcomes. The Dutch
-              regulator ACM reported in March 2026 that 61% of the largest Dutch webshops fail
+              regulator ACM{" "}
+              <a href={ACM_URL} className={textLink}>
+                reported in March 2026
+              </a>{" "}
+              that 61% of the largest Dutch webshops fail
               accessibility requirements, findings produced by examining the services themselves.
               Market surveillance under the EAA works on the delivered service, which is exactly the
               thing an overlay does not change.
@@ -370,7 +449,7 @@ export default function OverlaysEuUkLawPage() {
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
               What satisfies both the EAA and the Equality Act is the unglamorous thing: remediation
               of the underlying code to WCAG 2.2 AA and EN 301 549, verified by testing. That is the
-              standard the law presumes conformity against, the thing market surveillance measures,
+              benchmark the Act points to, the thing market surveillance measures,
               and the outcome the Caen order points to.
             </p>
             <ol className="space-y-4 text-slate-600 dark:text-slate-400 leading-relaxed list-decimal pl-5">
@@ -415,6 +494,12 @@ export default function OverlaysEuUkLawPage() {
           {/* FAQ */}
           <FaqSection faqs={faqs} />
 
+          {/* Sources */}
+          <SourcesList
+            sources={pageSources}
+            intro={`The EN 301 549 citation status was last checked on ${EN_301_549_V4_CITATION.checkedOn}.`}
+          />
+
           {/* Disclaimer */}
           <section aria-label="Disclaimer">
             <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
@@ -436,7 +521,7 @@ export default function OverlaysEuUkLawPage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/guides/accessibility-overlays-eu-uk-law"
           content="accessibility overlay EAA Equality Act compliance legal widget accessiBe UserWay EN 301 549 remediation"
           title="Related Resources"
           maxItems={3}

@@ -549,7 +549,7 @@ export default function AccessibilityAuditCostPage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/guides/accessibility-audit-cost"
           content="accessibility audit cost WCAG audit pricing manual testing accessibility services UK Ireland compliance"
           title="Related Resources"
           maxItems={3}

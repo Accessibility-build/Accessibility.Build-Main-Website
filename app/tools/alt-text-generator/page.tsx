@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   // "alt text generator from url" 4th with an 11% click rate. Lead with both input routes.
   title: "AI Alt Text Generator: Upload an Image or Paste a URL",
   description:
-    "Upload an image or paste its URL. Our AI decides whether it needs alt text at all, writes it for where the image appears, and adds a long description for charts.",
+    "Upload an image or paste its URL. Our AI decides whether it needs alt text, writes it for where the image appears, and adds a long description for charts.",
   keywords: "alt text generator, AI alt text, alt text from URL, decorative image alt, image description, accessibility, WCAG",
   openGraph: {
     title: "AI Alt Text Generator - Draft and Review Image Descriptions",
@@ -46,7 +46,7 @@ const breadcrumbs = [
 const linkClass = "font-medium text-teal-700 underline underline-offset-2 hover:text-teal-900 dark:text-teal-300 dark:hover:text-teal-200"
 
 const STEPS = [
-  { icon: FileSearch, title: "Add the image", text: "Upload a JPG, PNG, GIF or WebP up to 5 MB, or paste the address of an image on the web." },
+  { icon: FileSearch, title: "Add the image", text: "Upload a JPG, PNG, GIF or WebP up to 20 MB, or paste the address of an image on the web. Files over 3 MB are resized in your browser before upload." },
   { icon: Link2, title: "Say where it appears", text: "Paste the text around it, its current alt, and whether it is the only thing inside a link or button. Context is what decides the right alt." },
   { icon: PenLine, title: "Get the decision and the text", text: "You get what the image does, whether it needs alt at all, the alt to use, and a long description for charts and diagrams." },
 ]
@@ -97,7 +97,7 @@ export default function AltTextGeneratorPage() {
               </ol>
             </nav>
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">
-              AI tool &middot; 1 credit per image &middot; free daily tries
+              AI tool &middot; 1 credit per image &middot; free tries for guests
             </p>
             <h1 className="mt-3 max-w-4xl font-serif text-4xl font-semibold leading-[1.1] tracking-tight text-slate-900 dark:text-white sm:text-5xl">
               Alt text written for where the image appears
@@ -184,7 +184,7 @@ export default function AltTextGeneratorPage() {
             </section>
 
             <div className="mt-16">
-              <RelatedContent content="alt text image accessibility screen readers decorative images" title="Related tools and guides" maxItems={3} showDescriptions={true} />
+              <RelatedContent excludeUrl="/tools/alt-text-generator" content="alt text image accessibility screen readers decorative images" title="Related tools and guides" maxItems={3} showDescriptions={true} />
             </div>
           </div>
         </div>

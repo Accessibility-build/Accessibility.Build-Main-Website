@@ -12,7 +12,16 @@ export function CurbSkipLink() {
   const pathname = usePathname() ?? "/"
   if (matchesPrefix(pathname, HIDDEN_ROUTE_PREFIXES) || isFocusedWorkspacePath(pathname)) return null
   return (
-    <button type="button" className="skip-link" onClick={() => window.dispatchEvent(new Event(ASSISTANT_OPEN_EVENT))}>
+    <button
+      type="button"
+      className="skip-link"
+      onClick={(event) => {
+        // The launcher sends focus back to whatever had it when Curb was asked for. A screen
+        // reader can activate this button without moving focus onto it, so take focus first.
+        event.currentTarget.focus()
+        window.dispatchEvent(new Event(ASSISTANT_OPEN_EVENT))
+      }}
+    >
       Ask {ASSISTANT_NAME}, the accessibility assistant
     </button>
   )

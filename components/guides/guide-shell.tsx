@@ -5,6 +5,7 @@ import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { PageByline } from "@/components/seo/page-byline"
 import { FaqSection, type FaqItem } from "@/components/seo/faq-section"
 import { RelatedContent } from "@/components/seo/related-content"
+import { NextStep, type NextStepLink } from "@/components/next-step"
 import { Badge } from "@/components/ui/badge"
 import { createMetadata } from "@/lib/metadata"
 import { getRouteDate } from "@/lib/site-routes"
@@ -53,6 +54,13 @@ interface GuideShellProps {
   sections: GuideSection[]
   faqs: FaqItem[]
   relatedContent: string
+  /**
+   * The strip after the guide body: the free page scan, plus one contextual link when a guide
+   * passes one (the tool the guide is about, or one service or product with its real price).
+   * Defaults to the scan alone. Pass false for a guide where scanning a web page is not the
+   * next step, such as one about documents.
+   */
+  nextStep?: false | { heading?: string; body?: string; link?: NextStepLink | NextStepLink[] }
   children: ReactNode
 }
 
@@ -69,6 +77,7 @@ export function GuideShell({
   sections,
   faqs,
   relatedContent,
+  nextStep,
   children,
 }: GuideShellProps) {
   const base = "https://accessibility.build"
@@ -151,6 +160,18 @@ export function GuideShell({
             </div>
           </div>
 
+          {nextStep !== false ? (
+            <div className="px-4 pb-10 sm:px-6">
+              <NextStep
+                source="guide"
+                className="mx-auto max-w-3xl"
+                heading={nextStep?.heading}
+                body={nextStep?.body}
+                link={nextStep?.link}
+              />
+            </div>
+          ) : null}
+
           <div className="px-4 pb-10 sm:px-6">
             <div className="mx-auto max-w-3xl">
               <FaqSection faqs={faqs} />
@@ -160,7 +181,7 @@ export function GuideShell({
 
         <div className="px-4 pb-16 sm:px-6">
           <div className="mx-auto max-w-5xl">
-            <RelatedContent content={relatedContent} title="Related guides and tools" maxItems={6} />
+            <RelatedContent excludeUrl={route} content={relatedContent} title="Related guides and tools" maxItems={6} />
           </div>
         </div>
       </div>

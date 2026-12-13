@@ -332,7 +332,7 @@ export default function Section508AssessmentPage() {
                   { key: "factors", label: "Assessment factors" },
               ]}
             />
-            <RelatedContent
+            <RelatedContent excludeUrl="/research/section-508-assessment"
               content="Section 508 federal agency accessibility government compliance procurement VPAT accessibility conformance report audit testing remediation ADA Title II"
               maxItems={3}
             />

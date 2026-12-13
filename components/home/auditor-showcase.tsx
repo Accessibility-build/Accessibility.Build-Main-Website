@@ -53,8 +53,13 @@ export function AuditorShowcase() {
       </div>
 
       <div className="container-wide py-12 lg:py-14">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
-          <div>
+        {/* grid-cols-1 gives phones a column that can shrink (minmax(0, 1fr)).
+            With no base column the single track grew to the widest thing inside
+            it, and because the section clips overflow, the heading, cards and
+            the "Run free audit" button were cut off from 320 to 414px with no
+            scrollbar. Both children also take min-w-0. */}
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
+          <div className="min-w-0">
             <p className="inline-flex items-center gap-2 text-sm font-semibold uppercase text-primary">
               <span className="h-2.5 w-2.5 bg-a11y-teal" aria-hidden="true" />
               Free tool · URL Accessibility Auditor
@@ -92,7 +97,7 @@ export function AuditorShowcase() {
             </div>
           </div>
 
-          <figure>
+          <figure className="min-w-0">
             <div className="relative">
               <span className="absolute -left-2 -top-2 h-7 w-7 border-l-2 border-t-2 border-primary" aria-hidden="true" />
               <span className="absolute -bottom-2 -right-2 h-7 w-7 border-b-2 border-r-2 border-a11y-teal" aria-hidden="true" />
@@ -103,7 +108,7 @@ export function AuditorShowcase() {
                     <span className="h-2 w-2 rounded-full bg-slate-700" />
                     <span className="h-2 w-2 rounded-full bg-slate-700" />
                   </span>
-                  <span className="ml-2 truncate font-mono text-xs text-slate-300">Audit report · {EXAMPLE.host}</span>
+                  <span className="ml-2 min-w-0 truncate font-mono text-xs text-slate-300">Audit report · {EXAMPLE.host}</span>
                 </div>
 
                 <div className="space-y-4 p-4 sm:p-5">
@@ -112,7 +117,7 @@ export function AuditorShowcase() {
                       <span className="text-xl font-bold tabular-nums">{EXAMPLE.score}</span>
                       <span className="sr-only"> out of 100</span>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="font-semibold text-red-300">Severe barriers</p>
                       <p className="text-sm text-slate-300">
                         {EXAMPLE.failing} failing rules · {EXAMPLE.review} items to review
@@ -123,8 +128,8 @@ export function AuditorShowcase() {
                   <ul className="divide-y divide-slate-800 border-y border-slate-800" aria-label="Beyond axe-core">
                     {EXAMPLE.signals.map((signal) => (
                       <li key={signal.label} className="flex items-center justify-between gap-3 py-2 text-sm">
-                        <span className="text-slate-300">{signal.label}</span>
-                        <span className="flex items-center gap-2 text-right font-medium">
+                        <span className="shrink-0 text-slate-300">{signal.label}</span>
+                        <span className="flex min-w-0 items-center gap-2 text-right font-medium">
                           {signal.value}
                           {signal.ok ? (
                             <Check className="h-4 w-4 shrink-0 text-emerald-400" aria-label="passed" role="img" />
@@ -153,9 +158,9 @@ export function AuditorShowcase() {
 
                   <ul className="space-y-2" aria-label="Findings axe-core passes">
                     {EXAMPLE.findings.map((finding) => (
-                      <li key={finding.title} className="flex items-baseline justify-between gap-3 border border-slate-800 bg-slate-900 px-3 py-2">
-                        <span className="text-sm font-medium">{finding.title}</span>
-                        <span className="shrink-0 font-mono text-xs text-teal-300">{finding.detail}</span>
+                      <li key={finding.title} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border border-slate-800 bg-slate-900 px-3 py-2">
+                        <span className="min-w-0 text-sm font-medium">{finding.title}</span>
+                        <span className="min-w-0 break-words font-mono text-xs text-teal-300">{finding.detail}</span>
                       </li>
                     ))}
                   </ul>

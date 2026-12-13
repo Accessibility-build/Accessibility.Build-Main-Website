@@ -1,0 +1,26 @@
+diff --git a/node_modules/@radix-ui/react-switch/dist/index.js b/node_modules/@radix-ui/react-switch/dist/index.js
+index ecfbd85..245b4df 100644
+--- a/node_modules/@radix-ui/react-switch/dist/index.js
++++ b/node_modules/@radix-ui/react-switch/dist/index.js
+@@ -69,7 +69,7 @@ var Switch = React.forwardRef(
+     const [button, setButton] = React.useState(null);
+     const composedRefs = (0, import_react_compose_refs.useComposedRefs)(forwardedRef, (node) => setButton(node));
+     const hasConsumerStoppedPropagationRef = React.useRef(false);
+-    const isFormControl = button ? form || !!button.closest("form") : true;
++    const isFormControl = button ? form || !!button.closest("form") : false;
+     const [checked = false, setChecked] = (0, import_react_use_controllable_state.useControllableState)({
+       prop: checkedProp,
+       defaultProp: defaultChecked,
+diff --git a/node_modules/@radix-ui/react-switch/dist/index.mjs b/node_modules/@radix-ui/react-switch/dist/index.mjs
+index 2076041..6aa66b9 100644
+--- a/node_modules/@radix-ui/react-switch/dist/index.mjs
++++ b/node_modules/@radix-ui/react-switch/dist/index.mjs
+@@ -30,7 +30,7 @@ var Switch = React.forwardRef(
+     const [button, setButton] = React.useState(null);
+     const composedRefs = useComposedRefs(forwardedRef, (node) => setButton(node));
+     const hasConsumerStoppedPropagationRef = React.useRef(false);
+-    const isFormControl = button ? form || !!button.closest("form") : true;
++    const isFormControl = button ? form || !!button.closest("form") : false;
+     const [checked = false, setChecked] = useControllableState({
+       prop: checkedProp,
+       defaultProp: defaultChecked,

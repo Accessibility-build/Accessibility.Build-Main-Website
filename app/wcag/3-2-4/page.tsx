@@ -649,7 +649,7 @@ export function DownloadButton({ href }: { href: string }) {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-2-4"
             content="consistent identification same functionality consistent labels consistent icons alt text accessible name predictable components search button download button WCAG 3.2.4 Level AA"
             maxItems={6}
           />

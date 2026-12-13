@@ -35,7 +35,7 @@ export default function SearchPatternPage() {
 
             <div className="pt-8 pb-6 px-4 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
                 <div className="max-w-6xl mx-auto">
-                    <Link href="/learn" className="inline-flex items-center gap-2 text-muted-foreground hover:text-indigo-600 transition-colors mb-4 group text-sm">
+                    <Link href="/learn" className="inline-flex items-center gap-2 text-muted-foreground hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors mb-4 group text-sm">
                         <ChevronRight className="w-4 h-4 rotate-180 group-hover:-translate-x-1 transition-transform" /> Back to Learn Hub
                     </Link>
                     <div className="flex items-center gap-4">
@@ -43,11 +43,16 @@ export default function SearchPatternPage() {
                             <Search className="w-8 h-8 text-white" />
                         </div>
                         <div>
-                            <Badge className="bg-indigo-100 text-indigo-700 border-indigo-200 mb-1"><Sparkles className="w-3 h-3 mr-1" /> Comprehensive Guide</Badge>
+                            <Badge className="bg-indigo-100 text-indigo-700 border-indigo-200 mb-1"><Sparkles className="w-3 h-3 mr-1" aria-hidden="true" /> Interactive Lesson</Badge>
                             <h1 className="text-2xl md:text-3xl font-bold text-foreground">Search & Autocomplete</h1>
                             <p className="text-muted-foreground mt-1">Combobox patterns, keyboard navigation, and result announcements</p>
                         </div>
                     </div>
+                    {/* The lesson is the short version. Say so, and point to the full guide, before the content starts. */}
+                    <p className="mt-4 max-w-3xl rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm text-foreground">
+                        This lesson is the short, hands-on version. For the full reference, read the{" "}
+                        <Link href="/guides/accessible-combobox" className="font-medium text-blue-700 underline underline-offset-2 hover:decoration-2 dark:text-blue-400">accessible combobox and autocomplete guide</Link>.
+                    </p>
                 </div>
             </div>
 
@@ -109,9 +114,9 @@ function SectionHeader({ title, description }: { title: string; description: str
 
 function KeyPoint({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
     return (
-        <div className="flex gap-4 p-4 bg-card rounded-xl border border-border shadow-sm">
+        <div className="flex min-w-0 gap-4 p-4 bg-card rounded-xl border border-border shadow-sm">
             <div className="p-2 bg-indigo-100 rounded-lg h-fit"><Icon className="w-5 h-5 text-indigo-600" /></div>
-            <div><h3 className="font-semibold text-foreground mb-1">{title}</h3><p className="text-sm text-muted-foreground">{children}</p></div>
+            <div className="min-w-0"><h3 className="font-semibold text-foreground mb-1">{title}</h3><p className="text-sm text-muted-foreground">{children}</p></div>
         </div>
     );
 }
@@ -261,7 +266,7 @@ function ComboboxPatternSection() {
         <div className="space-y-10">
             <SectionHeader title="Combobox Pattern" description="Search with autocomplete uses the combobox pattern: an input combined with a popup listbox of suggestions. The key roles are combobox, listbox, and option." />
 
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <KeyPoint icon={Search} title="role='combobox'">The input element gets role="combobox" (or use native input with aria-autocomplete="list").</KeyPoint>
                 <KeyPoint icon={Info} title="aria-expanded">Set to "true" when suggestions popup is visible, "false" when hidden.</KeyPoint>
                 <KeyPoint icon={Users} title="aria-activedescendant">Points to the ID of the currently highlighted option, so screen readers track focus.</KeyPoint>
@@ -328,7 +333,7 @@ function KeyboardControlsSection() {
                 </table>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <KeyPoint icon={Keyboard} title="Arrow Key Wrapping">When at the last option, Down arrow should wrap to the first option. Up from first should go to last.</KeyPoint>
                 <KeyPoint icon={Info} title="Type While Navigating">Focus stays on input. Users can arrow through options AND continue typing—both should work together.</KeyPoint>
             </div>
@@ -370,7 +375,7 @@ function AnnouncementsSection() {
         <div className="space-y-10">
             <SectionHeader title="Screen Reader Announcements" description="Screen reader users need to know: when results appear, how many there are, which is selected, and when something is chosen. Use live regions for all of these." />
 
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <KeyPoint icon={Users} title="Result Count">Announce "5 results available" when the listbox opens with results. This sets expectations.</KeyPoint>
                 <KeyPoint icon={Info} title="Active Option">aria-activedescendant tells screen readers which option is highlighted as you arrow through.</KeyPoint>
             </div>
@@ -422,7 +427,7 @@ function LoadingEmptySection() {
         <div className="space-y-10">
             <SectionHeader title="Loading & Empty States" description="When fetching results, show a loading indicator and announce it. When there are no results, be clear about it. Both states need visual and audible feedback." />
 
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <KeyPoint icon={Loader2} title="Loading State">Show a spinner, announce "Loading results...", and consider disabling submit while loading.</KeyPoint>
                 <KeyPoint icon={AlertTriangle} title="Empty State">Don't just show nothing. Display "No results for [query]" and announce it to screen readers.</KeyPoint>
             </div>

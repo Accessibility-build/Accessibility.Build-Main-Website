@@ -26,6 +26,7 @@ import {
 import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
 
 const pageTitle = "VoiceOver Screen Reader Testing Guide (macOS & iOS)"
 const pageDescription =
@@ -290,10 +291,15 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                   <Link href="/guides/axe-vs-wave" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     axe and WAVE
                   </Link>{" "}
-                  catch roughly a third of issues; the rest — does this actually
-                  make sense when read aloud, and can I operate it by swipe? —
-                  needs a human listening with a real screen reader. This guide
-                  is the VoiceOver-specific companion to our{" "}
+                  find only part of what is wrong: in our{" "}
+                  <Link href={AUTOMATED_COVERAGE.benchmarkRoute} className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    four-tool benchmark
+                  </Link>
+                  , each checker found {AUTOMATED_COVERAGE.benchmarkRange} of
+                  the seeded defects. The rest, such as whether a page makes
+                  sense when read aloud and whether you can operate it by
+                  swipe, needs a human listening with a real screen reader.
+                  This guide is the VoiceOver-specific companion to our{" "}
                   <Link href="/guides/nvda-screen-reader-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     NVDA
                   </Link>{" "}
@@ -847,7 +853,7 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                       <li>VoiceOver is Apple-only (macOS/iOS); NVDA is Windows-only.</li>
                       <li>Both are free; VoiceOver is built in, NVDA is a download.</li>
                       <li>They interpret ARIA differently — test with both.</li>
-                      <li>VoiceOver pairs best with Safari; NVDA with Firefox/Chrome.</li>
+                      <li>VoiceOver pairs best with Safari; NVDA with Chrome first, then Firefox.</li>
                     </ul>
                     <p className="text-sm text-muted-foreground mt-3">
                       See the{" "}
@@ -992,7 +998,7 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/voiceover-screen-reader-testing"
                 content="voiceover screen reader testing macos ios iphone vo keys control option rotor gestures swipe double tap accessible name role value status messages aria live region wcag 4.1.2 4.1.3 1.1.1 keyboard accessibility screen reader nvda"
                 title="Related Guides & Tools"
                 maxItems={6}

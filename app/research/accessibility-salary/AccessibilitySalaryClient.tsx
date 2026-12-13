@@ -1,19 +1,8 @@
 "use client";
 
 import NextLink from "next/link";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { LazyRecharts } from "@/components/research/lazy-recharts";
 import { Briefcase, Home, TrendingUp, TriangleAlert } from "lucide-react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { ChartSection } from "@/components/research/chart-section";
 import { MethodologySection } from "@/components/research/methodology-section";
 import {
@@ -199,7 +188,12 @@ export function AccessibilitySalaryClient({
     );
   };
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
+    // jspdf is fetched on the first click, so it is not in the page's first load.
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import("jspdf"),
+      import("jspdf-autotable"),
+    ]);
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text("Digital Accessibility Salary Report", 14, 20);
@@ -333,6 +327,8 @@ export function AccessibilitySalaryClient({
             role="img"
             aria-label={`Bar chart of average full-time digital accessibility salary in US dollars by location. United States ${usd(data.byLocation[0].averageUsd)}, Australia ${usd(data.byLocation[1].averageUsd)}, Canada ${usd(data.byLocation[2].averageUsd)}, United Kingdom ${usd(data.byLocation[3].averageUsd)}, European Union ${usd(data.byLocation[4].averageUsd)}.`}
           >
+            <LazyRecharts>
+              {({ ResponsiveContainer, Bar, BarChart, CartesianGrid, Cell, Tooltip, XAxis, YAxis }) => (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={data.byLocation}
@@ -384,6 +380,8 @@ export function AccessibilitySalaryClient({
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+              )}
+            </LazyRecharts>
           </div>
         </ChartSection>
       </section>
@@ -595,6 +593,8 @@ export function AccessibilitySalaryClient({
             role="img"
             aria-label={`Bar chart comparing average salary by segment. Over ten years experience ${usd(senior?.averageUsd ?? 0)} against ten or fewer ${usd(junior?.averageUsd ?? 0)}. Remote ${usd(remote?.averageUsd ?? 0)} against in office ${usd(office?.averageUsd ?? 0)}.`}
           >
+            <LazyRecharts>
+              {({ ResponsiveContainer, Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis }) => (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={[
@@ -633,6 +633,8 @@ export function AccessibilitySalaryClient({
                 <Bar dataKey="value" fill="#0d9488" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
+              )}
+            </LazyRecharts>
           </div>
         </ChartSection>
       </section>

@@ -18,8 +18,30 @@ import { NextResponse } from 'next/server'
 // to itself, which looped on every trailing-slash URL (live until Oct 2026).
 const TRAILING_SLASH_EXEMPT = /^\/(ingest|api)\//
 
+// Slugs that cannot exist.
+//
+// Next builds a cache tag from the decoded path and sends it in the
+// `x-next-cache-tags` header. A /blog/<slug> or /courses/<slug> request whose
+// slug holds a character a header cannot carry (non-ASCII, for example) made
+// that throw, and the visitor got a 500 instead of a 404. Real slugs only use
+// unreserved URL characters, so anything else is answered here, before the
+// page route runs. The pathname is still percent-encoded at this point, so an
+// encoded character fails the test through its "%".
+//
+// Proxy cannot call notFound(). The way to answer with the site's own
+// not-found page and a 404 status is to rewrite to a path no route can match
+// (app folders starting with "_" are private), which is also how Clerk turns
+// auth.protect() into a 404.
+const SLUG_ROUTE = /^\/(?:blog|courses)\/([^/]+)/
+const VALID_SLUG = /^[A-Za-z0-9\-_.~]+$/
+const NOT_FOUND_PATH = '/_invalid-slug'
+
 export default clerkMiddleware((_auth, request) => {
   const { pathname } = request.nextUrl
+  const slug = SLUG_ROUTE.exec(pathname)?.[1]
+  if (slug !== undefined && !VALID_SLUG.test(slug)) {
+    return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url))
+  }
   if (pathname.length > 1 && pathname.endsWith('/') && !TRAILING_SLASH_EXEMPT.test(pathname)) {
     const url = new URL(request.url)
     url.pathname = pathname.replace(/\/+$/, '')
@@ -39,5 +61,10 @@ export const config = {
     '/((?!_next|embed/|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|mp4|vtt)).*)',
     // Always run for API routes
     '/(api|trpc)(.*)',
+    // Always run under /blog and /courses, so the slug check above also sees a
+    // path that ends like a static file (/blog/<slug>.html). Nothing static
+    // is served from either.
+    '/blog/:path*',
+    '/courses/:path*',
   ],
 }

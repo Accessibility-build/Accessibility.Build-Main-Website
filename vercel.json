@@ -1,12 +1,10 @@
 {
-    "regions": ["sfo1"],
+    "regions": [
+        "sfo1"
+    ],
     "functions": {
         "app/api/**/route.ts": {
             "maxDuration": 60
-        },
-        "app/api/url-accessibility-audit/route.ts": {
-            "maxDuration": 300,
-            "memory": 1024
         },
         "app/api/tools/overlay-detector/route.ts": {
             "maxDuration": 60,
@@ -37,6 +35,9 @@
         "app/api/tools/dark-mode-contrast-checker/route.ts": {
             "maxDuration": 60,
             "memory": 1024
+        },
+        "app/api/tools/scope-checker/route.ts": {
+            "maxDuration": 120
         }
     }
 }

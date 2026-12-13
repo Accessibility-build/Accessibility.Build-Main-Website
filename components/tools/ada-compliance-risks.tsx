@@ -1041,6 +1041,7 @@ export default function ADAComplianceRisks() {
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="hasPhysicalLocation"
+                    aria-label="Has physical location(s) open to public"
                     checked={assessmentData.hasPhysicalLocation || false}
                     onCheckedChange={(checked) => updateField('hasPhysicalLocation', checked)}
                   />
@@ -1051,6 +1052,7 @@ export default function ADAComplianceRisks() {
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="providesServices"
+                    aria-label="Provides services to the public"
                     checked={assessmentData.providesServices || false}
                     onCheckedChange={(checked) => updateField('providesServices', checked)}
                   />
@@ -1061,6 +1063,7 @@ export default function ADAComplianceRisks() {
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="previousLawsuits"
+                    aria-label="Has received accessibility complaints/lawsuits"
                     checked={assessmentData.previousLawsuits || false}
                     onCheckedChange={(checked) => updateField('previousLawsuits', checked)}
                   />
@@ -1071,6 +1074,7 @@ export default function ADAComplianceRisks() {
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="hasLegalCounsel"
+                    aria-label="Has legal counsel familiar with ADA"
                     checked={assessmentData.hasLegalCounsel || false}
                     onCheckedChange={(checked) => updateField('hasLegalCounsel', checked)}
                   />
@@ -1147,6 +1151,7 @@ export default function ADAComplianceRisks() {
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="acceptsOnlinePayments"
+                    aria-label="Accepts online payments / transactions"
                     checked={assessmentData.acceptsOnlinePayments || false}
                     onCheckedChange={(checked) => updateField('acceptsOnlinePayments', checked)}
                   />
@@ -1157,6 +1162,7 @@ export default function ADAComplianceRisks() {
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="hasUserAccounts"
+                    aria-label="Has user accounts / login functionality"
                     checked={assessmentData.hasUserAccounts || false}
                     onCheckedChange={(checked) => updateField('hasUserAccounts', checked)}
                   />
@@ -1167,6 +1173,7 @@ export default function ADAComplianceRisks() {
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="hasThirdPartyContent"
+                    aria-label="Includes third-party widgets/content"
                     checked={assessmentData.hasThirdPartyContent || false}
                     onCheckedChange={(checked) => updateField('hasThirdPartyContent', checked)}
                   />
@@ -1177,6 +1184,7 @@ export default function ADAComplianceRisks() {
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="hasVideoContent"
+                    aria-label="Contains video/multimedia content"
                     checked={assessmentData.hasVideoContent || false}
                     onCheckedChange={(checked) => updateField('hasVideoContent', checked)}
                   />
@@ -1187,6 +1195,7 @@ export default function ADAComplianceRisks() {
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="hasMobileApp"
+                    aria-label="Has mobile application(s)"
                     checked={assessmentData.hasMobileApp || false}
                     onCheckedChange={(checked) => updateField('hasMobileApp', checked)}
                   />
@@ -1265,6 +1274,7 @@ export default function ADAComplianceRisks() {
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="hasStatement"
+                    aria-label="Published accessibility statement"
                     checked={assessmentData.hasAccessibilityStatement || false}
                     onCheckedChange={(checked) => updateField('hasAccessibilityStatement', checked)}
                   />
@@ -1275,6 +1285,7 @@ export default function ADAComplianceRisks() {
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="hasProgram"
+                    aria-label="Documented accessibility compliance program"
                     checked={assessmentData.hasComplianceProgram || false}
                     onCheckedChange={(checked) => updateField('hasComplianceProgram', checked)}
                   />

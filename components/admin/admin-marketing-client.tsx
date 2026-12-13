@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { Copy, Eraser, Eye, FileText, Loader2, Mail, Megaphone, RefreshCw, Send, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -22,11 +23,70 @@ type AudienceCounts = {
   allContacts: number
 }
 
+/** Where every newsletter row and account stands, as counts (no addresses). */
+type AudienceBreakdown = {
+  newsletter: {
+    subscribed: number
+    pendingConfirmation: number
+    pendingExpired: number
+    unsubscribed: number
+    inactive: number
+  }
+  accounts: {
+    total: number
+    active: number
+    inactive: number
+    optedOut: number
+  }
+  suppressedAddresses: number
+}
+
 type MarketingConfigResponse = {
   emailServiceEnabled: boolean
   marketingEmailEnabled: boolean
   fromAddress: string | null
   audienceCounts: AudienceCounts
+  /** People left out of each audience because they unsubscribed. */
+  unsubscribedCounts?: AudienceCounts
+  audienceBreakdown?: AudienceBreakdown
+}
+
+/** What the server answers for one batch, or for a batch it refused. */
+type CampaignBatchPayload = {
+  error?: string
+  code?: string
+  campaignId?: string
+  cursor?: string
+  done?: boolean
+  halted?: boolean
+  haltReason?: string | null
+  remaining?: number
+  auditRecorded?: boolean
+  totals?: { processed: number; sent: number; skipped: number; failed: number }
+  summary?: MarketingSendSummary
+  failedRecipients?: Array<{ email: string; error: string }>
+  /** On a refusal: how far the server's record says the campaign has got. */
+  latest?: {
+    cursor: string
+    done: boolean
+    remaining: number
+    totals: { processed: number; sent: number; skipped: number; failed: number }
+  } | null
+}
+
+/**
+ * A campaign's id, made in the browser when the composer opens and sent with every batch. The
+ * server refuses a batch it has already recorded under the id, so a second press of Send, a
+ * second tab or a replayed request cannot send the campaign again. A v4 UUID: the server checks.
+ */
+function newCampaignId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const bytes = new Uint8Array(16)
+  crypto.getRandomValues(bytes)
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
 type MarketingSendSummary = {
@@ -35,6 +95,66 @@ type MarketingSendSummary = {
   processedRecipients: number
   sent: number
   failed: number
+}
+
+/** Exactly what is being sent. Captured once, so editing the form mid-send changes nothing. */
+type CampaignRequest = {
+  audience: MarketingAudience
+  subject: string
+  preheader?: string
+  heading?: string
+  body: string
+  ctaLabel?: string
+  ctaUrl?: string
+  reason: string
+  limit?: number
+}
+
+/**
+ * A campaign goes out in batches, one request each. The server answers every
+ * batch with a cursor; passing it back carries on from there.
+ */
+type CampaignProgress = {
+  campaignId: string
+  cursor: string
+  audience: MarketingAudience
+  subject: string
+  processed: number
+  sent: number
+  skipped: number
+  failed: number
+  remaining: number
+  state: 'sending' | 'stopped' | 'halted' | 'done'
+  note: string | null
+}
+
+/** Kept in this browser until the campaign finishes, so a closed tab or a reload does not lose its place. */
+type SavedCampaign = {
+  request: CampaignRequest
+  progress: CampaignProgress
+  savedAt: string
+}
+
+const SAVED_CAMPAIGN_KEY = 'admin-marketing-campaign-in-progress'
+
+function readSavedCampaign(): SavedCampaign | null {
+  try {
+    const raw = window.localStorage.getItem(SAVED_CAMPAIGN_KEY)
+    if (!raw) return null
+    const saved = JSON.parse(raw) as SavedCampaign
+    return saved?.progress?.campaignId && saved.progress.cursor && saved.request?.subject ? saved : null
+  } catch {
+    return null
+  }
+}
+
+function writeSavedCampaign(saved: SavedCampaign | null) {
+  try {
+    if (saved) window.localStorage.setItem(SAVED_CAMPAIGN_KEY, JSON.stringify(saved))
+    else window.localStorage.removeItem(SAVED_CAMPAIGN_KEY)
+  } catch {
+    // Storage can be blocked. The cursor is also in the admin audit log.
+  }
 }
 
 const DEFAULT_COUNTS: AudienceCounts = {
@@ -76,7 +196,23 @@ export function AdminMarketingClient() {
     Array<{ email: string; error: string }>
   >([])
 
-  // Recipient review — the actual list of who will receive the campaign.
+  // Batch-by-batch progress of the campaign being sent, and one found in this
+  // browser from an earlier visit that never finished.
+  const [campaignProgress, setCampaignProgress] = useState<CampaignProgress | null>(null)
+  const [savedCampaign, setSavedCampaign] = useState<SavedCampaign | null>(null)
+  const [stopPending, setStopPending] = useState(false)
+  const stopRequested = useRef(false)
+  const activeRequest = useRef<CampaignRequest | null>(null)
+  // One campaign request loop at a time: a double click on Confirm starts it once.
+  const campaignInFlight = useRef(false)
+  const sendButtonRef = useRef<HTMLButtonElement>(null)
+  // The id of the campaign this composer sends. Made in the browser (the server one is discarded:
+  // it is never shown or sent) and replaced only by "Start a new campaign".
+  const [composerCampaignId, setComposerCampaignId] = useState(() =>
+    typeof window === 'undefined' ? '' : newCampaignId()
+  )
+
+  // Recipient review: the actual list of who will receive the campaign.
   const [recipientList, setRecipientList] = useState<Array<{ email: string; name: string | null }>>([])
   const [recipientAudience, setRecipientAudience] = useState<MarketingAudience | null>(null)
   const [recipientLoading, setRecipientLoading] = useState(false)
@@ -132,9 +268,14 @@ export function AdminMarketingClient() {
     }
   }, [])
 
+  const loadSavedCampaign = useCallback(async () => {
+    setSavedCampaign(readSavedCampaign())
+  }, [])
+
   useEffect(() => {
     loadConfig()
-  }, [loadConfig])
+    loadSavedCampaign()
+  }, [loadConfig, loadSavedCampaign])
 
   const applyTemplate = useCallback((template: MarketingEmailTemplate) => {
     setSubject(template.subject)
@@ -204,58 +345,250 @@ export function AdminMarketingClient() {
         throw new Error(payload.error || 'Failed to send test email')
       }
 
-      setTestSuccessMessage(payload.message || 'Test email sent successfully')
+      const message = payload.message || 'Test email sent successfully'
+      setTestSuccessMessage(message)
+      toast.success('Test email sent', { description: message })
     } catch (error) {
-      setSendError(error instanceof Error ? error.message : 'Failed to send test email')
+      const message = error instanceof Error ? error.message : 'Failed to send test email'
+      setSendError(message)
+      toast.error('Test email not sent', { description: message })
     } finally {
       setTestLoading(false)
     }
   }
 
-  const sendCampaign = async () => {
-    try {
-      setSendError(null)
-      setTestSuccessMessage(null)
-      setCampaignSummary(null)
+  // Sends one batch per request and keeps going until the server reports
+  // nothing left, the admin presses Stop, or the email service halts the send.
+  // `resume` carries on a campaign from the cursor of its last finished batch.
+  // `expectedRecipients` is the count the admin typed; the server checks it on the first batch.
+  const runCampaign = async (request: CampaignRequest, resume?: CampaignProgress, expectedRecipients?: number) => {
+    if (campaignInFlight.current) return
+    const campaignId = resume?.campaignId ?? composerCampaignId
+    if (!campaignId) return
+    campaignInFlight.current = true
+
+    stopRequested.current = false
+    activeRequest.current = request
+    setStopPending(false)
+    setSendError(null)
+    setTestSuccessMessage(null)
+    setCampaignSummary(null)
+    setSavedCampaign(null)
+    if (!resume) {
       setCampaignFailedRecipients([])
-      setCampaignLoading(true)
+      setCampaignProgress(null)
+    } else {
+      setCampaignProgress({ ...resume, state: 'sending', note: null })
+    }
+    setCampaignLoading(true)
 
-      const numericLimit = recipientLimit.trim().length > 0 ? Number.parseInt(recipientLimit, 10) : undefined
+    let cursor = resume?.cursor
+    let firstBatch = !resume
+    let auditWarningShown = false
 
-      const response = await fetch('/api/admin/marketing', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          action: 'send_campaign',
-          audience,
-          subject: subject.trim(),
-          preheader: preheader.trim() || undefined,
-          heading: heading.trim() || undefined,
-          body: body.trim(),
-          ctaLabel: ctaLabel.trim() || undefined,
-          ctaUrl: ctaUrl.trim() || undefined,
-          reason: reason.trim(),
-          limit: Number.isInteger(numericLimit) ? numericLimit : undefined,
-        }),
-      })
+    const progressAt = (
+      at: { cursor: string; remaining: number; totals?: CampaignBatchPayload['totals'] },
+      state: CampaignProgress['state'],
+      note: string | null
+    ): CampaignProgress => ({
+      campaignId,
+      cursor: at.cursor,
+      audience: request.audience,
+      subject: request.subject,
+      processed: at.totals?.processed ?? 0,
+      sent: at.totals?.sent ?? 0,
+      skipped: at.totals?.skipped ?? 0,
+      failed: at.totals?.failed ?? 0,
+      remaining: at.remaining,
+      state,
+      note,
+    })
 
-      const payload = await response.json().catch(() => ({}))
-      if (!response.ok) {
-        throw new Error(payload.error || 'Failed to send campaign')
+    try {
+      for (;;) {
+        const response = await fetch('/api/admin/marketing', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            action: 'send_campaign',
+            ...request,
+            campaignId,
+            cursor,
+            ...(firstBatch && expectedRecipients ? { expectedRecipients } : {}),
+          }),
+        })
+
+        const payload = (await response.json().catch(() => ({}))) as CampaignBatchPayload
+        if (!response.ok) {
+          // The server's record of this campaign is further on than this page: that part has
+          // been sent already. Show where it got to, and resume from there.
+          if (payload.code === 'batch_already_completed' && payload.latest?.cursor) {
+            const progress = progressAt(
+              payload.latest,
+              payload.latest.done ? 'done' : 'stopped',
+              'This campaign had already got further than this page knew, so nothing was sent again. Resume carries on from where it got to.'
+            )
+            setCampaignProgress(progress)
+            if (payload.latest.done) writeSavedCampaign(null)
+            else writeSavedCampaign({ request, progress, savedAt: new Date().toISOString() })
+            toast.warning('That part was already sent', { description: payload.error })
+            return
+          }
+          if (payload.code === 'campaign_already_sent') {
+            writeSavedCampaign(null)
+            setCampaignProgress(
+              payload.latest?.cursor
+                ? progressAt(payload.latest, 'done', payload.error ?? null)
+                : (previous) => (previous ? { ...previous, state: 'done', note: payload.error ?? null } : previous)
+            )
+            toast.info('Campaign already sent', { description: payload.error })
+            return
+          }
+          if (payload.code === 'audience_changed') void loadConfig()
+          throw new Error(payload.error || 'Failed to send campaign')
+        }
+
+        firstBatch = false
+        cursor = payload.cursor as string
+
+        let note: string | null = payload.halted ? payload.haltReason || 'The email service stopped the send.' : null
+        if (payload.auditRecorded === false) {
+          note = `${note ? `${note} ` : ''}The audit log did not record the last batch, so the server could not refuse it a second time. This page still knows where the campaign got to: keep it open until the campaign finishes.`
+          if (!auditWarningShown) {
+            auditWarningShown = true
+            toast.warning('Audit log entry missing', { description: 'A batch went out but was not recorded. See the note under the progress bar.', duration: 15000 })
+          }
+        }
+
+        const stopping = stopRequested.current && !payload.done
+        const progress = progressAt(
+          { cursor, remaining: payload.remaining ?? 0, totals: payload.totals },
+          payload.done ? 'done' : payload.halted ? 'halted' : stopping ? 'stopped' : 'sending',
+          note
+        )
+        setCampaignProgress(progress)
+
+        const failures = payload.failedRecipients
+        if (Array.isArray(failures) && failures.length > 0) {
+          setCampaignFailedRecipients((previous) => [...previous, ...failures].slice(0, 200))
+        }
+
+        if (payload.done) {
+          writeSavedCampaign(null)
+          if (payload.summary) setCampaignSummary(payload.summary)
+          toast.success('Campaign sent', {
+            description: `${progress.sent.toLocaleString()} sent, ${progress.skipped.toLocaleString()} skipped, ${progress.failed.toLocaleString()} failed.`,
+          })
+          break
+        }
+
+        writeSavedCampaign({ request, progress, savedAt: new Date().toISOString() })
+
+        if (payload.halted) {
+          toast.warning('Campaign paused by the email service', {
+            description: `${progress.remaining.toLocaleString()} still to go. ${note ?? ''} Resume when the service is ready.`,
+            duration: 15000,
+          })
+          break
+        }
+        if (stopping) {
+          toast.info('Campaign stopped', {
+            description: `${progress.sent.toLocaleString()} sent so far, ${progress.remaining.toLocaleString()} still to go. Resume carries on from here.`,
+          })
+          break
+        }
       }
 
-      setCampaignSummary(payload.summary as MarketingSendSummary)
-      setCampaignFailedRecipients(
-        Array.isArray(payload.failedRecipients) ? payload.failedRecipients : []
-      )
       await loadConfig()
     } catch (error) {
-      setSendError(error instanceof Error ? error.message : 'Failed to send campaign')
+      const message = error instanceof Error ? error.message : 'Failed to send campaign'
+      setSendError(message)
+      toast.error('Campaign not sent', { description: message, duration: 15000 })
+      // Keep the place reached so far. The batch that failed may or may not
+      // have gone out; resuming asks for it again and no one gets it twice.
+      setCampaignProgress((previous) =>
+        previous && previous.state === 'sending'
+          ? { ...previous, state: 'stopped', note: 'The last request did not finish. Resume to carry on from the last completed batch.' }
+          : previous
+      )
     } finally {
+      campaignInFlight.current = false
       setCampaignLoading(false)
+      setStopPending(false)
     }
+  }
+
+  const sendCampaign = (expectedRecipients: number) => {
+    const numericLimit = recipientLimit.trim().length > 0 ? Number.parseInt(recipientLimit, 10) : undefined
+
+    return runCampaign(
+      {
+        audience,
+        subject: subject.trim(),
+        preheader: preheader.trim() || undefined,
+        heading: heading.trim() || undefined,
+        body: body.trim(),
+        ctaLabel: ctaLabel.trim() || undefined,
+        ctaUrl: ctaUrl.trim() || undefined,
+        reason: reason.trim(),
+        limit: Number.isInteger(numericLimit) ? numericLimit : undefined,
+      },
+      undefined,
+      expectedRecipients
+    )
+  }
+
+  // A new id for the composer. Sending after this is a new campaign, which reaches everyone in
+  // the audience again, including people who got the last one.
+  const startNewCampaign = () => {
+    if (campaignInFlight.current) return
+    writeSavedCampaign(null)
+    setComposerCampaignId(newCampaignId())
+    setCampaignProgress(null)
+    setCampaignSummary(null)
+    setCampaignFailedRecipients([])
+    setSendError(null)
+    setConfirmOpen(false)
+    setConfirmValue('')
+    activeRequest.current = null
+    toast.info('Ready for a new campaign', {
+      description: 'Sending now starts a new campaign. It goes to everyone in the audience, including people who got the last one.',
+    })
+  }
+
+  const requestStop = () => {
+    stopRequested.current = true
+    setStopPending(true)
+  }
+
+  // Carries on the campaign shown in the progress panel with the exact
+  // content it started with, not whatever is in the form now.
+  const resumeCampaign = () => {
+    if (campaignProgress && activeRequest.current) {
+      void runCampaign(activeRequest.current, campaignProgress)
+    }
+  }
+
+  // Puts an interrupted campaign's content back in the form, so the preview
+  // shows what is being sent, then carries on from where it stopped.
+  const resumeSavedCampaign = (saved: SavedCampaign) => {
+    setAudience(saved.request.audience)
+    setSubject(saved.request.subject)
+    setPreheader(saved.request.preheader ?? '')
+    setHeading(saved.request.heading ?? '')
+    setBody(saved.request.body)
+    setCtaLabel(saved.request.ctaLabel ?? '')
+    setCtaUrl(saved.request.ctaUrl ?? '')
+    setReason(saved.request.reason)
+    setRecipientLimit(saved.request.limit ? String(saved.request.limit) : '')
+    void runCampaign(saved.request, saved.progress)
+  }
+
+  const discardSavedCampaign = () => {
+    writeSavedCampaign(null)
+    setSavedCampaign(null)
   }
 
   const audienceCounts = config?.audienceCounts || DEFAULT_COUNTS
@@ -266,6 +599,34 @@ export function AdminMarketingClient() {
       : audience === 'newsletter_subscribers'
         ? audienceCounts.newsletterSubscribers
         : audienceCounts.allContacts
+
+  const unsubscribedCounts = config?.unsubscribedCounts || DEFAULT_COUNTS
+  const selectedUnsubscribedCount =
+    audience === 'active_users'
+      ? unsubscribedCounts.activeUsers
+      : audience === 'newsletter_subscribers'
+        ? unsubscribedCounts.newsletterSubscribers
+        : unsubscribedCounts.allContacts
+
+  const campaignTotal = campaignProgress ? campaignProgress.processed + campaignProgress.remaining : 0
+  const campaignResumable = campaignProgress?.state === 'stopped' || campaignProgress?.state === 'halted'
+  // The composer's campaign has been sent in full: sending again needs a new campaign id.
+  const composerDone = campaignProgress?.campaignId === composerCampaignId && campaignProgress?.state === 'done'
+  const breakdown = config?.audienceBreakdown
+  const composerNote = composerDone
+    ? 'This campaign has been sent in full and cannot be sent again. Start a new campaign to send another email; it goes to everyone in the audience again.'
+    : campaignResumable
+      ? 'A campaign stopped part-way. Resume it below to reach the rest of its audience. Leaving it and starting a new one sends to everyone again, including people who already got it.'
+      : savedCampaign
+        ? 'A campaign from an earlier visit stopped part-way. Resume or discard it below before sending another.'
+        : null
+  const sendBlocked =
+    !serviceReady ||
+    campaignLoading ||
+    testLoading ||
+    confirmOpen ||
+    !composerCampaignId ||
+    (!composerDone && !campaignResumable && (!canSend || Boolean(savedCampaign)))
 
   const countForAudience = (aud: MarketingAudience) =>
     aud === 'active_users'
@@ -362,6 +723,54 @@ export function AdminMarketingClient() {
               <span className="font-medium">{audienceCounts.allContacts.toLocaleString()}</span>
             </div>
           </div>
+          <p className="text-xs text-muted-foreground">
+            These counts are who a campaign can reach: unsubscribed and opted-out addresses are already taken off.
+          </p>
+
+          {breakdown ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              <section aria-labelledby="marketing-newsletter-h" className="rounded-md border p-3 text-sm">
+                <h3 id="marketing-newsletter-h" className="font-semibold">Newsletter sign-ups</h3>
+                <dl className="mt-2 space-y-1">
+                  {[
+                    ['Subscribed (confirmed)', breakdown.newsletter.subscribed],
+                    ['Waiting to confirm (double opt-in link still valid)', breakdown.newsletter.pendingConfirmation],
+                    ['Never confirmed, link expired', breakdown.newsletter.pendingExpired],
+                    ['Unsubscribed', breakdown.newsletter.unsubscribed],
+                    ['Switched off without confirming', breakdown.newsletter.inactive],
+                  ].map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-4">
+                      <dt>{label}</dt>
+                      <dd className="font-medium tabular-nums">{Number(value).toLocaleString()}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Only confirmed subscribers are in the newsletter audience.
+                </p>
+              </section>
+              <section aria-labelledby="marketing-accounts-h" className="rounded-md border p-3 text-sm">
+                <h3 id="marketing-accounts-h" className="font-semibold">Accounts</h3>
+                <dl className="mt-2 space-y-1">
+                  {[
+                    ['Active', breakdown.accounts.active],
+                    ['Inactive (not in the Active users audience)', breakdown.accounts.inactive],
+                    ['Opted out of marketing email', breakdown.accounts.optedOut],
+                  ].map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-4">
+                      <dt>{label}</dt>
+                      <dd className="font-medium tabular-nums">{Number(value).toLocaleString()}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {breakdown.suppressedAddresses.toLocaleString()}{' '}
+                  {breakdown.suppressedAddresses === 1 ? 'address is' : 'addresses are'} on the do-not-send list
+                  (unsubscribed sign-ups and opted-out accounts, each address counted once).
+                </p>
+              </section>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 
@@ -422,7 +831,13 @@ export function AdminMarketingClient() {
                 onChange={(event) => setRecipientSearch(event.target.value)}
               />
 
-              <div className="max-h-72 divide-y overflow-y-auto rounded-md border">
+              {/* tabIndex makes the scrolling list reachable by keyboard; relative keeps visually hidden text inside it. */}
+              <div
+                role="region"
+                aria-label={`Recipients in ${AUDIENCE_LABELS[recipientAudience]}`}
+                tabIndex={0}
+                className="relative max-h-72 divide-y overflow-y-auto rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 {filteredRecipients.length === 0 ? (
                   <div className="p-3 text-sm text-muted-foreground">
                     {recipientList.length === 0 ? 'No recipients in this audience.' : 'No recipients match your search.'}
@@ -588,7 +1003,7 @@ export function AdminMarketingClient() {
               <Label htmlFor="marketing-audience">Audience</Label>
               <select
                 id="marketing-audience"
-                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 value={audience}
                 onChange={(event) => {
                   setAudience(event.target.value as MarketingAudience)
@@ -602,6 +1017,9 @@ export function AdminMarketingClient() {
               </select>
               <p className="text-xs text-muted-foreground">
                 Eligible recipients in selected audience: {selectedAudienceCount.toLocaleString()}
+                {selectedUnsubscribedCount > 0
+                  ? `. ${selectedUnsubscribedCount.toLocaleString()} more unsubscribed and will not get it.`
+                  : ''}
               </p>
             </div>
             <div className="space-y-1">
@@ -631,46 +1049,73 @@ export function AdminMarketingClient() {
                 placeholder="you@example.com"
               />
             </div>
-            <div className="flex items-end gap-2">
+            <div className="flex flex-wrap items-end gap-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={sendTestEmail}
                 disabled={!serviceReady || !canSend || !testEmail.trim() || testLoading || campaignLoading}
               >
-                {testLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                {testLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="mr-2 h-4 w-4" aria-hidden="true" />}
                 Send Test
               </Button>
+              {/* One button for send and start-again, so keyboard focus stays on it when it changes. */}
               <Button
+                ref={sendButtonRef}
                 type="button"
+                aria-disabled={sendBlocked || undefined}
+                aria-describedby={composerNote ? 'marketing-composer-note' : undefined}
                 onClick={() => {
+                  if (sendBlocked) return
+                  if (composerDone || campaignResumable) {
+                    startNewCampaign()
+                    return
+                  }
                   setSendError(null)
                   setConfirmValue('')
                   setConfirmOpen(true)
                 }}
-                disabled={!serviceReady || !canSend || campaignLoading || testLoading || confirmOpen}
               >
-                {campaignLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Megaphone className="mr-2 h-4 w-4" />}
-                Send Campaign
+                {campaignLoading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Megaphone className="mr-2 h-4 w-4" aria-hidden="true" />
+                )}
+                {composerDone
+                  ? 'Start a new campaign'
+                  : campaignResumable
+                    ? 'Leave the stopped campaign and start a new one'
+                    : 'Send Campaign'}
               </Button>
             </div>
           </div>
+          {composerNote ? (
+            <p id="marketing-composer-note" className="text-sm text-slate-700 dark:text-slate-300">
+              {composerNote}
+            </p>
+          ) : null}
 
           {confirmOpen && (
             <div className="space-y-3 rounded-md border-2 border-amber-400 bg-amber-50 p-4 dark:border-amber-600 dark:bg-amber-900/20">
               <div className="font-semibold text-amber-900 dark:text-amber-200">Confirm campaign send</div>
-              <div className="text-sm text-amber-800 dark:text-amber-300">
+              <div id="marketing-confirm-statement" className="text-sm text-amber-900 dark:text-amber-200">
                 You are about to send this campaign to{' '}
                 <strong>{expectedSendCount.toLocaleString()}</strong> recipient{expectedSendCount === 1 ? '' : 's'} in{' '}
-                <strong>{AUDIENCE_LABELS[audience]}</strong>. This action cannot be undone. Type{' '}
-                <strong>{expectedSendCount}</strong> below to confirm.
+                <strong>{AUDIENCE_LABELS[audience]}</strong>. It cannot be recalled once sent. People who unsubscribed
+                are left out. If the list changes before the first batch, nothing is sent and you are asked to confirm
+                again.
               </div>
+              <Label htmlFor="marketing-confirm-count" className="text-amber-900 dark:text-amber-200">
+                Type {expectedSendCount} to confirm the number of recipients
+              </Label>
               <Input
+                id="marketing-confirm-count"
                 inputMode="numeric"
+                autoComplete="off"
                 value={confirmValue}
                 onChange={(event) => setConfirmValue(event.target.value.replace(/[^\d]/g, ''))}
-                placeholder={`Type ${expectedSendCount} to confirm`}
-                className="max-w-xs border-amber-400 dark:border-amber-600"
+                aria-describedby="marketing-confirm-statement"
+                className="max-w-xs border-amber-500 bg-white text-slate-950 dark:border-amber-600 dark:bg-slate-950 dark:text-white"
                 autoFocus
               />
               <div className="flex flex-wrap gap-2">
@@ -681,6 +1126,7 @@ export function AdminMarketingClient() {
                   onClick={() => {
                     setConfirmOpen(false)
                     setConfirmValue('')
+                    requestAnimationFrame(() => sendButtonRef.current?.focus())
                   }}
                 >
                   Cancel
@@ -688,15 +1134,16 @@ export function AdminMarketingClient() {
                 <Button
                   type="button"
                   size="sm"
-                  className="bg-red-600 text-white hover:bg-red-700"
+                  className="bg-red-700 text-white hover:bg-red-800"
                   disabled={!confirmMatches || campaignLoading}
                   onClick={() => {
                     setConfirmOpen(false)
                     setConfirmValue('')
-                    void sendCampaign()
+                    void sendCampaign(expectedSendCount)
+                    requestAnimationFrame(() => sendButtonRef.current?.focus())
                   }}
                 >
-                  {campaignLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Megaphone className="mr-2 h-4 w-4" />}
+                  {campaignLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Megaphone className="mr-2 h-4 w-4" aria-hidden="true" />}
                   Confirm &amp; send to {expectedSendCount.toLocaleString()}
                 </Button>
               </div>
@@ -709,6 +1156,87 @@ export function AdminMarketingClient() {
           {!serviceReady && (
             <div className="text-sm text-amber-700 dark:text-amber-300">
               Enable both email service and marketing emails to send test or campaign messages.
+            </div>
+          )}
+
+          {savedCampaign && !campaignProgress && (
+            <div className="space-y-3 rounded-md border-2 border-amber-400 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-600 dark:bg-amber-900/20 dark:text-amber-200">
+              <div className="font-semibold">A campaign stopped before it finished</div>
+              <p>
+                &ldquo;{savedCampaign.progress.subject}&rdquo; to {AUDIENCE_LABELS[savedCampaign.progress.audience]}:{' '}
+                {savedCampaign.progress.sent.toLocaleString()} sent, {savedCampaign.progress.remaining.toLocaleString()}{' '}
+                still to go. Last batch finished {new Date(savedCampaign.savedAt).toLocaleString()}.
+              </p>
+              <p>
+                Resuming carries on after the last completed batch with the same content. Nobody who already has the
+                email gets it again. Discarding forgets it in this browser: the rest of its audience never gets it, and
+                a new campaign with the same content would reach everyone again.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => resumeSavedCampaign(savedCampaign)}
+                  disabled={!serviceReady || campaignLoading || testLoading}
+                >
+                  <Megaphone className="mr-2 h-4 w-4" />
+                  Resume this campaign
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={discardSavedCampaign} disabled={campaignLoading}>
+                  Discard it
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {campaignProgress && (
+            <div className="space-y-3 rounded-md border p-4 text-sm">
+              <div className="font-semibold">
+                {campaignProgress.state === 'done'
+                  ? 'Campaign finished'
+                  : campaignProgress.state === 'halted'
+                    ? 'Campaign paused by the email service'
+                    : campaignProgress.state === 'stopped'
+                      ? 'Campaign stopped'
+                      : stopPending
+                        ? 'Stopping after this batch'
+                        : 'Sending campaign'}
+              </div>
+              <div>
+                <Label htmlFor="marketing-campaign-progress">
+                  {campaignProgress.processed.toLocaleString()} of {campaignTotal.toLocaleString()} recipients processed
+                </Label>
+                <progress
+                  id="marketing-campaign-progress"
+                  className="mt-2 block h-2 w-full"
+                  max={Math.max(campaignTotal, 1)}
+                  value={campaignProgress.processed}
+                />
+              </div>
+              {/* Updated once per batch, so a screen reader hears steady progress without a stream of noise. */}
+              <p role="status">
+                {campaignProgress.sent.toLocaleString()} sent, {campaignProgress.skipped.toLocaleString()} skipped
+                (unsubscribed or not deliverable), {campaignProgress.failed.toLocaleString()} failed,{' '}
+                {campaignProgress.remaining.toLocaleString()} still to go.
+              </p>
+              {campaignProgress.note && <p className="text-amber-800 dark:text-amber-300">{campaignProgress.note}</p>}
+              {/* One button for stop and resume, so keyboard focus stays on it when the campaign changes state. */}
+              {(campaignProgress.state === 'sending' || campaignResumable) && (
+                <Button
+                  type="button"
+                  variant={campaignResumable ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={campaignResumable ? resumeCampaign : requestStop}
+                  aria-disabled={!campaignResumable && stopPending ? true : undefined}
+                  disabled={campaignResumable && (!serviceReady || campaignLoading || testLoading)}
+                >
+                  {campaignResumable
+                    ? `Resume (${campaignProgress.remaining.toLocaleString()} to go)`
+                    : stopPending
+                      ? 'Stopping after this batch'
+                      : 'Stop after this batch'}
+                </Button>
+              )}
             </div>
           )}
 
@@ -761,9 +1289,9 @@ export function AdminMarketingClient() {
             <div className="mx-auto max-w-xl overflow-hidden rounded-lg border shadow-sm">
               {/* Inbox header */}
               <div className="border-b bg-slate-50 px-4 py-3">
-                <div className="text-xs text-slate-500">From: {config?.fromAddress || 'Accessibility.build'}</div>
+                <div className="text-xs text-slate-600">From: {config?.fromAddress || 'Accessibility.build'}</div>
                 <div className="mt-1 font-semibold text-slate-900">{subject || '(no subject)'}</div>
-                {preheader && <div className="truncate text-xs text-slate-500">{preheader}</div>}
+                {preheader && <div className="truncate text-xs text-slate-600">{preheader}</div>}
               </div>
               {/* Email body (kept light like a real email) */}
               <div className="bg-white px-6 py-6">
@@ -779,8 +1307,9 @@ export function AdminMarketingClient() {
                   </div>
                 )}
               </div>
-              <div className="border-t bg-slate-50 px-6 py-3 text-center text-[11px] text-slate-400">
-                Accessibility.build · You received this because you subscribed or have an account.
+              <div className="border-t bg-slate-50 px-6 py-3 text-center text-[11px] text-slate-600">
+                You are getting this email because you subscribed to Accessibility.build email updates or have an
+                account. The real email ends with each recipient&apos;s own unsubscribe link and the postal address.
               </div>
             </div>
           ) : (

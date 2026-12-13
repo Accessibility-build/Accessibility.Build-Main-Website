@@ -19,7 +19,9 @@ const KEYS = ["Search", "Pricing", "Sign in"]
 const FOCUSED = 2
 
 const tile = "relative flex min-h-0 flex-col justify-between overflow-hidden rounded-[22px] p-5"
-const label = "text-[11px] font-semibold uppercase tracking-[0.08em] opacity-75"
+// No opacity: at 75% the "Keyboard" label was 3.61:1 on the blue tile. At full strength it is 5.16:1 there,
+// and every other tile's label is 7.28:1 or better.
+const label = "text-[11px] font-semibold uppercase tracking-[0.08em]"
 
 export function AuthShowcase() {
   return (

@@ -1184,7 +1184,7 @@ function Layout({ children }) {
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/skip-links"
                 content="skip links skip to main content skip navigation bypass blocks wcag 2.4.1 skip link tabindex -1 skip link focus target visually hidden skip link css landmark regions aria landmarks main navigation banner contentinfo headings section headings 2.4.10 focus management route change skip link react single page app keyboard accessibility focus order 2.4.3 focus not obscured 2.4.11"
                 title="Related Guides & References"
                 maxItems={6}

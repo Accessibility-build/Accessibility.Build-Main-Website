@@ -281,7 +281,7 @@ export function WasSalesPage() {
       </div>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent content="wcag 2.2 success criteria aria authoring practices screen reader testing accessibility audit" title="Related resources" />
+        <RelatedContent excludeUrl={ROUTE} content="wcag 2.2 success criteria aria authoring practices screen reader testing accessibility audit" title="Related resources" />
       </section>
     </div>
   )

@@ -765,7 +765,7 @@ export default function WCAG247Page() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/2-4-7"
             content="focus visible keyboard focus indicator focus ring focus-visible outline none visible focus keyboard accessibility focus management tab key WCAG 2.4.7 Level AA focus styles CSS focus order screen reader"
             maxItems={6}
           />

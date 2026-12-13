@@ -18,10 +18,20 @@ import {
   type ComplianceDeadline,
   type DeadlineStatus,
 } from "@/lib/data/compliance-deadlines"
+import {
+  EN_301_549_V4_CITATION,
+  EN_301_549_V4_CITATION_EFFECT,
+  EN_301_549_V4_CITATION_SENTENCE,
+} from "@/lib/data/en-301-549-citation"
 
 // Regenerate daily so "next 90 days" and the passed/upcoming split follow the
 // calendar without a redeploy.
 export const revalidate = 86400
+
+// Whether EN 301 549 V4.1.1 has been cited in the Official Journal is stated in
+// one place, lib/data/en-301-549-citation.ts. The FAQ answer and the key fact
+// below read it, as does the calendar row itself.
+const v4Citation = EN_301_549_V4_CITATION
 
 const ROUTE = "/compliance/deadlines"
 const SITE = "https://accessibility.build"
@@ -250,8 +260,9 @@ const faqs = [
   },
   {
     question: "Has EN 301 549 V4.1.1 been cited in the Official Journal yet?",
-    answer:
-      "No. As of 10 November 2026 no Commission decision citing V4.1.1 under the European Accessibility Act had been published. Ireland's National Disability Authority says the citation is currently expected on 16 December 2026. Deque updated its own post on 10 November 2026 to say 22 January 2027, without giving a source. The 30 November 2026 date you may see elsewhere is ETSI's date of announcement for national standards bodies, printed in the standard itself; it is not an Official Journal date. Until a citation happens, no edition of EN 301 549 gives a presumption of conformity under the EAA.",
+    answer: v4Citation.cited
+      ? `Yes. ${EN_301_549_V4_CITATION_SENTENCE} ${EN_301_549_V4_CITATION_EFFECT}`
+      : `Not when we last checked. ${EN_301_549_V4_CITATION_SENTENCE} Deque updated its own post on 10 November 2026 to say 22 January 2027, without giving a source. The 30 November 2026 date you may see elsewhere was ETSI's date of announcement for national standards bodies, printed in the standard itself; it was not an Official Journal date. ${EN_301_549_V4_CITATION_EFFECT}`,
   },
   {
     question: "What do the statuses on this calendar mean?",
@@ -453,13 +464,20 @@ export default function ComplianceDeadlinesPage() {
               sourceHref: "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-A/part-84/subpart-I/section-84.84",
               asOf: DEADLINES_REVIEWED_ISO,
             },
-            {
-              value: "Not cited",
-              label: "EN 301 549 V4.1.1 under the EAA as of 10 November 2026; Ireland's NDA expects 16 December 2026",
-              source: "National Disability Authority (Ireland)",
-              sourceHref: "https://nda.ie/news/en301549-published",
-              asOf: DEADLINES_REVIEWED_ISO,
-            },
+            v4Citation.cited
+              ? {
+                  value: "Cited",
+                  label: `EN 301 549 V4.1.1 under the EAA, cited in the Official Journal on ${v4Citation.citedOn}`,
+                  source: v4Citation.decision ?? "Official Journal of the European Union",
+                  asOf: v4Citation.citedIso ?? v4Citation.checkedIso,
+                }
+              : {
+                  value: "Not cited",
+                  label: `EN 301 549 V4.1.1 under the EAA as of ${v4Citation.checkedOn}; Ireland's NDA said it expected citation on ${v4Citation.expectedOn}`,
+                  source: "National Disability Authority (Ireland)",
+                  sourceHref: v4Citation.expectedSourceUrl,
+                  asOf: v4Citation.checkedIso,
+                },
             {
               value: "31 Dec 2026",
               label: "Ontario AODA compliance reports due from businesses and non-profits with 20 or more employees",
@@ -532,9 +550,9 @@ export default function ComplianceDeadlinesPage() {
             <ul className="space-y-3 text-slate-600 dark:text-slate-400 leading-relaxed list-disc pl-5">
               <li>
                 <strong className="text-slate-900 dark:text-white">Approximate dates</strong> start
-                with &ldquo;About&rdquo;. The only one now is the expected Official Journal citation
-                of EN 301 549 V4.1.1, which is an expectation stated by Ireland&apos;s National
-                Disability Authority, not a scheduled event.
+                with &ldquo;About&rdquo;. The only one is the expected Official Journal citation
+                of EN 301 549 V4.1.1, which rests on an expectation stated by Ireland&apos;s National
+                Disability Authority, not on a scheduled event.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">Computed dates</strong> come from
@@ -772,7 +790,7 @@ export default function ComplianceDeadlinesPage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/compliance/deadlines"
           content="accessibility compliance deadlines ADA Title II Section 504 European Accessibility Act EN 301 549 Accessible Canada AODA WCAG 2.1 calendar"
           title="Related Resources"
           maxItems={3}

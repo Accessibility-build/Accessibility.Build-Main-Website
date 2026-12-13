@@ -16,6 +16,7 @@ import { EuropeanAccessibilityActClient } from "./EuropeanAccessibilityActClient
 import { getRouteDate } from "@/lib/site-routes"
 import { clampDescription } from "@/lib/metadata"
 import { DatasetDownloads } from "@/components/research/dataset-downloads"
+import { NextStep } from "@/components/next-step"
 
 const reportUrl =
   "https://accessibility.build/research/european-accessibility-act";
@@ -261,6 +262,25 @@ export default function EuropeanAccessibilityActPage() {
             <EuropeanAccessibilityActClient initialData={eaaData} />
           </div>
 
+          <NextStep
+            source="research_eaa_tracker"
+            className="mt-16 sm:mt-20"
+            heading="Does the Act cover you, and is your site ready?"
+            body="Paste a page to see which WCAG failures an automated scan finds on it. It is a first look at the web part of the Act's requirements, not a conformity assessment."
+            link={[
+              {
+                label: "EAA Scope Checker",
+                href: "/tools/eaa-scope-checker",
+                description: "Answer four questions about your customers, sector and size to see whether the Act likely applies to your business.",
+              },
+              {
+                label: "EAA readiness checklist",
+                href: "/checklists/eaa",
+                description: "Every obligation in the Act as a trackable row with its article or annex reference, the evidence to keep, and Excel export.",
+              },
+            ]}
+          />
+
           <section
             className="mt-16 scroll-mt-40 border-t border-slate-200 pt-12 sm:mt-20 dark:border-slate-800"
             aria-labelledby="faq-heading"
@@ -319,7 +339,7 @@ export default function EuropeanAccessibilityActPage() {
               ]}
             />
             <PreferredSource className="mb-10" />
-            <RelatedContent
+            <RelatedContent excludeUrl="/research/european-accessibility-act"
               content="European Accessibility Act EAA EN 301 549 EU accessibility law compliance directive transposition member states deadline enforcement"
               maxItems={3}
             />

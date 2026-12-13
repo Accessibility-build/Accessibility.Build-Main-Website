@@ -1,4 +1,48 @@
-function marketingLayout(params: { preheader: string; body: string }): string {
+import { company, registeredBusinessAddress } from '../company'
+
+/**
+ * Email templates. Pure functions: no database, no network, so
+ * scripts/email/test-email.mts can render every one of them.
+ *
+ * Two kinds of email, kept apart on purpose:
+ * - Marketing (services intro, newsletter welcome, campaigns) must be given an
+ *   unsubscribeUrl. The footer shows it as a link, with the postal address.
+ * - Transactional (account, receipts, confirmations, replies to a request)
+ *   never carries an unsubscribe link or any marketing content.
+ *
+ * Colours are checked against WCAG 2.2 AA (4.5:1 for text) on the background
+ * they sit on, links are underlined so colour is not the only cue, and link
+ * text says where the link goes.
+ */
+
+const SITE = 'https://accessibility.build'
+const SENDER_NAME = company.legalOperator
+const POSTAL_ADDRESS = `Accessibility Build, ${registeredBusinessAddress}`
+
+/** "Within two business days" becomes "within two business days", for use inside a sentence. */
+const REPLY_TIME = company.responseTime.charAt(0).toLowerCase() + company.responseTime.slice(1)
+
+const PREHEADER_STYLE = 'display:none;max-height:0;overflow:hidden;mso-hide:all'
+
+const REASON_ACCOUNT = 'You are getting this email because you have an account on Accessibility.build.'
+const REASON_PURCHASE = 'You are getting this email because of a purchase on Accessibility.build.'
+const REASON_SUBSCRIBED = 'You are getting this email because you subscribed to Accessibility.build email updates.'
+const REASON_CAMPAIGN =
+  'You are getting this email because you subscribed to Accessibility.build email updates or have an account.'
+
+/** The same footer in both layouts: why this arrived, how to stop it, and who sent it. */
+function unsubscribeFooter(unsubscribeUrl: string): string {
+  return `
+      <p><a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe from Accessibility.build email</a></p>
+      <p>${escapeHtml(POSTAL_ADDRESS)}</p>`
+}
+
+function marketingLayout(params: {
+  preheader: string
+  body: string
+  reason: string
+  unsubscribeUrl: string
+}): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,51 +53,42 @@ function marketingLayout(params: { preheader: string; body: string }): string {
   <style>
     body { margin: 0; padding: 0; background-color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #e2e8f0; -webkit-text-size-adjust: 100%; }
     .container { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
-    .preheader { display: none; max-height: 0; overflow: hidden; mso-hide: all; }
     .hero { text-align: center; padding: 32px 24px 24px; }
     .hero h1 { font-size: 26px; font-weight: 700; margin: 0 0 8px; color: #ffffff; line-height: 1.3; }
-    .hero .subtitle { font-size: 15px; color: #94a3b8; margin: 0; }
+    .hero .subtitle { font-size: 15px; color: #cbd5e1; margin: 0; }
     .card { background: #1e293b; border-radius: 12px; padding: 28px; margin-bottom: 16px; border: 1px solid #334155; }
     .card-accent { border-left: 3px solid #22c55e; }
     .card h2 { font-size: 17px; font-weight: 600; margin: 0 0 8px; color: #ffffff; }
-    .card p { font-size: 14px; line-height: 1.6; margin: 0 0 6px; color: #cbd5e1; }
-    .card .tag { display: inline-block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #22c55e; background: rgba(34,197,94,0.1); padding: 3px 8px; border-radius: 4px; margin-bottom: 8px; }
-    .services-grid { padding: 0 4px; }
-    .service-row { display: table; width: 100%; margin-bottom: 12px; }
-    .service-icon { display: table-cell; width: 40px; vertical-align: top; padding-top: 2px; }
-    .service-icon span { display: inline-block; width: 32px; height: 32px; line-height: 32px; text-align: center; font-size: 16px; background: #334155; border-radius: 8px; }
-    .service-text { display: table-cell; vertical-align: top; padding-left: 12px; }
-    .service-text h3 { font-size: 15px; font-weight: 600; color: #f1f5f9; margin: 0 0 3px; }
-    .service-text p { font-size: 13px; color: #94a3b8; margin: 0; line-height: 1.5; }
+    .card p { font-size: 15px; line-height: 1.6; margin: 0 0 10px; color: #e2e8f0; }
+    .card p:last-child { margin-bottom: 0; }
     .divider { height: 1px; background: #334155; margin: 24px 0; }
     .cta-section { text-align: center; padding: 24px; }
-    .cta-section p { font-size: 15px; color: #cbd5e1; margin: 0 0 16px; }
-    .cta-btn { display: inline-block; background: #22c55e; color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 12px 32px; border-radius: 8px; }
-    .cta-btn:hover { background: #16a34a; text-decoration: none; }
-    .stats-row { display: table; width: 100%; text-align: center; padding: 16px 0; }
-    .stat { display: table-cell; width: 33%; }
-    .stat strong { display: block; font-size: 20px; font-weight: 700; color: #22c55e; }
-    .stat span { font-size: 12px; color: #64748b; }
+    .cta-section p { font-size: 15px; line-height: 1.6; color: #e2e8f0; margin: 0 0 16px; }
+    .cta-btn { display: inline-block; background: #22c55e; color: #052e16; font-size: 15px; font-weight: 700; text-decoration: none; padding: 12px 32px; border-radius: 8px; }
     .footer { text-align: center; padding: 32px 0 0; }
-    .footer p { font-size: 12px; color: #475569; margin: 0 0 4px; }
-    .footer a { color: #64748b; text-decoration: underline; }
-    a { color: #60a5fa; text-decoration: none; }
+    .footer p { font-size: 13px; line-height: 1.5; color: #cbd5e1; margin: 0 0 6px; }
+    a { color: #93c5fd; text-decoration: underline; }
   </style>
 </head>
 <body>
-  <span class="preheader">${params.preheader}</span>
+  <span style="${PREHEADER_STYLE}">${params.preheader}</span>
   <div class="container">
     ${params.body}
     <div class="footer">
-      <p>Accessibility.build &mdash; Making the web work for everyone</p>
-      <p>You got this because you signed up. No hard feelings if it&rsquo;s not your thing &mdash; we won&rsquo;t spam you.</p>
+      <p>${params.reason}</p>${unsubscribeFooter(params.unsubscribeUrl)}
     </div>
   </div>
 </body>
 </html>`
 }
 
-function emailLayout(params: { preheader: string; body: string }): string {
+function emailLayout(params: {
+  preheader: string
+  body: string
+  reason: string
+  /** Only for marketing email sent in this layout. */
+  unsubscribeUrl?: string
+}): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -65,29 +100,26 @@ function emailLayout(params: { preheader: string; body: string }): string {
     body { margin: 0; padding: 0; background-color: #f9fafb; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1f2937; -webkit-text-size-adjust: 100%; }
     .container { max-width: 560px; margin: 0 auto; padding: 40px 24px; }
     .card { background: #ffffff; border-radius: 8px; padding: 32px; border: 1px solid #e5e7eb; }
-    .preheader { display: none; max-height: 0; overflow: hidden; mso-hide: all; }
     h1 { font-size: 22px; font-weight: 600; margin: 0 0 16px; color: #111827; }
     p { font-size: 15px; line-height: 1.6; margin: 0 0 12px; color: #374151; }
     .highlight { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 16px; margin: 16px 0; }
-    .highlight strong { color: #15803d; }
+    .highlight strong { color: #166534; }
     .highlight p { margin: 0 0 4px; }
     .highlight p:last-child { margin: 0; }
-    .muted { font-size: 13px; color: #6b7280; }
+    .muted { font-size: 13px; color: #4b5563; }
     .footer { text-align: center; padding: 24px 0 0; }
-    .footer p { font-size: 12px; color: #9ca3af; }
-    a { color: #2563eb; text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    .footer p { font-size: 13px; line-height: 1.5; color: #4b5563; margin: 0 0 6px; }
+    a { color: #1d4ed8; text-decoration: underline; }
   </style>
 </head>
 <body>
-  <span class="preheader">${params.preheader}</span>
+  <span style="${PREHEADER_STYLE}">${params.preheader}</span>
   <div class="container">
     <div class="card">
       ${params.body}
     </div>
     <div class="footer">
-      <p>Accessibility.build &mdash; Making the web accessible for everyone</p>
-      <p class="muted">You received this email because of your account activity on Accessibility.build.</p>
+      <p>${params.reason}</p>${params.unsubscribeUrl ? unsubscribeFooter(params.unsubscribeUrl) : '\n      <p>Accessibility.build</p>'}
     </div>
   </div>
 </body>
@@ -101,6 +133,11 @@ function escapeHtml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
+}
+
+function greetingFor(firstName?: string | null): string {
+  const name = firstName?.trim()
+  return name ? `Hi ${escapeHtml(name)},` : 'Hi,'
 }
 
 function renderPlainTextAsHtmlParagraphs(value: string): string {
@@ -179,7 +216,7 @@ export function renderProspectOutreachEmail(data: {
     .wrap p:last-of-type { margin-bottom: 0; }
     .wrap a { color: #0f766e; text-decoration: underline; }
     .sig-rule { border: none; border-top: 1px solid #e5e7eb; margin: 28px 0 16px; }
-    .optout { font-size: 12px; line-height: 1.5; color: #9ca3af; margin: 0; }
+    .optout { font-size: 12px; line-height: 1.5; color: #6b7280; margin: 0; }
     .preheader { display: none; max-height: 0; overflow: hidden; mso-hide: all; }
   </style>
 </head>
@@ -201,22 +238,23 @@ export function renderWelcomeEmail(data: {
   firstName?: string | null
   credits: number
 }): { subject: string; html: string } {
-  const greeting = data.firstName ? `Hi ${data.firstName},` : 'Hi there,'
+  const credits = data.credits.toLocaleString('en-US')
 
   return {
-    subject: 'Welcome to Accessibility.build',
+    subject: 'Your Accessibility.build account is ready',
     html: emailLayout({
-      preheader: `You have ${data.credits.toLocaleString()} free credits to get started.`,
+      preheader: `Your account starts with ${credits} free credits.`,
+      reason: REASON_ACCOUNT,
       body: `
-        <h1>Welcome to Accessibility.build</h1>
-        <p>${greeting}</p>
-        <p>Thanks for joining. Your account is ready, and we've added free credits so you can start right away.</p>
+        <h1>Your account is ready</h1>
+        <p>${greetingFor(data.firstName)}</p>
+        <p>I am ${escapeHtml(SENDER_NAME)}. I build and run Accessibility.build.</p>
         <div class="highlight">
-          <p><strong>${data.credits.toLocaleString()} credits</strong> added to your account</p>
+          <p><strong>${credits} free credits</strong> were added to your account when you signed up.</p>
         </div>
-        <p>Use your credits on any of our tools &mdash; alt text generation, accessibility audits, contrast checking, and more.</p>
-        <p><a href="https://accessibility.build/tools">Explore tools &rarr;</a></p>
-        <p class="muted">If you have questions, reply to this email or visit our <a href="https://accessibility.build/contact">contact page</a>.</p>
+        <p>Credits pay for tools such as the alt text generator and the URL accessibility auditor. The contrast checker, the heading analyzer and the other free tools do not use credits.</p>
+        <p><a href="${SITE}/tools">See all the accessibility tools</a></p>
+        <p class="muted">If you have a question, reply to this email. I answer ${escapeHtml(REPLY_TIME)}.</p>
       `,
     }),
   }
@@ -230,24 +268,26 @@ export function renderPurchaseConfirmationEmail(data: {
   amountFormatted: string
   newBalance: number
 }): { subject: string; html: string } {
-  const greeting = data.firstName ? `Hi ${data.firstName},` : 'Hi there,'
+  const credits = data.credits.toLocaleString('en-US')
+  const packName = escapeHtml(data.packName)
 
   return {
-    subject: `Receipt: ${data.packName} (${data.credits.toLocaleString()} credits)`,
+    subject: `Receipt: ${data.packName} (${credits} credits)`,
     html: emailLayout({
-      preheader: `Your purchase of ${data.credits.toLocaleString()} credits is confirmed.`,
+      preheader: `Your payment went through and ${credits} credits are in your account.`,
+      reason: REASON_PURCHASE,
       body: `
         <h1>Purchase confirmed</h1>
-        <p>${greeting}</p>
-        <p>Your payment has been processed and credits have been added to your account.</p>
+        <p>${greetingFor(data.firstName)}</p>
+        <p>Your payment went through and the credits are in your account.</p>
         <div class="highlight">
-          <p><strong>${data.packName}</strong></p>
-          <p>Credits: <strong>${data.credits.toLocaleString()}</strong></p>
-          <p>Amount: <strong>${data.amountFormatted}</strong></p>
-          <p>New balance: <strong>${data.newBalance.toLocaleString()} credits</strong></p>
+          <p><strong>${packName}</strong></p>
+          <p>Credits: <strong>${credits}</strong></p>
+          <p>Amount: <strong>${escapeHtml(data.amountFormatted)}</strong></p>
+          <p>New balance: <strong>${data.newBalance.toLocaleString('en-US')} credits</strong></p>
         </div>
-        <p class="muted">Order ID: ${data.orderId}</p>
-        <p>You can view your purchase history in the <a href="https://accessibility.build/billing/manage">billing center</a>.</p>
+        <p class="muted">Order ID: ${escapeHtml(data.orderId)}</p>
+        <p>Your purchase history is in the <a href="${SITE}/billing/manage">billing center</a>.</p>
       `,
     }),
   }
@@ -261,139 +301,104 @@ export function renderRefundNotificationEmail(data: {
   refundAmountFormatted: string
   remainingBalance: number
 }): { subject: string; html: string } {
-  const greeting = data.firstName ? `Hi ${data.firstName},` : 'Hi there,'
+  const packName = escapeHtml(data.packName)
+  const amount = escapeHtml(data.refundAmountFormatted)
 
   return {
     subject: `Refund processed: ${data.packName}`,
     html: emailLayout({
-      preheader: `A refund of ${data.refundAmountFormatted} has been processed for your account.`,
+      preheader: `A refund of ${amount} is on its way to your original payment method.`,
+      reason: REASON_PURCHASE,
       body: `
         <h1>Refund processed</h1>
-        <p>${greeting}</p>
-        <p>A refund has been processed for your recent purchase. The corresponding credits have been adjusted.</p>
+        <p>${greetingFor(data.firstName)}</p>
+        <p>Your purchase has been refunded and the credits from it have been taken off your balance.</p>
         <div class="highlight">
-          <p><strong>${data.packName}</strong></p>
-          <p>Credits reversed: <strong>${data.creditsReversed.toLocaleString()}</strong></p>
-          <p>Refund amount: <strong>${data.refundAmountFormatted}</strong></p>
-          <p>Remaining balance: <strong>${data.remainingBalance.toLocaleString()} credits</strong></p>
+          <p><strong>${packName}</strong></p>
+          <p>Credits reversed: <strong>${data.creditsReversed.toLocaleString('en-US')}</strong></p>
+          <p>Refund amount: <strong>${amount}</strong></p>
+          <p>Remaining balance: <strong>${data.remainingBalance.toLocaleString('en-US')} credits</strong></p>
         </div>
-        <p class="muted">Order ID: ${data.orderId}</p>
-        <p>The refund will appear on your original payment method within 5&ndash;10 business days. If you have questions, <a href="https://accessibility.build/contact">contact us</a>.</p>
+        <p class="muted">Order ID: ${escapeHtml(data.orderId)}</p>
+        <p>The money goes back to your original payment method. The <a href="${SITE}/refund">refund policy</a> gives the timing. If something looks wrong, <a href="${SITE}/contact">write to me through the contact page</a>.</p>
       `,
     }),
   }
 }
 
+/**
+ * The services the practice takes on, in the founder's own words. Used only
+ * by the services intro, which is a marketing email: it is never sent on
+ * sign-up, only to people who can receive marketing (see sendServicesIntroEmail).
+ */
+const SERVICES_INTRO_ITEMS: ReadonlyArray<{ title: string; text: string }> = [
+  {
+    title: 'Accessibility audits',
+    text: 'I test an agreed sample of pages against WCAG by hand and with automated tools. Each finding has steps to reproduce it, who it affects, the criterion it fails and how to fix it. The report says what was not tested.',
+  },
+  {
+    title: 'Remediation',
+    text: 'Code-level fixes for the findings we agree on: semantics, focus, forms, interaction patterns, content and reusable components, in the technologies named in the scope.',
+  },
+  {
+    title: 'Team training',
+    text: 'Hands-on workshops for design, engineering, QA, content and product teams, with examples and materials matched to the learning goals we agree.',
+  },
+  {
+    title: 'Design reviews',
+    text: 'I review agreed wireframes, mockups, components and design-system patterns before they are built, and return annotated findings with practical alternatives.',
+  },
+  {
+    title: 'User testing with disabled people',
+    text: 'When it is in scope, I recruit and support disabled participants: the tasks, consent, accommodations, observation and a written synthesis of what they found.',
+  },
+  {
+    title: 'Statements, ACRs and VPATs',
+    text: 'Accessibility statements, remediation plans, and ACR or VPAT&reg; support, each based on documented evidence and stating its limitations.',
+  },
+]
+
 export function renderServicesIntroEmail(data: {
   firstName?: string | null
+  unsubscribeUrl: string
 }): { subject: string; html: string } {
-  const name = data.firstName || 'there'
+  const services = SERVICES_INTRO_ITEMS.map(
+    (service) => `
+    <div class="card">
+      <h2>${service.title}</h2>
+      <p>${service.text}</p>
+    </div>`
+  ).join('\n')
 
   return {
-    subject: `Quick question, ${name} — is your site actually accessible?`,
+    subject: 'The accessibility work I take on, and how I scope it',
     html: marketingLayout({
-      preheader: 'Founder-led accessibility services with published scope and evidence.',
+      preheader: 'Audits, remediation, training and documentation, each with a written scope and price.',
+      reason: REASON_CAMPAIGN,
+      unsubscribeUrl: data.unsubscribeUrl,
       body: `
     <div class="hero">
-      <h1>You have the tools.<br/>Here is the professional support behind them.</h1>
-      <p class="subtitle">Founder-led audits, remediation, training, and documentation.</p>
+      <h1>The work I take on beyond the tools</h1>
+      <p class="subtitle">Audits, remediation, training and documentation.</p>
     </div>
 
     <div class="card card-accent">
-      <p>Hey ${name},</p>
-      <p>Welcome. Accessibility.build combines practical tools with professional services led directly by founder Khushwant Parihar.</p>
-      <p>Every engagement starts with a written scope covering the product sample, standards, environments, deliverables, limitations, schedule, and price.</p>
-      <p>Here is the work you can commission:</p>
+      <p>${greetingFor(data.firstName)}</p>
+      <p>I am ${escapeHtml(SENDER_NAME)}. I run Accessibility.build and I lead every client engagement myself.</p>
+      <p>Each one starts with a written scope: the pages or screens sampled, the standard, the test environments, the deliverables, the limitations, the schedule and the price.</p>
+      <p>This is the work you can commission:</p>
     </div>
-
-    <div class="services-grid">
-      <div class="card">
-        <div class="service-row">
-          <div class="service-icon"><span>&#128269;</span></div>
-          <div class="service-text">
-            <h3>Accessibility Audits</h3>
-            <p>Manual and automated WCAG evaluation across an agreed sample, with reproducible evidence, user impact, criterion mapping, remediation guidance, and documented limitations.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="service-row">
-          <div class="service-icon"><span>&#128736;</span></div>
-          <div class="service-text">
-            <h3>Remediation &amp; Fixes</h3>
-            <p>Scoped code-level support for agreed findings, including semantics, focus, forms, interaction patterns, content, and reusable components in the technologies named in the engagement.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="service-row">
-          <div class="service-icon"><span>&#127891;</span></div>
-          <div class="service-text">
-            <h3>Team Training</h3>
-            <p>Hands-on, role-specific workshops for design, engineering, QA, content, and product participants, with examples and materials matched to the agreed learning goals.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="service-row">
-          <div class="service-icon"><span>&#127912;</span></div>
-          <div class="service-text">
-            <h3>Design Reviews</h3>
-            <p>Review agreed wireframes, mockups, components, and design-system patterns before implementation, with annotated findings and practical alternatives.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="service-row">
-          <div class="service-icon"><span>&#129489;</span></div>
-          <div class="service-text">
-            <h3>User Testing with Real People</h3>
-            <p>When included in scope, recruit and support disabled participants for agreed tasks, consent, accommodations, observation, and findings synthesis.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="service-row">
-          <div class="service-icon"><span>&#128203;</span></div>
-          <div class="service-text">
-            <h3>Compliance Docs &amp; VPATs</h3>
-            <p>Prepare accessibility statements, remediation plans, and ACR or VPAT&reg; support based on documented evidence, ownership, limitations, and review responsibilities.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="stats-row">
-      <div class="stat">
-        <strong>Founder-led</strong>
-        <span>Accountability</span>
-      </div>
-      <div class="stat">
-        <strong>WCAG 2.2</strong>
-        <span>Standards focus</span>
-      </div>
-      <div class="stat">
-        <strong>Manual + automated</strong>
-        <span>Testing approach</span>
-      </div>
-    </div>
+${services}
 
     <div class="divider"></div>
 
     <div class="cta-section">
-      <p>Share the product, priority workflows, target standard, and deadline.<br/>You will receive a scoped recommendation rather than an open-ended estimate.</p>
-      <a href="https://accessibility.build/contact" class="cta-btn">Discuss the scope</a>
+      <p>Tell me the product, the workflows that matter most, the standard you need to meet and your deadline. I reply ${escapeHtml(REPLY_TIME)} with a scoped recommendation.</p>
+      <a href="${SITE}/contact" class="cta-btn">Send me a project enquiry</a>
     </div>
 
-    <div class="card" style="text-align:center; margin-top: 16px;">
-      <p style="margin:0; font-size:13px; color:#94a3b8;">Khushwant Parihar, founder of Accessibility.build. <a href="https://accessibility.build/authors/khushwant-parihar">Review the professional profile &rarr;</a></p>
+    <div class="card">
+      <p>${escapeHtml(SENDER_NAME)}, founder of Accessibility.build. <a href="${SITE}/authors/khushwant-parihar">Read my professional profile</a></p>
     </div>
       `,
     }),
@@ -402,19 +407,21 @@ export function renderServicesIntroEmail(data: {
 
 export function renderNewsletterWelcomeEmail(data: {
   firstName?: string | null
+  unsubscribeUrl: string
 }): { subject: string; html: string } {
-  const greeting = data.firstName ? `Hi ${data.firstName},` : 'Hi there,'
-
   return {
     subject: 'You are subscribed to Accessibility.build updates',
     html: emailLayout({
-      preheader: 'You are in. We will send practical accessibility updates.',
+      preheader: 'Your subscription is confirmed. Here is what I send and how to stop it.',
+      reason: REASON_SUBSCRIBED,
+      unsubscribeUrl: data.unsubscribeUrl,
       body: `
-        <h1>Thanks for subscribing</h1>
-        <p>${greeting}</p>
-        <p>You are now subscribed to Accessibility.build email updates.</p>
-        <p>We share practical accessibility insights, WCAG updates, and product announcements you can use right away.</p>
-        <p><a href="https://accessibility.build/blog">Read recent accessibility guides &rarr;</a></p>
+        <h1>You are subscribed</h1>
+        <p>${greetingFor(data.firstName)}</p>
+        <p>Thanks for confirming your address. I am ${escapeHtml(SENDER_NAME)} and I run Accessibility.build.</p>
+        <p>I send an email when there is something new worth your time: a piece of original research, a change to WCAG or to accessibility law, or a new tool or guide on the site. There is no fixed schedule.</p>
+        <p>Until then, the <a href="${SITE}/research">research reports</a> and the <a href="${SITE}/blog">blog</a> have what I have published so far.</p>
+        <p class="muted">The footer of this email, and of every one that follows, has an unsubscribe link.</p>
       `,
     }),
   }
@@ -428,12 +435,13 @@ export function renderNewsletterConfirmEmail(data: {
   return {
     subject: 'Confirm your Accessibility.build subscription',
     html: emailLayout({
-      preheader: 'One click to confirm. If you did not ask for this, ignore it.',
+      preheader: 'Confirm your address to start getting updates. If you did not ask for this, ignore it.',
+      reason: 'You are getting this email because this address was entered in the newsletter form on Accessibility.build.',
       body: `
         <h1>Confirm your subscription</h1>
-        <p>Someone, hopefully you, asked to get Accessibility.build email updates at this address.</p>
-        <p><a href="${url}">Confirm my subscription &rarr;</a></p>
-        <p>If you did not ask for this, ignore this email. You will not be added to the list and we will not email you again.</p>
+        <p>Someone, hopefully you, entered this address in the newsletter form on Accessibility.build.</p>
+        <p><a href="${url}">Confirm my subscription</a></p>
+        <p>The link works for seven days. If you did not ask for this, ignore this email and you will not be added to the list.</p>
       `,
     }),
   }
@@ -447,9 +455,9 @@ export function renderMarketingCampaignEmail(data: {
   body: string
   ctaLabel?: string
   ctaUrl?: string
+  unsubscribeUrl: string
 }): { subject: string; html: string } {
   const heading = data.heading?.trim() || data.subject
-  const greetingName = data.firstName?.trim() || 'there'
   const bodyHtml = renderPlainTextAsHtmlParagraphs(data.body)
   const preheader = data.preheader?.trim() || data.subject
   const ctaHtml =
@@ -466,18 +474,110 @@ export function renderMarketingCampaignEmail(data: {
     subject: data.subject,
     html: marketingLayout({
       preheader: escapeHtml(preheader),
+      reason: REASON_CAMPAIGN,
+      unsubscribeUrl: data.unsubscribeUrl,
       body: `
     <div class="hero">
       <h1>${escapeHtml(heading)}</h1>
-      <p class="subtitle">From Khushwant Parihar at Accessibility.build</p>
+      <p class="subtitle">From ${escapeHtml(SENDER_NAME)} at Accessibility.build</p>
     </div>
 
     <div class="card card-accent">
-      <p>Hi ${escapeHtml(greetingName)},</p>
+      <p>${greetingFor(data.firstName)}</p>
       ${bodyHtml}
     </div>
     ${ctaHtml}
       `,
     }),
+  }
+}
+
+/**
+ * Confirms that a contact form message arrived and says when to expect a
+ * reply. Nothing else: no pitch, no links.
+ */
+export function renderEnquiryAcknowledgementEmail(data: {
+  name: string
+  topic: string
+}): { subject: string; html: string; text: string } {
+  const name = data.name.trim()
+  const topic = data.topic.trim()
+  const greeting = name ? `Hi ${name},` : 'Hi,'
+  const arrived = topic ? `Your message about ${topic} reached me.` : 'Your message reached me.'
+  const reply = `I reply ${REPLY_TIME}.`
+
+  return {
+    subject: 'I have your message',
+    html: emailLayout({
+      preheader: `${escapeHtml(arrived)} ${escapeHtml(reply)}`,
+      reason: 'You are getting this email because you sent a message through Accessibility.build.',
+      body: `
+        <h1>I have your message</h1>
+        <p>${escapeHtml(greeting)}</p>
+        <p>${escapeHtml(arrived)}</p>
+        <p>${escapeHtml(reply)}</p>
+        <p>${escapeHtml(SENDER_NAME)}<br />Accessibility.build</p>
+      `,
+    }),
+    text: [greeting, '', arrived, reply, '', SENDER_NAME, 'Accessibility.build'].join('\n'),
+  }
+}
+
+/** The visitor's own copy of the scan result they unlocked with their email address. */
+export function renderScanReportLinkEmail(data: {
+  domain: string
+  reportUrl: string
+  findingCount: number
+}): { subject: string; html: string; text: string } {
+  const domain = data.domain.trim()
+  const count = Math.max(0, Math.trunc(data.findingCount))
+  const found =
+    count === 0
+      ? 'The scan recorded no findings on that page.'
+      : `The scan recorded ${count.toLocaleString('en-US')} ${count === 1 ? 'finding' : 'findings'} on that page.`
+  const limits =
+    'An automated scan checks only part of WCAG, so this result does not show that the page is free of barriers.'
+  // The same two things the unlock form says before the address is entered.
+  const noList = 'I read each scan request myself and may reply once with a short fix plan. I have not added your address to a newsletter.'
+
+  return {
+    subject: `Your accessibility scan of ${domain}`,
+    html: emailLayout({
+      preheader: escapeHtml(found),
+      reason: 'You are getting this email because you entered this address to see a full scan result on Accessibility.build.',
+      body: `
+        <h1>Your scan of ${escapeHtml(domain)}</h1>
+        <p>You asked for every finding from the free accessibility scan of ${escapeHtml(domain)}. ${escapeHtml(found)}</p>
+        <p><a href="${escapeHtml(data.reportUrl)}">Open the full scan result for ${escapeHtml(domain)}</a></p>
+        <p>${escapeHtml(limits)}</p>
+        <p class="muted">${escapeHtml(noList)}</p>
+        <p>${escapeHtml(SENDER_NAME)}<br />Accessibility.build</p>
+      `,
+    }),
+    text: [
+      `You asked for every finding from the free accessibility scan of ${domain}. ${found}`,
+      '',
+      `Open the full scan result: ${data.reportUrl}`,
+      '',
+      limits,
+      noList,
+      '',
+      SENDER_NAME,
+      'Accessibility.build',
+    ].join('\n'),
+  }
+}
+
+/** A plain-text note to the owner. Text only, so nothing in a webhook payload can render as markup. */
+export function renderOwnerAlertEmail(data: {
+  subject: string
+  lines: string[]
+}): { subject: string; text: string } {
+  const subject = data.subject.replace(/\s+/g, ' ').trim() || 'Something needs a look'
+  const lines = data.lines.map((line) => line.trimEnd()).filter((line, index, all) => line || all[index - 1])
+
+  return {
+    subject: `[Accessibility.build] ${subject}`.slice(0, 200),
+    text: [...(lines.length ? lines : ['No details were given.']), '', 'Sent by the Accessibility.build server.'].join('\n'),
   }
 }

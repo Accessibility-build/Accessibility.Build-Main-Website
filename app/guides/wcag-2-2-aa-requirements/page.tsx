@@ -11,6 +11,13 @@ import { wcagCriteria, type SuccessCriterion } from "@/lib/wcag-data"
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { getWcagVersionRows } from "@/lib/data/wcag-version-by-law"
+import { EN_301_549_V4_CITATION } from "@/lib/data/en-301-549-citation"
+
+// The European Accessibility Act row of the shared "WCAG version by law" table.
+// Its note follows the Official Journal citation status of EN 301 549 V4.1.1.
+const eaaVersionRow = getWcagVersionRows(["eu-eaa"])[0]
 
 const pageTitle = "WCAG 2.2 AA Requirements: All 55 Criteria Checklist"
 const pageDescription =
@@ -139,12 +146,12 @@ const faqs = [
   {
     question: "Do U.S. laws require WCAG 2.2 AA or WCAG 2.1 AA?",
     answer:
-      "Current U.S. regulations cite WCAG 2.1 AA (the DOJ ADA Title II rule) or WCAG 2.0 AA (Section 508); the EU's EN 301 549 also references 2.1 AA. No major law names 2.2 yet. But WCAG 2.2 is backwards compatible — conforming to 2.2 AA automatically satisfies 2.1 AA — so targeting 2.2 AA meets every current legal reference while future-proofing you for when standards bodies update their citations. There is no scenario where meeting 2.2 AA leaves you short of a 2.1 AA obligation.",
+      "Current U.S. regulations cite WCAG 2.1 AA (the DOJ ADA Title II rule) or WCAG 2.0 AA (Section 508); the EU's EN 301 549 V3.2.1 also references 2.1 AA. No U.S. federal rule names 2.2 yet. But WCAG 2.2 is backwards compatible: conforming to 2.2 AA automatically satisfies 2.1 AA, so targeting 2.2 AA meets every current legal reference and is already done when standards bodies update their citations. There is no scenario where meeting 2.2 AA leaves you short of a 2.1 AA obligation.",
   },
   {
     question: "How do I verify WCAG 2.2 AA conformance?",
     answer:
-      "Combine three methods. First, automated scanning catches machine-detectable failures like missing alt text, contrast issues, and unlabeled form fields — typically 30-40% of real issues. Second, manual testing covers what automation cannot: keyboard-only navigation, screen reader output, focus order, and reflow. Third, work criterion by criterion through a structured checklist so nothing is skipped. For high-stakes conformance claims (legal exposure, procurement, VPAT/ACR documentation), commission a professional audit that tests representative pages against all 55 criteria and documents the evidence.",
+      `Combine three methods. First, automated scanning catches machine-detectable failures like missing alt text, contrast issues, and unlabeled form fields. That is only part of the picture: in our four-tool benchmark each checker found ${AUTOMATED_COVERAGE.benchmarkRange} of ${AUTOMATED_COVERAGE.benchmarkSeededDefects} seeded defects. Second, manual testing covers what automation cannot: keyboard-only navigation, screen reader output, focus order, and reflow. Third, work criterion by criterion through a structured checklist so nothing is skipped. For high-stakes conformance claims (legal exposure, procurement, VPAT/ACR documentation), commission a professional audit that tests representative pages against all ${totalCount} criteria and documents the evidence.`,
   },
   {
     question: "Does every page of my site need to meet all 55 criteria?",
@@ -449,15 +456,18 @@ export default function Wcag22AaRequirementsPage() {
               </li>
               <li>
                 <strong>European Accessibility Act / EN 301 549 (EU):</strong>{" "}
-                the harmonized standard maps to WCAG 2.1 AA and applies to
-                private-sector products and services sold in the EU.
+                the Act applies to private-sector products and services sold
+                in the EU. {eaaVersionRow.note}
               </li>
             </ul>
             <p>
-              All of these cite WCAG 2.0 or 2.1 today, and WCAG 2.2 AA
-              conformance satisfies them all — WCAG versions are backwards
-              compatible, so meeting the 2.2 AA list above automatically meets
-              the older references. Meeting WCAG 2.2 AA is therefore the single
+              {EN_301_549_V4_CITATION.cited
+                ? "These cite WCAG 2.0, 2.1 or 2.2,"
+                : "All of these cite WCAG 2.0 or 2.1 today,"}{" "}
+              and WCAG 2.2 AA conformance satisfies them all. WCAG versions
+              are backwards compatible, so meeting the 2.2 AA list above
+              automatically meets the older references (
+              <Link href="/compliance">which version each law names</Link>). Meeting WCAG 2.2 AA is therefore the single
               target that covers current U.S. and EU obligations and the ones
               coming next. (The next generation,{" "}
               <Link href="/wcag-3">WCAG 3.0</Link>, is still years away and will
@@ -584,7 +594,7 @@ export default function Wcag22AaRequirementsPage() {
         </article>
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/guides/wcag-2-2-aa-requirements"
             content="WCAG 2.2 AA requirements checklist conformance success criteria level A level AA POUR perceivable operable understandable robust compliance audit legal standard"
             maxItems={6}
           />

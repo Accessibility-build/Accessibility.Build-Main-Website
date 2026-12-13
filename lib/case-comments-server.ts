@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import type { CaseComment } from "@/lib/db/schema"
 import type { PublicComment } from "@/lib/case-comments"
+import { getClientIp } from "@/lib/client-ip"
 
 // Server-only helpers for case study comments. Kept apart from
 // lib/case-comments.ts because these pull in Node built-ins and database types
@@ -28,11 +29,9 @@ export function hashIp(ip: string | null | undefined): string | null {
   return createHash("sha256").update(`${secret}:${ip}`).digest("hex").slice(0, 32)
 }
 
-/** Best-effort client IP from the proxy headers Vercel sets. */
+/** The visitor's IP from the headers Vercel sets. One rule for the whole site: lib/client-ip.ts. */
 export function clientIpFrom(headers: Headers): string | null {
-  const forwarded = headers.get("x-forwarded-for")
-  if (forwarded) return forwarded.split(",")[0]?.trim() || null
-  return headers.get("x-real-ip")
+  return getClientIp(headers)
 }
 
 /** Clerk user ids belonging to the site owner, for the "author" badge. */

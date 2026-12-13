@@ -34,7 +34,7 @@ const subscribeRateLimit = createRateLimit({
 })
 
 const CHECK_INBOX_MESSAGE =
-  'Check your inbox: we have sent a link to confirm your subscription. If you are already subscribed, there is nothing more to do.'
+  'Check your inbox: I have sent a link to confirm your subscription. If you are already subscribed, there is nothing more to do.'
 
 /** Same response a real signup gets, so bots learn nothing from being dropped. */
 function checkInboxResponse() {
@@ -134,7 +134,10 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    sendNewsletterConfirmEmail({
+    // Not awaited, so a real signup answers as fast as a dropped bot does. The
+    // email service hands the send to after(), which keeps the function alive
+    // until Resend has answered.
+    void sendNewsletterConfirmEmail({
       type: 'newsletter_confirm',
       recipient: { email },
       confirmUrl: `${SITE_URL}/newsletter/confirm?token=${encodeURIComponent(token)}`,

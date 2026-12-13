@@ -64,7 +64,7 @@ const breadcrumbs = [
   { name: "Overlay Detector", url: "https://accessibility.build/tools/overlay-detector" },
 ]
 
-// Keep in step with OVERLAY_VENDORS in app/api/tools/overlay-detector/route.ts.
+// Keep in step with OVERLAY_VENDORS in lib/overlay-vendors.ts.
 const VENDOR_COUNT = 10
 
 const evidence = [
@@ -163,9 +163,10 @@ export default function OverlayDetectorPage() {
         {/* Hero Section */}
         <section className="pt-12 pb-6 px-4 sm:px-6">
           <div className="container mx-auto max-w-4xl text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-red-500/10 border border-amber-200/50 dark:border-amber-800/50 mb-6">
-              <Shield className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-              <span className="text-sm font-medium text-amber-700 dark:text-amber-300">Free Tool &bull; {VENDOR_COUNT} Vendors &bull; No Sign-up Required</span>
+            {/* amber-900 on this tinted pill is above 7:1 (amber-700 measured 4.45:1, under AA for small text). */}
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-red-500/10 border border-amber-300 dark:border-amber-800/50 mb-6">
+              <Shield className="h-4 w-4 text-amber-800 dark:text-amber-400" aria-hidden="true" />
+              <span className="text-sm font-medium text-amber-900 dark:text-amber-200">Free Tool &bull; {VENDOR_COUNT} Vendors &bull; No Sign-up Required</span>
             </div>
 
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
@@ -295,7 +296,9 @@ export default function OverlayDetectorPage() {
               ].map((item, index) => (
                 <div key={index} className="relative">
                   <div className="text-center">
-                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-amber-500 to-red-500 text-white text-2xl font-bold mb-4">
+                    {/* White on amber-700 is 5.0:1 and on red-700 6.5:1; amber-500 to red-500 measured 2.97:1. */}
+                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-amber-700 to-red-700 text-white text-2xl font-bold mb-4">
+                      <span className="sr-only">Step </span>
                       {item.step}
                     </div>
                     <h3 className="text-xl font-semibold mb-2">{item.title}</h3>
@@ -384,11 +387,13 @@ export default function OverlayDetectorPage() {
           <div className="container mx-auto max-w-4xl text-center">
             <Link
               href="/guides/accessibility-overlays"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gradient-to-r from-amber-500 to-red-500 text-white font-medium hover:from-amber-600 hover:to-red-600 transition-all"
+              // White on amber-700 is 5.0:1 and on red-700 6.5:1, and every point between is higher than
+              // the amber end. The amber-500 to red-500 gradient measured 2.92:1.
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gradient-to-r from-amber-700 to-red-700 text-white font-medium hover:from-amber-800 hover:to-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2 dark:focus-visible:ring-amber-300 dark:focus-visible:ring-offset-slate-950 transition-colors motion-reduce:transition-none"
             >
-              <Globe className="h-5 w-5" />
+              <Globe className="h-5 w-5" aria-hidden="true" />
               Learn more about why overlays fail and what to do instead
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </section>
@@ -403,7 +408,7 @@ export default function OverlayDetectorPage() {
         {/* Related Content */}
         <section className="pb-12 px-4 sm:px-6">
           <div className="container mx-auto max-w-4xl">
-            <RelatedContent
+            <RelatedContent excludeUrl="/tools/overlay-detector"
               content="accessibility overlay audit compliance"
               title="Related Tools & Resources"
               maxItems={3}

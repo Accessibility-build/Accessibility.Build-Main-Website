@@ -339,7 +339,7 @@ export default function AccessibilitySalaryPage() {
                   { key: "byDisability", label: "By disability status" },
               ]}
             />
-            <RelatedContent
+            <RelatedContent excludeUrl="/research/accessibility-salary"
               content="accessibility salary career jobs digital accessibility professional experience remote work certification audit screen reader testing"
               maxItems={3}
             />

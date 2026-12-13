@@ -6,6 +6,21 @@ export type EmailType =
   | 'marketing_campaign'
   | 'purchase_confirmation'
   | 'refund_notification'
+  | 'enquiry_acknowledgement'
+  | 'scan_report_link'
+  | 'owner_alert'
+
+/**
+ * Marketing email carries an unsubscribe link and the List-Unsubscribe
+ * headers, and is never sent to an address that unsubscribed. Everything else
+ * is transactional: it answers something the recipient did and carries no
+ * marketing content.
+ */
+export const MARKETING_EMAIL_TYPES: readonly EmailType[] = [
+  'services_intro',
+  'newsletter_welcome',
+  'marketing_campaign',
+]
 
 export interface EmailRecipient {
   email: string
@@ -17,6 +32,8 @@ export interface WelcomeEmailData {
   type: 'welcome'
   recipient: EmailRecipient
   credits: number
+  /** Clerk user id. Keys the send so a redelivered webhook cannot deliver twice. */
+  userId?: string
 }
 
 export interface PurchaseConfirmationEmailData {
@@ -40,6 +57,8 @@ export interface NewsletterWelcomeEmailData {
   type: 'newsletter_welcome'
   recipient: EmailRecipient
   source: 'footer' | 'blog' | 'other'
+  /** Changes per confirmation, so subscribing again later is not treated as a duplicate. */
+  nonce?: string
 }
 
 export interface NewsletterConfirmEmailData {
@@ -73,6 +92,29 @@ export interface RefundNotificationEmailData {
   remainingBalance: number
 }
 
+/** Confirms that a contact form message arrived. */
+export interface EnquiryAcknowledgementData {
+  to: string
+  name: string
+  topic: string
+  /** The id of the stored enquiry, when there is one. Stops a retried request sending a second copy. */
+  reference?: string
+}
+
+/** The visitor's own copy of the scan result they unlocked. */
+export interface ScanReportLinkData {
+  to: string
+  domain: string
+  reportUrl: string
+  findingCount: number
+}
+
+/** A plain-text note to the owner about a billing or webhook problem. */
+export interface OwnerAlertData {
+  subject: string
+  lines: string[]
+}
+
 export type TransactionalEmailData =
   | WelcomeEmailData
   | ServicesIntroEmailData
@@ -86,4 +128,8 @@ export interface EmailSendResult {
   success: boolean
   resendId?: string
   error?: string
+  /** Resend's error name, or one of ours such as "email_disabled" or "suppressed". */
+  errorCode?: string
+  /** True when nothing was sent on purpose: the address unsubscribed or cannot receive mail. */
+  skipped?: boolean
 }

@@ -1,4 +1,10 @@
+/**
+ * Limits here are counted in memory, so every serverless instance keeps its own count and a visitor
+ * whose requests land on several instances can go past them. The durable layer is a Vercel Firewall
+ * rate limit rule on the same routes; treat these limiters as a brake on bursts, not as a quota.
+ */
 import { NextRequest, NextResponse } from 'next/server'
+import { getClientIp, type HeaderReader } from './client-ip'
 
 // In-memory rate limiting store (no Redis needed)
 interface RateLimitEntry {
@@ -12,11 +18,13 @@ class MemoryRateLimitStore {
 
   constructor(windowMs: number = 60 * 60 * 1000) { // Default 1 hour
     this.windowMs = windowMs
-    
+
     // Clean up expired entries every 5 minutes
-    setInterval(() => {
+    const sweep = setInterval(() => {
       this.cleanup()
-    }, 5 * 60 * 1000)
+    }, 5 * 60 * 1000) as unknown as { unref?: () => void }
+    // The sweep must never be the reason a script or a finishing function stays alive.
+    sweep.unref?.()
   }
 
   async increment(key: string): Promise<{ totalHits: number; timeToExpire?: number }> {
@@ -61,21 +69,47 @@ const generalStore = new MemoryRateLimitStore(60 * 60 * 1000) // 1 hour
 const auditStore = new MemoryRateLimitStore(60 * 60 * 1000) // 1 hour
 const creditStore = new MemoryRateLimitStore(60 * 60 * 1000) // 1 hour
 
+/** What a route knows about the caller beyond the request itself. */
+export interface RateLimitContext {
+  /** The signed-in user's id. With it the limit follows the user, not the address they share with others. */
+  userId?: string | null
+}
+
+/** A NextRequest, a Request, or `{ headers: await headers() }` inside a server action. */
+export interface RateLimitRequest {
+  headers: HeaderReader
+}
+
+/** Resolves to a 429 response when the caller is over the limit, or null to let the request through. */
+export type RateLimiter = (req: RateLimitRequest, context?: RateLimitContext) => Promise<NextResponse | null>
+
+function describeWindow(windowMs: number): string {
+  const minutes = Math.round(windowMs / 60_000)
+  if (minutes === 60) return 'hour'
+  if (minutes % 60 === 0) return `${minutes / 60} hours`
+  return minutes === 1 ? 'minute' : `${minutes} minutes`
+}
+
 // Create rate limiter function
 export const createRateLimit = (options: {
   max: number
   windowMs: number
   message?: string
-  keyGenerator?: (req: NextRequest) => string
+  /** Receives whatever the route passed to the limiter, plus its context. */
+  keyGenerator?: (req: NextRequest, context?: RateLimitContext) => string
   store?: MemoryRateLimitStore
-}) => {
+  /** If counting itself fails: 'allow' (the default) lets the request through, 'block' answers 503. */
+  onError?: 'allow' | 'block'
+}): RateLimiter => {
   const store = options.store || new MemoryRateLimitStore(options.windowMs)
-  
-  return async (req: NextRequest): Promise<NextResponse | null> => {
-    const key = options.keyGenerator 
-      ? options.keyGenerator(req)
-      : getClientIdentifier(req)
-    
+
+  return async (req: RateLimitRequest, context?: RateLimitContext): Promise<NextResponse | null> => {
+    const key = options.keyGenerator
+      ? options.keyGenerator(req as NextRequest, context)
+      : context?.userId
+        ? `user:${context.userId}`
+        : getClientIdentifier(req)
+
     try {
       const { totalHits, timeToExpire } = await store.increment(key)
       
@@ -89,7 +123,7 @@ export const createRateLimit = (options: {
         return new NextResponse(
           JSON.stringify({
             error: 'Rate limit exceeded',
-            message: options.message || `Too many requests. Limit: ${options.max} per hour.`,
+            message: options.message || `Too many requests. Limit: ${options.max} per ${describeWindow(options.windowMs)}.`,
             retryAfter: timeToExpire
           }),
           {
@@ -106,6 +140,15 @@ export const createRateLimit = (options: {
       return null // Allow request to proceed
     } catch (error) {
       console.error('Rate limiting error:', error)
+      if (options.onError === 'block') {
+        return new NextResponse(
+          JSON.stringify({
+            error: 'Rate limit unavailable',
+            message: 'We could not check the request limit just now. Please try again in a moment.'
+          }),
+          { status: 503, headers: { 'Content-Type': 'application/json', 'Retry-After': '30' } }
+        )
+      }
       return null // Allow request on error (fail open)
     }
   }
@@ -124,8 +167,8 @@ export const auditRateLimit = createRateLimit({
   windowMs: 60 * 60 * 1000,
   message: 'Too many audit requests. Limit: 10 audits per hour.',
   store: auditStore,
-  keyGenerator: (req) => {
-    const userId = getUserId(req)
+  keyGenerator: (req, context) => {
+    const userId = context?.userId || getUserId(req)
     return userId ? `audit:${userId}` : getClientIdentifier(req)
   }
 })
@@ -135,8 +178,8 @@ export const creditSystemRateLimit = createRateLimit({
   windowMs: 60 * 60 * 1000,
   message: 'Too many credit system requests.',
   store: creditStore,
-  keyGenerator: (req) => {
-    const userId = getUserId(req)
+  keyGenerator: (req, context) => {
+    const userId = context?.userId || getUserId(req)
     return userId ? `credits:${userId}` : getClientIdentifier(req)
   }
 })
@@ -148,22 +191,64 @@ export const aiAnalysisRateLimit = createRateLimit({
   store: generalStore
 })
 
+// ---------------------------------------------------------------------------
+// Presets for routes to adopt
+//
+// Each call makes a limiter with its own counter, so create it once at module scope:
+//   const rateLimit = aiToolRateLimit()
+//   const limited = await rateLimit(request, { userId })   // userId: the Clerk id, or omit it
+//   if (limited) return limited
+// A signed-in caller is limited as that user; anyone else by the address Vercel reports. Unlike
+// createRateLimit's default, these refuse the request (503) if the count itself fails.
+// ---------------------------------------------------------------------------
+
+const MINUTE = 60 * 1000
+const HOUR = 60 * MINUTE
+
+function preset(max: number, windowMs: number, message: string): RateLimiter {
+  return createRateLimit({ max, windowMs, message, onError: 'block' })
+}
+
+/**
+ * Routes that call a paid model: alt text, audit helper, code generator. Credits and the free
+ * trial allowance are the real cap; this stops a burst from one caller.
+ */
+export function aiToolRateLimit(max = 30, windowMs = 10 * MINUTE): RateLimiter {
+  return preset(max, windowMs, `You have made ${max} requests in the last ${describeWindow(windowMs)}. Please wait a few minutes and try again.`)
+}
+
+/** Routes that fetch someone else's page without a browser: heading analyzer, statement checker, scope checker. */
+export function fetchToolRateLimit(max = 30, windowMs = HOUR): RateLimiter {
+  return preset(max, windowMs, `You have run this check ${max} times in the last ${describeWindow(windowMs)}. Please wait a while and try again.`)
+}
+
+/**
+ * Routes that launch headless Chrome: URL auditor, mobile checker, alt text checker and the other
+ * rendered-page tools. The same default as urlToolRateLimit in lib/render/route.ts.
+ */
+export function crawlToolRateLimit(max = 15, windowMs = HOUR): RateLimiter {
+  return preset(max, windowMs, `You have run this check ${max} times in the last ${describeWindow(windowMs)}. Please wait a while and try again.`)
+}
+
+/**
+ * Billing funnel event, billing portal and checkout routes. The default suits event tracking; pass
+ * a lower max where each request creates a checkout session (app/api/checkout uses 12).
+ */
+export function billingEventRateLimit(max = 60, windowMs = 15 * MINUTE): RateLimiter {
+  return preset(max, windowMs, 'Too many billing requests. Please try again in a few minutes.')
+}
+
 // Helper functions
-function getClientIdentifier(req: NextRequest): string {
+function getClientIdentifier(req: RateLimitRequest): string {
   // Try to get user ID first, then fall back to IP
   const userId = getUserId(req)
   if (userId) return `user:${userId}`
-  
-  // Get IP address with proxy support
-  const forwarded = req.headers.get('x-forwarded-for')
-  const ip = forwarded ? forwarded.split(',')[0].trim() : 
-             req.headers.get('x-real-ip') || 
-             'unknown'
-  
-  return `ip:${ip}`
+
+  // Only the address Vercel reports is used (see lib/client-ip.ts). Requests without one share a bucket.
+  return `ip:${getClientIp(req.headers) ?? 'unknown'}`
 }
 
-function getUserId(req: NextRequest): string | null {
+function getUserId(req: RateLimitRequest): string | null {
   // Extract user ID from Clerk session or authorization header
   const authHeader = req.headers.get('authorization')
   if (authHeader?.startsWith('Bearer ')) {

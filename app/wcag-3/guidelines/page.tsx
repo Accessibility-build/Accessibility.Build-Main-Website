@@ -648,7 +648,7 @@ export default function WCAG3GuidelinesPage() {
 
       {/* Related Content */}
       <section className="container-wide py-12 md:py-16">
-        <RelatedContent content="WCAG 3.0 guidelines categories accessibility standards compliance checklist" maxItems={3} />
+        <RelatedContent excludeUrl="/wcag-3/guidelines" content="WCAG 3.0 guidelines categories accessibility standards compliance checklist" maxItems={3} />
       </section>
     </div>
   )

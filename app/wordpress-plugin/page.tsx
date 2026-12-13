@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 
 export const metadata = createMetadata({
-  title: "Free WordPress Accessibility Monitoring Plugin | Accessibility.build",
+  title: "Free WordPress Accessibility Monitoring Plugin",
   description: "Run local accessibility scans, record guided manual testing sessions, track review dates and changes, and export testing history in WordPress. Completely free.",
   path: "/wordpress-plugin",
   keywords: ["WordPress accessibility plugin", "accessibility monitoring", "axe-core", "manual accessibility testing", "Gutenberg accessibility"],

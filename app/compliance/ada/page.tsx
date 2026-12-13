@@ -5,6 +5,60 @@ import { RelatedContent } from "@/components/seo/related-content"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
 import { KeyFacts } from "@/components/research/key-facts"
+import { SourcesList } from "@/components/compliance/sources-list"
+import { accessibilityLaws } from "@/lib/data/accessibility-laws"
+import { lawsuitSummary } from "@/lib/data/lawsuit-statistics"
+import { FEDERAL_WEBSITE_LAWSUITS, USABLENET_2026_PROJECTION } from "@/lib/data/site-facts"
+import { SHARED_SOURCES, lawSource, rulingSource, siteSource } from "@/lib/data/sources"
+import {
+  DATES as TITLE_II_DATES,
+  SOURCES as TITLE_II_SOURCES,
+  TITLE_II_REVIEWED_ON,
+} from "@/lib/title-ii/data"
+import { wcagCriteria } from "@/lib/wcag-data"
+
+// Figures are read from the site's data files so this page cannot drift from
+// the lawsuit tracker, the laws tracker or the Title II hub.
+const federalCount = FEDERAL_WEBSITE_LAWSUITS.countLabel
+const federalChange = FEDERAL_WEBSITE_LAWSUITS.changePercent
+const filingYear = FEDERAL_WEBSITE_LAWSUITS.year
+
+const titleIII = accessibilityLaws.find((law) => law.id === "ada-title-iii")
+if (!titleIII) throw new Error('ada page: no "ada-title-iii" row in accessibility-laws.ts')
+// The row's penalty text is two sentences: private plaintiffs, then DOJ suits
+// with the inflation-adjusted civil penalty figures (28 CFR 85.5). The page
+// already covers the first, so show the rest, and the whole text if the row is
+// ever rewritten as one sentence.
+const titleIIICivilPenalties =
+  titleIII.penalties.description.split(". ").slice(1).join(". ") || titleIII.penalties.description
+
+// WCAG 2.1 Level A and AA: every A or AA criterion in lib/wcag-data.ts that was
+// not introduced in 2.2, plus 4.1.1 Parsing, which 2.1 has and 2.2 removed (the
+// data file follows 2.2, so it does not list 4.1.1).
+const wcag21AaCount = wcagCriteria.filter((c) => c.level !== "AAA" && c.introduced !== "2.2").length + 1
+
+const sources = [
+  SHARED_SOURCES.titleIIRule,
+  SHARED_SOURCES.titleIIDates,
+  SHARED_SOURCES.titleIIInterimRule,
+  lawSource("ada-title-ii", "DOJ fact sheet on the 2024 Title II web rule (ADA.gov)"),
+  SHARED_SOURCES.hhsInterimRule,
+  SHARED_SOURCES.nfbComplaint,
+  SHARED_SOURCES.dojUnifiedAgenda,
+  lawSource("ada-title-iii", "ADA.gov, introduction to the ADA"),
+  {
+    label: "DOJ, Guidance on Web Accessibility and the ADA (ADA.gov)",
+    href: "https://www.ada.gov/resources/web-guidance/",
+    note: "The 2022 guidance for businesses and governments",
+  },
+  { ...SHARED_SOURCES.seyfarth2025, note: `Source of the ${filingYear} federal filing count` },
+  { ...SHARED_SOURCES.usableNetMidYear2026, note: "Source of the 2026 projection and the share of sued sites running a widget" },
+  rulingSource("accessiBe", "FTC, final order requiring accessiBe to pay $1 million (22 April 2025)"),
+  siteSource("/reference/ada-website-case-law", "ADA website case law by circuit (Accessibility.build)"),
+  siteSource("/cases/gil-v-winn-dixie", "Gil v. Winn-Dixie case study (Accessibility.build)"),
+  SHARED_SOURCES.lawsuitTracker,
+  SHARED_SOURCES.titleIIHub,
+]
 
 const ogTitle = encodeURIComponent("ADA Website Compliance: Requirements & Deadlines")
 
@@ -171,9 +225,9 @@ export default function AdaCompliancePage() {
               <p className="text-slate-400 text-xs mt-1">Courts apply the ADA case by case</p>
             </div>
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/10">
-              <p className="text-slate-400 text-sm font-medium mb-1">2025 Federal Lawsuits</p>
-              <p className="text-2xl md:text-3xl font-bold text-white">3,117</p>
-              <p className="text-slate-400 text-xs mt-1">+27% year over year</p>
+              <p className="text-slate-400 text-sm font-medium mb-1">{filingYear} Federal Lawsuits</p>
+              <p className="text-2xl md:text-3xl font-bold text-white">{federalCount}</p>
+              <p className="text-slate-400 text-xs mt-1">+{federalChange}% year over year</p>
             </div>
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-5 border border-white/10">
               <p className="text-slate-400 text-sm font-medium mb-1">Title III Damages</p>
@@ -189,11 +243,11 @@ export default function AdaCompliancePage() {
         <KeyFacts
           title="ADA web accessibility, the numbers"
           facts={[
-            { value: "26 Apr 2027", label: "Title II deadline for state and local bodies serving 50,000 or more; 26 April 2028 for smaller ones", source: "DOJ interim final rule", sourceHref: "https://www.ada.gov/resources/2024-03-08-web-rule/", asOf: "2026-04-20" },
-            { value: "WCAG 2.1 AA", label: "The technical standard the Title II rule requires; there is no Title III equivalent in regulation", source: "28 CFR Part 35", sourceHref: "https://www.ada.gov/resources/2024-03-08-web-rule/", asOf: "2024-04-24" },
-            { value: "3,117", label: "website accessibility lawsuits filed in US federal courts in 2025, up 27%", source: "Seyfarth Shaw", sourceHref: "/research/accessibility-lawsuits", asOf: "2026-03-01" },
+            { value: "26 Apr 2027", label: `Title II deadline for state and local bodies serving 50,000 or more; ${TITLE_II_DATES.small.label} for smaller ones and special districts`, source: "DOJ interim final rule, 91 FR 20902", sourceHref: TITLE_II_SOURCES.ifr, asOf: "2026-04-20" },
+            { value: "WCAG 2.1 AA", label: "The technical standard the Title II rule requires; there is no Title III equivalent in regulation", source: "28 CFR 35.200", sourceHref: TITLE_II_SOURCES.s35200, asOf: "2024-04-24" },
+            { value: federalCount, label: `website accessibility lawsuits filed in US federal courts in ${filingYear}, up ${federalChange}%`, source: "Seyfarth Shaw", sourceHref: "/research/accessibility-lawsuits", asOf: "2026-03-01" },
             { value: "$0", label: "damages available to a private plaintiff under Title III; injunction and fees only", source: "42 U.S.C. 12188", sourceHref: "/reference/ada-website-case-law", asOf: "2026-09" },
-            { value: "5", label: "circuits that require a connection to a physical place before a website is covered", source: "ADA website case law reference", sourceHref: "/reference/ada-website-case-law", asOf: "2026-09" },
+            { value: "3", label: "circuits (Third, Sixth and Ninth) that require a connection to a physical place before a website is covered", source: "ADA website case law reference", sourceHref: "/reference/ada-website-case-law", asOf: "2026-09" },
             { value: "0", label: "appellate decisions in force holding that websites are outside Title III", source: "The Eleventh Circuit vacated its own in December 2021", sourceHref: "/cases/gil-v-winn-dixie", asOf: "2021-12-28" },
           ]}
         />        <div className="max-w-3xl mx-auto space-y-16">
@@ -220,7 +274,7 @@ export default function AdaCompliancePage() {
               against WCAG. Meeting WCAG 2.1 AA, or the newer WCAG 2.2 AA, is the defensible target for everyone.
             </p>
             <p className="text-slate-700 dark:text-slate-300 mb-4 leading-relaxed">
-              WCAG 2.1 AA has 50 success criteria. These are the ones most often failed, and most often named in
+              WCAG 2.1 AA has {wcag21AaCount} success criteria. These are the ones most often failed, and most often named in
               demand letters:
             </p>
             <ul className="space-y-2 text-slate-700 dark:text-slate-300 leading-relaxed list-disc pl-5 mb-6">
@@ -296,7 +350,8 @@ export default function AdaCompliancePage() {
                 <ul className="space-y-2 text-slate-600 dark:text-slate-400 text-sm leading-relaxed list-disc pl-5">
                   <li>&ldquo;Places of public accommodation&rdquo;: retail, restaurants, hotels, banks, healthcare providers, entertainment venues — regardless of company size.</li>
                   <li><strong>No formal web regulation.</strong> Courts apply the ADA&apos;s general nondiscrimination mandate to websites, and the DOJ has long taken the position that the ADA covers web content.</li>
-                  <li>Remedies are injunctive relief and attorney&apos;s fees — no damages under the ADA itself, which is why state-law claims are frequently attached.</li>
+                  <li>A private plaintiff can get an injunction and attorney&apos;s fees, and no damages under the ADA itself, which is why state-law claims are frequently attached.</li>
+                  <li>{titleIIICivilPenalties}</li>
                 </ul>
               </div>
             </div>
@@ -335,6 +390,20 @@ export default function AdaCompliancePage() {
                 Title II deadline extension guide
               </Link>{" "}
               covers exactly what moved and what did not.
+            </p>
+            <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
+              The extension is being challenged. The National Federation of the Blind sued on
+              21 May 2026 to undo it (
+              <a href={TITLE_II_SOURCES.nfbComplaint} className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                NFB v. DOJ, D. Md. No. 1:26-cv-02007
+              </a>
+              ), and the court had not ruled when we last reviewed the case on{" "}
+              {TITLE_II_REVIEWED_ON}. Until it does, {TITLE_II_DATES.large.label} and{" "}
+              {TITLE_II_DATES.small.label} are the dates in force. The{" "}
+              <Link href="/compliance/title-ii" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                Title II hub
+              </Link>{" "}
+              tracks the case and works out which date applies to you.
             </p>
             <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 rounded-xl p-6 my-6">
               <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
@@ -385,11 +454,25 @@ export default function AdaCompliancePage() {
                 filings, including against online-only businesses.
               </li>
               <li>
-                <strong>Physical-place approach (Eleventh Circuit and similar reasoning elsewhere):</strong>{" "}
-                courts have been more skeptical that a standalone website is itself a public
-                accommodation. The Eleventh Circuit&apos;s <em>Gil v. Winn-Dixie</em> opinion —
-                later vacated as moot, but still influential in reasoning — reflected this narrower
-                view.
+                <strong>No appellate rule (Eleventh Circuit):</strong>{" "}
+                in <em>Gil v. Winn-Dixie</em>, a panel held in April 2021 that Winn-Dixie&apos;s
+                website was not a place of public accommodation, then the court vacated that
+                opinion as moot on 28 December 2021. A vacated opinion binds no one, so the
+                Eleventh Circuit has no controlling decision on websites, although the panel
+                opinion is still often quoted as if it were the rule. Our{" "}
+                <Link href="/cases/gil-v-winn-dixie" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                  Gil v. Winn-Dixie case study
+                </Link>{" "}
+                has the record.
+              </li>
+              <li>
+                <strong>Everywhere else:</strong>{" "}
+                district courts in the Second Circuit are divided, and six circuits have no
+                controlling appellate decision either way. The{" "}
+                <Link href="/reference/ada-website-case-law" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                  case law reference
+                </Link>{" "}
+                lists each circuit.
               </li>
             </ul>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -415,11 +498,24 @@ export default function AdaCompliancePage() {
             </h2>
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
               Website accessibility litigation is high-volume and heavily concentrated. Federal
-              courts saw <strong>3,117 website accessibility lawsuits in 2025</strong> — up 27%
-              year over year — and more than 5,000 cases including state-court filings, with 2026
-              on pace to set another record. E-commerce and retail account for roughly 70% of
-              filings, and a large share of cases come from repeat plaintiffs represented by a
-              small group of law firms. Our{" "}
+              courts saw{" "}
+              <strong>
+                {federalCount} website accessibility lawsuits in {filingYear}
+              </strong>
+              , up {federalChange}% year over year (
+              <a href={FEDERAL_WEBSITE_LAWSUITS.sourceUrl} className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                Seyfarth Shaw
+              </a>
+              ). UsableNet, which also counts New York and California state courts, reported{" "}
+              {FEDERAL_WEBSITE_LAWSUITS.combinedFederalStateLabel} for the same year, and its{" "}
+              <a href={USABLENET_2026_PROJECTION.sourceUrl} className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                mid-year report
+              </a>{" "}
+              projects about {USABLENET_2026_PROJECTION.combinedFilingsLabel} for 2026. The two
+              counts use different scopes and should not be added together. E-commerce and retail
+              account for roughly {lawsuitSummary.mostTargetedIndustryShare}% of filings in
+              UsableNet&apos;s 2025 count, and a large share of cases come from repeat plaintiffs
+              represented by a small group of law firms. Our{" "}
               <Link href="/research/accessibility-lawsuits" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                 accessibility lawsuit tracker
               </Link>{" "}
@@ -539,6 +635,11 @@ export default function AdaCompliancePage() {
             </div>
           </section>
 
+          <SourcesList
+            sources={sources}
+            intro="Dates and citations are read from the site's Title II data, and filing counts from its lawsuit tracker, which hold the primary sources below."
+          />
+
           {/* Disclaimer */}
           <section aria-label="Disclaimer">
             <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
@@ -558,7 +659,7 @@ export default function AdaCompliancePage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/compliance/ada"
           content="ADA website compliance Title II Title III WCAG legal requirements lawsuits demand letters accessibility audit"
           title="Related Resources"
           maxItems={3}

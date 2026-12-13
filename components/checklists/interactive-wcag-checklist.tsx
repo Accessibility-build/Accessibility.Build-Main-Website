@@ -33,7 +33,7 @@ import {
 } from 'lucide-react'
 import { wcagCriteria } from '@/lib/wcag-data'
 import { builtWcagNumbers } from "@/lib/wcag-pages"
-import * as XLSX from 'xlsx'
+// xlsx and jspdf are loaded inside the export handlers, so neither is in the page's first load.
 
 interface CriterionStatus {
   checked: boolean
@@ -61,6 +61,13 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
   const [sortBy, setSortBy] = useState<'number' | 'title' | 'level'>('number')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
   const [isExporting, setIsExporting] = useState(false)
+  // Read out by the role="status" region: export progress and the bulk check actions.
+  const [statusMessage, setStatusMessage] = useState('')
+  const announce = useCallback((message: string) => {
+    // Clear first so the same message is announced again when an action is repeated.
+    setStatusMessage('')
+    window.setTimeout(() => setStatusMessage(message), 50)
+  }, [])
 
   // Guide availability derives from the shared source of truth so new
   // criterion pages are linked automatically.
@@ -194,9 +201,12 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
     )
   }
 
-  const exportToExcel = () => {
+  const exportToExcel = async () => {
+    if (isExporting) return
     setIsExporting(true)
+    announce('Preparing the Excel file')
     try {
+      const XLSX = await import('xlsx')
       const workbook = XLSX.utils.book_new()
 
       // ============================================
@@ -460,9 +470,11 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
 
       const fileName = `WCAG-2.2-Audit-Report-${new Date().toISOString().split('T')[0]}.xlsx`
       XLSX.writeFile(workbook, fileName)
-      
+      announce(`Excel file downloaded: ${fileName}`)
+
     } catch (error) {
       console.error('Error exporting to Excel:', error)
+      announce('The Excel export failed. Please try again.')
       alert('❌ Error exporting to Excel. Please try again or contact support.')
     } finally {
       setIsExporting(false)
@@ -470,7 +482,9 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
   }
 
   const exportToPDF = async () => {
+    if (isExporting) return
     setIsExporting(true)
+    announce('Preparing the PDF file')
     try {
       // Dynamic import to avoid SSR issues
       const [jsPDFModule, { default: autoTable }] = await Promise.all([
@@ -572,9 +586,11 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
 
       const fileName = `WCAG-2.2-Accessibility-Audit-${new Date().toISOString().split('T')[0]}.pdf`
       doc.save(fileName)
-      
+      announce(`PDF file downloaded: ${fileName}`)
+
     } catch (error) {
       console.error('Error exporting to PDF:', error)
+      announce('The PDF export failed. Please try again.')
       alert('❌ Error exporting to PDF. Please check your browser settings and try again.')
     } finally {
       setIsExporting(false)
@@ -590,6 +606,7 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
       }
     })
     setChecklistState(newState)
+    announce(`All ${wcagCriteria.length} criteria checked`)
   }
 
   const uncheckAll = () => {
@@ -601,6 +618,7 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
       }
     })
     setChecklistState(newState)
+    announce(`All ${wcagCriteria.length} criteria unchecked`)
   }
 
   const resetAll = () => {
@@ -625,6 +643,7 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
 
   return (
     <div className="space-y-8">
+      <div role="status" className="sr-only">{statusMessage}</div>
       {/* Enhanced Progress Overview */}
       <Card className="bg-white dark:bg-slate-800/80 backdrop-blur-xl border border-slate-200 dark:border-slate-700/50 shadow-xl overflow-hidden">
         <CardHeader className="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 dark:from-blue-900/30 dark:via-indigo-900/30 dark:to-purple-900/30 border-b border-slate-200 dark:border-slate-700/50">
@@ -632,7 +651,7 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
             <div className="p-2.5 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl shadow-lg">
               <BarChart3 className="w-6 h-6 text-white" />
             </div>
-            <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent font-bold">
+            <span className="font-bold text-slate-900 dark:text-white">
               Progress Overview
             </span>
           </h2>
@@ -704,6 +723,7 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
             <div className="relative group">
               <Search className="absolute left-3.5 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
               <Input
+                aria-label="Search criteria"
                 placeholder="Search criteria..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -790,9 +810,10 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="show-completed"
+                  aria-label={`Show completed (${stats.completed})`}
                   checked={showCompleted}
                   onCheckedChange={(checked) => setShowCompleted(checked === true)}
-                  className="border-emerald-400 dark:border-emerald-500 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
+                  className="border-emerald-700 dark:border-emerald-400 data-[state=checked]:bg-emerald-700 data-[state=checked]:border-emerald-700 dark:data-[state=checked]:bg-emerald-500 dark:data-[state=checked]:border-emerald-500"
                 />
                 <label htmlFor="show-completed" className="text-sm font-medium cursor-pointer text-slate-700 dark:text-slate-200">
                   Show completed ({stats.completed})
@@ -801,9 +822,10 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="show-incomplete"
+                  aria-label={`Show incomplete (${stats.total - stats.completed})`}
                   checked={showIncomplete}
                   onCheckedChange={(checked) => setShowIncomplete(checked === true)}
-                  className="border-amber-400 dark:border-amber-500 data-[state=checked]:bg-amber-500 data-[state=checked]:border-amber-500"
+                  className="border-amber-700 dark:border-amber-400 data-[state=checked]:bg-amber-700 data-[state=checked]:border-amber-700 dark:data-[state=checked]:bg-amber-500 dark:data-[state=checked]:border-amber-500"
                 />
                 <label htmlFor="show-incomplete" className="text-sm font-medium cursor-pointer text-slate-700 dark:text-slate-200">
                   Show incomplete ({stats.total - stats.completed})
@@ -825,8 +847,8 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
                 variant="outline" 
                 size="sm" 
                 onClick={exportToExcel}
-                disabled={isExporting}
-                className="bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 hover:border-emerald-400 dark:hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-300 transition-all"
+                aria-disabled={isExporting}
+                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 hover:border-emerald-400 dark:hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-300 transition-all"
               >
                 <FileSpreadsheet className="w-4 h-4 mr-2" />
                 {isExporting ? 'Exporting...' : 'Excel'}
@@ -835,8 +857,8 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
                 variant="outline" 
                 size="sm" 
                 onClick={exportToPDF}
-                disabled={isExporting}
-                className="bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-700 dark:hover:text-blue-300 transition-all"
+                aria-disabled={isExporting}
+                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60 bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-700 dark:hover:text-blue-300 transition-all"
               >
                 <FileText className="w-4 h-4 mr-2" />
                 {isExporting ? 'Exporting...' : 'PDF'}
@@ -895,7 +917,7 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
                     checked={isChecked}
                     onCheckedChange={() => toggleCriterion(criterion.number)}
                     aria-label={`Mark criterion ${criterion.number} ${criterion.title} as ${isChecked ? 'incomplete' : 'complete'}`}
-                    className="mt-1 border-slate-400 dark:border-slate-500 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500 w-6 h-6"
+                    className="mt-1 border-slate-600 dark:border-slate-400 data-[state=checked]:bg-emerald-700 data-[state=checked]:border-emerald-700 dark:data-[state=checked]:bg-emerald-500 dark:data-[state=checked]:border-emerald-500 w-6 h-6"
                   />
                 </div>
 
@@ -1041,7 +1063,7 @@ const InteractiveWCAGChecklist = ({ initialLevelFilter }: InteractiveWCAGCheckli
                             checked={isChecked}
                             onCheckedChange={() => toggleCriterion(criterion.number)}
                             aria-label={`Mark criterion ${criterion.number} ${criterion.title} as ${isChecked ? 'incomplete' : 'complete'}`}
-                            className="border-slate-400 dark:border-slate-500 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
+                            className="border-slate-600 dark:border-slate-400 data-[state=checked]:bg-emerald-700 data-[state=checked]:border-emerald-700 dark:data-[state=checked]:bg-emerald-500 dark:data-[state=checked]:border-emerald-500"
                           />
                         </td>
                         <td className="p-4 font-mono text-sm font-semibold text-slate-600 dark:text-slate-300">{criterion.number}</td>

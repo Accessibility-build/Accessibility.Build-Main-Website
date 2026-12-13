@@ -1,25 +1,25 @@
 "use server"
 
+import { after } from "next/server"
 import { currentUser } from "@clerk/nextjs/server"
 import {
-  creditTransactions,
   db,
+  prospects,
   users,
   urlAccessibilityAudits,
   auditViolations,
   toolUsage
 } from "@/lib/db"
-import { and, desc, eq, gte, sql } from "drizzle-orm"
+import { and, desc, eq } from "drizzle-orm"
 import OpenAI from "openai"
-import { checkTrialLimit, recordTrialUsage } from "@/lib/trial-usage"
+import { completeTrialUse, releaseTrialUse, reserveTrialUse } from "@/lib/trial-usage"
 import { isBlockedHostname, normalizeHostname } from "@/lib/url-safety"
 import { PublicUrlError } from "@/lib/public-url"
-import { FREE_SCAN_VISIBLE_FINDINGS } from "@/lib/free-scan"
 import { UrlAuditResult, AuditHistory } from '@/lib/url-accessibility-auditor-types'
-import { runAudit } from "@/lib/url-audit/run"
+import { runAudit, type AuditRun } from "@/lib/url-audit/run"
 import { countViolations, scFromTag, scoreFrom } from "@/lib/url-audit/report"
 import type { AiSummary, AuditExtras, AuditFinding, FindingCategory, Impact } from "@/lib/url-audit/types"
-import { v4 as uuidv4 } from 'uuid'
+import { randomUUID } from 'node:crypto'
 import {
   isOpenRouterConfigured,
   isOpenRouterModel,
@@ -27,9 +27,21 @@ import {
 } from "@/lib/openrouter"
 import { hasServerUnlimitedAccess } from "@/lib/unlimited-access-server"
 import { getPostHogClient } from "@/lib/posthog-server"
-import { logFailedToolRun } from "@/lib/credits"
+import { getToolCreditCost, logFailedToolRun, refundCredits, reserveCredits, settleCredits, type CreditReservation } from "@/lib/credits"
+import { isSyntheticEmail } from "@/lib/email/send"
+import { isoDay, saveInboundLead } from "@/app/api/contact/inbound-lead"
+import { isScanId } from "@/lib/tools/auditor-session"
+import { applyFreeScanLock, buildStoredScan, type AuditorResult } from "@/lib/tools/free-scan-store"
+import {
+  emailMatchesScannedDomain,
+  isLeadWorthyScanDomain,
+  signedInScanAlreadyNoted,
+  signedInScanLeadNote,
+  signedInScanLeadScore,
+} from "@/lib/tools/scan-leads"
+import { creditRefusal, trialRefusal, unavailableRefusal, type RefusedRun } from "@/lib/tools/tool-refusals"
 
-const CREDIT_COST = 5
+const TOOL = "url_accessibility_auditor" as const
 const DEFAULT_MODEL = "gpt-4o"
 /** The page segment allows 120 s; the browser work must finish by this point to leave room for the summary and the save. */
 const SCAN_BUDGET_MS = 88_000
@@ -177,27 +189,105 @@ function findingRow(auditId: string, finding: AuditFinding) {
 }
 
 /**
+ * A signed-in audit of a company's site is a lead even though nobody asked to be contacted: one
+ * row per domain in the prospects list (tier "inbound"), with a dated note. Mail providers, free
+ * hosting subdomains, sites people use to try a scanner and this site itself are skipped
+ * (lib/tools/scan-leads.ts). No notification is sent, and nothing here may fail the audit.
+ *
+ * A new row is written with the contact form's helper. A domain that is already a prospect only
+ * gains the note: its contact address is left alone, because this person never offered theirs.
+ */
+async function recordSignedInScanLead(scan: {
+  email: string | null
+  url: URL
+  overallScore: number
+  failingRules: number
+  criticalCount: number
+  seriousCount: number
+}): Promise<void> {
+  try {
+    const email = scan.email?.trim().toLowerCase()
+    const domain = normalizeHostname(scan.url.hostname)
+    if (!email || isSyntheticEmail(email) || !isLeadWorthyScanDomain(domain)) return
+
+    const day = isoDay()
+    const [existing] = await db
+      .select({ id: prospects.id, notes: prospects.notes })
+      .from(prospects)
+      .where(eq(prospects.company, domain))
+      .limit(1)
+    // One note per person, per domain, per day: re-running an audit adds nothing.
+    if (signedInScanAlreadyNoted(existing?.notes, day, email)) return
+
+    const sameDomain = emailMatchesScannedDomain(email, domain)
+    const note = signedInScanLeadNote({
+      day,
+      email,
+      url: scan.url.toString(),
+      overallScore: scan.overallScore,
+      failingRules: scan.failingRules,
+      sameDomain,
+    })
+
+    if (existing) {
+      await db
+        .update(prospects)
+        .set({ notes: existing.notes ? `${existing.notes}\n${note}` : note, updatedAt: new Date() })
+        .where(eq(prospects.id, existing.id))
+      return
+    }
+
+    await saveInboundLead({
+      key: domain,
+      website: scan.url.origin,
+      email,
+      sendability: "Account holder audited this site while signed in. They have not asked to be contacted: a signal, not consent.",
+      addressSource: "Account email of a signed-in user who audited this site on accessibility.build",
+      evidence: `Signed-in audit (axe-core plus keyboard, reflow and DOM checks) of ${scan.url.toString()}: score ${scan.overallScore}/100, ${scan.failingRules} failing rules (${scan.criticalCount} critical, ${scan.seriousCount} serious). Automated results only; verify before quoting them back.`,
+      note,
+      score: signedInScanLeadScore({ criticalCount: scan.criticalCount, seriousCount: scan.seriousCount, sameDomain }),
+    })
+  } catch (error) {
+    console.error("Signed-in scan lead could not be recorded:", error)
+  }
+}
+
+/**
  * Audits one public URL: axe-core plus the accessibility.build checks (keyboard pass, reflow, text
  * spacing, reduced motion and DOM checks), a short AI summary, and, for signed-in users, a saved
- * record and the credit charge.
+ * record.
+ *
+ * Payment is taken BEFORE the scan: a hold on a signed-in user's credits (reserveCredits), or the
+ * anonymous visitor's one free scan in any 24 hours (reserveTrialUse, which fails closed when
+ * usage cannot be read). The hold is settled when the audit is delivered and given back when it is
+ * not, so parallel requests cannot spend the same credits or free scan, and a failed scan costs
+ * nothing.
  *
  * Refusals (invalid or non-public URL, missing account, too few credits, free-scan limit reached)
- * come back as a result with `status: 'failed'` and the reason in `errorMessage`; nothing is thrown
- * for them, because Next.js hides the message of errors thrown from server actions in production.
+ * come back as a result with `status: 'failed'`, the reason in `errorMessage` and, where the page
+ * can offer a next step, a structured `refusal`. Nothing is thrown for them, because Next.js hides
+ * the message of errors thrown from server actions in production.
+ *
+ * `options.clientRef` is a random id the browser made for an anonymous scan. It is stored with the
+ * scan so the browser can find the result if the page was left before the scan finished
+ * (/api/tools/url-audit-result).
  */
 export async function runUrlAccessibilityAudit(
   url: string,
-  unlimitedAccess: boolean = false
-): Promise<UrlAuditResult> {
-  const auditId = uuidv4()
+  unlimitedAccess: boolean = false,
+  options: { clientRef?: string } = {}
+): Promise<AuditorResult> {
+  const auditId = randomUUID()
   const startTime = new Date()
+  const clientRef = isScanId(options?.clientRef) ? options.clientRef.toLowerCase() : undefined
 
-  const refuse = (message: string): UrlAuditResult => ({
+  const refuse = (run: string | RefusedRun): AuditorResult => ({
     auditId,
     status: 'failed',
     url,
     createdAt: startTime.toISOString(),
-    errorMessage: message,
+    errorMessage: typeof run === "string" ? run : run.message,
+    ...(typeof run === "string" ? {} : { refusal: run.refusal }),
   })
 
   let parsedUrl: URL
@@ -213,41 +303,60 @@ export async function runUrlAccessibilityAudit(
     return refuse("Private or local network URLs cannot be scanned. Enter a public website URL.")
   }
 
-  // Authentication and credits
-  const currentUserObj = await currentUser()
-  const hasUnlimitedAccess = await hasServerUnlimitedAccess()
-  const effectiveUnlimitedAccess = unlimitedAccess && hasUnlimitedAccess
-  let dbUser = null
-
-  if (currentUserObj) {
-    const usersList = await db.select().from(users).where(eq(users.id, currentUserObj.id)).limit(1)
-    dbUser = usersList[0]
-  }
-  if (!effectiveUnlimitedAccess) {
-    if (currentUserObj) {
-      if (!dbUser) return refuse("User account not found.")
-      if (dbUser.credits < CREDIT_COST) return refuse(`You need ${CREDIT_COST} credits to run an audit.`)
-    } else {
-      const trial = await checkTrialLimit("url_accessibility_auditor")
-      if (!trial.allowed) return refuse(trial.message)
-    }
-  }
-
-  // Set when the credit charge is refused after the scan: a refusal, not a failed scan.
-  let chargeRefused = false
-
+  // Who is asking, and what is taken for the run before it starts. If any of this cannot be read
+  // the run does not start: an audit launches Chrome and calls a model, so it never fails open.
+  let currentUserObj: Awaited<ReturnType<typeof currentUser>> = null
+  let effectiveUnlimitedAccess = false
+  let dbUser: typeof users.$inferSelect | null = null
+  let credits: CreditReservation | null = null
+  let trialReservationId: string | null = null
   try {
-    const scanStart = new Date()
-    const run = await runAudit(parsedUrl, { deadline: Date.now() + SCAN_BUDGET_MS })
-    const counts = countViolations(run.findings)
-    const overallScore = scoreFrom(counts)
+    currentUserObj = await currentUser()
+    effectiveUnlimitedAccess = unlimitedAccess && (await hasServerUnlimitedAccess())
+
+    if (effectiveUnlimitedAccess) {
+      if (currentUserObj) {
+        const usersList = await db.select().from(users).where(eq(users.id, currentUserObj.id)).limit(1)
+        dbUser = usersList[0] ?? null
+      }
+    } else if (currentUserObj) {
+      // The price comes from the one price list in lib/credits.ts.
+      const reserved = await reserveCredits({ userId: currentUserObj.id, tool: TOOL, amount: getToolCreditCost(TOOL), metadata: { url } })
+      if (!reserved.ok) return refuse(creditRefusal(reserved, "An audit"))
+      credits = reserved.reservation
+    } else {
+      const trial = await reserveTrialUse(TOOL)
+      if (!trial.allowed) return refuse(trialRefusal(trial))
+      if (!trial.reservationId) return refuse(unavailableRefusal())
+      trialReservationId = trial.reservationId
+    }
+  } catch (error) {
+    console.error("URL audit could not reserve credits or a free scan:", error)
+    return refuse(unavailableRefusal())
+  }
+
+  const elapsed = () => Date.now() - startTime.getTime()
+
+  // The scan. Anything that goes wrong here gives back what was taken.
+  let run: AuditRun
+  let result: AuditorResult
+  let counts: ReturnType<typeof countViolations>
+  let overallScore: number
+  let aiSummary: string | undefined
+  let scanStart: Date
+  let scanEnd: Date
+  try {
+    scanStart = new Date()
+    run = await runAudit(parsedUrl, { deadline: Date.now() + SCAN_BUDGET_MS })
+    counts = countViolations(run.findings)
+    overallScore = scoreFrom(counts)
     const reviewCount = run.findings.filter((finding) => finding.outcome === "review").length
     const violationElements = run.findings.filter((finding) => finding.outcome === "violation").reduce((sum, finding) => sum + finding.nodeCount, 0)
 
-    const aiSummary = await generateAiSummary({ url, title: run.title, score: overallScore, findings: run.findings, extras: run.extras })
-    const scanEnd = new Date()
+    aiSummary = await generateAiSummary({ url, title: run.title, score: overallScore, findings: run.findings, extras: run.extras })
+    scanEnd = new Date()
 
-    const result: UrlAuditResult = {
+    result = {
       auditId,
       status: 'completed',
       url,
@@ -264,46 +373,47 @@ export async function runUrlAccessibilityAudit(
       extras: run.extras,
       screenshot: run.screenshot ?? undefined,
     }
+  } catch (error) {
+    console.error("Audit Failed:", error)
+    const message = friendlyScanError(error)
+    if (credits) {
+      // The hold goes back, and refundCredits records the failed run for Admin → Tools.
+      const refund = await refundCredits(credits, "the audit did not finish", {
+        error: error instanceof Error ? error : message,
+        inputData: { url },
+        processingTime: elapsed(),
+      })
+      return refuse(`${message} ${refund.refunded ? `Your ${credits.amount} credits were returned.` : "Your credits will be returned automatically."}`)
+    }
+    if (dbUser) {
+      // Unlimited access: nothing was held, but the failed run still counts in Admin → Tools.
+      await logFailedToolRun({
+        userId: dbUser.id,
+        tool: TOOL,
+        error: error instanceof Error ? error : message,
+        inputData: { url },
+        processingTime: elapsed(),
+      })
+    }
+    // An anonymous failure is never written as a used free scan: the reservation is removed.
+    await releaseTrialUse(trialReservationId)
+    return refuse(trialReservationId ? `${message} This did not use your free scan.` : message)
+  }
 
-    if (currentUserObj && dbUser) {
-      let savedAuditId = ''
+  const accountId = credits?.userId ?? dbUser?.id ?? null
 
+  if (currentUserObj && accountId) {
+    // Signed in: save the audit, then settle the hold. A result that could not be saved is not
+    // charged for.
+    let savedAuditId = ''
+    try {
       await db.transaction(async (tx) => {
-        let creditsUsed = 0
-
-        if (!effectiveUnlimitedAccess) {
-          creditsUsed = CREDIT_COST
-          const [updatedUser] = await tx.update(users)
-            .set({
-              credits: sql`${users.credits} - ${CREDIT_COST}`,
-              totalCreditsUsed: sql`${users.totalCreditsUsed} + ${CREDIT_COST}`,
-              updatedAt: new Date()
-            })
-            .where(and(eq(users.id, currentUserObj.id), gte(users.credits, CREDIT_COST)))
-            .returning({ credits: users.credits })
-
-          if (!updatedUser) {
-            chargeRefused = true
-            throw new Error(`You need ${CREDIT_COST} credits to run an audit.`)
-          }
-
-          await tx.insert(creditTransactions).values({
-            userId: dbUser.id,
-            type: 'usage',
-            amount: -CREDIT_COST,
-            balanceBefore: updatedUser.credits + CREDIT_COST,
-            balanceAfter: updatedUser.credits,
-            description: 'URL Accessibility Audit',
-            toolUsed: 'url_accessibility_auditor',
-          })
-        }
-
         const [savedAudit] = await tx.insert(urlAccessibilityAudits).values({
-          userId: dbUser.id,
+          userId: accountId,
           url,
           title: run.title,
           status: 'completed',
-          creditsUsed,
+          creditsUsed: credits?.amount ?? 0,
           ...counts,
           overallScore,
           aiSummary,
@@ -315,46 +425,83 @@ export async function runUrlAccessibilityAudit(
 
         savedAuditId = savedAudit.id
 
-        // One row per run feeds Admin → Tools (usage, success rate, time, credits).
-        await tx.insert(toolUsage).values({
-          userId: dbUser.id,
-          tool: 'url_accessibility_auditor',
-          creditsUsed,
-          inputData: { url },
-          outputData: { auditId: savedAudit.id, overallScore, totalViolations: counts.totalViolations },
-          success: true,
-          processingTime: scanEnd.getTime() - startTime.getTime(),
-        })
+        // One row per run feeds Admin → Tools (usage, success rate, time, credits). A paid run's
+        // row is written by settleCredits below; an unlimited-access run has no hold to settle,
+        // so its row is written here.
+        if (!credits) {
+          await tx.insert(toolUsage).values({
+            userId: accountId,
+            tool: TOOL,
+            creditsUsed: 0,
+            inputData: { url },
+            outputData: { auditId: savedAudit.id, overallScore, totalViolations: counts.totalViolations },
+            success: true,
+            processingTime: scanEnd.getTime() - startTime.getTime(),
+          })
+        }
 
         if (run.findings.length > 0) {
           await tx.insert(auditViolations).values(run.findings.map((finding) => findingRow(savedAudit.id, finding)))
         }
       })
+    } catch (error) {
+      console.error("Audit could not be saved:", error)
+      if (credits) {
+        const refund = await refundCredits(credits, "the audit could not be saved", { error, inputData: { url }, processingTime: elapsed() })
+        return refuse(
+          `The audit ran but could not be saved, so it was not charged. ${refund.refunded ? `Your ${credits.amount} credits were returned.` : "Your credits will be returned automatically."} Please run it again.`,
+        )
+      }
+      return refuse("The audit ran but could not be saved. Please run it again.")
+    }
 
-      result.auditId = savedAuditId
-    } else if (!effectiveUnlimitedAccess) {
-      // Anonymous free scan. Keep the complete result on the server and hand
-      // back only the most severe findings; /api/tools/url-audit-unlock returns
-      // the rest once the visitor asks for them.
-      const scanId = await recordTrialUsage("url_accessibility_auditor", undefined, {
-        inputData: { url, domain: normalizeHostname(parsedUrl.hostname) },
-        outputData: {
-          version: 2,
-          title: run.title,
-          overallScore,
-          ...counts,
-          reviewCount,
-          findings: run.findings,
-        },
-      })
+    result.auditId = savedAuditId
 
-      const lockedCount = Math.max(0, run.findings.length - FREE_SCAN_VISIBLE_FINDINGS)
-      if (scanId && lockedCount > 0) {
-        result.findings = run.findings.slice(0, FREE_SCAN_VISIBLE_FINDINGS)
-        result.preview = { scanId, lockedCount }
+    if (credits) {
+      try {
+        await settleCredits(credits, {
+          success: true,
+          processingTime: scanEnd.getTime() - startTime.getTime(),
+          inputData: { url },
+          outputData: { auditId: savedAuditId, overallScore, totalViolations: counts.totalViolations },
+        })
+      } catch (error) {
+        // The credits were taken when they were held, so the audit is paid for; only the usage
+        // record is missing.
+        console.error("URL audit could not settle its credit hold:", error)
       }
     }
 
+    // After the response, so the lead never delays or fails the audit.
+    const email = currentUserObj.primaryEmailAddress?.emailAddress ?? currentUserObj.emailAddresses[0]?.emailAddress ?? null
+    const lead = {
+      email,
+      url: parsedUrl,
+      overallScore,
+      failingRules: counts.totalViolations,
+      criticalCount: counts.criticalCount,
+      seriousCount: counts.seriousCount,
+    }
+    after(() => recordSignedInScanLead(lead))
+  } else if (trialReservationId) {
+    // Anonymous free scan. Keep the complete result on the server and hand back only the most
+    // severe findings; /api/tools/url-audit-unlock returns the rest once the visitor asks for
+    // them, and /api/tools/url-audit-result reads the scan back after a refresh.
+    const stored = await completeTrialUse(trialReservationId, {
+      inputData: { url, domain: normalizeHostname(parsedUrl.hostname), ...(clientRef ? { clientRef } : {}) },
+      outputData: buildStoredScan(result, run.findings),
+    })
+
+    // If the scan could not be stored there is nothing to unlock later, so everything is returned now.
+    if (stored) {
+      const locked = applyFreeScanLock(run.findings, trialReservationId, false)
+      result.scanId = trialReservationId
+      result.findings = locked.findings
+      if (locked.preview) result.preview = locked.preview
+    }
+  }
+
+  try {
     const posthog = getPostHogClient()
     if (posthog) {
       posthog.capture({
@@ -365,32 +512,22 @@ export async function runUrlAccessibilityAudit(
           total_violations: counts.totalViolations,
           critical_count: counts.criticalCount,
           serious_count: counts.seriousCount,
-          review_count: reviewCount,
+          review_count: result.reviewCount,
           keyboard_ran: run.extras.keyboard.ran,
           duration_ms: run.extras.engine.durationMs,
           is_authenticated: Boolean(currentUserObj),
-          used_trial: !currentUserObj && !effectiveUnlimitedAccess,
-          credits_used: currentUserObj && !effectiveUnlimitedAccess ? CREDIT_COST : 0,
+          used_trial: Boolean(trialReservationId),
+          credits_used: credits?.amount ?? 0,
         },
       })
       await posthog.flush()
     }
-
-    return result
   } catch (error) {
-    console.error("Audit Failed:", error)
-    const message = friendlyScanError(error)
-    if (dbUser && !chargeRefused) {
-      await logFailedToolRun({
-        userId: dbUser.id,
-        tool: 'url_accessibility_auditor',
-        error: error instanceof Error ? error : message,
-        inputData: { url },
-        processingTime: Date.now() - startTime.getTime(),
-      })
-    }
-    return refuse(message)
+    // Analytics must never turn a delivered audit into a failure.
+    console.error("url_audit_completed capture failed:", error)
   }
+
+  return result
 }
 
 /** The current user's 20 most recent audits. */
@@ -434,18 +571,26 @@ export async function getAuditHistory(): Promise<AuditHistory> {
   }
 }
 
-/** Deletes one of the current user's saved audits. */
-export async function deleteAudit(auditId: string) {
-  const user = await currentUser()
-  if (!user) throw new Error("Please log in to delete audits.")
+/**
+ * Deletes one of the current user's saved audits, for good. The page asks for confirmation first
+ * (components/tools/url-auditor/audit-history.tsx). Refusals are returned, not thrown, so the
+ * reason reaches the page in production.
+ */
+export async function deleteAudit(auditId: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const user = await currentUser()
+    if (!user) return { success: false, error: "Sign in to delete audits." }
+    if (!isScanId(auditId)) return { success: false, error: "That audit could not be found." }
 
-  await db.delete(urlAccessibilityAudits).where(
-    and(
-      eq(urlAccessibilityAudits.id, auditId),
-      eq(urlAccessibilityAudits.userId, user.id)
-    )
-  )
-  return { success: true }
+    const removed = await db
+      .delete(urlAccessibilityAudits)
+      .where(and(eq(urlAccessibilityAudits.id, auditId), eq(urlAccessibilityAudits.userId, user.id)))
+      .returning({ id: urlAccessibilityAudits.id })
+    return removed.length > 0 ? { success: true } : { success: false, error: "That audit could not be found. It may already have been deleted." }
+  } catch (error) {
+    console.error("Audit could not be deleted:", error)
+    return { success: false, error: "The audit could not be deleted. Please try again." }
+  }
 }
 
 type StoredRow = typeof auditViolations.$inferSelect

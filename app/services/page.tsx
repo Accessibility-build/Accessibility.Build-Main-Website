@@ -400,7 +400,7 @@ export default function ServicesPage() {
             <Link href="/contact">Get in touch</Link>
           </Button>
           <Button asChild size="lg" variant="outline" className="rounded-full">
-            <Link href="/about">Learn About Our Approach</Link>
+            <Link href="/about">Learn About My Approach</Link>
           </Button>
         </div>
       </div>

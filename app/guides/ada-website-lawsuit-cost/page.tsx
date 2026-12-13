@@ -6,10 +6,79 @@ import {
   BreadcrumbStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import { settlementData } from "@/lib/data/lawsuit-statistics"
+import { SourcesList } from "@/components/compliance/sources-list"
+import { keyRulings, lawsuitSummary, settlementData, topStates } from "@/lib/data/lawsuit-statistics"
+import { AUDIT_MARKET_PRICE, US_DISABILITY } from "@/lib/data/site-facts"
+import { SHARED_SOURCES, lawSource, rulingSource, siteSource, type PageSource } from "@/lib/data/sources"
+import { serviceStartingPrices } from "@/lib/service-pricing"
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+
+// Figures in the prose are read from the lawsuit tracker's data
+// (lib/data/lawsuit-statistics.ts) so they match the table on this page.
+// The Fashion Nova figure is a PROPOSED class settlement that the court has not
+// approved: never write that the case "settled for" it.
+
+/** Fails the build, instead of printing a stale page, if a row this page reads is removed. */
+function required<T>(value: T | undefined, what: string): T {
+  if (value === undefined) {
+    throw new Error(`ada-website-lawsuit-cost: ${what} is missing from the data files`)
+  }
+  return value
+}
+
+const usd = (amount: number) => `$${amount.toLocaleString("en-US")}`
+
+const costRow = (category: string) =>
+  required(
+    settlementData.find((row) => row.category === category),
+    `the "${category}" row in settlementData`,
+  )
+
+const demandLetter = costRow("Demand Letter Settlement")
+const outOfCourt = costRow("Out-of-Court Settlement")
+const defense = costRow("Legal Defense (No Damages)")
+
+/** "$5.15 million", the proposed Fashion Nova class settlement. */
+const fashionNovaProposed = `$${(lawsuitSummary.largestSettlement2025 / 1_000_000).toFixed(2)} million`
+/** 46 */
+const repeatShare = lawsuitSummary.repeatDefendantFederalShare2025
+/** 36 */
+const largeCompanyShare = lawsuitSummary.companiesOver25MRevenueShare2025
+/** "$950", the site's own starting audit price. */
+const ownAuditFrom = usd(serviceStartingPrices.audits)
+
+const stateCount = (abbreviation: string) =>
+  required(
+    topStates.find((state) => state.abbreviation === abbreviation),
+    `the ${abbreviation} row in topStates`,
+  ).count.toLocaleString("en-US")
+
+const ftcOrder = required(
+  keyRulings.find((ruling) => ruling.caseName.includes("accessiBe")),
+  "the accessiBe entry in keyRulings",
+)
+/** "22 April 2025" */
+const ftcOrderDate = new Date(`${ftcOrder.date}T00:00:00Z`).toLocaleDateString("en-GB", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+})
+
+const pageSources: PageSource[] = [
+  SHARED_SOURCES.lawsuitTracker,
+  siteSource("/research/web-accessibility-statistics", "Web accessibility statistics, with a source for each figure (Accessibility.build)"),
+  SHARED_SOURCES.seyfarth2025,
+  lawSource("ada-title-iii", "ADA.gov, introduction to the ADA"),
+  lawSource("california-unruh", "California Civil Code section 51, Unruh Civil Rights Act (leginfo)"),
+  rulingSource("Fashion Nova", "Alcazar v. Fashion Nova settlement website"),
+  rulingSource("accessiBe", "Federal Trade Commission, final order against accessiBe (22 April 2025)"),
+  SHARED_SOURCES.usableNetMidYear2026,
+  SHARED_SOURCES.cdcDisabilityData,
+  SHARED_SOURCES.auditCostGuide,
+]
 
 export const metadata: Metadata = {
   title: "How Much Does an ADA Website Lawsuit Cost? (2026 Data)",
@@ -56,13 +125,12 @@ export const metadata: Metadata = {
 const faqs = [
   {
     question: "What is the average cost of an ADA website lawsuit?",
-    answer:
-      "Most single-plaintiff web accessibility cases settle out of court for roughly $5,000 to $50,000, with an average around $30,000 once legal fees are included. Demand letters that never reach court typically resolve for $1,000 to $25,000. The figure rises steeply for class actions: in 2025, Fashion Nova settled a web accessibility class action for $5.15 million. Even winning costs money — defending a case with no damages award still runs $5,000 to $125,000 in legal fees.",
+    answer: `In our lawsuit tracker's cost table, out-of-court settlements average about ${usd(outOfCourt.averageCost)}, within a range of ${usd(outOfCourt.range.min)} to ${usd(outOfCourt.range.max)}. Demand letters that never reach court resolve for ${usd(demandLetter.range.min)} to ${usd(demandLetter.range.max)}. Class actions are far larger: in 2025 Fashion Nova agreed to a proposed ${fashionNovaProposed} class settlement, which the court has not approved. Winning costs money too: defending a case with no damages award runs ${usd(defense.range.min)} to ${usd(defense.range.max)} in legal fees.`,
   },
   {
     question: "Do I have to pay damages under the ADA?",
     answer:
-      "Under federal ADA Title III, private plaintiffs cannot recover money damages — only injunctive relief (an order to fix the site) plus their attorney's fees and costs. The money in most settlements is really the plaintiff's legal fees and a negotiated payment to make the case go away. Damages enter the picture through state laws: California's Unruh Act ($4,000 minimum per violation), New York's laws, and similar statutes let plaintiffs recover statutory damages, which is why California- and New York-linked cases cost more.",
+      "Under federal ADA Title III, private plaintiffs cannot recover money damages. They can get injunctive relief (an order to fix the site) plus their attorney's fees and costs. The money in most settlements is really the plaintiff's legal fees and a negotiated payment to make the case go away. Damages enter the picture through state laws: California's Unruh Act sets a minimum of $4,000 per violation, and New York's human rights laws allow compensatory and punitive damages, which is why cases linked to California and New York cost more.",
   },
   {
     question: "How much does it cost to just defend and win?",
@@ -71,13 +139,11 @@ const faqs = [
   },
   {
     question: "Is it cheaper to fix my site or risk a lawsuit?",
-    answer:
-      "For almost every business, remediation is cheaper. A professional WCAG 2.2 AA audit and remediation program is a one-time or annual cost that also improves SEO, conversion, and reach — while a lawsuit is a pure loss that does not even guarantee you have fixed the underlying problem. And because 46% of 2025's federal cases targeted repeat defendants, paying a settlement without remediating often just invites the next filing.",
+    answer: `Usually fixing it. Published audit prices run from ${AUDIT_MARKET_PRICE.smallSiteRange} for a small business site, and an audit plus remediation removes the barriers a claim would rest on. A settlement pays to end one case and leaves the site as it was. In 2025, ${repeatShare}% of federal website cases were filed against a company that had already been sued at least once, so paying a settlement without fixing the site can mean paying again.`,
   },
   {
     question: "What drives the price of a settlement up or down?",
-    answer:
-      "Key factors: whether a statutory-damages state law (California, New York) applies; whether it is a single plaintiff or a class action; the size and revenue of the business (36% of 2025 defendants had over $25M in revenue, and larger companies pay more); whether you have a prior lawsuit on record; how egregious and well-documented the barriers are; and how quickly you engage counsel and signal a remediation plan. Demonstrating a good-faith, in-progress accessibility program is one of the few things that reliably lowers exposure.",
+    answer: `Key factors: whether a state law with damages (California, New York) applies; whether it is a single plaintiff or a class action; the size of the business (in 2025, ${largeCompanyShare}% of sued companies had revenue over $25 million); whether you have a prior lawsuit on record; how serious and well documented the barriers are; and how quickly you engage counsel and show a remediation plan.`,
   },
 ]
 
@@ -156,19 +222,19 @@ export default function ADALawsuitCostPage() {
           <header className="mb-12">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 text-xs font-semibold uppercase tracking-wide mb-5">
               <span aria-hidden="true">●</span>
-              Guide · Updated July 9, 2026
+              Guide
             </div>
             <h1 className="text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white tracking-tight mb-6 leading-tight">
               How Much Does an ADA Website Lawsuit Actually Cost?
             </h1>
             <p className="text-xl text-slate-600 dark:text-slate-300 leading-relaxed">
-              The honest answer: anywhere from a $1,000 demand letter to a
-              multimillion-dollar class-action settlement, such as Fashion
-              Nova&apos;s $5.15 million. Most single-plaintiff cases land around
-              $30,000 once legal fees are counted. Below is the
-              full range by resolution type, what actually drives the number up
-              or down, and why the cheapest option is almost always to fix the
-              site first.
+              Anywhere from a {usd(demandLetter.range.min)} demand letter to a
+              multimillion-dollar class case, such as the proposed{" "}
+              {fashionNovaProposed} Fashion Nova settlement, which the court
+              has not approved. Out-of-court settlements in our tracker average
+              about {usd(outOfCourt.averageCost)}. Below is the full range by
+              resolution type, what drives the number up or down, and why
+              fixing the site first usually costs less.
             </p>
             <p className="mt-4 text-base text-slate-600 dark:text-slate-300">
               Already holding a letter?{" "}
@@ -251,30 +317,32 @@ export default function ADALawsuitCostPage() {
             <h2>What pushes your number up</h2>
             <ul>
               <li>
-                <strong>A statutory-damages state.</strong> California (Unruh)
-                and New York are the most expensive jurisdictions. Most 2025
-                filings clustered in New York, Florida, and Illinois federal
-                courts, with California pushed into state court.
+                <strong>A state law with damages.</strong> California (Unruh)
+                and New York add damages that the federal ADA does not. In
+                2025 most federal website filings were in New York (
+                {stateCount("NY")}), Florida ({stateCount("FL")}) and Illinois
+                ({stateCount("IL")}), with {stateCount("CA")} in California
+                federal courts, by{" "}
+                <a href={SHARED_SOURCES.seyfarth2025.href}>Seyfarth Shaw&apos;s count</a>.
               </li>
               <li>
-                <strong>Class-action structure.</strong> A single plaintiff is
-                capped by their own fees and one $4,000 increment. A class
-                multiplies statutory damages across everyone affected — the
-                mechanism behind the{" "}
+                <strong>Class-action structure.</strong> A single plaintiff
+                recovers their own fees and, in California, their own
+                statutory damages. A class multiplies statutory damages across
+                its members. The largest 2025 figure in our tracker is the{" "}
                 <Link href="/guides/fashion-nova-accessibility-settlement">
-                  $5.15M Fashion Nova settlement
+                  proposed {fashionNovaProposed} Fashion Nova settlement
                 </Link>
-                .
+                , which the court has not approved.
               </li>
               <li>
-                <strong>Company size.</strong> In 2025, 36% of sued companies
-                had revenue over $25 million, and larger firms settle for more
-                because they can — and because they are more visible targets.
+                <strong>Company size.</strong> In 2025, {largeCompanyShare}% of
+                sued companies had revenue over $25 million.
               </li>
               <li>
-                <strong>A prior lawsuit on record.</strong>{" "}Repeat defendants
-                made up 46% of 2025&apos;s federal cases. Being sued once marks
-                you as a proven, un-remediated target.
+                <strong>A prior lawsuit on record.</strong>{" "}In 2025,{" "}
+                {repeatShare}% of federal website cases were filed against a
+                company that had already been sued at least once.
               </li>
               <li>
                 <strong>Egregious, well-documented barriers.</strong> A broken
@@ -305,24 +373,29 @@ export default function ADALawsuitCostPage() {
 
             <div className="not-prose rounded-xl border-2 border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 p-6 my-8">
               <p className="text-sm font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-200 mb-3">
-                The math almost always favors remediation
+                The math usually favors fixing the site
               </p>
               <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
-                A single out-of-court settlement averages ~$30,000 and does not
-                fix your site. A professional WCAG 2.2 AA audit and remediation
-                program often costs the same or less, permanently removes the
-                exposure, and improves SEO, conversion, and reach to the ~27% of
-                U.S. adults with a disability. When 46% of federal cases are
-                repeat defendants, paying to settle without remediating is
-                paying twice.
+                An out-of-court settlement averages about{" "}
+                {usd(outOfCourt.averageCost)} in our tracker and does not fix
+                your site. An audit and remediation removes the barriers a
+                claim rests on, and it opens the site to the{" "}
+                {US_DISABILITY.percentLabel} of US adults, about{" "}
+                {US_DISABILITY.adultsLabel} people, who report a disability (
+                <Link href={US_DISABILITY.sourceRoute} className="font-semibold text-emerald-900 underline underline-offset-2 dark:text-emerald-200">
+                  disability statistics
+                </Link>
+                ). With {repeatShare}% of 2025 federal website cases filed
+                against a company that had been sued before, settling without
+                fixing the site can mean paying twice.
               </p>
               <p className="mt-4 text-slate-800 dark:text-slate-200 leading-relaxed">
-                Published audit prices run from about $1,500 to $5,500 for a
-                small site (see{" "}
-                <Link href="/guides/accessibility-audit-cost" className="font-semibold text-emerald-900 underline underline-offset-2 dark:text-emerald-200">
+                Published audit prices run from about{" "}
+                {AUDIT_MARKET_PRICE.smallSiteRange} for a small site (see{" "}
+                <Link href={AUDIT_MARKET_PRICE.sourceRoute} className="font-semibold text-emerald-900 underline underline-offset-2 dark:text-emerald-200">
                   what an accessibility audit costs
                 </Link>
-                ); our fixed-price WCAG 2.2 AA audits start at $950.{" "}
+                ); our fixed-price WCAG 2.2 AA audits start at {ownAuditFrom}.{" "}
                 <Link href="/contact?service=audit" className="font-semibold text-emerald-900 underline underline-offset-2 dark:text-emerald-200">
                   Get a fixed audit quote
                 </Link>
@@ -333,11 +406,15 @@ export default function ADALawsuitCostPage() {
             <h2>Don&apos;t forget the overlay trap</h2>
             <p>
               Businesses often buy an accessibility overlay widget expecting it
-              to cap this risk. It does not. Overlays are named in hundreds of
-              suits a year, and in 2025 the FTC settled with a major overlay
-              provider over misleading compliance claims. Budgeting for a
-              subscription widget instead of real remediation usually means
-              paying for the widget <em>and</em> the lawsuit. See{" "}
+              to cap this risk. It does not. UsableNet&apos;s{" "}
+              <a href={SHARED_SOURCES.usableNetMidYear2026.href}>mid-year 2026 report</a>{" "}
+              found that roughly 20% of sued companies were running an
+              accessibility widget or overlay, and on {ftcOrderDate} the
+              Federal Trade Commission approved a{" "}
+              <a href={ftcOrder.sourceUrl}>final order</a> requiring the
+              overlay vendor accessiBe to pay $1 million over claims that its
+              AI tool could make any website WCAG compliant. A widget
+              subscription is a cost on top of the risk, not a cap on it. See{" "}
               <Link href="/guides/accessibility-overlays">
                 why overlays fail
               </Link>
@@ -365,7 +442,7 @@ export default function ADALawsuitCostPage() {
                   href="/services/accessibility-audits"
                   className="inline-flex items-center px-5 py-2.5 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
                 >
-                  Fixed-Price Audits from $950
+                  Fixed-Price Audits from {ownAuditFrom}
                 </Link>
                 <Link
                   href="/tools/url-accessibility-auditor"
@@ -406,10 +483,16 @@ export default function ADALawsuitCostPage() {
               ))}
             </div>
           </section>
+
+          <SourcesList
+            sources={pageSources}
+            className="mb-12"
+            intro="Cost ranges are the lawsuit tracker's and are indicative. Filing counts are Seyfarth Shaw's federal series. This page is general information, not legal advice."
+          />
         </article>
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/guides/ada-website-lawsuit-cost"
             content="accessibility lawsuit settlement cost ADA compliance ROI audit litigation Unruh Act remediation"
             maxItems={6}
           />

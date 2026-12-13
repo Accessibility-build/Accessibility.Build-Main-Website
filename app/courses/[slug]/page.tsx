@@ -11,6 +11,8 @@ const SALES: Record<string, { Page: () => React.JSX.Element; metadata: Metadata 
   "accessible-design": { Page: DesignSalesPage, metadata: designSalesMetadata },
 }
 
+export const dynamicParams = false
+
 export function generateStaticParams() {
   return Object.keys(SALES).map((slug) => ({ slug }))
 }

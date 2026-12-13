@@ -32,11 +32,16 @@ export default function ModalsPatternPage() {
                             <MessageSquare className="w-8 h-8 text-white" />
                         </div>
                         <div>
-                            <Badge className="bg-sky-100 text-sky-700 border-sky-200 mb-1"><Sparkles className="w-3 h-3 mr-1" /> Comprehensive Guide</Badge>
+                            <Badge className="bg-sky-100 text-sky-700 border-sky-200 mb-1"><Sparkles className="w-3 h-3 mr-1" aria-hidden="true" /> Interactive Lesson</Badge>
                             <h1 className="text-2xl md:text-3xl font-bold text-foreground">Accessible Modal Dialogs</h1>
                             <p className="text-muted-foreground mt-1">Focus trapping, keyboard controls, and proper announcements</p>
                         </div>
                     </div>
+                    {/* The lesson is the short version. Say so, and point to the full guide, before the content starts. */}
+                    <p className="mt-4 max-w-3xl rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm text-foreground">
+                        This lesson is the short, hands-on version. For the full reference, read the{" "}
+                        <Link href="/guides/accessible-dialog" className="font-medium text-blue-700 underline underline-offset-2 hover:decoration-2 dark:text-blue-400">accessible modal dialog guide</Link>.
+                    </p>
                 </div>
             </div>
 
@@ -98,9 +103,9 @@ function SectionHeader({ title, description }: { title: string; description: str
 
 function KeyPoint({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
     return (
-        <div className="flex gap-4 p-4 bg-card rounded-xl border border-border shadow-sm">
+        <div className="flex min-w-0 gap-4 p-4 bg-card rounded-xl border border-border shadow-sm">
             <div className="p-2 bg-sky-100 rounded-lg h-fit"><Icon className="w-5 h-5 text-sky-600" /></div>
-            <div><h3 className="font-semibold text-foreground mb-1">{title}</h3><p className="text-sm text-muted-foreground">{children}</p></div>
+            <div className="min-w-0"><h3 className="font-semibold text-foreground mb-1">{title}</h3><p className="text-sm text-muted-foreground">{children}</p></div>
         </div>
     );
 }
@@ -171,7 +176,7 @@ function DialogBasicsSection() {
     return (
         <div className="space-y-10">
             <SectionHeader title="Modal Dialog Fundamentals" description="Modal dialogs interrupt the user's workflow. The key ARIA attributes are role='dialog', aria-modal='true', and aria-labelledby to connect the dialog to its title." />
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <KeyPoint icon={MessageSquare} title="role='dialog'">Tells screen readers this is a dialog requiring user attention before returning to the main content.</KeyPoint>
                 <KeyPoint icon={Lock} title="aria-modal='true'">Indicates the dialog is modal—content behind it is inert and shouldn't be accessible.</KeyPoint>
                 <KeyPoint icon={Info} title="aria-labelledby">Points to the dialog's title element. Users hear "Dialog: [title]" when it opens.</KeyPoint>
@@ -182,11 +187,19 @@ function DialogBasicsSection() {
                 <Button onClick={() => setModalOpen(true)} className="bg-sky-700 text-white hover:bg-sky-800"><ExternalLink className="w-4 h-4 mr-2" /> Open Accessible Modal</Button>
                 <AccessibleModal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Example Dialog">
                     <p className="text-muted-foreground mb-4">This modal demonstrates proper accessibility patterns:</p>
+                    {/* Icons, hidden from screen readers, in place of emoji that were read aloud as "check mark button". */}
                     <ul className="text-sm text-muted-foreground space-y-2 mb-6">
-                        <li>✅ Focus moves into the modal on open</li>
-                        <li>✅ Escape key closes the modal</li>
-                        <li>✅ Tab key cycles through focusable elements</li>
-                        <li>✅ Focus returns to trigger button on close</li>
+                        {[
+                            'Focus moves into the modal on open',
+                            'Escape key closes the modal',
+                            'Tab key cycles through focusable elements',
+                            'Focus returns to trigger button on close',
+                        ].map((item) => (
+                            <li key={item} className="flex items-start gap-2">
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-700" aria-hidden="true" />
+                                <span>{item}</span>
+                            </li>
+                        ))}
                     </ul>
                     <div className="flex gap-3">
                         <Button onClick={() => setModalOpen(false)} className="flex-1">Confirm</Button>
@@ -194,10 +207,10 @@ function DialogBasicsSection() {
                     </div>
                 </AccessibleModal>
             </div>
-            <div className="grid lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="min-w-0 p-6 rounded-2xl bg-red-50 border border-red-200">
                     <h3 className="text-lg font-semibold mb-4 flex items-center gap-2 text-red-700"><XCircle className="w-5 h-5" /> Don't: Generic Div</h3>
-                    <CodeBlock code={`<!-- ❌ INACCESSIBLE -->
+                    <CodeBlock code={`<!-- INACCESSIBLE -->
 <div class="modal">
   <div class="modal-content">
     <span onclick="close()">&times;</span>
@@ -207,8 +220,8 @@ function DialogBasicsSection() {
                 </div>
                 <div className="min-w-0 p-6 rounded-2xl bg-green-50 border border-green-200">
                     <h3 className="text-lg font-semibold mb-4 flex items-center gap-2 text-green-700"><CheckCircle2 className="w-5 h-5" /> Do: Semantic Dialog</h3>
-                    <CodeBlock code={`<!-- ✅ ACCESSIBLE -->
-<div role="dialog" 
+                    <CodeBlock code={`<!-- ACCESSIBLE -->
+<div role="dialog"
      aria-modal="true" 
      aria-labelledby="dialog-title">
   <h2 id="dialog-title">Confirm</h2>
@@ -226,7 +239,7 @@ function FocusManagementSection() {
     return (
         <div className="space-y-10">
             <SectionHeader title="Focus Management" description="When a modal opens, focus must move into it. When it closes, focus must return to the trigger element." />
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <KeyPoint icon={Focus} title="Move Focus on Open">Move focus to the modal container (with tabIndex="-1") or the first focusable element.</KeyPoint>
                 <KeyPoint icon={Keyboard} title="Trap Focus Inside">Tab and Shift+Tab should cycle through focusable elements within the modal only.</KeyPoint>
                 <KeyPoint icon={Users} title="Return Focus on Close">Store a reference to the trigger element. When modal closes, return focus to it.</KeyPoint>
@@ -301,7 +314,7 @@ function BackdropScrollSection() {
     return (
         <div className="space-y-10">
             <SectionHeader title="Backdrop & Scroll Lock" description="When a modal is open, background content should be dimmed and inert. Users shouldn't scroll or interact with content behind." />
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <KeyPoint icon={Lock} title="Disable Background Scroll">Set <code>document.body.style.overflow = 'hidden'</code> when modal opens. Restore on close!</KeyPoint>
                 <KeyPoint icon={MousePointer} title="Click Outside to Close">Common but not sufficient alone. Always provide a visible close button too.</KeyPoint>
             </div>

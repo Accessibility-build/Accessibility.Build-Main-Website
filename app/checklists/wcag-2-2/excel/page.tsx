@@ -1,14 +1,20 @@
 import type { Metadata } from "next"
 import WCAGExcelDownload from "./excel-download"
-import { getWCAGStats } from "@/lib/wcag-data"
+import { getWCAGStats, wcagCriteria } from "@/lib/wcag-data"
 import { BreadcrumbStructuredData, AccessibilityToolStructuredData } from "@/components/seo/structured-data"
 import { FaqSection } from "@/components/seo/faq-section"
 import { clampDescription } from "@/lib/metadata"
+import { NextStep } from "@/components/next-step"
+
+// Counts come from the criteria data, never typed by hand. WCAG 2.1 is every criterion
+// that predates 2.2, plus 4.1.1 Parsing, which 2.2 removed and the data file leaves out.
+const stats = getWCAGStats()
+const wcag21Total = wcagCriteria.filter((c) => c.introduced !== "2.2").length + 1
 
 export const metadata: Metadata = {
-  title: "WCAG 2.2 Checklist Excel Template | All 86 Criteria",
+  title: `WCAG 2.2 Checklist Excel Template | All ${stats.total} Criteria`,
   description:
-    clampDescription("Free WCAG 2.2 checklist Excel template with all 86 success criteria, plus a WCAG 2.1 version (78 criteria, with 4.1.1). Progress tracking and an audit summary sheet."),
+    clampDescription(`Free WCAG 2.2 checklist Excel template with all ${stats.total} success criteria, plus a WCAG 2.1 version (${wcag21Total} criteria, with 4.1.1). Progress tracking and an audit summary sheet.`),
   keywords: [
     "wcag 2.2 checklist excel",
     "wcag 2.1 checklist excel",
@@ -23,7 +29,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: "WCAG 2.2 Checklist Excel Template - Free Download",
-    description: "Download free WCAG 2.2 checklist Excel template with all 86 success criteria. Professional formatting for accessibility audits.",
+    description: `Download free WCAG 2.2 checklist Excel template with all ${stats.total} success criteria. Professional formatting for accessibility audits.`,
     type: "website",
     url: "https://accessibility.build/checklists/wcag-2-2/excel",
     images: [
@@ -38,7 +44,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "WCAG 2.2 Checklist Excel Template - Free Download",
-    description: "Download free WCAG 2.2 checklist Excel template with all 86 success criteria.",
+    description: `Download free WCAG 2.2 checklist Excel template with all ${stats.total} success criteria.`,
     images: ["https://accessibility.build/images/checklists/wcag-excel-og.png"]
   },
   alternates: {
@@ -58,8 +64,6 @@ const breadcrumbs = [
 ]
 
 export default function WCAGExcelPage() {
-  const stats = getWCAGStats()
-
   // Rendered on the page AND emitted as FAQPage schema by <FaqSection>, from this
   // one array. Counts come from the criteria data: the previous hardcoded split
   // (30 / 20 / 28) totalled 78 and was left over from an earlier WCAG version.
@@ -89,7 +93,7 @@ export default function WCAGExcelPage() {
       <BreadcrumbStructuredData breadcrumbs={breadcrumbs} />
       <AccessibilityToolStructuredData
         name="WCAG 2.2 Checklist Excel Template"
-        description="Download free WCAG 2.2 checklist Excel template with all 86 success criteria, progress tracking, and professional formatting for accessibility audits"
+        description={`Download free WCAG 2.2 checklist Excel template with all ${stats.total} success criteria, progress tracking, and professional formatting for accessibility audits`}
         url="https://accessibility.build/checklists/wcag-2-2/excel"
         applicationCategory="DeveloperApplication"
         operatingSystem="Any"
@@ -104,6 +108,22 @@ export default function WCAGExcelPage() {
       />
 
       <WCAGExcelDownload />
+
+      <div className="container-wide pb-12">
+        <NextStep
+          source="checklist_wcag_2_2_excel"
+          className="mx-auto max-w-3xl"
+          heading="Fill in the easy rows with a scan"
+          body="Paste a page and the free scan lists the failures a machine can detect, so the rows you test by hand are the ones that need a person. The interactive checklist keeps the same criteria in your browser if you would rather not open a spreadsheet."
+          link={[
+            {
+              label: "Interactive WCAG 2.2 checklist",
+              href: "/checklists/wcag-2-2",
+              description: "The same criteria in the browser, with notes, filters by level and export to Excel or PDF.",
+            },
+          ]}
+        />
+      </div>
 
       <div className="container-wide pb-16">
         <div className="max-w-3xl mx-auto">

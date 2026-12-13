@@ -284,7 +284,7 @@ export default function EaaScopeCheckerPage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/tools/eaa-scope-checker"
           content="European Accessibility Act scope EAA compliance checker e-commerce microenterprise exemption EN 301 549 WCAG"
           title="Related Resources"
           maxItems={3}

@@ -2,11 +2,12 @@
 
 import { useId, useState } from "react"
 import { useRouter } from "next/navigation"
-import posthog from "posthog-js"
 import { ArrowRight, ScanSearch } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { capture } from "@/lib/analytics/capture"
 import { SCAN_HANDOFF_STORAGE_KEY } from "@/lib/free-scan"
+import { cn } from "@/lib/utils"
 import { normalizeInputUrl } from "@/lib/url-safety"
 
 interface SiteScanHandoffProps {
@@ -19,6 +20,12 @@ interface SiteScanHandoffProps {
   className?: string
   /** Prefills the field, for tools that already know which page the visitor is working on. */
   defaultValue?: string
+  /**
+   * A single row for use inside content pages: the heading as the field's label, the field and the
+   * button, with `body` as one line of help underneath. Takes far less height than the default
+   * block. On a narrow screen the row stacks. Default: false (the full block, unchanged).
+   */
+  compact?: boolean
 }
 
 /**
@@ -34,6 +41,7 @@ export function SiteScanHandoff({
   headingLevel = "h2",
   className = "",
   defaultValue = "",
+  compact = false,
 }: SiteScanHandoffProps) {
   const router = useRouter()
   const inputId = useId()
@@ -57,13 +65,60 @@ export function SiteScanHandoff({
       return
     }
     setError(null)
-    posthog.capture("scan_handoff_submitted", { source })
+    capture("scan_handoff_submitted", { source, compact })
     try {
       window.sessionStorage.setItem(SCAN_HANDOFF_STORAGE_KEY, normalized.toString())
     } catch {
       // Storage blocked: the auditor opens with an empty field instead.
     }
     router.push("/tools/url-accessibility-auditor")
+  }
+
+  if (compact) {
+    const helpId = `${inputId}-help`
+    return (
+      // A form with a visible label needs no heading of its own inside an article, so the page's
+      // outline is left alone. The label names the field; the help line carries `body`.
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className={cn("rounded-lg border border-primary/30 bg-primary/5 px-4 py-3", className)}
+      >
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <label htmlFor={inputId} className="flex shrink-0 items-center gap-2 text-sm font-semibold sm:max-w-[40%]">
+            <ScanSearch className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            {heading}
+          </label>
+          <Input
+            id={inputId}
+            type="url"
+            inputMode="url"
+            autoComplete="url"
+            spellCheck={false}
+            placeholder="https://example.com"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={[error ? errorId : null, body ? helpId : null].filter(Boolean).join(" ") || undefined}
+            className="h-11 bg-background text-base sm:min-w-0 sm:flex-1"
+          />
+          <Button type="submit" className="h-11 shrink-0 px-4 text-sm">
+            Scan this page free
+            <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
+        {error && (
+          <p id={errorId} role="alert" className="mt-2 text-sm font-medium text-red-700 dark:text-red-300">
+            {error}
+          </p>
+        )}
+        {body && (
+          <p id={helpId} className="mt-2 text-sm text-muted-foreground">
+            {body}
+          </p>
+        )}
+      </form>
+    )
   }
 
   return (

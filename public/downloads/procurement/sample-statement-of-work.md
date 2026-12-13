@@ -5,8 +5,11 @@ This outline demonstrates the information used to scope an Accessibility.build p
 ## 1. Parties and contacts
 
 - Client legal name and authorized contact
-- Service provider: KHUSHWANT PARIHAR, sole proprietor operating Accessibility.build
-- Service-provider GSTIN: 08FGIPP1206G1ZH
+- Service provider: ACCESSIBILITY BUILD, a partnership firm operating Accessibility.build (firm established 1 October 2026)
+- Registered office: 318, Near Bus Stand, Chawandiya Kalan, Jaitaran, Beawar, Rajasthan, 306305, India
+- MSME (Udyam) registration: UDYAM-RJ-41-0020390 (Micro enterprise), certificate dated 28 November 2026
+- Named practitioner responsible for delivery: Khushwant Parihar, founder
+- Tax registration details: stated on the signed statement of work and on the invoice
 - Project, billing, security, and accessibility contacts
 
 ## 2. Objective

@@ -638,7 +638,7 @@ function PlanPicker() {
 
         {/* Related content */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/wcag/3-2-2"
             content="on input change of context select onchange navigation auto submit form jump menu predictable forms dropdown navigation checkbox submits form advance warning keyboard accessibility WCAG 3.2.2 Level A understandable"
             maxItems={6}
           />

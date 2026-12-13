@@ -12,10 +12,53 @@ import { clampDescription } from "@/lib/metadata"
 import { company } from "@/lib/company"
 import v3Data from "@/lib/data/en-301-549-checklist.json"
 import v4Data from "@/lib/data/en-301-549-v4-checklist.json"
+import { SourcesList } from "@/components/compliance/sources-list"
+import { complianceDeadlines } from "@/lib/data/compliance-deadlines"
+import {
+  EN_301_549_V4_CITATION,
+  EN_301_549_V4_CITATION_EFFECT,
+  EN_301_549_V4_CITATION_PARAGRAPH,
+  EN_301_549_V4_CITATION_SENTENCE,
+} from "@/lib/data/en-301-549-citation"
+import { deadlineSource, lawSource, siteSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
 
 const pageTitle = "EN 301 549 v4.1.1 Explained Clause by Clause"
 const pageDescription =
-  "What changed from v3.2.1 to v4.1.1: six WCAG 2.2 criteria, the user-preferences rework, total conversation and RTT, Annex ZB and the A.2 conformance tables, a migration list, and the legal status until the Official Journal citation."
+  "What changed from v3.2.1 to v4.1.1: six WCAG 2.2 criteria, the user-preferences rework, total conversation and RTT, Annex ZB and the A.2 conformance tables, a migration list, and where the Official Journal citation stands."
+
+// Whether V4.1.1 has been cited in the Official Journal is stated in one place,
+// lib/data/en-301-549-citation.ts. Everything on this page that depends on the
+// answer reads that object, so the status is corrected by editing the constant.
+const v4Citation = EN_301_549_V4_CITATION
+const v4Cited = v4Citation.cited
+
+// The note about other published estimates is the one on the calendar row, so
+// the two cannot drift apart.
+const otherEstimatesNote =
+  complianceDeadlines.find((row) => row.id === "eu-en-301-549-v4-oj-expected")?.note ?? ""
+
+/** Adds the note on other estimates while the citation is still outstanding. */
+const withOtherEstimates = (text: string) =>
+  !v4Cited && otherEstimatesNote ? `${text} ${otherEstimatesNote}` : text
+
+// The V3.2.1 PDF address is the one already used on /compliance/india.
+const pageSources: PageSource[] = [
+  deadlineSource("etsi-en-301-549-v4-published", "ETSI EN 301 549 V4.1.1 (2026-09), the published standard (PDF)"),
+  {
+    label: "ETSI EN 301 549 V3.2.1 (2021-03), the edition compared against (PDF)",
+    href: "https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf",
+  },
+  deadlineSource(
+    "eu-en-301-549-v4-oj-expected",
+    undefined,
+    "The source for the date on which Ireland's National Disability Authority said it expected the Official Journal citation",
+  ),
+  deadlineSource("eu-eaa-112", "Directive (EU) 2019/882, the European Accessibility Act (EUR-Lex)"),
+  deadlineSource("eu-wad-monitoring-2027", "Directive (EU) 2016/2102, the Web Accessibility Directive (EUR-Lex)"),
+  lawSource("eu-eaa", "European Commission, European Accessibility Act"),
+  siteSource("/checklists/en-301-549?version=v4", "Interactive EN 301 549 checklist, v4.1.1 edition (Accessibility.build)"),
+  SHARED_SOURCES.deadlinesCalendar,
+]
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -124,17 +167,23 @@ const migration = [
     title: "Pick the right conformance table for the EAA.",
     body: "Clause A.2 has five tables: A.1 web pages, A.2 non-web documents, A.3 non-web software with a user interface, A.4 hardware, A.5 all ICT. Assess every table whose condition applies to the product, in order; the standard itself says the Annex ZB tables are impractical for assessing a specific product and points you to A.2.",
   },
-  {
-    title: "Update your statement and ACR template, but not the citation yet.",
-    body: "Keep citing v3.2.1 for Web Accessibility Directive statements until the Official Journal lists v4.1.1, and say which edition you tested against in any EAA conformity documentation. Prepare the v4.1.1 wording now; the only thing you cannot do before citation day is claim a presumption of conformity through it.",
-  },
+  v4Cited
+    ? {
+        title: "Cite V4.1.1 in your EAA conformity documentation.",
+        body: `${EN_301_549_V4_CITATION_SENTENCE} ${EN_301_549_V4_CITATION_EFFECT} Say which edition you tested against in every statement and ACR.`,
+      }
+    : {
+        title: "Update your statement and ACR template, but not the citation yet.",
+        body: "Keep citing v3.2.1 for Web Accessibility Directive statements until the Official Journal lists v4.1.1, and say which edition you tested against in any EAA conformity documentation. Prepare the v4.1.1 wording now; the only thing you cannot do before citation day is claim a presumption of conformity through it.",
+      },
 ]
 
 const faqs = [
   {
     question: "Is EN 301 549 V4.1.1 in force?",
-    answer:
-      "It is published but not yet cited. ETSI, CEN and CENELEC adopted V4.1.1 on 24 August 2026 and published it on 2 September 2026. Legal effect under EU law comes only from citation in the Official Journal of the European Union: until the Commission publishes a decision citing V4.1.1, V3.2.1 remains the edition cited for the Web Accessibility Directive, and no edition of EN 301 549 is cited under the European Accessibility Act at all. It was still not cited when we checked on 11 November 2026. Ireland's National Disability Authority expects the citation on 16 December 2026, and Deque has suggested 22 January 2027 without giving a source. ETSI's own date of 30 November 2026 is the deadline for national standards bodies to announce the standard, not an Official Journal date.",
+    answer: withOtherEstimates(
+      `${v4Cited ? "It is published and cited." : "It is published, and it had not been cited when we last checked."} ETSI, CEN and CENELEC adopted V4.1.1 on 24 August 2026 and published it on ${v4Citation.publishedOn}. Legal effect under EU law comes only from citation in the Official Journal of the European Union. ${EN_301_549_V4_CITATION_PARAGRAPH}`,
+    ),
   },
   {
     question: "Does EN 301 549 V4.1.1 require WCAG 2.2 AA?",
@@ -152,19 +201,23 @@ const faqs = [
   },
   {
     question: "What is Annex ZB?",
-    answer:
-      "Annex ZB is the informative annex that maps the essential requirements of the European Accessibility Act (Directive (EU) 2019/882) to the clauses of EN 301 549, in five tables: ZB.1 information on products, ZB.2 user interface and functionality of products plus support services, ZB.3 information about specific products, ZB.4 accessibility of services, and ZB.5 functionality of specific services. It is what makes V4.1.1 a candidate harmonised standard for the Act. Annex ZA does the same job for the Web Accessibility Directive (replacing the old Annex A), and Annex ZC covers the other directives that the Act's Annex I Section VI points at. For assessing one product, use the tables in clause A.2 instead; Annex ZB itself says so.",
+    answer: `Annex ZB is the informative annex that maps the essential requirements of the European Accessibility Act (Directive (EU) 2019/882) to the clauses of EN 301 549, in five tables: ZB.1 information on products, ZB.2 user interface and functionality of products plus support services, ZB.3 information about specific products, ZB.4 accessibility of services, and ZB.5 functionality of specific services. It is what makes V4.1.1 ${v4Cited ? "the harmonised standard" : "a candidate harmonised standard"} for the Act. Annex ZA does the same job for the Web Accessibility Directive (replacing the old Annex A), and Annex ZC covers the other directives that the Act's Annex I Section VI points at. For assessing one product, use the tables in clause A.2 instead; Annex ZB itself says so.`,
   },
   {
     question: "Do I need to redo an audit done against V3.2.1?",
     answer:
       "Not from scratch. A V3.2.1 audit that tested WCAG 2.1 AA is still valid for every criterion it covered; add the six WCAG 2.2 criteria, the user-preference clauses 9.7, 10.7 and 11.7, and the renumbered chapter 11 references. Products with voice or video communication, self-service terminals and hardware need a fuller re-assessment because clauses 6 and 8.3 were rewritten. The interactive checklist's v4.1.1 edition flags every new or changed row so the delta can be worked through on its own.",
   },
-  {
-    question: "What happens on the day V4.1.1 is cited in the Official Journal?",
-    answer:
-      "Conformance with the clauses in Tables A.1 to A.5 will confer a presumption of conformity with the corresponding essential requirements of the European Accessibility Act, within the scope of the standard, for as long as the reference stays in the published list. If the same decision also cites V4.1.1 for the Web Accessibility Directive, public-sector statements should move to it, usually with a transition period stated in the decision. Until the decision is published, nothing changes legally; this page and the checklist will be updated on that day.",
-  },
+  v4Cited
+    ? {
+        question: "What changed when V4.1.1 was cited in the Official Journal?",
+        answer: `${EN_301_549_V4_CITATION_SENTENCE} ${EN_301_549_V4_CITATION_EFFECT} The presumption holds within the scope of the standard, for as long as the reference stays in the published list.`,
+      }
+    : {
+        question: "What happens on the day V4.1.1 is cited in the Official Journal?",
+        answer:
+          "Conformance with the clauses in Tables A.1 to A.5 will confer a presumption of conformity with the corresponding essential requirements of the European Accessibility Act, within the scope of the standard, for as long as the reference stays in the published list. If the same decision also cites V4.1.1 for the Web Accessibility Directive, public-sector statements should move to it, usually with a transition period stated in the decision. Until the decision is published, nothing changes legally; this page and the checklist will be updated on that day.",
+      },
 ]
 
 const breadcrumbs = [
@@ -187,6 +240,7 @@ const toc = [
   ["migration", "Migration list for teams on V3.2.1"],
   ["legal-trap", "The legal-status trap"],
   ["faq", "Frequently asked questions"],
+  ["sources", "Sources"],
 ]
 
 export default function EN301549V4Page() {
@@ -248,8 +302,9 @@ export default function EN301549V4Page() {
               The 2026 edition of Europe&apos;s ICT accessibility standard moves clauses 9, 10 and 11 to WCAG
               2.2, rebuilds clause 6 around total conversation and real-time text, turns the functional
               performance statements into requirements, and adds the Annex ZB mapping and clause A.2
-              tables that make it the European Accessibility Act&apos;s harmonised standard once it is
-              cited. This guide walks the changes clause by clause, with every number taken from the
+              tables that make it the European Accessibility Act&apos;s harmonised standard{" "}
+              {v4Cited ? `since it was cited on ${v4Citation.citedOn}` : "once it is cited"}. This guide walks the
+              changes clause by clause, with every number taken from the
               published ETSI PDF rather than from secondary summaries.
             </p>
           </header>
@@ -288,12 +343,15 @@ export default function EN301549V4Page() {
             </h2>
             <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl p-5 mb-6">
               <p className="text-sm text-blue-900 dark:text-blue-200 leading-relaxed">
-                <strong>Status on 11 November 2026:</strong> published, not cited. V3.2.1 is the only edition in the
-                Official Journal, and only under the Web Accessibility Directive (Commission Implementing Decision
-                (EU) 2018/2048, as amended by Decision (EU) 2021/1339). No edition of EN 301 549 is cited under the
-                European Accessibility Act, so there is no EAA presumption of conformity through any version until
-                V4.1.1 is cited. Ireland&apos;s National Disability Authority expects the citation on 16 December
-                2026; Deque has suggested 22 January 2027 without giving a source.
+                <strong>Status:</strong> {v4Cited ? "published and cited." : "published."}{" "}
+                {EN_301_549_V4_CITATION_PARAGRAPH}
+                {v4Cited ? null : (
+                  <>
+                    {" "}
+                    V3.2.1 is cited for that Directive by Commission Implementing Decision (EU) 2018/2048, as amended
+                    by Decision (EU) 2021/1339. {otherEstimatesNote}
+                  </>
+                )}
               </p>
             </div>
             <div className="prose prose-slate dark:prose-invert max-w-none">
@@ -302,13 +360,14 @@ export default function EN301549V4Page() {
                 to provide one voluntary means of conforming to the essential requirements of Directive (EU) 2019/882,
                 the European Accessibility Act. V3.2.1, by contrast, was prepared under request C(2017) 2585 for
                 Directive (EU) 2016/2102, the Web Accessibility Directive. That difference in mandate is why v4 has an
-                EAA annex and v3 does not, and why the citation that matters for private-sector sellers is still ahead.
+                EAA annex and v3 does not, and why the citation that matters for private-sector sellers is the one
+                under the Act.
               </p>
               <p>The ETSI cover sheet gives the dates that frame the next two years:</p>
               <ul>
                 <li><strong>24 August 2026:</strong> date of adoption by ETSI, CEN and CENELEC, after the national vote on the V4.1.0 final draft (25 June to 24 August 2026).</li>
                 <li><strong>2 September 2026:</strong> publication of V4.1.1 (2026-09).</li>
-                <li><strong>30 November 2026:</strong> latest date for national standards bodies to announce the EN. Deque first gave 30 November as its citation estimate and now says 22 January 2027; 30 November is an ETSI milestone, not an Official Journal date.</li>
+                <li><strong>30 November 2026:</strong> the latest date for national standards bodies to announce the EN, which has now passed. It was an ETSI milestone, not an Official Journal date. Deque first gave 30 November as its citation estimate, then updated its post on 10 November 2026 to say 22 January 2027, without giving a source.</li>
                 <li><strong>31 May 2027:</strong> latest date for national publication or endorsement.</li>
                 <li><strong>31 May 2028:</strong> withdrawal of any conflicting national standard.</li>
               </ul>
@@ -756,19 +815,40 @@ export default function EN301549V4Page() {
                   Commission Implementing Decision (EU) 2018/2048 as amended by Decision (EU) 2021/1339. It has never
                   been cited under the European Accessibility Act.
                 </p>
-                <p>
-                  <strong>No edition of EN 301 549 is cited under the European Accessibility Act today.</strong>{" "}That means
-                  conforming to V3.2.1, or to V4.1.1, gives you no presumption of conformity with the Act. It is still the
-                  right technical benchmark, and market-surveillance authorities use it, but a statement that your
-                  service &ldquo;complies with the EAA because it conforms to EN 301 549&rdquo; is not true in law yet.
-                </p>
-                <p>
-                  <strong>V4.1.1 is the edition built to be cited under the Act</strong>, and when it is, the presumption
-                  attaches to the clauses in Tables A.1 to A.5, within the scope of the standard, for as long as the
-                  reference stays in the Official Journal list. Until then, cite v3.2.1 for public-sector statements,
-                  test against WCAG 2.2 AA, document which edition you tested against, and do not write &ldquo;presumption
-                  of conformity&rdquo; anywhere.
-                </p>
+                {v4Cited ? (
+                  <>
+                    <p>
+                      <strong>V4.1.1 is the edition cited under the European Accessibility Act.</strong>{" "}
+                      {EN_301_549_V4_CITATION_SENTENCE} {EN_301_549_V4_CITATION_EFFECT}
+                    </p>
+                    <p>
+                      <strong>The presumption has limits.</strong> It attaches to the clauses in Tables A.1 to A.5,
+                      within the scope of the standard, for as long as the reference stays in the Official Journal
+                      list, and it covers only the requirements of the Act that the standard addresses. Say which
+                      edition you tested against in every statement and report.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      <strong>
+                        No edition of EN 301 549 was cited under the European Accessibility Act when we last checked.
+                      </strong>{" "}
+                      {EN_301_549_V4_CITATION_SENTENCE} Until it is cited, conforming to V3.2.1, or to V4.1.1, gives
+                      you no presumption of conformity with the Act. It is still the right technical benchmark, and
+                      market-surveillance authorities use it, but a statement that your service &ldquo;complies with
+                      the EAA because it conforms to EN 301 549&rdquo; is not true in law until the citation is
+                      published.
+                    </p>
+                    <p>
+                      <strong>V4.1.1 is the edition built to be cited under the Act</strong>, and when it is, the
+                      presumption attaches to the clauses in Tables A.1 to A.5, within the scope of the standard, for
+                      as long as the reference stays in the Official Journal list. Until it is cited, cite v3.2.1 for
+                      public-sector statements, test against WCAG 2.2 AA, document which edition you tested against,
+                      and do not write &ldquo;presumption of conformity&rdquo; anywhere.
+                    </p>
+                  </>
+                )}
               </div>
             </div>
           </section>
@@ -777,11 +857,12 @@ export default function EN301549V4Page() {
           <section className="mb-12">
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8">
               <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
-                Get ahead of the citation
+                {v4Cited ? "Work the v4.1.1 delta" : "Get ahead of the citation"}
               </h2>
               <p className="text-slate-600 dark:text-slate-300 mb-6">
-                Audit against WCAG 2.2 AA now, work the v4.1.1 delta in the checklist, and have the conformance
-                documentation ready for the day the Official Journal lists the standard.
+                {v4Cited
+                  ? "Audit against WCAG 2.2 AA, work the v4.1.1 delta in the checklist, and name the edition you tested against in your conformance documentation."
+                  : "Audit against WCAG 2.2 AA now, work the v4.1.1 delta in the checklist, and have the conformance documentation ready for the day the Official Journal lists the standard."}
               </p>
               <div className="flex flex-wrap gap-3">
                 <Link
@@ -808,6 +889,15 @@ export default function EN301549V4Page() {
 
           <div id="faq" className="scroll-mt-24">
             <FaqSection faqs={faqs} title="Frequently asked questions" className="mb-12" />
+          </div>
+
+          <div id="sources" className="scroll-mt-24">
+            <SourcesList
+              sources={pageSources}
+              headingId="en-301-549-v4-sources"
+              intro={`Clause numbers and counts on this page come from the published V4.1.1 PDF. The Official Journal was last checked for a citation on ${v4Citation.checkedOn}.`}
+              className="mb-12"
+            />
           </div>
 
           <section className="mb-4">
@@ -850,7 +940,7 @@ export default function EN301549V4Page() {
         </article>
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/compliance/en-301-549-v4"
             content="EN 301 549 v4.1.1 WCAG 2.2 European Accessibility Act harmonised standard total conversation real-time text Annex ZB conformance EAA audit"
             maxItems={6}
           />

@@ -11,20 +11,34 @@ export class AdminAccessError extends Error {
   }
 }
 
+type ClerkUser = NonNullable<Awaited<ReturnType<typeof currentUser>>>
+
+/**
+ * The address that decides admin access: the user's primary email, and only once Clerk has
+ * verified it. The first address in the list is not necessarily the primary one, and an unverified
+ * address proves nothing about who owns it (the same rule as lib/courses/access.ts). Returns the
+ * address when it is on the ADMIN_EMAIL list, otherwise null.
+ */
+function adminEmailOf(user: ClerkUser): string | null {
+  const primary = user.emailAddresses.find((address) => address.id === user.primaryEmailAddressId)
+  if (!primary || primary.verification?.status !== 'verified') return null
+  const email = primary.emailAddress.trim().toLowerCase()
+  if (!email) return null
+  const adminEmails = (process.env.ADMIN_EMAIL || '').split(',').map((entry) => entry.trim().toLowerCase()).filter(Boolean)
+  return adminEmails.includes(email) ? email : null
+}
+
 /**
  * Check if the current user is an admin
  */
 export async function isAdmin(): Promise<boolean> {
   const user = await currentUser()
-  
+
   if (!user) {
     return false
   }
 
-  const adminEmails = process.env.ADMIN_EMAIL?.split(',').map(email => email.trim().toLowerCase()) || []
-  const userEmail = user.emailAddresses[0]?.emailAddress?.toLowerCase()
-  
-  return adminEmails.includes(userEmail || '')
+  return adminEmailOf(user) !== null
 }
 
 /**
@@ -37,10 +51,7 @@ export async function requireAdmin(returnTo = '/admin') {
     redirect(`/sign-in?redirect_url=${encodeURIComponent(returnTo)}`)
   }
 
-  const adminEmails = process.env.ADMIN_EMAIL?.split(',').map(email => email.trim().toLowerCase()) || []
-  const userEmail = user.emailAddresses[0]?.emailAddress?.toLowerCase()
-  
-  if (!adminEmails.includes(userEmail || '')) {
+  if (!adminEmailOf(user)) {
     redirect('/')
   }
 
@@ -57,10 +68,7 @@ export async function requireAdminApi() {
     throw new AdminAccessError('Authentication required', 401)
   }
 
-  const adminEmails = process.env.ADMIN_EMAIL?.split(',').map(email => email.trim().toLowerCase()) || []
-  const userEmail = user.emailAddresses[0]?.emailAddress?.toLowerCase()
-
-  if (!adminEmails.includes(userEmail || '')) {
+  if (!adminEmailOf(user)) {
     throw new AdminAccessError('Admin access required', 403)
   }
 
@@ -77,10 +85,9 @@ export async function getCurrentAdmin() {
     return null
   }
 
-  const adminEmails = process.env.ADMIN_EMAIL?.split(',').map(email => email.trim().toLowerCase()) || []
-  const userEmail = user.emailAddresses[0]?.emailAddress?.toLowerCase()
-  
-  if (!adminEmails.includes(userEmail || '')) {
+  const userEmail = adminEmailOf(user)
+
+  if (!userEmail) {
     return null
   }
 

@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import type { ReactNode } from "react"
-import { ArrowRight } from "lucide-react"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { PageByline } from "@/components/seo/page-byline"
@@ -12,6 +11,11 @@ import { STUDY_CHART_CSS, ValueBarTable } from "@/components/research/study-char
 import { clampDescription } from "@/lib/metadata"
 import { AXE_RULE_LABEL } from "@/components/research/axe-rule-labels"
 import data from "@/lib/data/wcag-2-2-eu-retail-2026.json"
+import { NextStep } from "@/components/next-step"
+import { formatServicePrice, servicePricing } from "@/lib/service-pricing"
+
+// Entry package of the Shopify EAA audit, so the price on this page follows the pricing file.
+const shopifyEntry = servicePricing.eaaShopify.tiers[0]
 
 // Original measurement, November 2026. The 40 most-visited online shops on each of five EU country
 // domains (.de, .fr, .nl, .ie, .es, ranked by the Tranco list), tested on the WCAG 2.2 criteria that
@@ -137,9 +141,9 @@ export default function EuRetailWcag22Page() {
             <div>
               <nav aria-label="Breadcrumb" className="mb-6">
                 <ol className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-                  <li><Link href="/" className="hover:text-teal-700 dark:hover:text-teal-300">Home</Link></li>
+                  <li><Link href="/" className="inline-flex min-h-6 items-center hover:text-teal-700 dark:hover:text-teal-300">Home</Link></li>
                   <li aria-hidden="true">/</li>
-                  <li><Link href="/research" className="hover:text-teal-700 dark:hover:text-teal-300">Research</Link></li>
+                  <li><Link href="/research" className="inline-flex min-h-6 items-center hover:text-teal-700 dark:hover:text-teal-300">Research</Link></li>
                   <li aria-hidden="true">/</li>
                   <li className="text-slate-900 dark:text-white" aria-current="page">WCAG 2.2 EU retail 2026</li>
                 </ol>
@@ -299,23 +303,24 @@ export default function EuRetailWcag22Page() {
             </div>
           </section>
 
-          <section aria-labelledby="next-heading" className="pt-20">
-            <div className="flex min-w-0 flex-col gap-6 rounded-2xl bg-slate-900 p-6 text-white sm:p-10 lg:flex-row lg:items-center lg:justify-between">
-              <div className="max-w-2xl">
-                <h2 id="next-heading" className="font-serif text-2xl font-semibold sm:text-3xl">Check your shop against V4.1.1</h2>
-                <p className="mt-3 leading-7 text-slate-300">
-                  Our free EN 301 549 checklist has every V4.1.1 requirement, including the WCAG 2.2 rows, and exports to a
-                  spreadsheet for your audit.
-                </p>
-              </div>
-              <Link
-                href="/checklists/en-301-549?version=v4"
-                className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-              >
-                Open the checklist <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </Link>
-            </div>
-          </section>
+          <NextStep
+            source="research_eu_retail"
+            className="pt-20"
+            heading="Check your own shop"
+            body="Paste a product or category page to see which WCAG failures an automated scan finds on it. Then work through the full standard with the checklist, which is free."
+            link={[
+              {
+                label: "EN 301 549 V4.1.1 checklist",
+                href: "/checklists/en-301-549?version=v4",
+                description: "Every V4.1.1 requirement, including the WCAG 2.2 rows, with a spreadsheet export for your audit.",
+              },
+              {
+                label: `EAA audit for Shopify stores, from ${formatServicePrice(shopifyEntry.price, "EUR")}`,
+                href: "/services/eaa-shopify-audit",
+                description: `${shopifyEntry.name}: a manual WCAG 2.2 AA review of your theme, apps and content against EN 301 549, with a draft accessibility statement.`,
+              },
+            ]}
+          />
 
           <section aria-labelledby="method-heading" className="pt-20">
             <SectionHead id="method-heading" eyebrow="Method" title="How the shops were chosen and tested" />

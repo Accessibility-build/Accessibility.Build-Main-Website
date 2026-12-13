@@ -167,8 +167,8 @@ export default function InvisibleHitAreaRecipe() {
                 </ol>
               </nav>
 
-              <div className="grid items-center gap-10 pb-14 pt-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-                <div>
+              <div className="grid grid-cols-1 items-center gap-10 pb-14 pt-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+                <div className="min-w-0">
                   <p className="font-mono text-sm font-semibold uppercase tracking-widest text-amber-200">Accessibility Recipe No. 02</p>
                   <h1 className="mt-3 text-5xl font-black leading-[0.95] tracking-tight sm:text-7xl">The invisible hit area</h1>
                   <p className="mt-6 max-w-xl text-xl leading-relaxed text-slate-200">
@@ -179,7 +179,7 @@ export default function InvisibleHitAreaRecipe() {
                 </div>
 
                 {/* The drawing: one 16px icon, its 24px and 44px targets, with dimension labels. */}
-                <figure className="m-0">
+                <figure className="m-0 min-w-0">
                   <div className="relative mx-auto flex aspect-square w-full max-w-xs items-center justify-center" aria-hidden="true">
                     <span className="absolute h-[88%] w-[88%] rounded-[28%] border-2 border-dashed border-sky-300" />
                     <span className="absolute h-[48%] w-[48%] rounded-[24%] border-2 border-dashed border-amber-300" />
@@ -251,8 +251,8 @@ export default function InvisibleHitAreaRecipe() {
             </Sheet>
 
             <Sheet number="03" id="recipe" title="The recipe">
-              <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-                <div className="space-y-8">
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+                <div className="min-w-0 space-y-8">
                   <div>
                     <h3 className="font-mono text-sm font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400">Ingredients</h3>
                     <ul className="mt-3 space-y-3 text-lg text-slate-800 dark:text-slate-200">
@@ -313,7 +313,7 @@ export default function InvisibleHitAreaRecipe() {
             </Sheet>
 
             <Sheet number="05" id="checklist" title="Measure before you ship">
-              <ol className="grid gap-4 md:grid-cols-2">
+              <ol className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {[
                   "Turn on a temporary outline for ::before in DevTools and look at every icon button: the painted box is the target.",
                   "Run the target size checker at phone width. It counts pseudo-element hit areas; axe does not, so confirm its flags by hand.",
@@ -343,7 +343,7 @@ export default function InvisibleHitAreaRecipe() {
               <h2 id="more" className="mb-6 text-3xl font-black tracking-tight text-slate-900 dark:text-white">
                 More on targets
               </h2>
-              <ul className="grid gap-4 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {more.map((item) => (
                   <li key={item.href}>
                     <Link

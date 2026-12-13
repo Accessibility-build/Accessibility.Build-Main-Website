@@ -71,8 +71,8 @@ export function MoneyBars({
             const pct = item.value === 0 ? 0 : Math.max((item.value / max) * 100, 0.4)
             const tone = item.tone ?? "spend"
             return (
-              <li key={item.label} className="grid gap-x-6 gap-y-1 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-                <div>
+              <li key={item.label} className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+                <div className="min-w-0">
                   <p className="text-sm font-medium text-slate-900 dark:text-white">{item.label}</p>
                   <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">{item.note}</p>
                 </div>
@@ -431,7 +431,7 @@ export function KeptAndCut({
         {title}
       </figcaption>
       <p className="mb-5 max-w-[62ch] text-sm leading-6 text-slate-600 dark:text-slate-400">{lede}</p>
-      <div className="grid gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 dark:border-slate-800 dark:bg-slate-800 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 dark:border-slate-800 dark:bg-slate-800 md:grid-cols-2">
         <section aria-labelledby="kept-heading" className="bg-white p-5 dark:bg-slate-900 sm:p-6">
           <h3
             id="kept-heading"
@@ -592,8 +592,8 @@ export function PercentSteps({
           {steps.map((step) => {
             const required = step.kind !== "reported"
             return (
-              <li key={`${step.date}-${step.label}`} className="grid gap-x-6 gap-y-1.5 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
-                <div>
+              <li key={`${step.date}-${step.label}`} className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
+                <div className="min-w-0">
                   <p className="font-mono text-xs tabular-nums text-slate-600 dark:text-slate-400">{step.date}</p>
                   <p className="text-sm font-medium text-slate-900 dark:text-white">{step.label}</p>
                   {step.note ? (

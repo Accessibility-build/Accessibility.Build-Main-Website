@@ -27,6 +27,7 @@ import {
 import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
 
 const pageTitle = "Svelte Accessibility Guide"
 const pageDescription =
@@ -1023,11 +1024,15 @@ export function announce(text: string) {
                 8. Testing &amp; Tooling
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                Automated checks catch a meaningful share of issues and stop
-                regressions — but they find roughly a third to a half of WCAG
-                problems, so they supplement rather than replace manual testing.
-                Svelte gives you an extra automated layer for free in the
-                compiler; layer these into your workflow:
+                Automated checks stop regressions, but they find only part of
+                what is wrong: in our{" "}
+                <Link href={AUTOMATED_COVERAGE.benchmarkRoute} className="underline underline-offset-2 hover:decoration-2">
+                  four-tool benchmark
+                </Link>
+                , each checker found {AUTOMATED_COVERAGE.benchmarkRange} of
+                the seeded defects. They supplement manual testing and do not
+                replace it. Svelte gives you an extra automated layer for free
+                in the compiler; layer these into your workflow:
               </p>
               <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`# 1. The compiler + svelte-check — a11y warnings fail the build
 svelte-check --fail-on-warnings

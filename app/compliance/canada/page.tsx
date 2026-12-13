@@ -1114,7 +1114,7 @@ export default function CanadaCompliancePage() {
 
       {/* Related Content */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-20">
-        <RelatedContent
+        <RelatedContent excludeUrl="/compliance/canada"
           content="Canada accessibility law Accessible Canada Act AODA Ontario EN 301 549 WCAG 2.1 accessibility statement procurement checklist"
           title="Related Resources"
           maxItems={3}

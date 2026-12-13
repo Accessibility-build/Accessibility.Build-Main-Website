@@ -5,7 +5,7 @@ import { getCriterion, wcagPath } from "@/lib/wcag-pages"
 
 // The hub itself is a client component (framer-motion, hover state). The
 // explanatory copy below is server-rendered and slotted into the hub between
-// the pattern cards and the Coming Soon section, so it is in the served HTML.
+// the pattern cards and the full-guides section, so it is in the served HTML.
 
 const patternCriteria: Array<{
   pattern: string

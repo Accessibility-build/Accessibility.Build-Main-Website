@@ -10,6 +10,14 @@ import { wcagCriteria } from "@/lib/wcag-data"
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { getWcagVersionRows, WCAG_VERSION_SUMMARY_SENTENCE } from "@/lib/data/wcag-version-by-law"
+import { EN_301_549_V4_CITATION } from "@/lib/data/en-301-549-citation"
+
+// Rows of the shared "WCAG version by law" table (lib/data/wcag-version-by-law.ts).
+// The European Accessibility Act note follows the Official Journal citation
+// status of EN 301 549 V4.1.1, so this page does not have to be edited by hand
+// when that changes.
+const eaaVersionRow = getWcagVersionRows(["eu-eaa"])[0]
 
 const pageTitle = "WCAG 2.1 vs 2.2: What Changed & How to Migrate"
 const pageDescription =
@@ -137,7 +145,7 @@ const faqs = [
   {
     question: "Do laws require WCAG 2.2 yet?",
     answer:
-      "Mostly not yet — most regulations still cite WCAG 2.1 AA. The U.S. DOJ's ADA Title II rule for state and local governments requires WCAG 2.1 AA, the European standard EN 301 549 (which underpins the European Accessibility Act) references WCAG 2.1 AA, and U.S. Section 508 still points to WCAG 2.0 AA. Because WCAG 2.2 is backwards compatible, targeting 2.2 AA satisfies all of these at once while future-proofing you as standards bodies update their references.",
+      `Mostly not yet. ${WCAG_VERSION_SUMMARY_SENTENCE} Because WCAG 2.2 is backwards compatible, targeting 2.2 AA satisfies all of these at once.`,
   },
   {
     question: "What happened to success criterion 4.1.1 Parsing?",
@@ -390,10 +398,12 @@ export default function Wcag21Vs22Page() {
                       Referenced by law
                     </th>
                     <td className="px-4 py-3">
-                      DOJ ADA Title II rule, EN 301 549 / EAA
+                      DOJ ADA Title II rule; EN 301 549 V3.2.1
                     </td>
                     <td className="px-4 py-3">
-                      Not yet — but conforming to 2.2 satisfies 2.1 references
+                      {EN_301_549_V4_CITATION.cited
+                        ? "EN 301 549 V4.1.1, cited under the European Accessibility Act. Not in US federal rules, but conforming to 2.2 satisfies 2.1 references"
+                        : "Not yet in US federal rules or cited EU standards, but conforming to 2.2 satisfies 2.1 references"}
                     </td>
                   </tr>
                   <tr>
@@ -580,8 +590,10 @@ export default function Wcag21Vs22Page() {
 
             <h2>Legal context: which version do laws actually require?</h2>
             <p>
-              As of mid-2026, most binding standards still reference{" "}
-              <strong>WCAG 2.1 AA</strong>, not 2.2:
+              Most binding standards still reference{" "}
+              <strong>WCAG 2.1 AA</strong> or 2.0 AA, not 2.2. Our{" "}
+              <Link href="/compliance">compliance hub</Link> has a table of
+              which version each law names, with the source for each:
             </p>
             <ul>
               <li>
@@ -594,9 +606,8 @@ export default function Wcag21Vs22Page() {
                 .
               </li>
               <li>
-                <strong>European Accessibility Act / EN 301 549:</strong> the
-                harmonized European standard references WCAG 2.1 AA for web
-                content.
+                <strong>European Accessibility Act / EN 301 549:</strong>{" "}
+                {eaaVersionRow.note}
               </li>
               <li>
                 <strong>Section 508 (U.S. federal):</strong> still references
@@ -682,7 +693,7 @@ export default function Wcag21Vs22Page() {
         </article>
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-          <RelatedContent
+          <RelatedContent excludeUrl="/guides/wcag-2-1-vs-2-2"
             content="WCAG 2.2 WCAG 2.1 success criteria comparison migration focus not obscured target size dragging movements accessible authentication consistent help redundant entry parsing conformance"
             maxItems={6}
           />

@@ -26,6 +26,7 @@ import {
 
 const SITE = "https://accessibility.build"
 const PAGE_URL = `${SITE}${TITLE_II_ROUTE}`
+
 const pageTitle = "ADA Title II Web Accessibility: Deadlines and Free Tools"
 const description = clampDescription(
   "For state and local governments: find your ADA Title II web deadline (26 April 2027 or 2028), follow the rule's status, see what is covered and exempt, and check PDFs free in your browser.",
@@ -261,8 +262,8 @@ export default function TitleIIHubPage() {
         {/* ---------- Hero ---------- */}
         <header className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/50">
           <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-20 lg:px-8">
-            <div className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end">
-              <div>
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end">
+              <div className="min-w-0">
                 <p className="text-sm font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
                   For state and local governments
                 </p>
@@ -276,7 +277,7 @@ export default function TitleIIHubPage() {
                 <PageByline route={TITLE_II_ROUTE} variant="hero" className="mt-6" />
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <p className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
                   <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
                     <span className="absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-60 motion-safe:animate-ping" />
@@ -403,7 +404,7 @@ export default function TitleIIHubPage() {
               <Ext href={SOURCES.s35200}>28 CFR 35.200(a)</Ext>).
             </SectionHeading>
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {[
                 ["Websites and web apps", "Public sites, online services, portals and the pages vendors run for you."],
                 ["Mobile apps", "Apps downloaded to phones and tablets, such as transit, parking or 311 apps."],
@@ -461,7 +462,7 @@ export default function TitleIIHubPage() {
             </div>
 
             <h3 className="mt-12 text-xl font-semibold text-slate-900 dark:text-white">Other parts of the rule worth knowing</h3>
-            <dl className="mt-5 grid gap-4 md:grid-cols-2">
+            <dl className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
               {OTHER_PROVISIONS.map((p) => (
                 <div key={p.cite} className="rounded-xl border border-slate-200 p-5 dark:border-slate-800">
                   <dt className="font-semibold text-slate-900 dark:text-white">
@@ -511,13 +512,13 @@ export default function TitleIIHubPage() {
             <SectionHeading id="action-plan" eyebrow="Plan" title="Seven steps from here to compliance">
               The order most public entities find workable. Each step links to free tools and the official guidance.
             </SectionHeading>
-            <ol className="grid gap-4 md:grid-cols-2">
+            <ol className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {STEPS.map((step, i) => (
-                <li key={step.title} className="flex gap-4 rounded-xl border border-slate-200 p-5 dark:border-slate-800">
+                <li key={step.title} className="flex min-w-0 gap-4 rounded-xl border border-slate-200 p-5 dark:border-slate-800">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-bold text-white dark:bg-white dark:text-slate-900" aria-hidden="true">
                     {i + 1}
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="font-semibold text-slate-900 dark:text-white">{step.title}</h3>
                     <p className="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-300">{step.text}</p>
                     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
@@ -548,9 +549,9 @@ export default function TitleIIHubPage() {
             <SectionHeading id="resources" eyebrow="Primary sources" title="Official sources">
               Read the rule itself before relying on any summary, including this one.
             </SectionHeading>
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {OFFICIAL.map((o) => (
-                <li key={o.href}>
+                <li key={o.href} className="min-w-0">
                   <a
                     href={o.href}
                     className="group flex h-full items-start justify-between gap-3 rounded-xl border border-slate-200 p-4 hover:border-blue-400 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:border-slate-800 dark:hover:border-blue-700 dark:hover:bg-blue-950/20"
@@ -573,8 +574,10 @@ export default function TitleIIHubPage() {
 
           {/* ---------- Link to this page ---------- */}
           <section id="link" aria-labelledby="link-heading" className="scroll-mt-28">
-            <div className="grid gap-8 rounded-2xl border border-slate-200 bg-slate-50 p-6 sm:p-8 lg:grid-cols-2 dark:border-slate-800 dark:bg-slate-900/60">
-              <div>
+            {/* grid-cols-1 and min-w-0: the copy fields have a built-in width that otherwise sets the column
+                width and makes the page scroll sideways at 320px. */}
+            <div className="grid grid-cols-1 gap-8 rounded-2xl border border-slate-200 bg-slate-50 p-6 sm:p-8 lg:grid-cols-2 dark:border-slate-800 dark:bg-slate-900/60">
+              <div className="min-w-0">
                 <h2 id="link-heading" className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                   Add this page to your resource list
                 </h2>
@@ -595,13 +598,15 @@ export default function TitleIIHubPage() {
                   Justice or any government body.
                 </p>
               </div>
-              <LinkToPage url={PAGE_URL} title="ADA Title II web accessibility: deadlines and free tools" />
+              <div className="min-w-0">
+                <LinkToPage url={PAGE_URL} title="ADA Title II web accessibility: deadlines and free tools" />
+              </div>
             </div>
           </section>
         </div>
 
         <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-          <RelatedContent
+          <RelatedContent excludeUrl="/compliance/title-ii"
             content="ADA Title II state local government web accessibility WCAG 2.1 deadline PDF documents section 504 public entity"
             maxItems={6}
           />

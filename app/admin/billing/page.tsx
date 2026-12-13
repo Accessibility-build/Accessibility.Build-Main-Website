@@ -6,8 +6,8 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminDodoSetup } from '@/components/admin/admin-dodo-setup'
 
 export const metadata = {
-  title: 'Billing Funnel | Admin Dashboard',
-  description: 'Dodo Payments setup, orders, and checkout funnel telemetry',
+  title: 'Billing | Admin Dashboard',
+  description: 'Orders that need a decision, every order from every provider, the Dodo checkout funnel and webhook health',
   robots: { index: false, follow: false },
 }
 
@@ -20,11 +20,11 @@ export default async function AdminBillingPage() {
         <AdminPageHeader
           eyebrow="People and revenue"
           title="Billing"
-          description="Review open orders, create or recover payment links, resolve exceptions, and inspect checkout and webhook telemetry."
+          description="Orders that need a decision come first. Below them: every order from every provider, guest orders included, the Dodo Payments checkout funnel, webhook health and the Dodo setup. Razorpay and Stripe are retired; their orders are kept as history."
         />
-        <AdminDodoSetup />
         <AdminBillingOperationsClient />
         <AdminBillingFunnelClient />
+        <AdminDodoSetup />
       </div>
     </AdminLayout>
   )

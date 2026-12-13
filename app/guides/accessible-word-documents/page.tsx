@@ -662,7 +662,7 @@ Normal, bold          Our services         <- not a heading`}
                   </Link>
                   .
                 </p>
-                <div tabIndex={0} role="region" aria-label="Examples of weak and better alt text for images in a Word document" className="not-prose overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 my-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+                <div tabIndex={0} role="region" aria-label="Examples of weak and better alt text for images in a Word document" className="not-prose overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 my-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                   <table className="w-full text-sm text-left">
                     <caption className="sr-only">Examples of weak and better alt text for images in a Word document</caption>
                     <thead className="bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white">
@@ -972,7 +972,7 @@ Normal, bold          Our services         <- not a heading`}
                   all.
                 </p>
               </div>
-              <div tabIndex={0} role="region" aria-label="Which Word accessibility issues Microsoft's published checker rules cover, which the free checker on this site covers, and what needs a manual check" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 mt-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+              <div tabIndex={0} role="region" aria-label="Which Word accessibility issues Microsoft's published checker rules cover, which the free checker on this site covers, and what needs a manual check" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 mt-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
                     Which Word accessibility issues Microsoft&apos;s published checker rules cover, which the free
@@ -1067,7 +1067,7 @@ Normal, bold          Our services         <- not a heading`}
           <section id="mistakes" className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40 scroll-mt-24">
             <div className="container mx-auto max-w-4xl">
               <h2 className={h2Class}>Common Mistakes and How to Fix Them</h2>
-              <div tabIndex={0} role="region" aria-label="Common Word accessibility mistakes, why they fail, and the fix" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+              <div tabIndex={0} role="region" aria-label="Common Word accessibility mistakes, why they fail, and the fix" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">Common Word accessibility mistakes, why they fail, and the fix</caption>
                   <thead className="bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white">
@@ -1324,7 +1324,7 @@ Normal, bold          Our services         <- not a heading`}
           {/* Related Content */}
           <section className="pb-12 px-4 sm:px-6">
             <div className="container mx-auto max-w-4xl">
-              <RelatedContent
+              <RelatedContent excludeUrl="/guides/accessible-word-documents"
                 content="word document accessibility office docx heading styles alt text decorative tables header row link text contrast language document title pdf export tagged pdf accessible pdf powerpoint en 301 549 section 508 wcag2ict screen reader"
                 title="Related Guides & Tools"
                 maxItems={6}

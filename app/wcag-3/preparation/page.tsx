@@ -21,6 +21,7 @@ import {
   Scale,
 } from "lucide-react"
 import { getRouteDate } from "@/lib/site-routes"
+import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
 
 const faqs = [
   {
@@ -414,7 +415,15 @@ export default function WCAG3PreparationPage() {
                       <li className="flex items-start gap-3">
                         <CheckCircle className="h-5 w-5 text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5" />
                         <span className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                          Learn screen reader testing basics — automated tools catch only about 30% of accessibility issues.
+                          Learn screen reader testing basics. In our{" "}
+                          <Link
+                            href={AUTOMATED_COVERAGE.benchmarkRoute}
+                            className="font-medium text-blue-700 dark:text-blue-300 underline underline-offset-2 hover:decoration-2"
+                          >
+                            benchmark of four automated checkers
+                          </Link>
+                          , each tool found {AUTOMATED_COVERAGE.benchmarkRange} of {AUTOMATED_COVERAGE.benchmarkSeededDefects} seeded
+                          WCAG defects, and {AUTOMATED_COVERAGE.benchmarkFoundByNonePercent}% were found by none.
                         </span>
                       </li>
                     </ul>
@@ -656,7 +665,7 @@ export default function WCAG3PreparationPage() {
 
       {/* Related Content */}
       <section className="container-wide py-12 md:py-16">
-        <RelatedContent content="WCAG 3.0 preparation accessibility guidelines compliance checklist audit team training" maxItems={3} />
+        <RelatedContent excludeUrl="/wcag-3/preparation" content="WCAG 3.0 preparation accessibility guidelines compliance checklist audit team training" maxItems={3} />
       </section>
     </div>
   )
