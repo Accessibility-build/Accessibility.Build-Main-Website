@@ -95,7 +95,8 @@ function MenuIcon({ icon: Icon, className }: { icon: LucideIcon; className?: str
   return <Icon className={className} aria-hidden="true" />;
 }
 
-// Six top-level items, so the bar fits a 1024px window with the site name showing.
+// Six top-level items. The full nav shows from 1280px (xl); narrower windows, tablets included,
+// use the compact bar and the menu sheet.
 //   Tools: the six tools people use most, then the full list.
 //   Learn: the checklist, guides, criteria, recipes and glossary.
 //   Research: studies, law and the blog.
@@ -471,7 +472,7 @@ export function Header() {
 
     const measure = () => {
       const listWidth = list.getBoundingClientRect().width;
-      // Zero below the lg breakpoint, where CSS hides the nav and already shows the menu button.
+      // Zero below the xl breakpoint, where CSS hides the nav and already shows the menu button.
       if (listWidth === 0) {
         setNavCollapsed(false);
         return;
@@ -493,7 +494,7 @@ export function Header() {
   // close it rather than leave a modal open over a page that no longer needs it.
   useEffect(() => {
     if (!isMobileMenuOpen || navCollapsed) return;
-    const desktop = window.matchMedia("(min-width: 1024px)");
+    const desktop = window.matchMedia("(min-width: 1280px)");
     const closeIfDesktop = () => {
       if (desktop.matches) setIsMobileMenuOpen(false);
     };
@@ -587,9 +588,7 @@ export function Header() {
       />
       <header
         className={cn(
-          // lg:px-4: at 1024px the bar needs every pixel to hold the site name, six nav items and
-          // the actions on one line. From xl it lines up with the page content again.
-          "sticky top-4 z-40 mx-auto w-full max-w-7xl px-4 transition-all duration-300 sm:px-6 lg:px-4 xl:px-8 2xl:max-w-[90rem]",
+          "sticky top-4 z-40 mx-auto w-full max-w-7xl px-4 transition-all duration-300 sm:px-6 lg:px-8 2xl:max-w-[90rem]",
           isScrolled ? "top-2" : "top-4"
         )}
       >
@@ -632,13 +631,13 @@ export function Header() {
             <nav
               aria-label="Main"
               className={cn(
-                "hidden lg:block lg:flex-[1_0_auto]",
+                "hidden xl:block xl:flex-[1_0_auto]",
                 // visibility: hidden also takes the buttons out of the tab order and the
                 // accessibility tree, so the hidden copy is only there to be measured. It is
                 // clipped to the bar's width so it can never widen the page; the list inside
                 // keeps its natural width, which is what gets measured.
                 navCollapsed &&
-                  "lg:pointer-events-none lg:invisible lg:absolute lg:left-0 lg:top-0 lg:max-w-full lg:overflow-hidden"
+                  "xl:pointer-events-none xl:invisible xl:absolute xl:left-0 xl:top-0 xl:max-w-full xl:overflow-hidden"
               )}
             >
               <ul ref={navListRef} className="flex w-max items-center gap-0.5 xl:gap-1">
@@ -925,7 +924,7 @@ export function Header() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className={cn("rounded-full", !navCollapsed && "lg:hidden")}
+                  className={cn("rounded-full", !navCollapsed && "xl:hidden")}
                   aria-label="Menu"
                 >
                   <Menu className="h-5 w-5" aria-hidden="true" />
