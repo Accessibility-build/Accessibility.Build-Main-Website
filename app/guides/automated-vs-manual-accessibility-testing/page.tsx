@@ -672,7 +672,15 @@ export default function AutomatedVsManualTestingGuidePage() {
                       >
                         website accessibility audit guide
                       </Link>{" "}
-                      walks through the methodology.
+                      walks through the methodology. If you are hiring
+                      someone, read{" "}
+                      <Link
+                        href="/guides/what-to-expect-accessibility-audit"
+                        className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"
+                      >
+                        what to expect from an accessibility audit
+                      </Link>{" "}
+                      first.
                     </p>
                   </div>
                 </li>

@@ -312,6 +312,12 @@ export default function AdaDemandLetterGuidePage() {
         prices and a fixed scope, and we can work alongside your lawyer.{" "}
         <Link href="/contact">Get in touch</Link> if you have a deadline.
       </p>
+      <p>
+        Whoever you hire, our guide to{" "}
+        <Link href="/guides/what-to-expect-accessibility-audit">what to expect from an accessibility audit</Link>{" "}
+        covers scoping, timelines and the retest that proves the fixes, which is the evidence your lawyer will
+        want.
+      </p>
 
       <h2 id="after">After it is resolved</h2>
       <ul>

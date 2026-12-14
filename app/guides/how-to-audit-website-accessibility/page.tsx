@@ -303,6 +303,18 @@ export default function HowToAuditWebsiteAccessibilityPage() {
               </Link>{" "}
               and every credible VPAT.
             </p>
+            <p>
+              If you are commissioning an audit rather than running one, two
+              companion guides cover that side:{" "}
+              <Link href="/guides/what-to-expect-accessibility-audit">
+                what to expect from an accessibility audit
+              </Link>
+              , from scoping to the retest, and{" "}
+              <Link href="/guides/accessibility-audit-report">
+                what a good audit report contains
+              </Link>
+              , part by part, including the parts you can skip.
+            </p>
 
             <h2>The nine-step accessibility audit process</h2>
             <p>

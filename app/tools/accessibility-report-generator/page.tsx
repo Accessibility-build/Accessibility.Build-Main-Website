@@ -304,7 +304,12 @@ export default function AccessibilityReportGeneratorPage() {
                 <strong className="text-slate-900 dark:text-white">Accessibility Conformance Report</strong>
                 , which walks every applicable criterion and records supports,
                 partially supports, or does not support. Procurement teams normally
-                ask for that one.
+                ask for that one. For what each part of an audit report is for, and
+                which parts you can leave out, see{" "}
+                <Link href="/guides/accessibility-audit-report" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                  what a good accessibility audit report contains
+                </Link>
+                .
               </p>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 The relationship is sequential: you audit, you fix what you can,

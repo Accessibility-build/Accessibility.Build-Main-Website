@@ -171,6 +171,7 @@ export default function EaaComplaintNoticePage() {
 <h2 id="where-an-audit-helps">Where an audit helps</h2>
 <p>An independent audit after a complaint or notice does four jobs:</p>
 <ul><li><strong>It shows which claims are real,</strong> by testing against WCAG 2.2 Level AA and EN 301 549 with a keyboard and screen readers.</li><li><strong>It gives the authority evidence:</strong> a dated report mapped to the requirements, the backbone of a corrective action plan.</li><li><strong>It makes your Annex V information truthful.</strong></li><li><strong>It proves the fix.</strong> A retest lets you confirm compliance by the deadline.</li></ul>
+<p>Our guide to <Link href="/guides/what-to-expect-accessibility-audit">what to expect from an accessibility audit</Link> covers scoping, realistic timelines and the retest, whoever you hire.</p>
 <p>For Shopify stores, our <Link href="/services/eaa-shopify-audit">EAA Shopify audit</Link> covers the theme, apps and checkout journey. For other sites and apps, see <Link href="/services/accessibility-audits">accessibility audits</Link> and <Link href="/services/remediation-support">remediation support</Link>. To check whether you are in scope at all, use the <Link href="/tools/eaa-scope-checker">EAA scope checker</Link>, then work through the <Link href="/checklists/eaa">EAA readiness checklist</Link>.</p>
 <h2 id="sources">Sources</h2>
 <p>Directive and EU law</p>

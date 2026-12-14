@@ -608,6 +608,22 @@ const INTERNAL_LINKS: InternalLink[] = [
     priority: 8
   },
   {
+    url: '/guides/accessibility-audit-report',
+    title: 'What a Good Accessibility Audit Report Contains',
+    description: 'Every part of an accessibility audit report and whether you need it: scope, sample, method, findings, severity, retests, and the signs of a scan sold as an audit',
+    type: 'guide',
+    keywords: ['accessibility audit report', 'audit report', 'audit findings', 'severity', 'wcag-em', 'sample', 'retest', 'vpat', 'acr', 'accessibility audit'],
+    priority: 8
+  },
+  {
+    url: '/guides/what-to-expect-accessibility-audit',
+    title: 'What to Expect From an Accessibility Audit',
+    description: 'An accessibility audit from first call to retest: scoping, access, testing, timelines, fixing order, what you can skip and red flags before hiring an auditor',
+    type: 'guide',
+    keywords: ['accessibility audit process', 'accessibility audit', 'audit scope', 'retest', 'remediation', 'hiring an auditor', 'audit timeline', 'wcag-em', 'red flags'],
+    priority: 8
+  },
+  {
     url: '/guides/fix-brand-colors-wcag',
     title: 'Brand Colours That Fail WCAG: Fix Them Without a Rebrand',
     description: 'Keep the brand colour and change where it goes: dark text, ink shades, tints, 3:1 rules, dark mode variants and usage rules with worked contrast ratios',

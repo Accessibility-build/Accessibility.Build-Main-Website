@@ -441,7 +441,15 @@ export default function VpatAcrGuidePage() {
                 <Link href="/checklists/wcag-2-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   WCAG 2.2 checklist
                 </Link>{" "}
-                covers the criteria themselves.
+                covers the criteria themselves. To fill in an ACR you need a
+                result for every criterion, which not every audit report includes;{" "}
+                <Link
+                  href="/guides/accessibility-audit-report"
+                  className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"
+                >
+                  what a good audit report contains
+                </Link>{" "}
+                explains what to ask for.
               </li>
               <li>
                 <strong className="text-slate-900 dark:text-white">Pick the right edition.</strong>{" "}

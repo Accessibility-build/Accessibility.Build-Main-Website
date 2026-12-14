@@ -416,7 +416,11 @@ export default function AccessibilityAuditCostPage() {
                 sample audit report
               </Link>{" "}
               so you can see exactly what the deliverable looks like; ask any vendor you are
-              considering for the same.
+              considering for the same. Our guide to{" "}
+              <Link href="/guides/accessibility-audit-report" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                what a good audit report contains
+              </Link>{" "}
+              goes through each part and says which ones you can do without.
             </p>
           </section>
 

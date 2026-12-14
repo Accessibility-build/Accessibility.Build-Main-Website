@@ -76,7 +76,15 @@ export default function SampleAuditReportPage() {
                 written so a developer can reproduce it without asking a
                 follow-up question: an annotated screenshot of the defect, what
                 it is, exactly how to trigger it, what happens, what should
-                happen instead, who it affects, and what to change.
+                happen instead, who it affects, and what to change. To judge
+                any audit report, this one included, see{" "}
+                <Link
+                  href="/guides/accessibility-audit-report"
+                  className="font-medium text-blue-700 underline underline-offset-4 dark:text-blue-300"
+                >
+                  what a good accessibility audit report contains
+                </Link>
+                .
               </p>
             </div>
 

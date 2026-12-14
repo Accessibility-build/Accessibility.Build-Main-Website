@@ -69,6 +69,8 @@ import {
   Globe2,
   MailWarning,
   FileClock,
+  ClipboardCheck,
+  Route,
 } from "lucide-react"
 import { createMetadata } from "@/lib/metadata"
 
@@ -342,6 +344,28 @@ const guides = [
     topics: ["WCAG Audit", "Testing", "Remediation", "Checklist"],
     href: "/guides/how-to-audit-website-accessibility",
     gradient: "from-blue-600 to-indigo-600",
+  },
+  {
+    title: "What a Good Accessibility Audit Report Contains",
+    description:
+      "Every part of an audit report and whether you actually need it: scope, sample, method, findings, severity and retests, plus a finding written badly and well, and the signs of a scan sold as an audit.",
+    icon: ClipboardCheck,
+    difficulty: "Beginner",
+    readingTime: "12 min",
+    topics: ["Audit Reports", "Findings", "Severity", "WCAG-EM"],
+    href: "/guides/accessibility-audit-report",
+    gradient: "from-sky-600 to-indigo-600",
+  },
+  {
+    title: "What to Expect From an Accessibility Audit",
+    description:
+      "An audit from first call to retest: scoping questions, the access you provide, what testing covers, realistic timelines, the order to fix things in, what you can skip and the red flags before you sign.",
+    icon: Route,
+    difficulty: "Beginner",
+    readingTime: "12 min",
+    topics: ["Audit Process", "Scoping", "Retests", "Hiring"],
+    href: "/guides/what-to-expect-accessibility-audit",
+    gradient: "from-teal-600 to-blue-700",
   },
   {
     title: "AI Accessibility Audit",
@@ -944,6 +968,8 @@ const categories = [
     icon: TestTubes,
     hrefs: [
       "/guides/how-to-audit-website-accessibility",
+      "/guides/what-to-expect-accessibility-audit",
+      "/guides/accessibility-audit-report",
       "/guides/ai-accessibility-audit",
       "/guides/automated-vs-manual-accessibility-testing",
       "/guides/axe-vs-wave",

@@ -392,7 +392,11 @@ const jobGroups: JobGroup[] = [
           siteTool("accessibility-report-generator"),
           siteTool("accessibility-maturity-assessment"),
         ],
-        pages: [sitePage("/guides/how-to-audit-website-accessibility")],
+        pages: [
+          sitePage("/guides/how-to-audit-website-accessibility"),
+          sitePage("/guides/what-to-expect-accessibility-audit"),
+          sitePage("/guides/accessibility-audit-report"),
+        ],
         external: [],
       },
     ],

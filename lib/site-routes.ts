@@ -239,6 +239,8 @@ const guides: SiteRoute[] = [
   { route: "/guides/axe-vs-wave", label: "axe vs WAVE", group: "Guides", lastModified: "2026-07-09", priority: 0.89 },
   { route: "/guides/pdf-accessibility", label: "PDF Accessibility", group: "Guides", lastModified: "2026-12-13", priority: 0.91 },
   { route: "/guides/how-to-audit-website-accessibility", label: "How to Audit Website Accessibility", group: "Guides", lastModified: "2026-12-13", priority: 0.91 },
+  { route: "/guides/accessibility-audit-report", label: "What a Good Accessibility Audit Report Contains", group: "Guides", lastModified: "2026-12-14", priority: 0.9 },
+  { route: "/guides/what-to-expect-accessibility-audit", label: "What to Expect From an Accessibility Audit", group: "Guides", lastModified: "2026-12-14", priority: 0.9 },
   { route: "/guides/ai-accessibility-audit", label: "AI Accessibility Audit", group: "Guides", lastModified: "2026-12-13", priority: 0.9 },
   { route: "/guides/ai-accessibility-lawsuits", label: "AI Accessibility Lawsuits", group: "Guides", lastModified: "2026-12-13", priority: 0.9 },
   { route: "/guides/fashion-nova-accessibility-settlement", label: "Fashion Nova Settlement", group: "Guides", lastModified: "2026-12-13", priority: 0.9 },

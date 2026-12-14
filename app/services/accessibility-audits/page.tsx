@@ -272,6 +272,14 @@ export default function AccessibilityAuditsPage() {
             <Link href="/guides/accessibility-audit-cost" className="font-medium text-primary underline underline-offset-4">
               what accessibility audits cost elsewhere
             </Link>
+            ,{" "}
+            <Link href="/guides/accessibility-audit-report" className="font-medium text-primary underline underline-offset-4">
+              what any audit report should contain
+            </Link>
+            , and{" "}
+            <Link href="/guides/what-to-expect-accessibility-audit" className="font-medium text-primary underline underline-offset-4">
+              what to expect from scoping to retest
+            </Link>
             .
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
