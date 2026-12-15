@@ -527,9 +527,8 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * Where a lead notification sends the owner. With the prospect's id it is that
- * prospect's admin page, opened inside the "Inbound, not answered" queue; without
- * one it is the queue itself, where the lead sits at or near the top.
+ * Where a lead notification sends the owner: the enquiry in the admin Contact
+ * section, or without an id the list of enquiries that need a reply.
  */
 function leadAdminLink(
   prospectId: string | null | undefined,
@@ -537,10 +536,10 @@ function leadAdminLink(
 ): { url: string; label: string; note: string } {
   return {
     url: inboundProspectAdminUrl(process.env.NEXT_PUBLIC_APP_URL || company.website, prospectId),
-    label: prospectId ? 'Open this prospect in the admin' : 'Open the Inbound, not answered queue',
+    label: prospectId ? 'Open this enquiry in the admin' : 'Open the enquiries that need a reply',
     note: existingProspect
-      ? 'This company was already in your prospects list. It is now flagged at the top of Inbound, not answered, with its research and drafted email unchanged.'
-      : 'The lead is in the prospects list under Inbound, not answered.',
+      ? 'This company was already on file. The new enquiry is added to its record in Contact and marked as needing a reply.'
+      : 'The enquiry is in Contact under Needs a reply.',
   }
 }
 

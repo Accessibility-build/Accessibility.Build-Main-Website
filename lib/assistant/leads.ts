@@ -2,7 +2,7 @@ import "server-only"
 import { recordInboundEnquiry } from "@/lib/prospects/inbound"
 
 // Turns a Curb contact request into an inbound prospect, the same tier the free-scan unlock
-// uses, so it shows up in /admin/prospects alongside the rest of the pipeline. A company that is
+// uses, so it shows up in /admin/contact with the other enquiries. A company that is
 // already a prospect keeps its research and is flagged as having a new enquiry
 // (lib/prospects/inbound.ts).
 

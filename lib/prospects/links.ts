@@ -1,8 +1,6 @@
 // Small pure helpers for prospect links and for matching a company to a
 // website. Client-safe: no database, no Node APIs.
 
-import { PROSPECTS_PATH } from "./queue"
-
 /** The host of a stored website value, lower-cased and without "www.". Null when it has none. */
 export function websiteHost(website: string | null | undefined): string | null {
   const value = (website ?? "").trim()
@@ -22,13 +20,15 @@ export function isDomainKey(key: string): boolean {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+/** The admin Contact section, where inbound enquiries are read and answered. */
+export const CONTACT_PATH = "/admin/contact"
+
 /**
- * Where an owner notification points: the prospect itself, opened inside the
- * "Inbound, not answered" queue so previous and next walk the other open
- * enquiries. Without an id it falls back to that queue.
+ * Where an owner notification points: the enquiry in the admin Contact section.
+ * Without an id it falls back to the list of enquiries that need a reply.
  */
 export function inboundProspectAdminUrl(origin: string, prospectId: string | null | undefined): string {
   const base = origin.replace(/\/+$/, "")
-  if (prospectId && UUID.test(prospectId)) return `${base}${PROSPECTS_PATH}/${prospectId}?view=inbound-open`
-  return `${base}${PROSPECTS_PATH}?view=inbound-open`
+  if (prospectId && UUID.test(prospectId)) return `${base}${CONTACT_PATH}/${prospectId}`
+  return `${base}${CONTACT_PATH}?view=open`
 }

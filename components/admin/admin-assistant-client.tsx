@@ -329,7 +329,7 @@ export function AdminAssistantClient({
 
       <Section
         title="Leads from Curb"
-        description="Contact requests sent through Curb's form, newest first. Each is also in Prospects under the Inbound tier, and was emailed to you."
+        description="Contact requests sent through Curb's form, newest first. Each is also in Contact, and was emailed to you."
       >
         {stats.leads.length ? (
           <ol className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
@@ -393,8 +393,8 @@ export function AdminAssistantClient({
                         Read the conversation
                       </button>
                       {lead.prospectId && (
-                        <Link href={`/admin/prospects/${lead.prospectId}`} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
-                          Open in Prospects
+                        <Link href={`/admin/contact/${lead.prospectId}`} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
+                          Open in Contact
                         </Link>
                       )}
                     </div>

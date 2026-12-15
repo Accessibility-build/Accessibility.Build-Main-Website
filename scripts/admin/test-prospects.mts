@@ -497,12 +497,12 @@ check("LIKE wildcards are escaped", likeContains("50%_off\\"), "%50\\%\\_off\\\\
 // Links in owner notifications
 // ---------------------------------------------------------------------------
 check(
-  "a notification links to the prospect inside the inbound queue",
+  "a notification links to the enquiry in Contact",
   inboundProspectAdminUrl("https://accessibility.build/", id),
-  `https://accessibility.build/admin/prospects/${id}?view=inbound-open`,
+  `https://accessibility.build/admin/contact/${id}`,
 )
-check("without an id it links to the queue", inboundProspectAdminUrl("https://accessibility.build", null), "https://accessibility.build/admin/prospects?view=inbound-open")
-check("a bad id links to the queue", inboundProspectAdminUrl("https://accessibility.build", "../../etc"), "https://accessibility.build/admin/prospects?view=inbound-open")
+check("without an id it links to the enquiries needing a reply", inboundProspectAdminUrl("https://accessibility.build", null), "https://accessibility.build/admin/contact?view=open")
+check("a bad id links to the enquiries needing a reply", inboundProspectAdminUrl("https://accessibility.build", "../../etc"), "https://accessibility.build/admin/contact?view=open")
 check("websiteHost drops www and case", websiteHost("https://www.Example.com/about"), "example.com")
 check("websiteHost reads a bare domain", websiteHost("example.co.uk"), "example.co.uk")
 check("websiteHost of nothing", websiteHost(""), null)
