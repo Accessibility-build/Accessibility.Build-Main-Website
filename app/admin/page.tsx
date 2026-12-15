@@ -16,6 +16,8 @@ import {
 } from "lucide-react"
 import { requireAdmin } from "@/lib/admin-auth"
 import { getDashboardStats, getToolPerformanceMetrics } from "@/lib/admin-utils"
+import { getDashboardCharts } from "@/lib/admin/dashboard-charts"
+import { DashboardCharts } from "@/components/admin/dashboard-charts"
 import { AdminLayout } from "@/components/admin/admin-layout"
 import { AdminPageHeader } from "@/components/admin/admin-page-header"
 import { DashboardRefreshButton } from "@/components/admin/dashboard-refresh-button"
@@ -52,9 +54,14 @@ const quickActions = [
 export default async function AdminDashboardPage() {
   await requireAdmin()
 
-  const [dashboardStats, toolMetrics] = await Promise.all([
+  const [dashboardStats, toolMetrics, charts] = await Promise.all([
     getDashboardStats(),
     getToolPerformanceMetrics(7),
+    // The charts only decorate the page: if their queries fail, the rest of the dashboard still loads.
+    getDashboardCharts().catch((error) => {
+      console.error("Admin dashboard charts could not be loaded:", error)
+      return null
+    }),
   ])
 
   const activeRate = dashboardStats.totalUsers > 0
@@ -110,6 +117,14 @@ export default async function AdminDashboardPage() {
             </div>
           </dl>
         </section>
+
+        {charts ? (
+          <DashboardCharts charts={charts} />
+        ) : (
+          <p className="rounded-md border border-slate-200 bg-white p-5 text-sm text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+            The charts could not be loaded. Refresh the page to try again.
+          </p>
+        )}
 
         <section className="grid gap-6 xl:grid-cols-[0.8fr_1.2fr]" aria-labelledby="attention-heading">
           <div className="rounded-md border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">

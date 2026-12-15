@@ -143,3 +143,25 @@ export async function findContact(id: string): Promise<ContactRecord | null> {
   if (record.tier !== "inbound" && record.enquiryCount === 0) return null
   return record
 }
+
+/**
+ * When each enquiry arrived, as ISO times, for the dashboard's weekly chart. Signals the person did
+ * not send on purpose (a signed-in scan, an onboarding goal) are left out; an older row with no
+ * structured enquiry counts once, on the day it was created.
+ */
+export async function listEnquiryTimes(): Promise<string[]> {
+  const rows = await db.select().from(prospects).where(contactWhere()).limit(1000)
+  const times: string[] = []
+  for (const row of rows) {
+    const { meta } = splitNotes(row.notes)
+    const enquiries = meta.enquiries ?? []
+    if (enquiries.length === 0) {
+      if (row.tier === "inbound") times.push(row.createdAt.toISOString())
+      continue
+    }
+    for (const enquiry of enquiries) {
+      if (enquiry.askedForContact !== false) times.push(enquiry.at)
+    }
+  }
+  return times
+}
