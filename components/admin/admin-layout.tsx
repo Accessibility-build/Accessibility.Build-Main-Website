@@ -2,7 +2,7 @@
 
 import type { LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
-import { useState } from "react"
+import { createContext, useContext, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useUser } from "@clerk/nextjs"
@@ -171,12 +171,20 @@ function AdminSidebarContent({ pathname, onNavigate }: { pathname: string; onNav
   )
 }
 
-export function AdminLayout({ children }: AdminLayoutProps) {
+/** True inside the shell drawn by app/admin/layout.tsx, so pages do not draw a second one. */
+const AdminShellContext = createContext(false)
+
+/**
+ * The sidebar, top bar and main landmark. app/admin/layout.tsx draws it once around every admin
+ * page, so it stays on screen while the next page loads instead of the whole window going blank.
+ */
+export function AdminShell({ children }: AdminLayoutProps) {
   const pathname = usePathname()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const currentItem = allAdminNavItems.find((item) => isActiveRoute(pathname, item.href)) ?? allAdminNavItems[0]
 
   return (
+    <AdminShellContext.Provider value={true}>
     <div className="min-h-screen bg-slate-100/70 text-slate-950 dark:bg-slate-950 dark:text-white">
       <SkipLink
         targetId="admin-main-content"
@@ -229,5 +237,16 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         </main>
       </div>
     </div>
+    </AdminShellContext.Provider>
   )
+}
+
+/**
+ * Every admin page wraps itself in this. Inside the shared shell it adds nothing; on its own (if the
+ * layout could not confirm the admin) it draws the shell itself, as pages did before.
+ */
+export function AdminLayout({ children }: AdminLayoutProps) {
+  const insideShell = useContext(AdminShellContext)
+  if (insideShell) return <>{children}</>
+  return <AdminShell>{children}</AdminShell>
 }
