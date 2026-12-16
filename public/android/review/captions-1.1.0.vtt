@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.900
+Build with Accessibility: opening the signed Android 1.1.0 release.
+
+00:00:02.900 --> 00:00:08.400
+The welcome screen explains the three steps, and that the app finds some problems, not all.
+
+00:00:08.400 --> 00:00:22.100
+The full disclosure says what is read, where it stays and how to turn it off. Continue stays disabled until you agree.
+
+00:00:22.100 --> 00:00:26.500
+Choose Not now. The auditor opens with screen access off and explains that it cannot check other apps.
+
+00:00:26.500 --> 00:00:31.200
+Turn on screen access returns to the disclosure. The consent box is still unchecked.
+
+00:00:31.200 --> 00:00:36.900
+Agree to this use of screen data and continue. Then open Android Accessibility settings and choose Build with Accessibility.
+
+00:00:36.900 --> 00:00:45.600
+Android asks for confirmation before it turns on the accessibility service. Choose Allow, then go back to the app.
+
+00:00:45.600 --> 00:00:51.500
+Setup confirms that screen access is on. The floating capture button is on.
+
+00:00:51.500 --> 00:00:59.100
+Choose an app to check: search for Sample Shop, a test app with deliberate problems, and open it.
+
+00:00:59.100 --> 00:01:06.000
+On the basket screen, tap the floating button. The checks run on this device, and a message offers to show the 4 critical problems.
+
+00:01:06.000 --> 00:01:11.300
+The result leads with its count. The picture outlines and numbers the unlabeled back and heart buttons.
+
+00:01:11.300 --> 00:01:16.600
+The predicted TalkBack reading order is approximate. Testing with TalkBack is still necessary.
+
+00:01:16.600 --> 00:01:22.900
+Findings show severity, confidence and WCAG criteria. Each unlabeled button is described by the text beside it.
+
+00:01:22.900 --> 00:01:28.600
+A finding shows the affected control, what a user experiences, and how to fix it in Compose or Views.
+
+00:01:28.600 --> 00:01:35.200
+Back on Scan, open the manual checklist for the WCAG tests that automation cannot complete.
+
+00:01:35.200 --> 00:01:39.900
+Saved sessions keep captures and results together.
+
+00:01:39.900 --> 00:01:45.800
+Keyboard focus is clearly outlined. Audits stay on this device until you export them.
