@@ -21,6 +21,7 @@ import {
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { PaletteRolesDemo } from "@/components/guides/demos/palette-roles-demo"
 
 export const metadata: Metadata = {
   title: "Accessible Color Palette Guide | WCAG Color Systems for UI",
@@ -96,12 +97,12 @@ const faqItems = [
   {
     question: "What contrast ratios should UI teams target?",
     answer:
-      "Use at least 4.5:1 for normal text, 3:1 for large text, and 3:1 for non-text UI components such as borders, focus indicators, icons, and chart elements. Use 7:1 for normal text when targeting WCAG AAA.",
+      "Use at least 4.5:1 for normal text, 3:1 for large text, and 3:1 for the non-text parts people need in order to identify a control or read a graphic, such as input borders, focus indicators, icons, and chart elements. Use 7:1 for normal text when targeting WCAG AAA.",
   },
   {
     question: "Why do disabled states still matter?",
     answer:
-      "Disabled controls are often exempt from some contrast requirements, but extremely faint disabled states can confuse users. They should be visibly different while still understandable in the overall layout.",
+      "WCAG exempts disabled controls from its contrast minimums (1.4.3 and 1.4.11), but extremely faint disabled states can confuse users. They should be visibly different while still understandable in the overall layout.",
   },
   {
     question: "Do charts need accessible colors?",
@@ -197,6 +198,11 @@ export default function AccessibleColorPalettesGuidePage() {
               </div>
             </div>
           </div>
+        </section>
+
+        {/* Live demo */}
+        <section id="live-demo" className="container-wide pt-14 md:pt-20">
+          <PaletteRolesDemo />
         </section>
 
         <section className="container-wide py-14 md:py-20">
@@ -310,8 +316,8 @@ export default function AccessibleColorPalettesGuidePage() {
                   <Moon className="h-6 w-6 text-blue-300" aria-hidden="true" />
                   <h2 className="mt-3 text-2xl font-bold">Dark mode</h2>
                   <p className="mt-3 text-sm leading-relaxed text-slate-300">
-                    Dark mode needs larger visual separation between surfaces.
-                    Borders, muted text, and focus rings often need to be
+                    Dark surfaces are often close in lightness, so check that cards
+                    and inputs still stand apart from the page. Borders, muted text, and focus rings often need to be
                     lighter than their light-mode equivalents.
                   </p>
                 </div>

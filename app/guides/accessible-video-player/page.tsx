@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -24,9 +23,11 @@ import {
   AlertTriangle,
   Sparkles,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { VideoPlayerDemo } from "@/components/guides/demos/video-player-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Video Player Guide: Captions & Transcripts"
 const pageDescription =
@@ -103,12 +104,12 @@ const faqs = [
   {
     question: "What is the difference between captions and subtitles?",
     answer:
-      "They look similar and are often confused, but they solve different problems for different people. Subtitles assume you can hear the audio and only need the dialogue in another language — they translate speech and nothing else. Captions assume you cannot hear the audio at all, so they carry everything the soundtrack does: the dialogue in the same language, who is speaking when it is not obvious, and the non-speech sounds that carry meaning — [phone rings], [ominous music], [laughter]. WCAG 1.2.2 requires captions, not subtitles. A common failure is shipping a same-language subtitle file, calling it captions, and leaving a deaf viewer to wonder why the tense scene has no explanation — because the [footsteps approaching] that a hearing viewer relies on was never written down. If your file only contains spoken words, it is subtitles; captions also describe the sounds.",
+      "They look similar and are often confused, but they solve different problems for different people. Subtitles assume you can hear the audio and only need the dialogue in another language — they translate speech and nothing else. Captions assume you cannot hear the audio at all, so they carry everything the soundtrack does: the dialogue in the same language, who is speaking when it is not obvious, and the non-speech sounds that carry meaning — [phone rings], [ominous music], [laughter]. WCAG 1.2.2 requires captions, not subtitles. A common failure is shipping a same-language subtitle file, calling it captions, and leaving a deaf viewer to wonder why the tense scene has no explanation — because the [footsteps approaching] that a hearing viewer relies on was never written down. If your file only contains spoken words, it is subtitles; captions also describe the sounds. Everyday usage varies: in the UK and some other countries, what WCAG calls captions are usually called subtitles, so judge a file by what is in it, not by its label.",
   },
   {
     question: "Do auto-generated (YouTube) captions meet WCAG?",
     answer:
-      "Not on their own. Automatic speech recognition has improved enormously, but WCAG 1.2.2 requires captions that are accurate and complete, and auto-captions routinely mishear technical terms, names, and homophones, drop punctuation that changes meaning, omit speaker identification entirely, and never transcribe the non-speech sounds captions are supposed to include. They are also often out of sync. Treat auto-captions as a first draft that saves you typing, not as a compliant caption track: review every line, fix the errors, add speaker labels and sound descriptions, and correct the timing. The nickname the disability community gives uncorrected machine captions — 'craptions' — exists for a reason. Upload your corrected file rather than leaving the automatic track live.",
+      "Not on their own. Automatic speech recognition has improved enormously, but captions have to carry all the speech and sound a viewer needs, and the W3C's position is that automatic captions do not meet accessibility requirements unless they are confirmed to be fully accurate. They still mishear technical terms, names, and homophones, lose punctuation that changes meaning, and rarely say who is speaking. YouTube's English captions now mark some sounds, such as sighs and background noise, but you cannot count on them to catch the ones that matter. Timing can drift too. Treat auto-captions as a first draft that saves you typing, not as a compliant caption track: review every line, fix the errors, add speaker labels and sound descriptions, and correct the timing. The nickname the disability community gives uncorrected machine captions — 'craptions' — exists for a reason. Upload your corrected file rather than leaving the automatic track live.",
   },
   {
     question: "What is audio description and when do I actually need it?",
@@ -123,29 +124,29 @@ const faqs = [
   {
     question: "Is the HTML <track kind=\"descriptions\"> element enough for audio description?",
     answer:
-      "It is the standards-based mechanism, but in practice its support is not yet dependable enough to rely on alone. The idea is elegant — a WebVTT file marked kind=\"descriptions\" whose cues a screen reader speaks in the gaps — but browser and screen-reader support for actually announcing that track has historically been patchy and inconsistent, and browsers do not pause the video to fit a description that is too long for the gap. So while you can and should include a descriptions track, the reliable ways to deliver audio description today are to script the description into the production so it is part of the main soundtrack, or to offer a separate described version of the video (an alternate source or a second player) that the user can choose. Whichever you use, verify it in your target screen readers rather than assuming the track is read.",
+      "It is the standards-based mechanism, but in practice its support is not yet dependable enough to rely on alone. The idea is elegant: a WebVTT file marked kind=\"descriptions\" whose cues the browser speaks in the gaps. But as of December 2026 Chrome and Firefox do nothing with that track, and Safari's support is recent and depends on the viewer turning on the system's audio description setting. Some players, such as Able Player, do read the track and pause the video for long descriptions. So the track is worth including, but the reliable ways to deliver audio description today are to script the description into the production so it is part of the main soundtrack, or to offer a separate described version of the video (an alternate source or a second player) that the user can choose. Whichever you use, play it in your target browsers rather than assuming the description is heard.",
   },
   {
     question: "Does WCAG allow autoplaying video?",
     answer:
-      "It allows it only under tight conditions, and the safest answer is: do not autoplay with sound, ever. Two criteria apply. WCAG 1.4.2 Audio Control says that if any audio plays automatically for more than three seconds, the user must be able to pause or stop it or control its volume independently of the system volume — autoplaying sound with no off switch is a straight failure. WCAG 2.2.2 Pause, Stop, Hide says that auto-playing, moving content lasting more than five seconds — which includes a silently looping background video — must be pausable, stoppable, or hideable. Autoplaying audio is also simply hostile: it talks over screen readers, startles people, and competes with whatever else the user is listening to. Start paused, let the user press play, and if you must autoplay a decorative background video, mute it and give it a visible pause control.",
+      "It allows it only under tight conditions, and the safest answer is: do not autoplay with sound, ever. Two criteria apply. WCAG 1.4.2 Audio Control says that if any audio plays automatically for more than three seconds, the user must be able to pause or stop it or control its volume independently of the system volume — autoplaying sound with no off switch is a straight failure. WCAG 2.2.2 Pause, Stop, Hide says that moving content which starts by itself, lasts more than five seconds, and sits alongside other content must be pausable, stoppable, or hideable. That includes a silently looping background video. Autoplaying audio is also simply hostile: it talks over screen readers, startles people, and competes with whatever else the user is listening to. Start paused, let the user press play, and if you must autoplay a decorative background video, mute it and give it a visible pause control.",
   },
   {
     question: "How do I make an embedded YouTube or Vimeo video accessible?",
     answer:
-      "You are responsible for the alternatives even though you do not control the player. Three things are on you. First, give the embedding <iframe> a descriptive title attribute so screen reader users know what the frame contains rather than hearing 'video player, frame'. Second, do not trust the platform's automatic captions — upload your own reviewed caption file to the video so the captions are accurate and complete. Third, put a transcript on your own page near the embed, because the platform will not, and a transcript is the alternative that serves the most people. Beyond that, the platform's player controls and their keyboard support are outside your control, so test them: tab through the player, confirm play, volume, captions, and fullscreen are reachable and operable, and if the player is badly broken, consider hosting the video yourself with a native <video> element you can make accessible.",
+      "You are responsible for the alternatives even though you do not control the player. Three things are on you. First, give the embedding <iframe> a descriptive title attribute so screen reader users know which video the frame contains rather than hearing a generic label or a web address. Second, do not trust the platform's automatic captions. If the video is yours, upload your own reviewed caption file; if it is someone else's, check that it has real captions before you embed it, because you cannot add them. Third, put a transcript on your own page near the embed, because the platform will not, and a transcript is the alternative that serves the most people. Beyond that, the platform's player controls and their keyboard support are outside your control, so test them in the embed itself, which can behave differently from the platform's own site: tab through the player, confirm play, volume, captions, and fullscreen are reachable and operable, and if the player is badly broken, consider hosting the video yourself with a native <video> element you can make accessible.",
   },
   {
     question: "Are captions required for live video?",
     answer:
-      "Yes. WCAG 1.2.4 Captions (Live) is a level AA requirement that live audio in synchronized media — a live webinar, a streamed conference talk, a town-hall broadcast — must be captioned in real time. In practice this is usually delivered by CART (Communication Access Real-time Translation), where a trained human captioner types or re-speaks the audio into a live caption stream, because automatic speech recognition rarely reaches the accuracy WCAG requires, especially with multiple speakers, cross-talk, accents, or specialist vocabulary. Live audio description is not required at any WCAG level, which is a deliberate acknowledgement of how hard it is to produce in real time. Plan live captioning before the event, not after — you cannot retrofit real-time captions once the stream has ended, though you should also publish a corrected transcript or captioned recording afterward.",
+      "Yes. WCAG 1.2.4 Captions (Live) is a level AA requirement that live audio in synchronized media — a live webinar, a streamed conference talk, a town-hall broadcast — must be captioned in real time. In practice this is usually delivered by CART (Communication Access Real-time Translation), where a trained human captioner types or re-speaks the audio into a live caption stream, because automatic speech recognition still makes mistakes a live viewer has no way to check, especially with multiple speakers, cross-talk, accents, or specialist vocabulary. Live audio description is not required at any WCAG level. Plan live captioning before the event, because you cannot retrofit real-time captions once the stream has ended. If you then publish the recording, it counts as prerecorded media, so 1.2.2, 1.2.3, and 1.2.5 apply to it.",
   },
 ]
 
 const antiPatterns = [
   {
     bad: "Auto-generated captions are left on as the caption solution.",
-    why: "Machine captions mishear words, omit speaker IDs and sound effects, and drift out of sync — they are not accurate or complete captions (1.2.2).",
+    why: "Machine captions mishear words, rarely identify speakers, miss sounds that matter, and can drift out of sync, so they are not accurate or complete captions (1.2.2).",
     fix: "Treat auto-captions as a draft: review every line, add speaker labels and non-speech sounds, fix timing, and upload the corrected file.",
   },
   {
@@ -175,6 +176,49 @@ const antiPatterns = [
   },
 ]
 
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Why media fails so often" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "decide-what-this-media-owes", label: "1. Decide what this media owes" },
+  { id: "captions", label: "2. Captions: more than words" },
+  { id: "transcripts", label: "3. Transcripts" },
+  { id: "audio-description", label: "4. Audio description" },
+  { id: "the-player", label: "5. Keyboard, autoplay, controls" },
+  { id: "the-video-element-in-practice", label: "6. The <video> element" },
+  { id: "embedded-players", label: "7. Embedded players" },
+  { id: "react", label: "8. Accessible media in React" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: <>What <code>&lt;video controls&gt;</code> gives you</>,
+      items: [
+        "Play, seek, volume and fullscreen, working from the keyboard in Chrome and Firefox (check Safari)",
+        "Controls with names and states already exposed",
+        "A captions menu, once you add a captions track",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Captions with speakers and sounds, corrected by a person",
+        "A transcript on the page, next to the player",
+        "Audio description when the picture says something the sound does not",
+        "Leaving autoplay off",
+        "All of the controls, if you build your own player",
+      ],
+    },
+  ],
+}
+
 export default function AccessibleVideoPlayerGuidePage() {
   return (
     <>
@@ -185,7 +229,7 @@ export default function AccessibleVideoPlayerGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -221,40 +265,35 @@ export default function AccessibleVideoPlayerGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Time-based Media &amp; WCAG Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Video &amp; Media Players
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A single video can fail three different groups at once — deaf
-                viewers who cannot hear it, blind viewers who cannot see it, and
-                keyboard users who cannot operate the player. Accessible media is{" "}
-                <strong className="text-slate-900 dark:text-white">
-                  a stack of parallel alternatives
-                </strong>{" "}
-                delivered through a second channel: captions, a transcript, audio
-                description, and a player everyone can drive. This guide covers
-                which ones your media owes, how to build each one properly, the
-                HTML <code>&lt;video&gt;</code> and <code>&lt;track&gt;</code>{" "}
-                elements, embedded YouTube and Vimeo players, and React — mapped
-                to WCAG&nbsp;2.2.
-              </p>
-              <PageByline route="/guides/accessible-video-player" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-video-player"
+            badge={<>Time-based Media &amp; WCAG Guide</>}
+            title={<>Accessible Video &amp; Media Players</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            A single video can fail three different groups at once — deaf
+            viewers who cannot hear it, blind viewers who cannot see it, and
+            keyboard users who cannot operate the player. Accessible media is{" "}
+            <strong className="text-slate-900 dark:text-white">
+              a stack of parallel alternatives
+            </strong>{" "}
+            delivered through a second channel: captions, a transcript, audio
+            description, and a player everyone can drive. This guide covers
+            which ones your media owes, how to build each one properly, the
+            HTML <code>&lt;video&gt;</code> and <code>&lt;track&gt;</code>{" "}
+            elements, embedded YouTube and Vimeo players, and React — mapped
+            to WCAG&nbsp;2.2.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why Media Is Where So Many Sites Fail
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Text has one channel and it is easy to make accessible. Media
                   has two channels running at once — a picture and a sound — and
@@ -263,8 +302,7 @@ export default function AccessibleVideoPlayerGuidePage() {
                   The picture is unavailable to a blind viewer. The controls are
                   unavailable to anyone who cannot use a mouse. A video is, in
                   effect, three accessibility problems wearing one costume, which
-                  is exactly why media is one of the most consistently failed
-                  areas of WCAG.
+                  is exactly why it is so easy to fix one and miss the other two.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The way to keep it straight is to stop thinking about &ldquo;the
@@ -304,12 +342,15 @@ export default function AccessibleVideoPlayerGuidePage() {
                   deciding what this particular piece of media actually owes.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <VideoPlayerDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria Your Media Must Satisfy
@@ -399,12 +440,21 @@ export default function AccessibleVideoPlayerGuidePage() {
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
+                        <Link href="/wcag/2-1-4" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                          2.1.4 Character Key Shortcuts
+                        </Link>
+                      </th>
+                      <td className="px-4 py-3">A</td>
+                      <td className="px-4 py-3">Single-key shortcuts, such as K to play or M to mute, work only while the player has focus, or can be turned off or remapped.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" className="px-4 py-3 font-medium">
                         <Link href="/wcag/2-2-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                           2.2.2 Pause, Stop, Hide
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Auto-playing video that lasts more than 5 seconds — including a muted, looping background video — can be paused, stopped, or hidden.</td>
+                      <td className="px-4 py-3">Video that starts by itself, lasts more than 5 seconds, and plays alongside other content can be paused, stopped, or hidden. A muted, looping background video counts.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -436,7 +486,8 @@ export default function AccessibleVideoPlayerGuidePage() {
                     <Link href="/wcag/1-2-8" className="underline">
                       1.2.8 Media Alternative
                     </Link>{" "}
-                    (a full text alternative for all prerecorded media), and{" "}
+                    (a full text alternative for all prerecorded video, with or
+                    without sound), and{" "}
                     <Link href="/wcag/1-2-9" className="underline">
                       1.2.9 Audio-only (Live)
                     </Link>
@@ -446,25 +497,22 @@ export default function AccessibleVideoPlayerGuidePage() {
                 </p>
               </div>
               <p className="text-muted-foreground leading-relaxed">
-                Two criteria are failed far more than the rest. Captions (
+                Two criteria need the most care. Captions (
                 <Link href="/wcag/1-2-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   1.2.2
                 </Link>
-                ) are the most often <em>attempted but wrong</em> — an
-                auto-generated track left uncorrected — and audio description (
+                ) are often <em>attempted but wrong</em>: an auto-generated track
+                left uncorrected. Audio description (
                 <Link href="/wcag/1-2-5" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   1.2.5
                 </Link>
-                ) is the most often <em>skipped entirely</em>, because teams do
-                not realise their video carries information only the eyes can
-                reach. This guide spends most of its length on those two.
+                ) is often <em>skipped entirely</em>, because teams do not realise
+                their video carries information only the eyes can reach. This guide spends most of its length on those two.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Decide what this media owes */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Decide what this media owes */}
+            <GuideSection id="decide-what-this-media-owes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <GitBranch className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Decide What This Media Owes
@@ -484,10 +532,10 @@ export default function AccessibleVideoPlayerGuidePage() {
                   <CardContent>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       Prerecorded media can be captioned, transcribed, and
-                      described in advance — so it owes the most. Live media can
-                      only realistically be captioned in real time (1.2.4);
-                      live audio description is not required at any level because
-                      it is so hard to produce on the fly.
+                      described in advance, so it owes the most. Live media owes
+                      captions in real time (1.2.4). Live audio description is not
+                      required at any level. Once you publish the recording, it is
+                      prerecorded media and owes the rest.
                     </p>
                   </CardContent>
                 </Card>
@@ -543,7 +591,7 @@ export default function AccessibleVideoPlayerGuidePage() {
                         Synchronized media (prerecorded)
                       </th>
                       <td className="px-4 py-3 align-top">A normal video with sound</td>
-                      <td className="px-4 py-3 align-top"><strong>Captions</strong> (1.2.2) + <strong>audio description</strong> (1.2.3 at A, 1.2.5 at AA). A transcript is strongly recommended.</td>
+                      <td className="px-4 py-3 align-top"><strong>Captions</strong> (1.2.2) + <strong>audio description</strong> of anything the sound leaves out (1.2.3 at A, where a full text alternative also counts, and 1.2.5 at AA). A transcript is strongly recommended.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top">
@@ -572,12 +620,10 @@ export default function AccessibleVideoPlayerGuidePage() {
                   </span>
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Captions */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Captions */}
+            <GuideSection id="captions">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Captions className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Captions: More Than the Words
@@ -596,9 +642,11 @@ export default function AccessibleVideoPlayerGuidePage() {
                   <CardContent>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       Assume you <strong>can</strong> hear, and translate the
-                      dialogue into another language. Speech only. A same-language
-                      subtitle file is <em>not</em> captions and does not satisfy
-                      1.2.2.
+                      dialogue into another language. Speech only, so a
+                      dialogue-only file does not satisfy 1.2.2 where speakers or
+                      sounds matter. In the UK and some other countries
+                      &ldquo;subtitles&rdquo; is the everyday word for captions:
+                      check the content, not the label.
                     </p>
                   </CardContent>
                 </Card>
@@ -654,20 +702,22 @@ export default function AccessibleVideoPlayerGuidePage() {
 [upbeat music]
 
 00:00:04.500 --> 00:00:08.000
-<v Dana>Welcome back. Today we're fixing
-the checkout flow.</v>
+Dana: Welcome back. Today we're fixing
+the checkout flow.
 
 00:00:08.500 --> 00:00:11.000
 [keyboard clicking]
 
 00:00:11.500 --> 00:00:14.000
-<v Dana>Notice the error appears here —
-right under the field.</v>`}</code></pre>
+Dana: Notice the error appears here,
+right under the field.`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                The <code>&lt;v Speaker&gt;</code> voice tag identifies who is
-                talking; square-bracket cues carry the non-speech sounds. This is
-                the difference between a caption track and a subtitle track written
-                out in a file.
+                The <code>Dana:</code> prefix says who is talking; square-bracket
+                cues carry the non-speech sounds. This is the difference between a
+                caption track and a subtitle track written out in a file. WebVTT
+                also has a <code>&lt;v Dana&gt;</code> voice tag, but browsers do
+                not show the name in it. It is a hook for styling, so put the name
+                in the text as well.
               </p>
               <div className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-5 my-6">
                 <p className="text-sm text-slate-800 dark:text-amber-100 leading-relaxed flex gap-3">
@@ -675,10 +725,19 @@ right under the field.</v>`}</code></pre>
                   <span>
                     <strong>Auto-captions are a draft, not compliance.</strong>{" "}
                     Automatic speech recognition mishears names and technical
-                    terms, drops punctuation that changes meaning, never adds
-                    speaker labels or sound descriptions, and often drifts out of
-                    sync. WCAG 1.2.2 asks for captions that are accurate and
-                    complete. Use the machine track to save typing, then review
+                    terms, loses punctuation that changes meaning, rarely adds
+                    speaker labels, misses sounds that matter, and can drift out of
+                    sync. The W3C says{" "}
+                    <a
+                      href="https://www.w3.org/WAI/media/av/captions/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline"
+                    >
+                      automatic captions are not sufficient
+                    </a>{" "}
+                    unless they are confirmed to be fully accurate. Use the machine
+                    track to save typing, then review
                     every line, add the speaker IDs and the sounds, fix the
                     timing, and upload the corrected file. Live captions (
                     <Link href="/wcag/1-2-4" className="underline">
@@ -689,12 +748,10 @@ right under the field.</v>`}</code></pre>
                   </span>
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. Transcripts */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. Transcripts */}
+            <GuideSection id="transcripts">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <FileText className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. Transcripts: The Underrated Hero
@@ -727,8 +784,8 @@ right under the field.</v>`}</code></pre>
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Search engines,</strong>{" "}
-                  which cannot watch a video but happily index a transcript — so
-                  the accessible choice is also the discoverable one.
+                  which index text on a page far more easily than speech in a
+                  video, so the accessible choice is also the discoverable one.
                 </li>
               </ul>
               <div className="rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30 p-5 my-6">
@@ -766,12 +823,10 @@ right under the field.</v>`}</code></pre>
                 </Link>{" "}
                 covers if you want it collapsible.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Audio description */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Audio description */}
+            <GuideSection id="audio-description">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <AudioLines className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. Audio Description: The Picture as Sound
@@ -851,19 +906,18 @@ right under the field.</v>`}</code></pre>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Add a descriptions track — with eyes open.</strong>{" "}
                   A <code>&lt;track kind=&quot;descriptions&quot;&gt;</code> WebVTT
-                  file is the standards-based route, but support for browsers and
-                  screen readers actually speaking it is still unreliable, and
-                  browsers will not pause the video for an over-long cue. Include
-                  it, but do not rely on it as your only delivery — verify in real
-                  assistive technology.
+                  file is the standards-based route: the browser is meant to speak
+                  each cue. As of December 2026 Chrome and Firefox ignore it, and
+                  Safari&apos;s support is recent and only speaks for people who
+                  have turned on audio descriptions in their system settings. Some
+                  players, such as Able Player, read it and pause the video for long
+                  cues. Include it, but do not rely on it as your only delivery.
                 </li>
               </ul>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. The player */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. The player */}
+            <GuideSection id="the-player">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. The Player: Keyboard, Autoplay, and Controls
@@ -877,10 +931,21 @@ right under the field.</v>`}</code></pre>
                 </strong>
                 . A plain <code>&lt;video controls&gt;</code> gives you a
                 play/pause button, a seek bar, volume, a captions menu, and
-                fullscreen — all keyboard operable, all labelled, all maintained
-                by the browser. You throw that away the moment you hide the native
-                controls to build your own, and then you owe every piece of it
-                back by hand.
+                fullscreen, all maintained by the browser. In Chrome and Firefox
+                they are labelled and work from the keyboard. Safari needs
+                checking:{" "}
+                <a
+                  href="https://www.24a11y.com/2026/the-state-of-video-accessibility-in-2026/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"
+                >
+                  a review of video players published in December 2026
+                </a>{" "}
+                found a volume slider that does not respond to the keyboard and
+                controls that mostly stay hidden when you Tab into the player. You
+                throw all of that away the moment you hide the native controls to
+                build your own, and then you owe every piece of it back by hand.
               </p>
               <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-8 mb-3">
                 If you build a custom player, you owe all of this
@@ -907,6 +972,18 @@ right under the field.</v>`}</code></pre>
                   ).
                 </li>
                 <li>
+                  <strong className="text-slate-900 dark:text-white">Shortcuts that stay in the player.</strong>{" "}
+                  Single-key shortcuts such as K, M, or C must work only while the
+                  player has focus, or come with a way to turn them off or remap
+                  them. A shortcut that listens to the whole page fires when someone
+                  types in a comment box, or when speech software turns a spoken word
+                  into key presses (
+                  <Link href="/wcag/2-1-4" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    2.1.4
+                  </Link>
+                  ).
+                </li>
+                <li>
                   <strong className="text-slate-900 dark:text-white">Visible focus.</strong>{" "}
                   A clear focus indicator on each control, including over the video
                   where contrast is unpredictable — see the{" "}
@@ -917,10 +994,11 @@ right under the field.</v>`}</code></pre>
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">State exposed, not just drawn.</strong>{" "}
-                  The play button announces whether it is playing or paused — swap
+                  The play button announces whether it is playing or paused. Swap
                   the accessible name (&ldquo;Play&rdquo; ↔ &ldquo;Pause&rdquo;) or
-                  use <code>aria-pressed</code>; the mute and captions toggles do
-                  the same. A colour or icon change alone is invisible to a screen
+                  keep one name and use <code>aria-pressed</code>, but never both, or
+                  a playing video reads as &ldquo;Pause, pressed&rdquo;. The mute and
+                  captions toggles do the same. A colour or icon change alone is invisible to a screen
                   reader (
                   <Link href="/wcag/4-1-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     4.1.2
@@ -975,10 +1053,11 @@ right under the field.</v>`}</code></pre>
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                      Auto-playing, moving content over 5 seconds — including a{" "}
-                      <em>muted</em> looping background video — must be pausable,
-                      stoppable, or hideable, because motion alone is a barrier for
-                      some users.
+                      Moving content that starts by itself, runs for more than 5
+                      seconds, and sits beside other content must be pausable,
+                      stoppable, or hideable. That includes a <em>muted</em> looping
+                      background video, because motion alone is a barrier for some
+                      users.
                     </p>
                   </CardContent>
                 </Card>
@@ -991,12 +1070,10 @@ right under the field.</v>`}</code></pre>
                 <code>prefers-reduced-motion</code>{" "}and don&apos;t autoplay for
                 users who have asked the system to reduce motion.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. The video element in practice */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. The video element in practice */}
+            <GuideSection id="the-video-element-in-practice">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Film className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. The <code>&lt;video&gt;</code> Element in Practice
@@ -1012,6 +1089,7 @@ right under the field.</v>`}</code></pre>
     preload="metadata"
     poster="/thumbnails/checkout-fix.jpg"
     width="960"
+    style="max-width: 100%; height: auto"
     playsinline
   >
     <source src="/video/checkout-fix.mp4" type="video/mp4" />
@@ -1026,7 +1104,7 @@ right under the field.</v>`}</code></pre>
       default
     />
 
-    <!-- Audio description cues (support varies — verify in AT) -->
+    <!-- Audio description cues (Chrome and Firefox do not speak them) -->
     <track
       kind="descriptions"
       src="/descriptions/checkout-fix.en.vtt"
@@ -1055,8 +1133,10 @@ right under the field.</v>`}</code></pre>
                 accessible native player. <code>preload=&quot;metadata&quot;</code>{" "}
                 and no <code>autoplay</code> keep the page quiet until the user
                 acts. <code>poster</code> gives a still frame before play. The
-                fallback content between the tags is a real text alternative for
-                the rare browser that cannot play the video at all.
+                fallback content between the tags appears only in a browser with no{" "}
+                <code>&lt;video&gt;</code> support at all. The HTML specification
+                says it is not there to solve accessibility, which is why the
+                transcript sits outside the player.
               </p>
               <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-8 mb-3">
                 The <code>&lt;track&gt;</code> kinds
@@ -1076,23 +1156,23 @@ right under the field.</v>`}</code></pre>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-muted-foreground">
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top"><code>captions</code></th>
-                      <td className="px-4 py-3 align-top">Dialogue + speaker IDs + non-speech sounds, same language.</td>
+                      <td className="px-4 py-3 align-top">Dialogue + speaker IDs + non-speech sounds, usually in the language of the audio.</td>
                       <td className="px-4 py-3 align-top">What 1.2.2 requires. For people who cannot hear.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top"><code>subtitles</code></th>
-                      <td className="px-4 py-3 align-top">Dialogue translated to another language.</td>
+                      <td className="px-4 py-3 align-top">Dialogue only, usually translated to another language.</td>
                       <td className="px-4 py-3 align-top">Assumes the viewer can hear; not a substitute for captions.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top"><code>descriptions</code></th>
-                      <td className="px-4 py-3 align-top">Text of the audio description, meant to be spoken by AT.</td>
-                      <td className="px-4 py-3 align-top">Standards-based but unreliably supported — verify; don&apos;t rely on it alone.</td>
+                      <td className="px-4 py-3 align-top">Text of the audio description, meant to be spoken by the browser.</td>
+                      <td className="px-4 py-3 align-top">Standards-based, but ignored by Chrome and Firefox. Don&apos;t rely on it alone.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top"><code>chapters</code></th>
                       <td className="px-4 py-3 align-top">Named sections for navigating the timeline.</td>
-                      <td className="px-4 py-3 align-top">Helpful for orientation and long videos.</td>
+                      <td className="px-4 py-3 align-top">Helpful for orientation and long videos, but browsers do not display it. Your script or player has to build the menu.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top"><code>metadata</code></th>
@@ -1106,15 +1186,15 @@ right under the field.</v>`}</code></pre>
                 Get the <code>kind</code> right — <code>captions</code>, not{" "}
                 <code>subtitles</code>, for same-language text that includes the
                 sounds — and set <code>label</code> and <code>srclang</code>{" "}so the
-                player&apos;s menu names each track. The <code>default</code>{" "}
+                player&apos;s menu names each track. Leave <code>kind</code> out
+                and the browser treats the track as subtitles. The{" "}
+                <code>default</code>{" "}
                 attribute turns a track on by default; use it thoughtfully.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Embedded players */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Embedded players */}
+            <GuideSection id="embedded-players">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Globe className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. Embedded Players: YouTube, Vimeo, and Friends
@@ -1132,16 +1212,16 @@ right under the field.</v>`}</code></pre>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Title the iframe.</strong>{" "}
                   Give the embedding <code>&lt;iframe&gt;</code> a descriptive{" "}
-                  <code>title</code>{" "}— &ldquo;Video: fixing the checkout error
-                  flow&rdquo; — so a screen reader user hears what the frame
-                  contains instead of &ldquo;video player, frame&rdquo;.
+                  <code>title</code>, such as &ldquo;Video: fixing the checkout
+                  error flow&rdquo;, so a screen reader user hears which video it is
+                  instead of a generic label or a web address.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Upload your own captions.</strong>{" "}
-                  Do not trust the platform&apos;s automatic captions. Upload a
-                  reviewed caption file to the video so the captions are accurate
-                  and complete — the platform will happily serve your file instead
-                  of the machine one.
+                  Do not trust the platform&apos;s automatic captions. If the
+                  video is yours, upload a reviewed caption file so viewers have an
+                  accurate, complete track. If it is someone else&apos;s, you cannot
+                  add one, so check that it has real captions before you embed it.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Put the transcript on your page.</strong>{" "}
@@ -1160,17 +1240,27 @@ right under the field.</v>`}</code></pre>
                 Beyond that, the player&apos;s own keyboard support is out of your
                 hands, so <strong className="text-slate-900 dark:text-white">test it</strong>:
                 Tab into the embed and confirm play, volume, captions, and
-                fullscreen are reachable and operable. If a platform&apos;s player
-                is badly broken for keyboard or screen-reader users, the honest
+                fullscreen are reachable and operable. Test the embed, not the
+                platform&apos;s own site. The{" "}
+                <a
+                  href="https://www.24a11y.com/2026/the-state-of-video-accessibility-in-2026/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"
+                >
+                  December 2026 review
+                </a>{" "}
+                found YouTube&apos;s embedded player clearly weaker than the one on
+                youtube.com, with a Settings menu (captions language, speed) that is
+                very hard to use from the keyboard. If a platform&apos;s player is
+                badly broken for keyboard or screen-reader users, the honest
                 fallback is to self-host with a native{" "}
                 <code>&lt;video&gt;</code> element you can fully control.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. React */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 8. Accessible Media in React
@@ -1188,7 +1278,14 @@ right under the field.</v>`}</code></pre>
 
   return (
     <figure>
-      <video controls preload="metadata" poster={poster} playsInline width={960}>
+      <video
+        controls
+        preload="metadata"
+        poster={poster}
+        playsInline
+        width={960}
+        style={{ maxWidth: "100%", height: "auto" }}
+      >
         {sources.map((s) => (
           <source key={s.src} src={s.src} type={s.type} />
         ))}
@@ -1222,9 +1319,28 @@ right under the field.</v>`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-6">
                 Two rules keep a React media component honest. First, do not
                 mount the <code>controls</code>-less player and try to recreate the
-                browser&apos;s work unless you truly must — and if you must, reach
-                for a maintained accessible player (Vidstack, Plyr, or a wrapper
-                around the native element) and still verify it. Second, keep the
+                browser&apos;s work unless you truly must. If you must, reach for a
+                maintained player that documents its accessibility, such as{" "}
+                <a
+                  href="https://videojs.org/docs/framework/react/concepts/accessibility"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"
+                >
+                  Video.js 10
+                </a>
+                , which has React components, or{" "}
+                <a
+                  href="https://ableplayer.github.io/ableplayer/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"
+                >
+                  Able Player
+                </a>
+                , which handles audio description and sign language but needs jQuery,
+                and still verify it. Plyr and Vidstack, the names most older advice
+                gives, are both deprecated in favour of Video.js 10. Second, keep the
                 caption file and the transcript authored from the same reviewed
                 source so they never disagree. The broader framework patterns are
                 in the{" "}
@@ -1241,12 +1357,10 @@ right under the field.</v>`}</code></pre>
                 </Link>{" "}
                 accessibility guides.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldAlert className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How to Test Accessible Media
@@ -1289,19 +1403,25 @@ right under the field.</v>`}</code></pre>
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Put the mouse away.</strong>{" "}
-                  Tab to the player and operate every control — play, pause, seek,
-                  volume, captions, fullscreen — with the keyboard alone, with a
-                  visible focus indicator throughout (
+                  Tab to the player and operate every control (play, pause, seek,
+                  volume, captions, fullscreen) with the keyboard alone, with a
+                  visible focus indicator throughout. Then type in a text field
+                  elsewhere on the page and confirm the player ignores it (
                   <Link href="/wcag/2-1-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.1.1
+                  </Link>
+                  ,{" "}
+                  <Link href="/wcag/2-1-4" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    2.1.4
                   </Link>
                   ).
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Run a screen reader over the controls.</strong>{" "}
-                  Each control should announce a name and its state — &ldquo;Pause,
-                  button&rdquo; when playing, &ldquo;Captions on&rdquo; when
-                  enabled — not &ldquo;button&rdquo; with no label. Use the{" "}
+                  Each control should announce a name and its state, such as
+                  &ldquo;Pause, button&rdquo; when playing and &ldquo;Captions,
+                  pressed&rdquo; or &ldquo;on&rdquo; when enabled, not
+                  &ldquo;button&rdquo; with no label. Use the{" "}
                   <Link href="/guides/nvda-screen-reader-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     NVDA
                   </Link>{" "}
@@ -1342,12 +1462,10 @@ right under the field.</v>`}</code></pre>
                 . But the caption-quality and audio-description checks above are
                 human judgement calls no tool can make for you.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Media Accessibility Mistakes &amp; How to Fix Them
               </h2>
@@ -1377,12 +1495,10 @@ right under the field.</v>`}</code></pre>
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Accessible Media Checklist
@@ -1434,9 +1550,14 @@ right under the field.</v>`}</code></pre>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Keyboard-operable player.</strong>{" "}
                   Every control works by keyboard with visible focus; custom
-                  controls expose a name and state (
+                  controls expose a name and state; single-key shortcuts work only
+                  while the player has focus, or can be turned off or remapped (
                   <Link href="/wcag/2-1-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.1.1
+                  </Link>
+                  ,{" "}
+                  <Link href="/wcag/2-1-4" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    2.1.4
                   </Link>
                   ,{" "}
                   <Link href="/wcag/4-1-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -1459,8 +1580,9 @@ right under the field.</v>`}</code></pre>
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Embeds titled and tested.</strong>{" "}
-                  Any <code>&lt;iframe&gt;</code> has a descriptive title, uses your
-                  own reviewed captions, and its keyboard support has been checked.
+                  Any <code>&lt;iframe&gt;</code> has a descriptive title, the
+                  video in it has reviewed captions, and the keyboard support of the
+                  embed has been checked.
                 </li>
               </ol>
               <p className="text-muted-foreground leading-relaxed mt-6">
@@ -1474,24 +1596,22 @@ right under the field.</v>`}</code></pre>
                 </Link>{" "}
                 for the player controls in depth.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Media on a Live Page
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Scan any page with our free axe-core-powered auditor to catch an
                   untitled video iframe, an unlabelled player control, or a{" "}
                   <code>&lt;video&gt;</code> with no caption track — then run the
                   sound-off and eyes-closed tests above for the things no scanner
                   can judge.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1505,16 +1625,14 @@ right under the field.</v>`}</code></pre>
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1529,21 +1647,18 @@ right under the field.</v>`}</code></pre>
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="accessible video player accessible media video accessibility captions vs subtitles closed captions open captions webvtt track element html5 video accessibility audio description descriptive transcript video transcript accessibility live captions cart accessible audio player podcast transcript autoplay accessibility keyboard accessible video controls youtube video accessibility vimeo accessibility iframe title media accessibility wcag 1.2.1 1.2.2 1.2.3 1.2.4 1.2.5 1.4.2 2.1.1 2.2.2 4.1.2 time-based media react accessible video keyboard accessibility focus management"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/accessible-video-player"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="accessible video player accessible media video accessibility captions vs subtitles closed captions open captions webvtt track element html5 video accessibility audio description descriptive transcript video transcript accessibility live captions cart accessible audio player podcast transcript autoplay accessibility keyboard accessible video controls youtube video accessibility vimeo accessibility iframe title media accessibility wcag 1.2.1 1.2.2 1.2.3 1.2.4 1.2.5 1.4.2 2.1.1 2.2.2 4.1.2 time-based media react accessible video keyboard accessibility focus management"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/accessible-video-player"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

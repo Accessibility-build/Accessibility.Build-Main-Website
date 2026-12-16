@@ -2,18 +2,19 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
-import { PageByline } from "@/components/seo/page-byline"
 import { FaqSection, type FaqItem } from "@/components/seo/faq-section"
 import { RelatedContent } from "@/components/seo/related-content"
 import { NextStep, type NextStepLink } from "@/components/next-step"
-import { Badge } from "@/components/ui/badge"
+import { GuideAfter, GuideBody, GuideHero, guideContainer, type GuideGlance } from "@/components/guides/guide-page"
 import { createMetadata } from "@/lib/metadata"
 import { getRouteDate } from "@/lib/site-routes"
+import { cn } from "@/lib/utils"
 
 /**
  * Shared frame for long-form guides: breadcrumb (visible + schema), hero with byline,
- * an "on this page" list, a prose body, a FAQ rendered and emitted as schema from one
- * array, and related links. Each guide supplies only its content.
+ * the "on this page" rail, a prose body, a FAQ rendered and emitted as schema from one
+ * array, and related links. Each guide supplies only its content. Same layout as the
+ * guides built from guide-page.tsx: text keeps a readable measure, the rest goes wide.
  */
 
 export interface GuideSection {
@@ -54,6 +55,12 @@ interface GuideShellProps {
   sections: GuideSection[]
   faqs: FaqItem[]
   relatedContent: string
+  /** The "At a glance" card beside the title. */
+  glance?: GuideGlance
+  /** Set when the guide has a live demo at #try-it. */
+  demo?: boolean
+  /** Id of the guide's checklist heading, when it has one. */
+  checklistId?: string
   /**
    * The strip after the guide body: the free page scan, plus one contextual link when a guide
    * passes one (the tool the guide is about, or one service or product with its real price).
@@ -77,10 +84,17 @@ export function GuideShell({
   sections,
   faqs,
   relatedContent,
+  glance,
+  demo,
+  checklistId,
   nextStep,
   children,
 }: GuideShellProps) {
   const base = "https://accessibility.build"
+  const toc = [
+    ...sections.map((s) => ({ id: s.id, label: s.title })),
+    ...(faqs.length > 0 ? [{ id: "faq", label: "FAQ" }] : []),
+  ]
   return (
     <>
       <BreadcrumbStructuredData
@@ -94,7 +108,7 @@ export function GuideShell({
 
       <div className="min-h-screen bg-white pt-12 dark:bg-slate-950">
         <div className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/50">
-          <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                 <li>
@@ -120,70 +134,41 @@ export function GuideShell({
         </div>
 
         <article>
-          <header className="px-4 pb-8 pt-12 sm:px-6">
-            <div className="mx-auto max-w-3xl">
-              <Badge variant="secondary" className="mb-4 px-3 py-1 text-sm">
-                {badge}
-              </Badge>
-              <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl lg:text-5xl">
-                {h1}
-              </h1>
-              <div className="mt-5 text-lg leading-relaxed text-slate-700 dark:text-slate-300 [&_a]:font-medium [&_a]:text-blue-700 [&_a]:underline [&_a]:underline-offset-4 dark:[&_a]:text-blue-300">
-                {intro}
+          <GuideHero route={route} badge={badge} title={h1} glance={glance} demo={demo} checklistId={checklistId} leadAs="div">
+            {intro}
+          </GuideHero>
+
+          <GuideBody toc={toc}>
+              <div
+                className={cn(
+                  "prose prose-slate max-w-none dark:prose-invert prose-headings:scroll-mt-28 prose-a:text-blue-700 prose-a:underline-offset-4 prose-code:before:content-none prose-code:after:content-none dark:prose-a:text-blue-300 prose-table:text-sm prose-th:text-left",
+                  "[&>:is(p,ul,ol,dl,h2,h3,h4,blockquote)]:max-w-3xl [&>div:has(>p)]:max-w-3xl [&>h2:first-child]:mt-0",
+                )}
+              >
+                {children}
               </div>
-              <PageByline route={route} variant="hero" />
-            </div>
-          </header>
 
-          {sections.length > 0 ? (
-            <nav aria-labelledby="on-this-page" className="px-4 sm:px-6">
-              <div className="mx-auto max-w-3xl rounded-lg border border-slate-200 p-5 dark:border-slate-700">
-                <h2 id="on-this-page" className="text-sm font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-                  On this page
-                </h2>
-                <ol className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                  {sections.map((s) => (
-                    <li key={s.id}>
-                      <a href={`#${s.id}`} className="text-blue-700 underline underline-offset-4 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-100">
-                        {s.title}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </nav>
-          ) : null}
+              {nextStep !== false ? (
+                <NextStep
+                  source="guide"
+                  className="mt-12"
+                  heading={nextStep?.heading}
+                  body={nextStep?.body}
+                  link={nextStep?.link}
+                />
+              ) : null}
 
-          <div className="px-4 py-10 sm:px-6">
-            <div className="prose prose-slate mx-auto max-w-3xl dark:prose-invert prose-headings:scroll-mt-28 prose-a:text-blue-700 prose-a:underline-offset-4 dark:prose-a:text-blue-300 prose-table:text-sm prose-th:text-left">
-              {children}
-            </div>
-          </div>
-
-          {nextStep !== false ? (
-            <div className="px-4 pb-10 sm:px-6">
-              <NextStep
-                source="guide"
-                className="mx-auto max-w-3xl"
-                heading={nextStep?.heading}
-                body={nextStep?.body}
-                link={nextStep?.link}
-              />
-            </div>
-          ) : null}
-
-          <div className="px-4 pb-10 sm:px-6">
-            <div className="mx-auto max-w-3xl">
-              <FaqSection faqs={faqs} />
-            </div>
-          </div>
+              {faqs.length > 0 ? (
+                <div id="faq" className="scroll-mt-24 pt-12">
+                  <FaqSection faqs={faqs} />
+                </div>
+              ) : null}
+          </GuideBody>
         </article>
 
-        <div className="px-4 pb-16 sm:px-6">
-          <div className="mx-auto max-w-5xl">
-            <RelatedContent excludeUrl={route} content={relatedContent} title="Related guides and tools" maxItems={6} />
-          </div>
-        </div>
+        <GuideAfter>
+          <RelatedContent excludeUrl={route} content={relatedContent} title="Related guides and tools" maxItems={6} />
+        </GuideAfter>
       </div>
     </>
   )
@@ -204,7 +189,7 @@ export function GuideTable({ caption, children }: { caption: string; children: R
 /** Fenced code block that keeps prose styling out of the way. */
 export function GuideCode({ children, label }: { children: string; label: string }) {
   return (
-    <pre aria-label={label} tabIndex={0} className="not-prose my-5 overflow-x-auto rounded-lg bg-slate-900 p-4 text-sm leading-relaxed text-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">
+    <pre role="group" aria-label={label} tabIndex={0} className="not-prose my-5 overflow-x-auto rounded-lg bg-slate-900 p-4 text-sm leading-relaxed text-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">
       <code>{children}</code>
     </pre>
   )

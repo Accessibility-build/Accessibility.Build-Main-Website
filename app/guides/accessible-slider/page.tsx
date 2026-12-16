@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -24,9 +23,11 @@ import {
   MessageSquare,
   Move,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { SliderDemo } from "@/components/guides/demos/slider-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Slider & Range Input Guide (role=slider)"
 const pageDescription =
@@ -103,12 +104,12 @@ const faqs = [
   {
     question: "How do I make an accessible slider in HTML?",
     answer:
-      "Use <input type=\"range\"> with a real <label>, and set min, max, step, and value. That single element is announced as a slider, is operable with the arrow keys, Home, End, Page Up and Page Down, can be set by clicking anywhere on the track, and exposes its value to assistive technology through aria-valuenow, aria-valuemin, and aria-valuemax for you. If the numeric value would not make sense read aloud on its own — a rating of \"2\" that really means \"Fair\", or \"50\" that means \"$50\" — add aria-valuetext with the human-readable version. Only build a custom slider from a div with role=\"slider\" when you need behaviour the native element cannot provide, such as two thumbs on one track, and in that case you take on the keyboard handling and the click-to-set alternative yourself.",
+      "Use <input type=\"range\"> with a real <label>, and set min, max, step, and value. That single element is announced as a slider, is operable with the arrow keys, Home, End, Page Up and Page Down, can be set by clicking anywhere on the track in desktop browsers, and exposes its value to assistive technology through aria-valuenow, aria-valuemin, and aria-valuemax for you. If the numeric value would not make sense read aloud on its own — a rating of \"2\" that really means \"Fair\", or \"50\" that means \"$50\" — add aria-valuetext with the human-readable version. Only build a custom slider from a div with role=\"slider\" when you need behaviour the native element cannot provide, such as two thumbs on one track, and in that case you take on the keyboard handling and the click-to-set alternative yourself.",
   },
   {
     question: "Which keys operate a slider?",
     answer:
-      "A slider has the richest keyboard contract of any single control. The Right and Up arrows increase the value by one step; the Left and Down arrows decrease it by one step. Home jumps to the minimum and End jumps to the maximum. Page Up and Page Down move by a larger step — typically ten percent of the range or a defined jump — so a user does not have to press an arrow a hundred times to cross a wide scale. A native range input implements all of these for you. If you build a custom slider you must add every one of them in a keydown handler, and you must call preventDefault so the arrow keys move the thumb instead of scrolling the page. The slider itself is a single Tab stop: Tab moves to it, the arrows adjust it, and Tab moves away.",
+      "A slider has a longer keyboard contract than most single controls. The Right and Up arrows increase the value by one step; the Left and Down arrows decrease it by one step. Home jumps to the minimum and End jumps to the maximum. Page Up and Page Down move by a larger step, typically ten percent of the range, so a user does not have to press an arrow a hundred times to cross a wide scale. The ARIA pattern treats the two Page keys as optional, but a native range input implements all of these for you. If you build a custom slider, add every one of them in a keydown handler, and call preventDefault so the keys move the thumb instead of scrolling the page. The slider itself is a single Tab stop: Tab moves to it, the arrows adjust it, and Tab moves away.",
   },
   {
     question: "What is aria-valuetext and when do I need it?",
@@ -118,22 +119,22 @@ const faqs = [
   {
     question: "Does a slider need a live region to announce its value?",
     answer:
-      "No, and adding one is a common mistake. When a slider has focus and its aria-valuenow or aria-valuetext changes, screen readers announce the new value automatically as part of the slider role — that is exactly what the role is for. If you also place the value inside an aria-live region, the change is announced twice, which is noisy and confusing. Keep the value on the slider through aria-valuenow and aria-valuetext, show it visibly next to the control for sighted users, and let the slider role do the announcing. The one time a status message helps is when moving the slider changes something elsewhere on the page that is not the slider's own value — a total price recalculating, results filtering — and even then you announce that downstream change, not the slider value itself.",
+      "No, and adding one is a common mistake. When a slider has focus and its aria-valuenow or aria-valuetext changes, screen readers announce the new value automatically as part of the slider role — that is exactly what the role is for. If you also place the value inside a live region, the change is announced twice, which is noisy and confusing. Watch for the <output> element here: it has an implicit role of status, so it is a live region by default. Keep the value on the slider through aria-valuenow and aria-valuetext, show it visibly next to the control for sighted users, and let the slider role do the announcing. The one time a status message helps is when moving the slider changes something elsewhere on the page that is not the slider's own value — a total price recalculating, results filtering — and even then you announce that downstream change, not the slider value itself.",
   },
   {
     question: "How does a slider satisfy WCAG 2.5.7 Dragging Movements?",
     answer:
-      "WCAG 2.5.7, new in WCAG 2.2, requires that any action you can perform by dragging can also be performed with a single pointer action that involves no dragging — a plain click or tap. A slider is the textbook draggable control, so it is squarely in scope. A native <input type=\"range\"> passes automatically, because the browser lets you click anywhere on the track to move the thumb there and the dragging behaviour is provided by the user agent. The moment you build a custom slider from divs and pointer events you lose that exception and must add the single-pointer alternative yourself: let a click on the track jump the thumb to that position, or provide plus and minus buttons that step the value. Note that keyboard support alone does not satisfy 2.5.7 — that is a separate requirement, 2.1.1 Keyboard. A mouse or touch user who cannot perform a sustained drag still needs a click-based way to set the value.",
+      "WCAG 2.5.7, new in WCAG 2.2, requires that any action you can perform by dragging can also be performed with a single pointer action that involves no dragging — a plain click or tap. A slider is the textbook draggable control, so it is squarely in scope. A native <input type=\"range\"> passes automatically, because its behaviour comes from the browser and the criterion exempts functionality the browser provides. In desktop browsers you can also click anywhere on the track to move the thumb there, while some touch browsers move it only when it is dragged. The moment you build a custom slider from divs and pointer events you lose that exception and must add the single-pointer alternative yourself: let a click on the track jump the thumb to that position, provide plus and minus buttons that step the value, or pair the slider with a number field. Note that keyboard support alone does not satisfy 2.5.7 — that is a separate requirement, 2.1.1 Keyboard. A mouse or touch user who cannot perform a sustained drag still needs a click-based way to set the value.",
   },
   {
     question: "How do I build an accessible two-handle range slider?",
     answer:
-      "A dual-thumb range slider — the kind used for a minimum-and-maximum price filter — is built as two separate sliders that share one track. Each thumb is its own focusable element with role=\"slider\", its own aria-valuenow, and its own accessible name, such as \"Minimum price\" and \"Maximum price\", so a screen reader user knows which handle they are moving. The trick that keeps the two from crossing is dynamic bounds: the lower thumb's aria-valuemax is set to the current value of the upper thumb, and the upper thumb's aria-valuemin is set to the current value of the lower thumb, updated every time either one moves. Each thumb is a single Tab stop, so the user tabs to the minimum handle, adjusts it with the arrows, tabs to the maximum handle, and adjusts that. Because this involves state that must stay consistent across two constrained sliders, it is the clearest case for reaching for a well-tested headless library rather than hand-rolling it.",
+      "A dual-thumb range slider — the kind used for a minimum-and-maximum price filter — is built as two separate sliders that share one track. Each thumb is its own focusable element with role=\"slider\", its own aria-valuenow, and its own accessible name, such as \"Minimum price\" and \"Maximum price\", so a screen reader user knows which handle they are moving. The trick that keeps the two from crossing is dynamic bounds: the lower thumb's aria-valuemax is set to the current value of the upper thumb, and the upper thumb's aria-valuemin is set to the current value of the lower thumb, updated every time either one moves. Each thumb is a single Tab stop, so the user tabs to the minimum handle, adjusts it with the arrows, tabs to the maximum handle, and adjusts that. Because this involves state that must stay consistent across two constrained sliders, it is a clear case for reaching for a well-tested headless library rather than hand-rolling it.",
   },
   {
     question: "How do I test a slider for accessibility?",
     answer:
-      "Start with the keyboard. Tab to the slider and confirm it takes focus with a visible indicator. Press the arrow keys and confirm the value changes by one step in the expected direction; press Home and End and confirm it jumps to the minimum and maximum; press Page Up and Page Down and confirm a larger jump. Then listen with a screen reader: you should hear the slider's name, that it is a slider, and its current value — and if the raw number is not meaningful, you should hear the aria-valuetext string instead. Next, put the mouse down: click a point on the track and confirm the thumb jumps there without a drag, which is your 2.5.7 check. Finally, look at the visuals — confirm the thumb, the track, and the filled portion each reach 3:1 contrast against what they sit on, that the thumb is at least 24 by 24 CSS pixels, and that the current value is shown as visible text and not conveyed by colour alone.",
+      "Start with the keyboard. Tab to the slider and confirm it takes focus with a visible indicator. Press the arrow keys and confirm the value changes by one step in the expected direction; press Home and End and confirm it jumps to the minimum and maximum; press Page Up and Page Down and confirm a larger jump. Then listen with a screen reader: you should hear the slider's name, that it is a slider, and its current value — and if the raw number is not meaningful, you should hear the aria-valuetext string instead. Next, put the mouse down: click a point on the track and confirm the thumb jumps there without a drag, which is your 2.5.7 check. Finally, look at the visuals: confirm the thumb, the track, and the filled portion each reach 3:1 contrast against what they sit on, that the thumb is at least 24 by 24 CSS pixels, and that the current value is shown as visible text and not conveyed by colour alone.",
   },
 ]
 
@@ -159,11 +160,11 @@ const keyboardRows = [
   {
     key: "Page Up",
     action:
-      "Increases by a larger step — commonly 10% of the range — so a user can cross a wide scale quickly.",
+      "Increases by a larger step, commonly 10% of the range, so a user can cross a wide scale quickly. Optional in the ARIA pattern, built in to a native range input.",
   },
   {
     key: "Page Down",
-    action: "Decreases by the same larger step.",
+    action: "Decreases by the same larger step. Also optional in the ARIA pattern.",
   },
   {
     key: "Tab / Shift + Tab",
@@ -189,7 +190,7 @@ const attributeRows = [
     element: "Range bounds",
     role: "aria-valuemin / aria-valuemax",
     attrs:
-      "The lowest and highest values the slider allows. Required. On a dual-thumb slider these are updated dynamically so the two thumbs cannot cross.",
+      "The lowest and highest values the slider allows. Left out, they default to 0 and 100, so set both whenever the real range differs. On a dual-thumb slider these are updated dynamically so the two thumbs cannot cross.",
   },
   {
     element: "Human-readable value",
@@ -225,8 +226,8 @@ const antiPatterns = [
   },
   {
     bad: "role=\"slider\" with aria-valuenow but no aria-valuemin or aria-valuemax.",
-    why: "The slider announces a value with no context — \"70\" out of what? Both bounds are required for the role to be valid and meaningful (4.1.2).",
-    fix: "Always set aria-valuemin and aria-valuemax alongside aria-valuenow.",
+    why: "The bounds fall back to 0 and 100, so a slider that really runs from 1 to 4 reports the wrong range to assistive technology (4.1.2).",
+    fix: "Set aria-valuemin and aria-valuemax to the real range alongside aria-valuenow.",
   },
   {
     bad: "A rating slider announces \"2\" for a position that means \"Fair\".",
@@ -236,17 +237,17 @@ const antiPatterns = [
   {
     bad: "A custom slider you can drag but cannot set by clicking the track.",
     why: "A mouse or touch user who cannot perform a sustained drag has no way to set the value. Keyboard support does not cover this (2.5.7).",
-    fix: "Let a single click on the track jump the thumb there, or add plus/minus buttons — the same alternative a native range gives for free.",
+    fix: "Let a single click on the track jump the thumb there, or add plus/minus buttons or a linked number field.",
   },
   {
-    bad: "The slider value is wrapped in an aria-live region so it is announced.",
-    why: "The slider role already announces value changes on focus, so the live region double-announces — noisy and confusing (4.1.3 misuse).",
-    fix: "Remove the live region; keep the value in aria-valuenow / aria-valuetext and let the slider role speak.",
+    bad: "The slider value sits in an aria-live region, or in an <output>, so it is announced.",
+    why: "A focused slider already announces its value changes, so the live region announces them a second time, which is noisy and confusing (4.1.3 misuse). An <output> is a live region by default.",
+    fix: "Print the value as plain text; keep it in aria-valuenow / aria-valuetext and let the slider role speak.",
   },
   {
     bad: "A thin thumb and a pale track, filled and unfilled in two close greys.",
     why: "Low-vision users cannot find the thumb or read where the value sits; the boundaries fall below 3:1 (1.4.11).",
-    fix: "Give the thumb, the track, and the filled/unfilled boundary at least 3:1, and make the thumb at least 24×24 (2.5.8).",
+    fix: "Give the thumb, the track, and the filled/unfilled boundary at least 3:1, and make the thumb at least 24×24, which covers 2.5.8.",
   },
   {
     bad: "Arrow keys scroll the page instead of moving the thumb.",
@@ -254,6 +255,51 @@ const antiPatterns = [
     fix: "In the keydown handler, handle the arrow / Home / End / Page keys and call event.preventDefault() for each.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "A long keyboard contract" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "decision", label: "1. Do you need a slider?" },
+  { id: "native-path", label: "2. The native range input" },
+  { id: "anatomy", label: "3. Roles and properties" },
+  { id: "aria-valuetext", label: "4. aria-valuetext" },
+  { id: "keyboard", label: "5. The keyboard model" },
+  { id: "custom-build", label: "6. A custom slider" },
+  { id: "5-7-dragging", label: "7. An alternative to dragging" },
+  { id: "dual-thumb", label: "8. Two-thumb sliders" },
+  { id: "non-text-contrast", label: "9. Contrast and target size" },
+  { id: "react", label: "10. Sliders in React" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a native range input gives you",
+      items: [
+        "The slider role, with its value and both bounds exposed",
+        "The arrows, Home, End and the Page keys",
+        "A click on the track to set the value without dragging",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Deciding whether a number field would suit the task better",
+        <>Adding <code>aria-valuetext</code> when the number is not the value</>,
+        "Showing the current value as text",
+        "A thumb of at least 24 by 24 pixels, with 3:1 edges",
+        "All of the above by hand, if you need two thumbs",
+      ],
+    },
+  ],
+}
 
 export default function AccessibleSliderGuidePage() {
   return (
@@ -265,7 +311,7 @@ export default function AccessibleSliderGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -301,40 +347,35 @@ export default function AccessibleSliderGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Component Pattern Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Slider &amp; Range Input Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A slider is a value, not two states. This guide covers the native{" "}
-                <code>&lt;input type=&quot;range&quot;&gt;</code> that gives you{" "}
-                <code>role=&quot;slider&quot;</code>, keyboard operation, and a
-                click-to-set drag alternative for free; the full arrow / Home /
-                End / Page keyboard contract; the{" "}
-                <code>aria-valuetext</code>{" "}property that turns &ldquo;2&rdquo;
-                into &ldquo;Medium&rdquo;; the 2.5.7 dragging requirement; and
-                dual-thumb range sliders — with copy-ready code mapped to WCAG
-                2.2.
-              </p>
-              <PageByline route="/guides/accessible-slider" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-slider"
+            badge="Component Pattern Guide"
+            title={<>Accessible Slider &amp; Range Input Guide</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            A slider is a value, not two states. This guide covers the native{" "}
+            <code>&lt;input type=&quot;range&quot;&gt;</code> that gives you{" "}
+            <code>role=&quot;slider&quot;</code>, keyboard operation, and a
+            click-to-set drag alternative for free; the full arrow / Home /
+            End / Page keyboard contract; the{" "}
+            <code>aria-valuetext</code>{" "}property that turns &ldquo;2&rdquo;
+            into &ldquo;Medium&rdquo;; the 2.5.7 dragging requirement; and
+            dual-thumb range sliders — with copy-ready code mapped to WCAG
+            2.2.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
-                The Control With the Longest Keyboard Contract
+                A Control With a Long Keyboard Contract
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  A slider looks simple — a rail and a knob you slide — and it is
-                  the control developers most often rebuild from{" "}
+                  A slider looks simple, a rail and a knob you slide, and it is a control
+                  developers often rebuild from{" "}
                   <code>&lt;div&gt;</code>s and mouse events, throwing away
                   everything the browser already does. The result is a widget a
                   mouse user can drag and nobody else can touch: no role, so a
@@ -362,15 +403,14 @@ export default function AccessibleSliderGuidePage() {
                     <code>aria-valuenow</code>, <code>aria-valuemin</code>,{" "}
                     <code>aria-valuemax</code>
                   </strong>{" "}
-                  and <code>aria-valuetext</code>. And unlike almost every other
-                  pattern, most of the time you get the whole thing for free from
-                  a single native element. Where a{" "}
+                  and <code>aria-valuetext</code>. And most of the time you get the whole
+                  thing for free from a single native element. Where a{" "}
                   <Link href="/guides/accessible-switch" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     switch
                   </Link>{" "}
                   answers on-or-off with one key, a slider chooses a value from a
-                  range, so it owns the longest keyboard contract of any single
-                  control: two arrow directions, Home, End, and the Page keys.
+                  range, so it owns a much longer keyboard contract: two arrow directions,
+                  Home, End, and the Page keys.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   This guide starts where you should start — with the native
@@ -390,24 +430,27 @@ export default function AccessibleSliderGuidePage() {
                     <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>
                       <strong>
-                        The shortcut most guides bury: reach for{" "}
+                        The shortcut: reach for{" "}
                         <code>&lt;input type=&quot;range&quot;&gt;</code> first.
                       </strong>{" "}
                       It is announced as a slider, operable with every key below,
-                      settable by clicking the track, and it exposes its value
-                      automatically. You only take on the work in the later
+                      settable by clicking the track in desktop browsers, and it exposes its
+                      value automatically. You only take on the work in the later
                       sections when the native element genuinely cannot do the
                       job — most often for two thumbs on one track.
                     </span>
                   </p>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <SliderDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria a Slider Must Satisfy
@@ -484,7 +527,7 @@ export default function AccessibleSliderGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">The thumb, the track, and the boundary between the filled and unfilled portions each reach at least 3:1 against adjacent colours.</td>
+                      <td className="px-4 py-3">The thumb and the track each reach at least 3:1 against adjacent colours. The edge of the filled portion has to as well when it is the only thing that shows the value.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -502,7 +545,7 @@ export default function AccessibleSliderGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">The thumb is at least 24 by 24 CSS pixels so it can be operated by touch and imprecise pointers.</td>
+                      <td className="px-4 py-3">WCAG counts the whole slider as one target, and that target must be at least 24 by 24 CSS pixels. A thumb of that size covers it and is easier to grab.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -522,17 +565,15 @@ export default function AccessibleSliderGuidePage() {
                 </Link>{" "}
                 is the criterion that catches teams by surprise, because it is
                 new in WCAG 2.2 and a slider is its clearest example. Keyboard
-                support does not satisfy it — a single click that sets the value,
-                with no drag, does. A native range input passes this
+                support does not satisfy it. A single click that sets the value, with no
+                drag, does. A native range input passes this
                 automatically; a custom one does not until you add the
                 alternative yourself.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Decision */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Decision */}
+            <GuideSection id="decision">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <GitBranch className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Do You Even Need a Slider?
@@ -609,12 +650,10 @@ export default function AccessibleSliderGuidePage() {
                 the slider&apos;s honest job is <em>roughly here</em>, not{" "}
                 <em>exactly this</em>.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Native path */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Native path */}
+            <GuideSection id="native-path">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <SlidersHorizontal className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Start With <code>&lt;input type=&quot;range&quot;&gt;</code>
@@ -623,17 +662,18 @@ export default function AccessibleSliderGuidePage() {
                 The native range input is to sliders what the native checkbox is
                 to switches: a single element that arrives already accessible.
                 The browser announces it as a slider, wires up every key in the
-                keyboard table below, lets a mouse or touch user click anywhere
-                on the track to jump the thumb, and maps its <code>value</code>,{" "}
+                keyboard table below, lets a mouse user click anywhere on the track to
+                jump the thumb, and maps its <code>value</code>,{" "}
                 <code>min</code>, and <code>max</code> to{" "}
                 <code>aria-valuenow</code>, <code>aria-valuemin</code>, and{" "}
-                <code>aria-valuemax</code> for you. That last point also means it
-                satisfies{" "}
+                <code>aria-valuemax</code> for you. It also satisfies{" "}
                 <Link href="/wcag/2-5-7" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.5.7 Dragging Movements
                 </Link>{" "}
-                under the user-agent exception — the click-to-set behaviour is
-                the browser&apos;s, not yours to re-earn.
+                under the user-agent exception, because its pointer behaviour is the
+                browser&apos;s and not yours to re-earn. Touch browsers vary, though: some
+                move the thumb only when it is dragged, so a linked number field is a real
+                help there.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- A real label, and min/max/step/value on the input. -->
 <label for="volume">Volume</label>
@@ -646,11 +686,10 @@ export default function AccessibleSliderGuidePage() {
   value="50"
 />
 <!-- Show the value as text for sighted users, kept in sync by script.
-     Do NOT put this in an aria-live region - the slider role already
-     announces the value on focus. -->
-<output for="volume" id="volume-output">50</output>`}</code></pre>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`/* Give the thumb a real presence: >= 24x24 for target size (2.5.8),
-   and >= 3:1 contrast against the track for non-text contrast (1.4.11). */
+     Keep it out of a live region: a focused slider announces its own
+     changes. That rules out <output>, which is a status by default. -->
+<span id="volume-value">50</span>`}</code></pre>
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`/* A control at least 24px tall for target size (2.5.8). */
 input[type="range"] {
   inline-size: 100%;
   block-size: 1.5rem;
@@ -664,8 +703,8 @@ input[type="range"]:focus-visible {
 }
 
 /* Thumb + track can be styled per engine (::-webkit-slider-thumb,
-   ::-moz-range-thumb). Keep the thumb ceil 24px and give the track a
-   visible edge so the fill boundary is not carried by colour alone. */`}</code></pre>
+   ::-moz-range-thumb). Once you style them, keep the thumb at 24px or
+   more and give thumb and track edges of at least 3:1 (1.4.11). */`}</code></pre>
               <div className="rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30 p-5 my-6">
                 <p className="text-sm text-slate-800 dark:text-blue-100 leading-relaxed flex gap-3">
                   <Sparkles className="h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
@@ -676,9 +715,8 @@ input[type="range"]:focus-visible {
                     The label names it, the browser gives it the slider role,
                     every keyboard command, click-to-set, and the value mapping.
                     Your script only <em>reacts</em> to the <code>input</code>{" "}
-                    event to update the visible <code>&lt;output&gt;</code>{" "}and
-                    apply the setting — it never manages the control&apos;s
-                    semantics. Styling range inputs used to be the reason people
+                    event to update the visible value and apply the setting. It never manages
+                    the control&apos;s semantics. Styling range inputs used to be the reason people
                     rebuilt them; modern <code>::-webkit-slider-thumb</code> and{" "}
                     <code>::-moz-range-thumb</code> pseudo-elements make that
                     largely unnecessary.
@@ -688,26 +726,24 @@ input[type="range"]:focus-visible {
               <p className="text-muted-foreground leading-relaxed">
                 The honest limits of the native element: it is a single thumb
                 (no built-in two-handle range), its tick marks via{" "}
-                <code>&lt;datalist&gt;</code> are minimally styleable, and a
-                genuinely non-linear scale (logarithmic price bands) needs script
-                to map positions to values. Those, and only those, are the
-                reasons to move to the custom build in section 6.
+                <code>&lt;datalist&gt;</code> are minimally styleable, and a genuinely
+                non-linear scale (logarithmic price bands) needs script to map positions
+                to values, with <code>aria-valuetext</code> to speak the result. Two
+                thumbs are the main reason to move to the custom build in section 6.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anatomy */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anatomy */}
+            <GuideSection id="anatomy">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Layers className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. Anatomy: Roles, States, and Properties
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                A slider carries more <em>value</em> information than any other
-                simple control, and that is where its ARIA lives. The rule: the
-                element supplies the role, you (or the browser) supply the three
-                required value properties, you add{" "}
+                A slider carries a lot of <em>value</em> information for a simple control,
+                and that is where its ARIA lives. The rule: the
+                element supplies the role, you (or the browser) supply the value and its
+                two bounds, you add{" "}
                 <code>aria-valuetext</code> whenever the number is not
                 self-explanatory, and you always supply a{" "}
                 <strong className="text-slate-900 dark:text-white">name</strong>.
@@ -739,11 +775,11 @@ input[type="range"]:focus-visible {
                 </table>
               </div>
               <p className="text-muted-foreground leading-relaxed mt-6">
-                Note the three <em>required</em> properties on{" "}
-                <code>role=&quot;slider&quot;</code>:{" "}
-                <code>aria-valuenow</code>, <code>aria-valuemin</code>, and{" "}
-                <code>aria-valuemax</code>. Omitting a bound is a common validity
-                failure — the value has no context to be announced against. For
+                Note that only <code>aria-valuenow</code> is strictly <em>required</em>
+                on{" "} <code>role=&quot;slider&quot;</code>. ARIA gives
+                <code>aria-valuemin</code> and{" "} <code>aria-valuemax</code> defaults of
+                0 and 100, so leaving a bound out is valid but wrong for any other range.
+                Setting all three is the safer habit. For
                 how each role and property is surfaced to assistive technology,
                 see the{" "}
                 <Link href="/reference/aria" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -751,12 +787,10 @@ input[type="range"]:focus-visible {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* aria-valuetext */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* aria-valuetext */}
+            <GuideSection id="aria-valuetext">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <MessageSquare className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. <code>aria-valuetext</code>: When the Number Isn&apos;t the Value
@@ -764,16 +798,17 @@ input[type="range"]:focus-visible {
               <p className="text-muted-foreground leading-relaxed mb-4">
                 This is the property that separates a slider that merely passes an
                 automated scan from one a blind user can actually use. When a
-                slider&apos;s position maps to something other than a plain
-                number, a screen reader reading the raw{" "}
-                <code>aria-valuenow</code>{" "}announces gibberish: it says
+                slider&apos;s position maps to something other than a plain number, a
+                screen reader reading the raw{" "} <code>aria-valuenow</code>{" "}loses
+                the meaning: it says
                 &ldquo;2&rdquo; for a rating that means &ldquo;Fair&rdquo;, or
                 &ldquo;1500&rdquo; for a price that means &ldquo;$1,500&rdquo;.{" "}
                 <code>aria-valuetext</code> supplies the human string, and the
                 screen reader announces it <em>instead of</em> the number.
               </p>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- A quality rating: the numbers 1-4 mean nothing spoken aloud. -->
-<label id="quality-label">Quality</label>
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- A quality rating: the numbers 1-4 mean nothing spoken aloud,
+     so aria-valuetext is announced INSTEAD of "2". -->
+<span id="quality-label">Quality</span>
 <div
   role="slider"
   tabindex="0"
@@ -781,7 +816,7 @@ input[type="range"]:focus-visible {
   aria-valuemin="1"
   aria-valuemax="4"
   aria-valuenow="2"
-  aria-valuetext="Fair"     <!-- announced INSTEAD of "2" -->
+  aria-valuetext="Fair"
 ></div>`}</code></pre>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`// Keep aria-valuetext in step with aria-valuenow whenever the value moves.
 const LABELS = ["Poor", "Fair", "Good", "Excellent"]
@@ -815,27 +850,25 @@ function setQuality(el, n) {
                 precisely because the browser cannot know that your{" "}
                 &ldquo;2&rdquo; means &ldquo;Fair&rdquo;.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Keyboard */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Keyboard */}
+            <GuideSection id="keyboard">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. The Keyboard Model
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
                 This is the contract a native range input fulfils for free and a
-                custom slider must implement in full. Every key here is expected;
-                a slider that responds only to the arrow keys, with no Home, End,
-                or Page support, is incomplete and slow to operate across a wide
-                range.
+                custom slider should implement in full. The ARIA pattern requires the
+                arrows, Home, and End, and leaves Page Up and Page Down optional, but
+                people who know the native control expect them all, and a slider without
+                them is slow to operate across a wide range.
               </p>
-              <div tabIndex={0} role="region" aria-label="Keyboard commands a conformant slider must support" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              <div tabIndex={0} role="region" aria-label="Keyboard commands a slider should support" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
-                    Keyboard commands a conformant slider must support
+                    Keyboard commands a slider should support
                   </caption>
                   <thead className="bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white">
                     <tr>
@@ -870,24 +903,23 @@ function setQuality(el, n) {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Custom build */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Custom build */}
+            <GuideSection id="custom-build">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. Building a Custom Slider
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 Reach for a custom slider only when the native range input truly
-                cannot do the job — most often a two-handle range, or a
-                non-linear scale. You take on the role, the value properties, the
-                whole keyboard model, and the single-pointer alternative. Here is
-                the shape of a conformant single-thumb build.
+                cannot do the job, most often for a two-handle range. You take on the role, the value properties, the
+                whole keyboard model, and the single-pointer alternative. You also take on
+                a risk: the ARIA Authoring Practices warn that the gestures of touch
+                screen readers may not operate a custom slider, so test on a phone before
+                you ship one. Here is the shape of a single-thumb build.
               </p>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<label id="zoom-label">Zoom</label>
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<span id="zoom-label">Zoom</span>
 <div class="slider" id="track">
   <div
     class="slider__thumb"
@@ -903,15 +935,18 @@ function setQuality(el, n) {
 const thumb = track.querySelector('[role="slider"]')
 const MIN = 0, MAX = 100, STEP = 1, PAGE = 10
 
+// In the CSS the track is position: relative and the thumb is
+// position: absolute, with translate: -50% to centre it on its value.
 function setValue(v) {
   const value = Math.min(MAX, Math.max(MIN, v))
   thumb.setAttribute("aria-valuenow", String(value))
-  thumb.style.insetInlineStart = ((value - MIN) / (MAX - MIN)) * 100 + "%"
-  applyZoom(value)                    // apply the effect
+  thumb.style.left = ((value - MIN) / (MAX - MIN)) * 100 + "%"
+  applyZoom(value)                    // your code: apply the effect
 }
 
 // The full keyboard contract. preventDefault stops the page scrolling.
 thumb.addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return  // browser shortcuts
   const now = Number(thumb.getAttribute("aria-valuenow"))
   let next = now
   switch (e.key) {
@@ -928,22 +963,26 @@ thumb.addEventListener("keydown", (e) => {
 })
 
 // The single-pointer alternative (2.5.7): click the track to jump there.
-track.addEventListener("pointerdown", (e) => {
+// On click, not pointerdown: the press can still be cancelled (2.5.2),
+// and the browser does not take focus off the thumb again.
+track.addEventListener("click", (e) => {
   const rect = track.getBoundingClientRect()
   const ratio = (e.clientX - rect.left) / rect.width
   setValue(Math.round(MIN + ratio * (MAX - MIN)))
   thumb.focus()
-})`}</code></pre>
+})
+
+setValue(40)                           // draw the starting value`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-6">
                 Three details are load-bearing. The{" "}
                 <code>role=&quot;slider&quot;</code> and{" "}
                 <code>tabindex=&quot;0&quot;</code> go on the{" "}
                 <strong className="text-slate-900 dark:text-white">thumb</strong>
                 , the element the user operates, not the track. Every branch of
-                the keydown handler calls <code>preventDefault</code> so the keys
-                move the thumb rather than scrolling. And the{" "}
-                <code>pointerdown</code> handler on the track is not a nicety — it
-                is what satisfies{" "}
+                the keydown handler that moves the thumb calls <code>preventDefault</code>
+                so the page does not scroll as well. And the{" "}
+                <code>click</code> handler on the track is not a nicety. It is what
+                satisfies{" "}
                 <Link href="/wcag/2-5-7" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.5.7 Dragging Movements
                 </Link>
@@ -951,12 +990,10 @@ track.addEventListener("pointerdown", (e) => {
                 single click and no drag. Add drag on top of it if you like, but
                 the click must exist.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2.5.7 dragging */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2.5.7 dragging */}
+            <GuideSection id="5-7-dragging">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Hand className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. The Single-Pointer Alternative (2.5.7 Dragging Movements)
@@ -969,9 +1006,9 @@ track.addEventListener("pointerdown", (e) => {
                 </Link>{" "}
                 — new in WCAG 2.2. The requirement is precise: anything you can do
                 by dragging must also be doable with a single pointer action that
-                involves no dragging. Some users cannot hold a button and move at
-                the same time; a tremor, a switch device, or a head pointer makes
-                a sustained drag impossible.
+                involves no dragging. Some users cannot hold a button and move at the same
+                time. A tremor, a head pointer, an eye-gaze system, or a speech-controlled
+                mouse can make a sustained drag difficult or impossible.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
                 <Card className="border-emerald-200 dark:border-emerald-900">
@@ -980,9 +1017,9 @@ track.addEventListener("pointerdown", (e) => {
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                      A native range input (the browser gives click-to-set); or a
-                      custom slider where a single click on the track jumps the
-                      thumb to that point, or plus/minus buttons step the value.
+                      A native range input, whose behaviour belongs to the browser; or a custom
+                      slider where a single click on the track jumps the thumb to that point,
+                      plus/minus buttons step the value, or a linked number field accepts it.
                       No sustained press-and-move is required.
                     </p>
                   </CardContent>
@@ -1007,29 +1044,26 @@ track.addEventListener("pointerdown", (e) => {
               <p className="text-muted-foreground leading-relaxed">
                 The trap here is assuming a keyboard alternative covers it. It
                 does not: 2.5.7 is about <em>pointer</em> users who cannot drag,
-                and a keyboard is not a pointer. The fix is small — the{" "}
-                <code>pointerdown</code>-on-track handler from section 6, or a
-                pair of stepper buttons — but it must be there. See the full{" "}
+                and a keyboard is not a pointer. The fix is small, the{" "}
+                <code>click</code>-on-track handler from section 6 or a pair of stepper
+                buttons, but it must be there. See the full{" "}
                 <Link href="/wcag/2-5-7" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.5.7 Dragging Movements guide
                 </Link>{" "}
                 for the essential and user-agent exceptions and other draggable
                 patterns.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Dual thumb */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Dual thumb */}
+            <GuideSection id="dual-thumb">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Move className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 8. Dual-Thumb Range Sliders
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                The two-handle range — a minimum-and-maximum price filter is the
-                everyday example — is the single most common reason to leave the
-                native input behind, because{" "}
+                The two-handle range, such as a minimum-and-maximum price filter, is the
+                usual reason to leave the native input behind, because{" "}
                 <code>&lt;input type=&quot;range&quot;&gt;</code> has only one
                 thumb. The accessible model is simple to state: build{" "}
                 <strong className="text-slate-900 dark:text-white">
@@ -1039,22 +1073,22 @@ track.addEventListener("pointerdown", (e) => {
                 with its own value and its own name.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<div class="range" id="price">
-  <!-- Minimum thumb: its max is capped at the maximum thumb's value. -->
+  <!-- Minimum thumb: aria-valuemax is the maximum thumb's current value. -->
   <div
     role="slider"
     tabindex="0"
     aria-label="Minimum price"
     aria-valuemin="0"
-    aria-valuemax="800"      <!-- = current value of the max thumb -->
+    aria-valuemax="800"
     aria-valuenow="200"
     aria-valuetext="$200"
   ></div>
-  <!-- Maximum thumb: its min is floored at the minimum thumb's value. -->
+  <!-- Maximum thumb: aria-valuemin is the minimum thumb's current value. -->
   <div
     role="slider"
     tabindex="0"
     aria-label="Maximum price"
-    aria-valuemin="200"      <!-- = current value of the min thumb -->
+    aria-valuemin="200"
     aria-valuemax="1000"
     aria-valuenow="800"
     aria-valuetext="$800"
@@ -1082,21 +1116,19 @@ track.addEventListener("pointerdown", (e) => {
                 <p className="text-sm text-slate-800 dark:text-amber-100 leading-relaxed flex gap-3">
                   <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                   <span>
-                    <strong>This is the clearest case to not hand-roll.</strong>{" "}
+                    <strong>This is a clear case to not hand-roll.</strong>{" "}
                     Two constrained sliders sharing state, staying in order, each
                     dragging, clicking, and keyboarding correctly, is a lot of
-                    surface area to get right. A well-tested headless library —
-                    see section 9 — implements the pattern and its edge cases so
-                    you do not re-discover them in production.
+                    surface area to get right. A well-tested headless library (see section 10)
+                    implements the pattern and its edge cases so you do not re-discover them
+                    in production.
                   </span>
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Non-text contrast */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Non-text contrast */}
+            <GuideSection id="non-text-contrast">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Contrast className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 9. Making the Value Visible — Contrast and Target Size
@@ -1111,8 +1143,8 @@ track.addEventListener("pointerdown", (e) => {
                   <strong className="text-slate-900 dark:text-white">
                     Give the thumb, track, and fill real edges.
                   </strong>{" "}
-                  The thumb against its background, and the boundary between the
-                  filled and unfilled portions of the track, each need{" "}
+                  The thumb and the track against what they sit on, and the edge of the
+                  filled portion when it is the only thing showing the value, each need{" "}
                   <strong>3:1</strong> contrast under{" "}
                   <Link href="/wcag/1-4-11" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     1.4.11 Non-text Contrast
@@ -1124,13 +1156,14 @@ track.addEventListener("pointerdown", (e) => {
                   <strong className="text-slate-900 dark:text-white">
                     Make the thumb big enough to hit.
                   </strong>{" "}
-                  The thumb is the target, and it must be at least{" "}
+                  WCAG counts the whole slider as one target, and it must be at least{" "}
                   <strong>24&nbsp;&times;&nbsp;24</strong> CSS pixels for{" "}
                   <Link href="/wcag/2-5-8" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.5.8 Target Size
-                  </Link>{" "}
-                  — aim for 44 on touch. A 10px handle looks elegant and is
-                  unusable for many.
+                  </Link>
+                  . People still aim for the thumb, so make that at least 24
+                  pixels too, and aim for 44 on touch. A 10px handle looks
+                  elegant and is hard for many people to grab.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">
@@ -1147,8 +1180,8 @@ track.addEventListener("pointerdown", (e) => {
                 </li>
               </ol>
               <p className="text-muted-foreground leading-relaxed">
-                Verify the real rendered colours — not the values in the design
-                file — with the{" "}
+                Verify the colours the browser actually uses, not the values in the design
+                file, with the{" "}
                 <Link href="/tools/contrast-checker" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   contrast checker
                 </Link>
@@ -1162,12 +1195,10 @@ track.addEventListener("pointerdown", (e) => {
                 </Link>{" "}
                 at 4.5:1.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* React */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 10. Sliders in React
@@ -1179,8 +1210,8 @@ track.addEventListener("pointerdown", (e) => {
                 <code>value</code> comes from state and whose{" "}
                 <code>onChange</code> updates it. React keeps the DOM{" "}
                 <code>value</code> in sync, so <code>aria-valuenow</code> stays
-                correct automatically — you only add{" "}
-                <code>aria-valuetext</code> when the number is not the value.
+                correct automatically. You only add{" "} <code>aria-valuetext</code> when
+                the number is not the value.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`import { useId, useState } from "react"
 
@@ -1204,19 +1235,19 @@ function QualitySlider() {
         aria-valuetext={LABELS[value - 1]}
         onChange={(e) => setValue(Number(e.target.value))}
       />
-      {/* Visible value for sighted users - NOT in an aria-live region. */}
-      <output htmlFor={id}>{LABELS[value - 1]}</output>
+      {/* Visible value for sighted users. Not an <output>: that is a live region. */}
+      <span>{LABELS[value - 1]}</span>
     </div>
   )
 }`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-6">
                 For a two-handle range, non-linear scales, or fully custom
                 visuals, do not hand-roll the <code>role=&quot;slider&quot;</code>{" "}
-                logic — reach for a headless library that has solved the edge
-                cases: Radix UI&apos;s <code>Slider</code>{" "}(supports multiple
-                thumbs), React Aria&apos;s <code>useSlider</code> /{" "}
-                <code>useSliderThumb</code>, or Headless UI. The same principles
-                travel to other frameworks — see the{" "}
+                logic. Reach for a headless library that has solved the edge cases: Radix
+                UI&apos;s <code>Slider</code>{" "}or React Aria&apos;s
+                <code>useSlider</code> and{" "} <code>useSliderThumb</code>, both of which
+                support multiple thumbs. The same principles travel to other frameworks:
+                see the{" "}
                 <Link href="/guides/vue-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   Vue
                 </Link>{" "}
@@ -1231,21 +1262,21 @@ function QualitySlider() {
                 for the surrounding patterns. Whatever you ship, verify it against
                 the workflow below rather than trusting the README.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How to Test an Accessible Slider
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                Automated tools catch a missing name, a missing bound, or a role
-                that never reached the element. Everything that decides whether
-                the slider is actually usable — the keyboard contract, the value
-                announcement, the drag alternative — takes a few minutes by hand.
+                Automated tools catch a slider with no name or no
+                <code>aria-valuenow</code>. They do not catch a <code>&lt;div&gt;</code>
+                that never got a role, because to a scanner it is not a control.
+                Everything that decides whether the slider is actually usable (the
+                keyboard contract, the value announcement, the drag alternative) takes a
+                few minutes by hand.
               </p>
               <ol className="space-y-4 text-muted-foreground leading-relaxed list-decimal pl-6">
                 <li>
@@ -1294,9 +1325,9 @@ function QualitySlider() {
                 <li>
                   <strong className="text-slate-900 dark:text-white">Check for a double-announce.</strong>{" "}
                   If moving the slider makes the screen reader say the value
-                  twice, you have wrapped it in a stray{" "}
-                  <code>aria-live</code> region — remove it and let the slider
-                  role announce.
+                  twice, the printed value is in a live region: a stray{" "}
+                  <code>aria-live</code> or an <code>&lt;output&gt;</code>. Make it plain
+                  text and let the slider role announce.
                 </li>
               </ol>
               <p className="text-muted-foreground leading-relaxed mt-4">
@@ -1308,14 +1339,12 @@ function QualitySlider() {
                 <Link href="/tools/url-accessibility-auditor" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   URL accessibility auditor
                 </Link>{" "}
-                to catch a missing name, role, or value before it ships.
+                to catch a missing name or value before it ships.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Slider Mistakes &amp; How to Fix Them
               </h2>
@@ -1345,12 +1374,10 @@ function QualitySlider() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Accessible Slider Checklist
@@ -1364,14 +1391,14 @@ function QualitySlider() {
                 <li>
                   <strong className="text-slate-900 dark:text-white">Native first.</strong>{" "}
                   <code>&lt;input type=&quot;range&quot;&gt;</code> with a real
-                  label, unless you genuinely need two thumbs or a non-linear
-                  scale.
+                  label, unless you genuinely need something it cannot do, such as two
+                  thumbs.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Role and value.</strong>{" "}
-                  <code>role=&quot;slider&quot;</code> with{" "}
-                  <code>aria-valuenow</code>, <code>aria-valuemin</code>, and{" "}
-                  <code>aria-valuemax</code> — all three (
+                  <code>role=&quot;slider&quot;</code> with{" "} <code>aria-valuenow</code>,
+                  and with <code>aria-valuemin</code> and{" "} <code>aria-valuemax</code>
+                  set to the real range (
                   <Link href="/wcag/4-1-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     4.1.2
                   </Link>
@@ -1414,8 +1441,8 @@ function QualitySlider() {
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">No double-announce.</strong>{" "}
-                  The value is not wrapped in a redundant{" "}
-                  <code>aria-live</code> region — the slider role announces it.
+                  The printed value is not in an <code>aria-live</code> region or an{" "}
+                  <code>&lt;output&gt;</code>. The slider role announces it.
                 </li>
               </ol>
               <p className="text-muted-foreground leading-relaxed mt-6">
@@ -1425,24 +1452,21 @@ function QualitySlider() {
                 </Link>{" "}
                 to see the slider in the context of every other requirement.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Sliders on a Live Page
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Scan any page with our free axe-core-powered auditor to catch a
-                  slider with no accessible name, a missing bound, or a value that
-                  never reaches assistive technology — then run the keyboard,
-                  track-click, and contrast passes above for the failures no
-                  scanner can see.
+                  slider with no accessible name or no value for assistive technology, then
+                  run the keyboard, track-click, and contrast passes above for the failures
+                  no scanner can see.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1456,16 +1480,14 @@ function QualitySlider() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1480,21 +1502,18 @@ function QualitySlider() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="accessible slider accessible range input role slider aria-valuenow aria-valuemin aria-valuemax aria-valuetext input type range dual thumb range slider price range slider volume slider dragging movements 2.5.7 single pointer alternative keyboard accessibility focus visible non-text contrast target size use of color screen reader react accessible slider switch forms wcag 1.3.1 2.1.1 2.5.7 2.5.8 1.4.11 4.1.2"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/accessible-slider"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="accessible slider accessible range input role slider aria-valuenow aria-valuemin aria-valuemax aria-valuetext input type range dual thumb range slider price range slider volume slider dragging movements 2.5.7 single pointer alternative keyboard accessibility focus visible non-text contrast target size use of color screen reader react accessible slider switch forms wcag 1.3.1 2.1.1 2.5.7 2.5.8 1.4.11 4.1.2"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/accessible-slider"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

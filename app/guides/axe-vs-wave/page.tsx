@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -17,9 +16,10 @@ import {
   Layers,
   Terminal,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "axe vs WAVE: Accessibility Testing Tools Compared"
 const pageDescription =
@@ -112,6 +112,39 @@ const faqs = [
   },
 ]
 
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "Choose by the job",
+      items: [
+        "axe for developer automation and CI",
+        "WAVE for a visual check of one page",
+        "Both, when you want a second opinion",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "What neither will do",
+      items: [
+        "Test with a keyboard or a screen reader",
+        "Judge whether names and alt text make sense",
+        "Prove a page meets WCAG",
+      ],
+    },
+  ],
+}
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "quick-verdict", label: "The short answer" },
+  { id: "axe-deep-dive", label: "axe in depth" },
+  { id: "wave-deep-dive", label: "WAVE in depth" },
+  { id: "comparison-table", label: "Feature by feature" },
+  { id: "complementary-workflows", label: "Using both together" },
+  { id: "alternatives", label: "Other tools worth knowing" },
+  { id: "faq", label: "FAQ" },
+]
+
 export default function AxeVsWaveGuidePage() {
   return (
     <>
@@ -122,7 +155,7 @@ export default function AxeVsWaveGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -158,28 +191,21 @@ export default function AxeVsWaveGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Tool Comparison
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                axe vs WAVE: Which Accessibility Testing Tool Should You Use?
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                axe by Deque and WAVE by WebAIM are the two most widely used
-                free accessibility checkers. They overlap less than you might
-                think — one is built for developer automation, the other for
-                visual, human-in-the-loop evaluation. Here is how to choose.
-              </p>
-              <PageByline route="/guides/axe-vs-wave" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/axe-vs-wave"
+            badge="Tool Comparison"
+            title="axe vs WAVE: Which Accessibility Testing Tool Should You Use?"
+            glance={glance}
+          >
+            axe by Deque and WAVE by WebAIM are the two most widely used
+            free accessibility checkers. They overlap less than you might
+            think — one is built for developer automation, the other for
+            visual, human-in-the-loop evaluation. Here is how to choose.
+          </GuideHero>
 
-          {/* Quick verdict */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* Quick verdict */}
+            <GuideSection id="quick-verdict">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 The Short Answer
               </h2>
@@ -255,17 +281,15 @@ export default function AxeVsWaveGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* axe deep dive */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* axe deep dive */}
+            <GuideSection id="axe-deep-dive">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Braces className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 axe: The Developer&apos;s Engine
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   axe is built by Deque Systems, one of the largest
                   accessibility consultancies. Its foundation is{" "}
@@ -306,17 +330,15 @@ export default function AxeVsWaveGuidePage() {
                   and shareable results, and enterprise reporting.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WAVE deep dive */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* WAVE deep dive */}
+            <GuideSection id="wave-deep-dive">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Eye className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
                 WAVE: The Visual Evaluator
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   WAVE (Web Accessibility Evaluation Tool) is built by{" "}
                   <strong>WebAIM</strong>, the nonprofit accessibility
@@ -349,12 +371,10 @@ export default function AxeVsWaveGuidePage() {
                   integration equivalent to axe-core.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Comparison table */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Comparison table */}
+            <GuideSection id="comparison-table">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Feature-by-Feature Comparison
               </h2>
@@ -498,12 +518,10 @@ export default function AxeVsWaveGuidePage() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Complementary workflows */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Complementary workflows */}
+            <GuideSection id="complementary-workflows">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <GitBranch className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How They Work Together in a Real Workflow
@@ -552,12 +570,10 @@ export default function AxeVsWaveGuidePage() {
                   covers the full methodology.
                 </li>
               </ul>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Alternatives */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Alternatives */}
+            <GuideSection id="alternatives">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Layers className="h-7 w-7 text-purple-600 dark:text-purple-400" />
                 Worth Knowing: Other Tools in the Space
@@ -614,17 +630,15 @@ export default function AxeVsWaveGuidePage() {
                   and content quality still require manual testing to confirm.
                 </span>
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Try an axe-core Scan Without Installing Anything
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Our free URL accessibility auditor runs the same axe-core
                   engine discussed in this guide and returns a prioritized,
                   plain-English report for any public page.
@@ -636,16 +650,14 @@ export default function AxeVsWaveGuidePage() {
                   </Link>
                 </Button>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details
                     key={i}
@@ -663,31 +675,28 @@ export default function AxeVsWaveGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-            <div className="mt-12 rounded-lg border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-900/50">
-              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">Measured, not asserted</p>
-              <p className="mt-2 leading-7 text-slate-700 dark:text-slate-300">
-                We ran axe-core, Lighthouse, HTML_CodeSniffer and IBM Equal Access against one page with thirty seeded defects. Which tool found what, and the five defects none of them can find, are in the{" "}
-                <Link href="/research/accessibility-testing-tools-benchmark" className="font-medium text-teal-700 underline underline-offset-2 dark:text-teal-300">
-                  testing tools benchmark
-                </Link>
-                .
-              </p>
-            </div>
+          <GuideAfter>
+          <div className="mt-12 rounded-lg border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-900/50">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">Measured, not asserted</p>
+            <p className="mt-2 leading-7 text-slate-700 dark:text-slate-300">
+              We ran axe-core, Lighthouse, HTML_CodeSniffer and IBM Equal Access against one page with thirty seeded defects. Which tool found what, and the five defects none of them can find, are in the{" "}
+              <Link href="/research/accessibility-testing-tools-benchmark" className="font-medium text-teal-700 underline underline-offset-2 dark:text-teal-300">
+                testing tools benchmark
+              </Link>
+              .
+            </p>
+          </div>
 
-              <RelatedContent excludeUrl="/guides/axe-vs-wave"
-                content="axe wave accessibility testing tools audit wcag automated checker"
-                title="Related Tools & Resources"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+            <RelatedContent excludeUrl="/guides/axe-vs-wave"
+              content="axe wave accessibility testing tools audit wcag automated checker"
+              title="Related Tools & Resources"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

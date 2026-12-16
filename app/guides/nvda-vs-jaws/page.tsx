@@ -99,7 +99,7 @@ export default function NvdaVsJawsPage() {
       <GuideTable caption="NVDA and JAWS compared">
         <thead>
           <tr>
-            <th scope="col"></th>
+            <th scope="col"><span className="sr-only">Detail</span></th>
             <th scope="col">NVDA</th>
             <th scope="col">JAWS</th>
           </tr>

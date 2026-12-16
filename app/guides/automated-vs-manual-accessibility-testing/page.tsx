@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -19,10 +18,11 @@ import {
   Users,
   Zap,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Automated vs Manual Accessibility Testing"
 const pageDescription = `In our benchmark, automated checkers found ${AUTOMATED_COVERAGE.benchmarkRange} of seeded WCAG defects. What each method catches and misses, and how to combine them.`
@@ -114,6 +114,39 @@ const faqs = [
   },
 ]
 
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "Let automation handle",
+      items: [
+        "Missing names, labels and alt attributes",
+        "Contrast that can be computed",
+        "Regressions, on every commit",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Keep people on",
+      items: [
+        "Whether alt text and link text make sense",
+        "Keyboard order, focus and screen reader output",
+        "Expert audits, and user testing of key journeys",
+      ],
+    },
+  ],
+}
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "the-coverage-question", label: "How much can automation find?" },
+  { id: "what-automated-catches", label: "What automation catches" },
+  { id: "what-only-manual-catches", label: "What only people catch" },
+  { id: "comparison-table", label: "Side by side" },
+  { id: "tool-categories", label: "Tool categories" },
+  { id: "hybrid-workflow", label: "The workflow we recommend" },
+  { id: "faq", label: "FAQ" },
+]
+
 export default function AutomatedVsManualTestingGuidePage() {
   return (
     <>
@@ -124,7 +157,7 @@ export default function AutomatedVsManualTestingGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -160,33 +193,25 @@ export default function AutomatedVsManualTestingGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Comparison Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Automated vs Manual Accessibility Testing: What Each Really
-                Catches
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Automated scanners are fast, cheap and tireless, and they
-                still miss much of what makes a site unusable for people with
-                disabilities. Here is what each method catches, what it
-                misses, and how to combine them.
-              </p>
-              <PageByline route="/guides/automated-vs-manual-accessibility-testing" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/automated-vs-manual-accessibility-testing"
+            badge="Comparison Guide"
+            title="Automated vs Manual Accessibility Testing: What Each Really Catches"
+            glance={glance}
+          >
+            Automated scanners are fast, cheap and tireless, and they
+            still miss much of what makes a site unusable for people with
+            disabilities. Here is what each method catches, what it
+            misses, and how to combine them.
+          </GuideHero>
 
-          {/* The coverage question */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* The coverage question */}
+            <GuideSection id="the-coverage-question">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 The Coverage Question: How Much Can Automation Find?
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   There is no single figure, because the answer depends on how
                   you count. We measured it ourselves: in our{" "}
@@ -231,12 +256,10 @@ export default function AutomatedVsManualTestingGuidePage() {
                   answers.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* What automated catches */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* What automated catches */}
+            <GuideSection id="what-automated-catches">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Bot className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 What Automated Testing Catches Well
@@ -297,12 +320,10 @@ export default function AutomatedVsManualTestingGuidePage() {
                 </Link>
                 , which is powered by the axe-core engine.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* What only manual catches */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* What only manual catches */}
+            <GuideSection id="what-only-manual-catches">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 What Only Manual Testing Catches
               </h2>
@@ -408,12 +429,10 @@ export default function AutomatedVsManualTestingGuidePage() {
                   </CardContent>
                 </Card>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Comparison table */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Comparison table */}
+            <GuideSection id="comparison-table">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Side-by-Side Comparison
               </h2>
@@ -533,12 +552,10 @@ export default function AutomatedVsManualTestingGuidePage() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Tool categories */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Tool categories */}
+            <GuideSection id="tool-categories">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Tool Categories at a Glance
               </h2>
@@ -595,12 +612,10 @@ export default function AutomatedVsManualTestingGuidePage() {
                   sessions with disabled participants.
                 </li>
               </ul>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Hybrid workflow */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Hybrid workflow */}
+            <GuideSection id="hybrid-workflow">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-3">
                 <GitBranch className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The Hybrid Workflow We Recommend
@@ -703,22 +718,20 @@ export default function AutomatedVsManualTestingGuidePage() {
                   </div>
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Start With a Free Automated Baseline
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Run any page through our axe-core-powered auditor to see the
                   machine-detectable issues in seconds — then plan the manual
                   testing that covers the rest.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a URL Now
@@ -732,16 +745,14 @@ export default function AutomatedVsManualTestingGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details
                     key={i}
@@ -759,31 +770,28 @@ export default function AutomatedVsManualTestingGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-            <div className="mt-12 rounded-lg border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-900/50">
-              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">Measured, not asserted</p>
-              <p className="mt-2 leading-7 text-slate-700 dark:text-slate-300">
-                We ran axe-core, Lighthouse, HTML_CodeSniffer and IBM Equal Access against one page with thirty seeded defects. Which tool found what, and the five defects none of them can find, are in the{" "}
-                <Link href="/research/accessibility-testing-tools-benchmark" className="font-medium text-teal-700 underline underline-offset-2 dark:text-teal-300">
-                  testing tools benchmark
-                </Link>
-                .
-              </p>
-            </div>
+          <GuideAfter>
+          <div className="mt-12 rounded-lg border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-900/50">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">Measured, not asserted</p>
+            <p className="mt-2 leading-7 text-slate-700 dark:text-slate-300">
+              We ran axe-core, Lighthouse, HTML_CodeSniffer and IBM Equal Access against one page with thirty seeded defects. Which tool found what, and the five defects none of them can find, are in the{" "}
+              <Link href="/research/accessibility-testing-tools-benchmark" className="font-medium text-teal-700 underline underline-offset-2 dark:text-teal-300">
+                testing tools benchmark
+              </Link>
+              .
+            </p>
+          </div>
 
-              <RelatedContent excludeUrl="/guides/automated-vs-manual-accessibility-testing"
-                content="automated manual accessibility testing audit screen reader keyboard wcag tools"
-                title="Related Tools & Resources"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+            <RelatedContent excludeUrl="/guides/automated-vs-manual-accessibility-testing"
+              content="automated manual accessibility testing audit screen reader keyboard wcag tools"
+              title="Related Tools & Resources"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

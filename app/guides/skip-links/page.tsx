@@ -5,16 +5,17 @@ import {
   FAQStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ShieldCheck, ListChecks } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { SkipLinksDemo } from "@/components/guides/demos/skip-links-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Skip Links & Bypass Blocks: The WCAG 2.4.1 Build Guide"
 const pageDescription =
-  "Build a skip link that actually works: the first-focusable-element HTML, the visually-hidden-until-focused CSS, and the number one bug where the page scrolls but keyboard focus never moves because the target is not focusable. Plus landmarks and headings as the real bypass for screen reader users, multiple skip links, skip links in single-page apps and React, and how to test bypass blocks. Copy-ready code mapped to WCAG 2.2 (2.4.1)."
+  "Build a skip link that actually works: the first-focusable-element HTML, the visually-hidden-until-focused CSS, and the bug where the page scrolls but keyboard focus never moves because a script cancelled the jump. Plus landmarks and headings as further ways to bypass blocks, multiple skip links, skip links in single-page apps and React, and how to test bypass blocks. Copy-ready code mapped to WCAG 2.2 (2.4.1)."
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -84,12 +85,12 @@ const faqs = [
   {
     question: "What is a skip link and who is it actually for?",
     answer:
-      "A skip link is a link, usually the first focusable element on the page, that jumps a keyboard user past repeated blocks such as the header and primary navigation straight to the main content. Its primary audience is narrower than most people assume: sighted keyboard users who do not run a screen reader. A screen reader user already has faster ways to bypass repeated content, jumping by landmark region or by heading, and rarely reaches for the skip link. A sighted keyboard user has none of those shortcuts, so without a skip link they must press Tab through every navigation link on every page just to reach the content. That is why the skip link must become visible when it receives focus: if it stays hidden, the one group it exists to serve cannot see that it is there.",
+      "A skip link is a link, usually the first focusable element on the page, that jumps a keyboard user past repeated blocks such as the header and primary navigation straight to the main content. Its primary audience is narrower than most people assume: sighted keyboard users who do not run a screen reader. A screen reader user already has other ways to bypass repeated content, jumping by heading or by landmark region, and their use of skip links is mixed: in WebAIM's 2021 survey about a third used them always or often, and a little more than a third seldom or never. A sighted keyboard user has none of those shortcuts, so without a skip link they must press Tab through every navigation link on every page just to reach the content. That is why the skip link must become visible when it receives focus: if it stays hidden, the one group it exists to serve cannot see that it is there.",
   },
   {
     question: "Why does my skip link scroll the page but not move keyboard focus?",
     answer:
-      "This is the single most common skip-link bug, and it is not a CSS problem. Activating a link to a fragment such as #main-content moves keyboard focus to the target only if that target is an element that can receive focus. Links, buttons, and form fields can; a plain <main>, <div>, or <section> cannot by default. So the browser scrolls the target into view but leaves focus back at the top of the page, and the user's next Tab press sends them right back into the navigation they were trying to skip. The fix is to make the target focusable by adding tabindex=\"-1\" to it, for example <main id=\"main-content\" tabindex=\"-1\">. A value of -1 lets the element receive programmatic and click-driven focus without adding it to the normal Tab order. With that in place, activating the skip link both scrolls to and focuses the main content, and the next Tab continues from there.",
+      "Usually because a script got in the way. A smooth-scroll handler or a client-side router cancels the link's own jump, animates the view, and leaves focus on the skip link, so the next Tab press goes straight into the navigation the user was trying to skip. Left alone, a link to a fragment such as #main-content does better: current Chrome, Firefox, and Safari scroll to the target and continue the next Tab press from there, even when the target cannot receive focus. A plain <main>, <div>, or <section> cannot, though, so focus itself lands on nothing and there is no focus outline to see. Fix both: leave the jump to the browser, or have the script call focus() on the target, and add tabindex=\"-1\" to the target, for example <main id=\"main-content\" tabindex=\"-1\">. A value of -1 lets the element receive focus from the link or from a script without adding it to the normal Tab order, and without it a focus() call does nothing.",
   },
   {
     question: "Does a skip link have to be visible?",
@@ -104,7 +105,7 @@ const faqs = [
   {
     question: "Where should the skip link go, and where should it point?",
     answer:
-      "The skip link should be the very first focusable element in the DOM, so it is the first thing a keyboard user reaches when they press Tab on a fresh page. If a cookie banner, a logo link, or a search box comes before it in source order, the user has to tab through those first and the skip link loses much of its value. The target should be the start of the main content, normally the page's single <main> element or the primary content container. Give that target tabindex=\"-1\" so it can receive focus, point the link's href at its id, and confirm that activating the link both moves focus to the target and scrolls it into view. Pointing a skip link at a target that cannot receive focus is the usual reason a skip link appears to do nothing.",
+      "The skip link should be the very first focusable element in the DOM, so it is the first thing a keyboard user reaches when they press Tab on a fresh page. If a cookie banner, a logo link, or a search box comes before it in source order, the user has to tab through those first and the skip link loses much of its value. The target should be the start of the main content, normally the page's single <main> element or the primary content container. Give that target tabindex=\"-1\" so it can receive focus, point the link's href at its id, and confirm that activating the link both moves focus to the target and scrolls it into view. An href that does not match the target's id, or a script that cancels the link's own jump, is a common reason a skip link appears to do nothing.",
   },
   {
     question: "How many skip links should a page have?",
@@ -119,14 +120,14 @@ const faqs = [
   {
     question: "How do I test that bypass blocks work?",
     answer:
-      "Start with the keyboard, because that is the audience the skip link serves. Load the page, press Tab once, and confirm a visible skip link appears with a clear focus indicator. Activate it with Enter, then press Tab again and confirm the next focus stop is inside the main content, not back in the navigation; if it returns to the top, the target is missing tabindex=\"-1\". Then test the screen reader bypass: open the screen reader's list of landmarks and confirm there is one main region and that repeated regions such as multiple navs have distinct names, and open its list of headings and confirm the outline is logical with a single h1. Automated tools such as axe and WAVE can flag a missing main landmark or a page with no headings, but they cannot tell you whether the skip link actually moves focus, so the keyboard pass is essential.",
+      "Start with the keyboard, because that is the audience the skip link serves. Load the page, press Tab once, and confirm a visible skip link appears with a clear focus indicator. Activate it with Enter, then press Tab again and confirm the next focus stop is inside the main content, not back in the navigation; if it goes into the navigation, a script is cancelling the link's jump or the href does not match the target's id. In Safari on a Mac, press Option and Tab, or turn on the setting that lets Tab reach links, because Safari skips them by default. Then test the screen reader bypass: open the screen reader's list of landmarks and confirm there is one main region and that repeated regions such as multiple navs have distinct names, and open its list of headings and confirm the outline is logical with a single h1. Automated tools such as axe and WAVE can flag a missing main landmark or a page with no headings, but they cannot tell you whether the skip link actually moves focus, so the keyboard pass is essential.",
   },
 ]
 
 const antiPatterns = [
   {
     bad: "Hiding the skip link with display:none or visibility:hidden.",
-    why: "Both properties remove the link from the tab order, so a keyboard user can never reach it and the bypass mechanism does nothing at all (fails 2.4.1).",
+    why: "Both properties remove the link from the tab order, so a keyboard user can never reach it and the skip link does nothing at all (fails 2.4.1 if it was the only bypass).",
     fix: "Position the link off-screen with a visually-hidden technique that keeps it focusable, then bring it into view on :focus. Never use display:none or visibility:hidden.",
   },
   {
@@ -135,9 +136,9 @@ const antiPatterns = [
     fix: "Move the link back on-screen on :focus with a clearly visible focus indicator, so pressing Tab once reveals it at the top of the page.",
   },
   {
-    bad: "The target has no tabindex, so activating the link scrolls but does not move focus.",
-    why: "A <main> or <div> cannot receive focus by default, so the browser scrolls to it but leaves keyboard focus at the top; the next Tab returns the user into the navigation (fails 2.4.3 and 2.1.1 in effect).",
-    fix: "Add tabindex=\"-1\" to the target element so it can receive programmatic focus, and confirm focus actually lands there after activation.",
+    bad: "A script cancels the link's jump, so the view scrolls but focus does not move.",
+    why: "A smooth-scroll handler or router that calls preventDefault() moves the view and leaves focus on the skip link. The next Tab goes into the navigation, so the user has skipped nothing (fails 2.4.1 if the link is the only bypass).",
+    fix: "Leave the jump to the browser and use CSS scroll-behavior if you want it animated, or have the script call focus() on the target. Give the target tabindex=\"-1\" either way, because without it a focus() call does nothing.",
   },
   {
     bad: "The skip link is not the first focusable element on the page.",
@@ -151,10 +152,52 @@ const antiPatterns = [
   },
   {
     bad: "The skip target lands under a sticky header that hides it.",
-    why: "Focus reaches the target, but a fixed or sticky header covers it, so a sighted keyboard user cannot see where focus went (fails 2.4.11 Focus Not Obscured).",
+    why: "Focus reaches the target, but a fixed or sticky header covers it, so a sighted keyboard user cannot see where focus went (fails 2.4.11 Focus Not Obscured when the focused item is entirely covered).",
     fix: "Add scroll-margin-top to the target equal to the header height so it scrolls clear of the fixed header when focused.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "the-core-idea", label: "What bypass blocks solves" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "the-minimum-viable-skip-link", label: "1. The minimum skip link" },
+  { id: "the-css", label: "2. Hidden until focused" },
+  { id: "the-1-bug-target-must", label: "3. A target that takes focus" },
+  { id: "landmarks", label: "4. Landmarks as the bypass" },
+  { id: "headings", label: "5. Headings as the bypass" },
+  { id: "more-than-one-skip-link", label: "6. More than one skip link" },
+  { id: "spa-react", label: "7. Single-page apps and React" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a working skip link does",
+      items: [
+        <>Appears on the first press of <kbd>Tab</kbd></>,
+        "Moves focus, not only the scroll position",
+        "Saves keyboard users the whole menu, on every page",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Putting it first in the DOM, ahead of everything else",
+        <>Hiding it off-screen, never with <code>display: none</code></>,
+        <>Giving the target <code>tabindex=&quot;-1&quot;</code></>,
+        "Keeping the target clear of a sticky header",
+        "Landmarks and headings, for screen reader users",
+      ],
+    },
+  ],
+}
 
 export default function SkipLinksGuidePage() {
   return (
@@ -166,7 +209,7 @@ export default function SkipLinksGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -192,7 +235,7 @@ export default function SkipLinksGuidePage() {
                   /
                 </li>
                 <li>
-                  <span className="text-slate-900 dark:text-white font-medium">
+                  <span aria-current="page" className="text-slate-900 dark:text-white font-medium">
                     Skip Links &amp; Bypass Blocks
                   </span>
                 </li>
@@ -202,36 +245,31 @@ export default function SkipLinksGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Skip Links &amp; Bypass Blocks
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A skip link exists mainly for one group of people: sighted
-                keyboard users who never open a screen reader. Screen reader
-                users bypass repeated content with landmarks and headings and
-                rarely touch it. That single fact decides how you build one,
-                where it goes, and why it must appear on focus. This guide covers
-                the working skip link end to end, the number one bug that makes
-                skip links silently fail, and the landmarks and headings that do
-                the real bypass work. Mapped to WCAG 2.2, with copy-ready code.
-              </p>
-              <PageByline route="/guides/skip-links" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/skip-links"
+            badge="Implementation Guide"
+            title={<>Skip Links &amp; Bypass Blocks</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            A skip link exists mainly for one group of people: sighted
+            keyboard users who never open a screen reader. Screen reader
+            users have headings and landmarks to get past repeated content,
+            and many never need it. That single fact decides how you build one,
+            where it goes, and why it must appear on focus. This guide covers
+            the working skip link end to end, the bug that makes
+            skip links silently fail, and the landmarks and headings that do
+            the real bypass work. Mapped to WCAG 2.2, with copy-ready code.
+          </GuideHero>
 
-          {/* The core idea */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* The core idea */}
+            <GuideSection id="the-core-idea">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 What Bypass Blocks Actually Solves
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Nearly every page on a site repeats the same chrome at the top:
                   a logo, a primary navigation menu, maybe a search box and a row
@@ -248,7 +286,7 @@ export default function SkipLinksGuidePage() {
                   repetition.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The criterion can be satisfied in three ways, and the most
+                  There are three common ways to satisfy it, and the most
                   important thing to understand before writing any code is that{" "}
                   <strong className="text-slate-900 dark:text-white">
                     the three mechanisms serve different people
@@ -273,8 +311,7 @@ export default function SkipLinksGuidePage() {
                     </strong>{" "}
                     let a screen reader user jump straight to <code>main</code>,{" "}
                     <code>navigation</code>, or any other region with a single
-                    command. This is how most screen reader users actually bypass
-                    repeated content.
+                    command, past everything that comes before it.
                   </li>
                   <li>
                     <strong className="text-slate-900 dark:text-white">
@@ -291,7 +328,7 @@ export default function SkipLinksGuidePage() {
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     The skip link is for keyboard users who can see; landmarks and
                     headings are for screen reader users. Because its audience can
-                    see, a skip link that stays hidden helps nobody, which is
+                    see, a skip link that stays hidden fails them, which is
                     exactly why it must become visible on focus. And because you
                     have two separate audiences, you owe all three mechanisms, not
                     one instead of the others. Provide a visible-on-focus skip
@@ -305,12 +342,15 @@ export default function SkipLinksGuidePage() {
                   headings that carry the bypass for screen reader users.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <SkipLinksDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How Bypass Blocks Maps to WCAG 2.2
@@ -370,7 +410,7 @@ export default function SkipLinksGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Activating the skip link must actually move focus to the target, in an order that preserves meaning. Focus that stays at the top is the classic failure.</td>
+                      <td className="px-4 py-3">After the skip link is used, focus must carry on from the target, in an order that preserves meaning. A view that scrolls while focus stays in the header is the classic failure.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -388,7 +428,7 @@ export default function SkipLinksGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">The skip link when shown, and the target once focused, must not be hidden behind a sticky or fixed header. New in WCAG 2.2.</td>
+                      <td className="px-4 py-3">The skip link when shown, and the target once focused, must not be entirely hidden behind a sticky or fixed header. New in WCAG 2.2.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -397,7 +437,7 @@ export default function SkipLinksGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Repeated landmarks of the same type, such as two nav regions, need distinct accessible names so a screen reader user can tell them apart.</td>
+                      <td className="px-4 py-3">The skip link is a real link with a name that says where it goes. Distinct names for repeated landmarks are good practice, and not part of this criterion.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -406,7 +446,7 @@ export default function SkipLinksGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">The skip mechanism must be operable by keyboard. In practice this means the target has to be able to receive keyboard focus.</td>
+                      <td className="px-4 py-3">The skip link must be reachable and operable by keyboard, which rules out hiding it in a way that takes it out of the tab order.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -415,7 +455,7 @@ export default function SkipLinksGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AAA</td>
-                      <td className="px-4 py-3">Organizing content under section headings is an additional way to bypass blocks, useful to keep in mind even though it sits at AAA.</td>
+                      <td className="px-4 py-3">Asks for section headings throughout the content. Headings as a bypass already count toward 2.4.1 at Level A; this criterion goes further.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -438,16 +478,14 @@ export default function SkipLinksGuidePage() {
                 </Link>{" "}
                 are one click away.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. The minimum viable skip link */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. The minimum viable skip link */}
+            <GuideSection id="the-minimum-viable-skip-link">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 1. The Minimum Viable Skip Link
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A working skip link is three small pieces of markup: a link that
                   is the first focusable element in the document, a target at the
@@ -494,9 +532,10 @@ export default function SkipLinksGuidePage() {
                     <strong className="text-slate-900 dark:text-white">
                       The target carries <code>tabindex=&quot;-1&quot;</code>.
                     </strong>{" "}
-                    This is the piece teams leave out, and leaving it out is why so
-                    many skip links half-work. The next section is entirely about
-                    why it is load-bearing.
+                    This is the piece teams leave out. Without it, focus has nothing
+                    to land on and any script that calls <code>focus()</code> on the
+                    target fails silently. Section 3 covers what it does and does not
+                    fix.
                   </li>
                 </ul>
                 <p className="text-muted-foreground leading-relaxed mb-4">
@@ -506,16 +545,14 @@ export default function SkipLinksGuidePage() {
                   not say skip to where.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. The CSS */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. The CSS */}
+            <GuideSection id="the-css">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 2. The CSS: Hidden Until Focused, Never display:none
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The standard visual treatment keeps the skip link off-screen
                   until it is focused, then slides it into view at the top of the
@@ -547,9 +584,10 @@ export default function SkipLinksGuidePage() {
 /* Bring it into view when a keyboard user tabs onto it */
 .skip-link:focus {
   transform: translateY(0);
-  /* A visible focus indicator satisfies 2.4.7 */
+  /* A visible focus indicator (2.4.7), drawn inside the blue so
+     that it shows on any page background */
   outline: 3px solid #fff;
-  outline-offset: 2px;
+  outline-offset: -6px;
 }`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
@@ -574,55 +612,95 @@ export default function SkipLinksGuidePage() {
                   the sighted keyboard user it is meant to serve.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. The #1 bug: target must be focusable */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. The #1 bug: target must be focusable */}
+            <GuideSection id="the-1-bug-target-must">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
-                3. The Number One Bug: the Target Must Be Focusable
+                3. The Classic Bug: the View Moves but Focus Does Not
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  This is the failure that hides in more skip links than any other,
-                  and it is not visible on screen. When you click a link to a
-                  fragment like <code>#main-content</code>, the browser scrolls the
-                  matching element into view, but it moves keyboard focus to that
-                  element{" "}
+                  This failure hides well, because nothing on screen gives it away.
+                  The view moves to the content, it <em>looks</em> like the skip
+                  worked, and then the user presses Tab and lands back in the
+                  navigation they were trying to skip. To see where it comes from,
+                  start with what the browser does when nobody interferes. Following
+                  a link to a fragment like <code>#main-content</code> scrolls the
+                  matching element into view and moves keyboard focus to it{" "}
                   <strong className="text-slate-900 dark:text-white">
                     only if the element can receive focus
                   </strong>
                   . Links, buttons, and form fields can. A plain{" "}
                   <code>&lt;main&gt;</code>, <code>&lt;div&gt;</code>, or{" "}
-                  <code>&lt;section&gt;</code> cannot. So the page scrolls, it{" "}
-                  <em>looks</em> like the skip worked, and then the user presses
-                  Tab and focus jumps back to the top of the page, straight into
-                  the navigation they were trying to skip.
+                  <code>&lt;section&gt;</code> cannot, so focus leaves the link and
+                  lands on nothing. Even then, current Chrome, Firefox, and Safari
+                  remember the target as the starting point, and the next Tab goes to
+                  the first control after it, as the{" "}
+                  <a href="https://html.spec.whatwg.org/multipage/interaction.html#sequential-focus-navigation-starting-point" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    HTML standard
+                  </a>{" "}
+                  requires. Older browsers went back to the top instead.
                 </p>
+                <p className="text-muted-foreground leading-relaxed mb-4">
+                  What breaks skip links today is mostly script. A smooth-scroll
+                  handler calls <code>preventDefault()</code> and animates the view, or
+                  a client-side router swallows the click, and the browser&rsquo;s own
+                  jump never happens. The view moves, focus stays on the skip link, and
+                  the next Tab goes into the navigation. That is the broken version in
+                  the{" "}
+                  <a href="#try-it" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    demo above
+                  </a>
+                  .
+                </p>
+                <p className="text-muted-foreground leading-relaxed mb-4">
+                  So <code>tabindex=&quot;-1&quot;</code> on the target is not what
+                  makes the next Tab work, but it is still worth having, for three
+                  reasons:
+                </p>
+                <ul className="text-muted-foreground leading-relaxed mb-4 list-disc pl-6 space-y-2">
+                  <li>
+                    Focus lands on something real, so there can be an outline to see,
+                    and a screen reader gets a focus change to announce.
+                  </li>
+                  <li>
+                    A script can move focus there. Calling <code>focus()</code> on an
+                    element that cannot receive it does nothing, with no error.
+                  </li>
+                  <li>
+                    The link keeps working in older browsers that do not remember the
+                    starting point.
+                  </li>
+                </ul>
                 <div className="not-prose rounded-lg border border-teal-200 dark:border-teal-900/50 bg-teal-50 dark:bg-teal-950/20 p-5 my-6">
                   <p className="text-sm font-semibold text-teal-900 dark:text-teal-200 mb-2">
-                    The one-line fix, and how to prove it worked
+                    The fix, and how to prove it worked
                   </p>
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    Add <code>tabindex=&quot;-1&quot;</code> to the target:{" "}
+                    Leave the jump to the browser, and add{" "}
+                    <code>tabindex=&quot;-1&quot;</code> to the target:{" "}
                     <code>
                       &lt;main id=&quot;main-content&quot;
                       tabindex=&quot;-1&quot;&gt;
                     </code>
                     . A value of <code>-1</code> lets an element receive focus
                     programmatically or from a fragment link without adding it to
-                    the normal Tab sequence. To prove it works, activate the skip
-                    link, then press Tab once more: focus should move to the first
-                    interactive element inside the main content, not back to the
-                    top. If it returns to the top, the target is not focusable.
+                    the normal Tab sequence. If you want the scroll animated, use CSS{" "}
+                    <code>scroll-behavior: smooth</code>, which leaves focus to the
+                    browser, or have your script call <code>focus()</code> on the
+                    target as well. To prove it works, activate the skip link, then
+                    press Tab once more: focus should move to the first interactive
+                    element inside the main content. If it goes into the navigation, a
+                    script is cancelling the jump or the <code>href</code> does not
+                    match the target&rsquo;s <code>id</code>.
                   </p>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   <code>tabindex=&quot;-1&quot;</code> on a container is safe: it
                   does not make the element a Tab stop, it only makes it a valid
-                  focus target. You may see a focus outline flash briefly on the{" "}
-                  <code>&lt;main&gt;</code>{" "}when the skip fires; that is expected
+                  focus target. You may see a focus outline around the{" "}
+                  <code>&lt;main&gt;</code>{" "}after the skip fires; that is expected
                   and acceptable, and you can style the container&rsquo;s{" "}
                   <code>:focus</code> to suit. Do not, however, set{" "}
                   <code>outline: none</code> on it with nothing in its place, or
@@ -635,11 +713,15 @@ export default function SkipLinksGuidePage() {
                   If your header is <code>position: sticky</code> or{" "}
                   <code>fixed</code>, the target can end up scrolled to the very
                   top of the viewport and then covered by that header, so focus has
-                  moved but the user cannot see where. That is a{" "}
+                  moved but the user cannot see where. When the header covers the
+                  focused target entirely, as it easily can with a heading, that can
+                  fail{" "}
                   <Link href="/wcag/2-4-11" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.4.11 Focus Not Obscured
-                  </Link>{" "}
-                  failure. Reserve space with{" "}
+                  </Link>
+                  . A tall <code>&lt;main&gt;</code> that is only partly covered
+                  passes, but the user still cannot see where the content starts.
+                  Reserve space with{" "}
                   <code>scroll-margin-top</code> on the target so it stops below
                   the fixed header:
                 </p>
@@ -659,31 +741,28 @@ export default function SkipLinksGuidePage() {
                   a helpful confirmation of where the user now is.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Landmarks */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Landmarks */}
+            <GuideSection id="landmarks">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 4. Landmarks: the Real Bypass for Screen Reader Users
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  A screen reader user rarely uses the skip link, because they have
-                  something faster: landmark navigation. Screen readers let the
+                  A screen reader user does not depend on the skip link, because they
+                  have landmark navigation as well. Screen readers let the
                   user pull up a list of every landmark region on the page and jump
-                  straight to one, so reaching the main content is a single
-                  command regardless of how much navigation sits above it. The
-                  HTML5 sectioning elements map to landmark roles automatically,
+                  straight to one, so reaching the main content takes one or two
+                  commands regardless of how much navigation sits above it. These
+                  HTML elements map to landmark roles automatically,
                   which means you often get this for free by using the right
                   elements:
                 </p>
-                <div tabIndex={0} role="region" aria-label="HTML5 sectioning elements and the ARIA landmark roles they map to" className="not-prose overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                <div tabIndex={0} role="region" aria-label="HTML elements and the ARIA landmark roles they map to" className="not-prose overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <table className="w-full text-sm text-left">
                     <caption className="sr-only">
-                      HTML5 sectioning elements and the ARIA landmark roles they
-                      map to
+                      HTML elements and the ARIA landmark roles they map to
                     </caption>
                     <thead className="bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white">
                       <tr>
@@ -696,7 +775,7 @@ export default function SkipLinksGuidePage() {
                       <tr>
                         <th scope="row" className="px-4 py-3 font-mono text-xs align-top">&lt;header&gt;</th>
                         <td className="px-4 py-3 align-top">banner</td>
-                        <td className="px-4 py-3 align-top">Only when it is the page-level header, not inside an article or section.</td>
+                        <td className="px-4 py-3 align-top">Only when it is the page-level header, not inside main, article, aside, nav, or section.</td>
                       </tr>
                       <tr>
                         <th scope="row" className="px-4 py-3 font-mono text-xs align-top">&lt;nav&gt;</th>
@@ -716,7 +795,7 @@ export default function SkipLinksGuidePage() {
                       <tr>
                         <th scope="row" className="px-4 py-3 font-mono text-xs align-top">&lt;footer&gt;</th>
                         <td className="px-4 py-3 align-top">contentinfo</td>
-                        <td className="px-4 py-3 align-top">Only when it is the page-level footer.</td>
+                        <td className="px-4 py-3 align-top">Only when it is the page-level footer, by the same rule.</td>
                       </tr>
                     </tbody>
                   </table>
@@ -740,11 +819,7 @@ export default function SkipLinksGuidePage() {
                     &ldquo;navigation&rdquo; unless you distinguish them with{" "}
                     <code>aria-label</code>, for example{" "}
                     <code>aria-label=&quot;Primary&quot;</code> and{" "}
-                    <code>aria-label=&quot;Footer&quot;</code>. This is the{" "}
-                    <Link href="/wcag/4-1-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                      4.1.2
-                    </Link>{" "}
-                    tie-in.
+                    <code>aria-label=&quot;Footer&quot;</code>.
                   </li>
                   <li>
                     <strong className="text-slate-900 dark:text-white">
@@ -776,16 +851,14 @@ export default function SkipLinksGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Headings */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Headings */}
+            <GuideSection id="headings">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 5. Headings as a Bypass Mechanism
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The third bypass mechanism is the one most people do not think of
                   as one: a logical heading structure. Screen reader users navigate
@@ -819,27 +892,33 @@ export default function SkipLinksGuidePage() {
                   </li>
                 </ul>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Organizing content under headings is formally recognized as a
-                  bypass technique in{" "}
+                  W3C accepts headings at the start of each section of content as a
+                  way to meet 2.4.1 (technique{" "}
+                  <a href="https://www.w3.org/WAI/WCAG22/Techniques/html/H69" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    H69
+                  </a>
+                  ), which is Level A.{" "}
                   <Link href="/wcag/2-4-10" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.4.10 Section Headings
-                  </Link>
-                  . That criterion sits at Level AAA, so it is not required for AA
-                  conformance, but the heading navigation it describes is one of the
-                  most-used features in every screen reader, so a sound heading
-                  outline is worth building regardless of the level.
+                  </Link>{" "}
+                  goes further, at Level AAA, and asks for section headings throughout
+                  the content. They are worth having at any level: in{" "}
+                  <a href="https://webaim.org/projects/screenreadersurvey10/#finding" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    WebAIM&rsquo;s 2024 survey
+                  </a>
+                  , 72 percent of screen reader users said moving through the headings
+                  is the first thing they try when looking for information on a long
+                  page.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. More than one skip link */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. More than one skip link */}
+            <GuideSection id="more-than-one-skip-link">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 6. More Than One Skip Link, and Skipping Within Content
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   One skip link to the main content covers most pages. Some pages
                   have several distinct repeated blocks worth bypassing
@@ -852,8 +931,9 @@ export default function SkipLinksGuidePage() {
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Keep the skip-to-main-content link first, because it is what most
-                  users want, and make sure each target carries{" "}
-                  <code>tabindex=&quot;-1&quot;</code> like any other skip target.
+                  users want, and make sure each target can take focus: a container
+                  needs <code>tabindex=&quot;-1&quot;</code> like any other skip
+                  target, while a search field already can.
                   Resist the urge to add a link for every region; a stack of six
                   skip links becomes its own block of repeated content to tab past.
                 </p>
@@ -868,16 +948,14 @@ export default function SkipLinksGuidePage() {
                   block in the body rather than the site chrome.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. SPA / React */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. SPA / React */}
+            <GuideSection id="spa-react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 7. Skip Links in Single-Page Apps and React
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The markup is the same in a single-page app, but client-side
                   routing adds a problem the static case does not have. When the
@@ -901,9 +979,13 @@ export default function SkipLinksGuidePage() {
   )
 }
 
-// On each route change, move focus to the new view's main region
+// On each route change, move focus to the new view's main region.
+// Not on the first load: focus would start past the skip link.
 function useFocusMainOnRouteChange(pathname, mainRef) {
+  const previous = useRef(pathname)
   useEffect(() => {
+    if (previous.current === pathname) return
+    previous.current = pathname
     mainRef.current?.focus()
   }, [pathname, mainRef])
 }
@@ -941,18 +1023,16 @@ function Layout({ children }) {
                   puts it in the context of a component architecture.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 8. Testing Bypass Blocks
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Because the most common skip-link failure is invisible on screen,
+                  Because a skip link that fails can look fine on screen,
                   the keyboard test is the one that matters most, and no automated
                   tool can replace it.
                 </p>
@@ -962,14 +1042,18 @@ function Layout({ children }) {
                 <ul className="text-muted-foreground leading-relaxed mb-4 list-disc pl-6 space-y-2">
                   <li>
                     Load the page and press <kbd>Tab</kbd> once. A visible skip link
-                    should appear, with a clear focus indicator.
+                    should appear, with a clear focus indicator. (Safari on a Mac
+                    skips links by default. Press <kbd>Option</kbd>+<kbd>Tab</kbd>,
+                    or turn on &ldquo;Press Tab to highlight each item on a
+                    webpage&rdquo; in its Advanced settings.)
                   </li>
                   <li>
                     Press <kbd>Enter</kbd> to activate it, then press{" "}
                     <kbd>Tab</kbd> again. Focus should land on the first
-                    interactive element <em>inside</em> the main content. If it
-                    returns to the top of the page, the target is missing{" "}
-                    <code>tabindex=&quot;-1&quot;</code>.
+                    interactive element <em>inside</em> the main content. If it goes
+                    into the navigation, a script is cancelling the jump, or the{" "}
+                    <code>href</code> does not match the target&rsquo;s{" "}
+                    <code>id</code>.
                   </li>
                   <li>
                     Confirm the revealed link and the focused target are not hidden
@@ -980,16 +1064,16 @@ function Layout({ children }) {
                   The screen reader test
                 </h3>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Open the landmark list and the heading list, the two bypass
-                  mechanisms screen reader users actually use. In{" "}
+                  Open the landmark list and the heading list, the other two bypass
+                  mechanisms. In{" "}
                   <Link href="/guides/nvda-screen-reader-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     NVDA
-                  </Link>{" "}
-                  or{" "}
+                  </Link>
+                  , open the elements list with NVDA+F7; in{" "}
                   <Link href="/guides/jaws-screen-reader-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     JAWS
                   </Link>
-                  , open the elements list; in{" "}
+                  , press Insert+F6 for headings and Ctrl+Insert+R for landmarks; in{" "}
                   <Link href="/guides/voiceover-screen-reader-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     VoiceOver
                   </Link>
@@ -1006,8 +1090,8 @@ function Layout({ children }) {
                     axe and WAVE
                   </Link>{" "}
                   can flag a missing <code>&lt;main&gt;</code> landmark, a page with
-                  no headings, or a heading level that skips, and those are worth
-                  catching. What they cannot check is whether the skip link actually
+                  no headings, a heading level that skips, or a skip link whose target
+                  does not exist, and those are worth catching. What they cannot check is whether the skip link actually
                   moves focus, which is the failure that matters most, so treat a
                   clean automated report as necessary but not sufficient. The{" "}
                   <Link href="/guides/automated-vs-manual-accessibility-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -1020,12 +1104,10 @@ function Layout({ children }) {
                   puts these steps in order.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Skip Link Mistakes &amp; How to Fix Them
               </h2>
@@ -1060,12 +1142,10 @@ function Layout({ children }) {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The Bypass Blocks Checklist
@@ -1085,7 +1165,8 @@ function Layout({ children }) {
                 <li>
                   <strong className="text-slate-900 dark:text-white">The target is focusable.</strong>{" "}
                   The target carries <code>tabindex=&quot;-1&quot;</code> so
-                  activating the link moves focus, not just scroll position.
+                  activating the link gives focus somewhere to land, and no script
+                  cancels the link&rsquo;s own jump.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Focus is verified.</strong>{" "}
@@ -1125,22 +1206,20 @@ function Layout({ children }) {
                   confirm the screen reader bypass.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Get Past the Navigation
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Start from the criterion this serves, then wire the focus
                   behaviour that makes a skip link, and every route change, land
                   where it should.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/wcag/2-4-1">
                       WCAG 2.4.1 Bypass Blocks
@@ -1154,16 +1233,14 @@ function Layout({ children }) {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1178,20 +1255,17 @@ function Layout({ children }) {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/skip-links"
-                content="skip links skip to main content skip navigation bypass blocks wcag 2.4.1 skip link tabindex -1 skip link focus target visually hidden skip link css landmark regions aria landmarks main navigation banner contentinfo headings section headings 2.4.10 focus management route change skip link react single page app keyboard accessibility focus order 2.4.3 focus not obscured 2.4.11"
-                title="Related Guides & References"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/skip-links"
+              content="skip links skip to main content skip navigation bypass blocks wcag 2.4.1 skip link tabindex -1 skip link focus target visually hidden skip link css landmark regions aria landmarks main navigation banner contentinfo headings section headings 2.4.10 focus management route change skip link react single page app keyboard accessibility focus order 2.4.3 focus not obscured 2.4.11"
+              title="Related Guides & References"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

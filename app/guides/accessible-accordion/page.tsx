@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -22,9 +21,11 @@ import {
   Heading,
   AlertTriangle,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { AccordionDemo } from "@/components/guides/demos/accordion-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Accordion: ARIA Pattern + Copy-Ready Code"
 const pageDescription =
@@ -106,22 +107,22 @@ const faqs = [
   {
     question: "What does aria-expanded do, and where does it go?",
     answer:
-      "aria-expanded is the single most important attribute in this pattern, and the most commonly forgotten. It goes on the button the user activates — never on the panel — and it announces the current state: aria-expanded=\"true\" when the region is open, aria-expanded=\"false\" when it is collapsed. A screen reader reads it as part of the control, so the user hears \"Shipping, collapsed, button\" and knows that pressing it will reveal content. Without aria-expanded, the button is announced with no state at all: the user cannot tell whether activating it opens something, closes something, or navigates away. You must update the attribute in JavaScript every time you toggle the region — a static aria-expanded=\"false\" that never changes is as broken as having none.",
+      "aria-expanded is the most important attribute in this pattern, and an easy one to forget. It goes on the button the user activates — never on the panel — and it announces the current state: aria-expanded=\"true\" when the region is open, aria-expanded=\"false\" when it is collapsed. A screen reader reads it as part of the control, so the user typically hears \"Shipping, collapsed, button\" and knows that pressing it will reveal content. Without aria-expanded, the button is announced with no state at all: the user cannot tell whether activating it opens something, closes something, or navigates away. You must update the attribute in JavaScript every time you toggle the region — a static aria-expanded=\"false\" that never changes is as broken as having none.",
   },
   {
     question: "Should I use the native details and summary elements or build my own?",
     answer:
-      "Reach for the native details and summary elements first. They give you a fully keyboard-operable, screen-reader-announced disclosure with zero JavaScript: the summary is the toggle, the browser manages the open state and exposes it to assistive technology, and Enter and Space work automatically. Build a custom ARIA disclosure only when details cannot do what you need — for example, when you need to animate the open and close transition (details snaps open), style the disclosure triangle beyond what the marker allows, control the exact markup of the heading, or coordinate an accordion where opening one section closes another with shared state and framework rendering. When you do build your own, you are re-implementing what details gives you for free, so match its behavior exactly: a button, aria-expanded, and a controlled region.",
+      "Reach for the native details and summary elements first. They give you a fully keyboard-operable, screen-reader-announced disclosure with zero JavaScript: the summary is the toggle, the browser manages the open state and exposes it to assistive technology, and Enter and Space work automatically. Build a custom ARIA disclosure only when details cannot do what you need: when every header has to be announced as a heading, when your framework has to own the open state, or when the open and close transition has to animate in browsers that do not support the ::details-content pseudo-element yet. You can replace the disclosure triangle with your own icon, and group details elements so that only one is open, without leaving the native element. When you do build your own, you are re-implementing what details gives you for free, so match its behavior exactly: a button, aria-expanded, and a controlled region.",
   },
   {
     question: "Do accordion headers need to be real headings?",
     answer:
-      "Yes. In a true accordion — several collapsible sections in a list — each toggle should be a button wrapped in a heading element: <h3><button aria-expanded>...</button></h3>. The heading level should reflect the section's place in the page's outline, so if the accordion sits under an h2, its headers are h3s. This matters because screen reader users navigate long pages by pulling up a list of headings or pressing the \"next heading\" key; if the accordion headers are plain buttons with no heading, the whole section is invisible to that navigation and users have to Tab through everything. A single standalone disclosure does not need a heading wrapper — the heading requirement is specific to the accordion, where the headers are structural landmarks in the content.",
+      "Yes. In a true accordion — several collapsible sections in a list — each toggle should be a button wrapped in a heading element: <h3><button aria-expanded>...</button></h3>. The heading level should reflect the section's place in the page's outline, so if the accordion sits under an h2, its headers are h3s. This matters because screen reader users navigate long pages by pulling up a list of headings or pressing the \"next heading\" key; if the accordion headers are plain buttons with no heading, the whole section is invisible to that navigation and users have to Tab through everything. A single standalone disclosure does not need a heading wrapper. The heading requirement is specific to the accordion, where the headers divide the content into sections.",
   },
   {
     question: "What keyboard support does an accordion need?",
     answer:
-      "The only required keys are Enter and Space to toggle the focused header — and if each header is a real button, you get both for free. Tab moves between the header buttons in document order, exactly like any other set of buttons, so an accordion needs no roving tabindex. The ARIA Authoring Practices Guide lists optional enhancements for accordions with many sections: Up and Down arrows to move focus between headers, Home and End to jump to the first and last header, and sometimes Ctrl+Page Up/Down. These are nice-to-have, not required, and unlike the tabs pattern they must not be the only way to reach a header — Tab always has to work. Keep it simple: real buttons plus correct aria-expanded is a conformant accordion.",
+      "The only required keys are Enter and Space to toggle the focused header — and if each header is a real button, you get both for free. Tab moves between the header buttons in document order, exactly like any other set of buttons, so an accordion needs no roving tabindex. Leave the arrow keys, Home and End to the browser, which uses them to scroll. The ARIA Authoring Practices Guide used to list them as optional keys for moving between headers, and removed them in April 2026 after a report that they stopped people scrolling the panel they had just opened. Keep it simple: real buttons plus correct aria-expanded is all the keyboard support an accordion needs.",
   },
   {
     question: "Should an accordion allow multiple panels open at once?",
@@ -142,14 +143,9 @@ const keyboardRows = [
       "Toggles the focused header: expands its panel if collapsed, collapses it if open. Free when the header is a real <button>.",
   },
   {
-    key: "Down Arrow / Up Arrow",
+    key: "Arrow keys, Home, End",
     action:
-      "Optional (APG): moves focus to the next / previous header button without leaving the accordion. A convenience for accordions with many sections, never the only way in.",
-  },
-  {
-    key: "Home / End",
-    action:
-      "Optional (APG): moves focus to the first / last header button in the accordion.",
+      "Nothing to add: the browser uses them to scroll. The APG once listed them as optional keys for moving between headers, and removed them in April 2026 because they stopped people scrolling an open panel.",
   },
 ]
 
@@ -177,7 +173,7 @@ const attributeRows = [
 const antiPatterns = [
   {
     bad: "A <div> with an onClick handler as the toggle.",
-    why: "It is not focusable or keyboard-operable, and a screen reader announces nothing (2.1.1, 4.1.2).",
+    why: "It is not focusable or keyboard-operable, and a screen reader reads it as plain text (2.1.1, 4.1.2).",
     fix: "Use a real <button>. It is focusable, Enter/Space work, and it is announced as a control.",
   },
   {
@@ -202,10 +198,53 @@ const antiPatterns = [
   },
   {
     bad: "A rotating chevron is the only signal that a section is open.",
-    why: "The visual-only cue is invisible to screen readers and can fail contrast (1.4.1, 4.1.2).",
+    why: "A screen reader gets no state at all (4.1.2), and a faint icon can also fail the 3:1 contrast that 1.4.11 asks for.",
     fix: "Convey state with aria-expanded; the icon is decorative (aria-hidden) reinforcement only.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Why accordions go wrong" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "disclosure-vs-accordion-vs-tabs", label: "Disclosure, accordion or tabs" },
+  { id: "native-details-summary", label: "1. The native <details>" },
+  { id: "aria-disclosure", label: "2. Button and aria-expanded" },
+  { id: "the-accordion", label: "3. Buttons inside headings" },
+  { id: "keyboard-model", label: "4. The keyboard model" },
+  { id: "vanilla-js", label: "5. Vanilla JavaScript" },
+  { id: "react", label: "6. Accordions in React" },
+  { id: "single-vs-multi-expand", label: "7. Single or multi-expand" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a button in a heading gives people",
+      items: [
+        "Focus, Enter and Space, with no key handling to write",
+        <>Open or closed, announced from <code>aria-expanded</code></>,
+        "A heading list that jumps straight to any section",
+        "Closed content that stays out of the way until asked for",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        <>Trying <code>&lt;details&gt;</code> before you build anything</>,
+        "Choosing the heading level that fits the page outline",
+        <>Changing <code>aria-expanded</code> and <code>hidden</code> together, every time</>,
+        "Deciding whether several sections can be open at once",
+      ],
+    },
+  ],
+}
 
 export default function AccessibleAccordionGuidePage() {
   return (
@@ -217,7 +256,7 @@ export default function AccessibleAccordionGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -253,41 +292,35 @@ export default function AccessibleAccordionGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Component Pattern Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Accordion &amp; Disclosure Pattern Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Accordions and &ldquo;show more&rdquo; toggles are everywhere —
-                and quietly broken almost as often. This guide covers the{" "}
-                <code>aria-expanded</code> state, the button-in-heading
-                structure, the native <code>&lt;details&gt;</code> element, and
-                single vs multi-expand behavior, with copy-ready HTML,
-                JavaScript, and React mapped to WCAG 2.2.
-              </p>
-              <PageByline route="/guides/accessible-accordion" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-accordion"
+            badge="Component Pattern Guide"
+            title={<>Accessible Accordion &amp; Disclosure Pattern Guide</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            Accordions and &ldquo;show more&rdquo; toggles are everywhere —
+            and quietly broken almost as often. This guide covers the{" "}
+            <code>aria-expanded</code> state, the button-in-heading
+            structure, the native <code>&lt;details&gt;</code> element, and
+            single vs multi-expand behavior, with copy-ready HTML,
+            JavaScript, and React mapped to WCAG 2.2.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why Expand/Collapse Widgets Are So Often Wrong
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A disclosure looks like the simplest interactive widget on the
                   page: click a header, content appears. That simplicity is a
-                  trap. The most common build is a <code>&lt;div&gt;</code> with
-                  an <code>onClick</code> that toggles a CSS class — which gives
-                  a mouse user exactly what they expect and gives everyone else
-                  nothing. The toggle is not focusable, the keyboard cannot
+                  trap. A common build is a <code>&lt;div&gt;</code> with an{" "}
+                  <code>onClick</code> that toggles a CSS class. That gives a mouse
+                  user exactly what they expect and gives everyone else nothing. The toggle is not focusable, the keyboard cannot
                   operate it, and a screen reader never announces whether the
                   section is open, closed, or a control at all.
                 </p>
@@ -322,23 +355,26 @@ export default function AccessibleAccordionGuidePage() {
                   <p className="text-sm text-slate-800 dark:text-amber-100 leading-relaxed flex gap-3">
                     <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>
-                      <strong>Try the native element first.</strong> If you do
-                      not need to animate the transition or precisely control the
-                      markup, <code>&lt;details&gt;</code> and{" "}
-                      <code>&lt;summary&gt;</code> give you a fully accessible
-                      disclosure with no JavaScript and no ARIA. Build a custom
+                      <strong>Try the native element first.</strong> If the headers do
+                      not have to be headings and your framework does not need to own
+                      the open state, <code>&lt;details&gt;</code> and{" "}
+                      <code>&lt;summary&gt;</code> give you a keyboard-operable,
+                      announced disclosure with no JavaScript and no ARIA. Build a custom
                       widget only when the native one genuinely cannot do the
                       job.
                     </span>
                   </p>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <AccordionDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria Accordions Satisfy
@@ -370,7 +406,7 @@ export default function AccessibleAccordionGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Headers are real headings; each button is linked to the region it controls.</td>
+                      <td className="px-4 py-3">Headers are real headings, and each panel directly follows the button that controls it.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -422,12 +458,10 @@ export default function AccessibleAccordionGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Disclosure vs Accordion vs Tabs */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Disclosure vs Accordion vs Tabs */}
+            <GuideSection id="disclosure-vs-accordion-vs-tabs">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Layers className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Disclosure, Accordion, or Tabs? Pick the Right Pattern
@@ -498,12 +532,10 @@ export default function AccessibleAccordionGuidePage() {
                 show, and they share a heading area, use tabs. If there is just
                 one thing to reveal, it is a disclosure.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Native details/summary */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Native details/summary */}
+            <GuideSection id="native-details-summary">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <UnfoldVertical className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Start With the Native &lt;details&gt; Element
@@ -546,10 +578,10 @@ export default function AccessibleAccordionGuidePage() {
                   When the native element is not enough
                 </p>
                 <ul className="text-sm text-muted-foreground leading-relaxed space-y-1 list-disc pl-5">
-                  <li>You need to animate the open/close transition (native <code>&lt;details&gt;</code> snaps open instantly).</li>
-                  <li>You need full control over the header markup, or the toggle must be a heading that contains other elements.</li>
+                  <li>You need the open/close transition to animate everywhere. By default <code>&lt;details&gt;</code> opens instantly; current browsers can animate it through <code>::details-content</code>, older ones cannot.</li>
+                  <li>Every header has to be announced as a heading. HTML allows a heading inside <code>&lt;summary&gt;</code>, but some browsers expose the summary as a button, which hides it.</li>
                   <li>Your framework owns the open state and rendering (React, Vue, Angular) and you want it in component state.</li>
-                  <li>You need behavior <code>&lt;details&gt;</code> does not model — e.g. a &ldquo;collapse all&rdquo; control tied to shared state.</li>
+                  <li>You need behavior <code>&lt;details&gt;</code> does not model, such as an accordion where one section always stays open.</li>
                 </ul>
                 <p className="text-sm text-muted-foreground leading-relaxed mt-3">
                   In those cases, build the ARIA disclosure below — but remember
@@ -557,12 +589,10 @@ export default function AccessibleAccordionGuidePage() {
                   match its behavior exactly.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. ARIA disclosure */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. ARIA disclosure */}
+            <GuideSection id="aria-disclosure">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. The ARIA Disclosure: A Button + aria-expanded
@@ -575,7 +605,7 @@ export default function AccessibleAccordionGuidePage() {
                 the region with the <code>hidden</code> attribute so it leaves
                 the accessibility tree entirely.
               </p>
-              <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<button aria-expanded="false" aria-controls="more-details">
+              <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<button type="button" aria-expanded="false" aria-controls="more-details">
   More product details
 </button>
 <div id="more-details" hidden>
@@ -583,19 +613,17 @@ export default function AccessibleAccordionGuidePage() {
 </div>`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 That is the entire pattern. <code>aria-expanded="false"</code>{" "}
-                tells a screen reader the button is collapsed, so it announces
-                &ldquo;More product details, collapsed, button.&rdquo; The one
+                tells a screen reader the button is collapsed, so it typically
+                announces &ldquo;More product details, collapsed, button.&rdquo; The one
                 job of your JavaScript is to flip <code>aria-expanded</code> and
                 toggle <code>hidden</code> together, every time — the state on
                 the button and the visibility of the region must never drift
                 apart.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. The accordion */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. The accordion */}
+            <GuideSection id="the-accordion">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Heading className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. The Accordion: Disclosures Wrapped in Headings
@@ -641,7 +669,7 @@ export default function AccessibleAccordionGuidePage() {
               </p>
               <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<div class="accordion">
   <h3>
-    <button id="acc-ship" aria-expanded="true"
+    <button type="button" id="acc-ship" aria-expanded="true"
             aria-controls="panel-ship">
       Shipping &amp; delivery
     </button>
@@ -651,7 +679,7 @@ export default function AccessibleAccordionGuidePage() {
   </div>
 
   <h3>
-    <button id="acc-returns" aria-expanded="false"
+    <button type="button" id="acc-returns" aria-expanded="false"
             aria-controls="panel-returns">
       Returns &amp; refunds
     </button>
@@ -662,7 +690,7 @@ export default function AccessibleAccordionGuidePage() {
   </div>
 
   <h3>
-    <button id="acc-warranty" aria-expanded="false"
+    <button type="button" id="acc-warranty" aria-expanded="false"
             aria-controls="panel-warranty">
       Warranty
     </button>
@@ -674,36 +702,33 @@ export default function AccessibleAccordionGuidePage() {
 </div>`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 The <code>role="region"</code> and{" "}
-                <code>aria-labelledby</code> on each panel are a recommended
-                enhancement, not strictly required: they turn each open panel
-                into a named landmark the user can navigate to. On accordions
-                with many panels this can add landmark noise, so the APG suggests
-                reserving <code>role="region"</code> for accordions with a small
-                number of sections. The heading wrapper, however, is not
+                <code>aria-labelledby</code> on each panel are optional: they turn
+                each open panel into a named landmark the user can navigate to. Too
+                many landmarks are noise, so the APG says to avoid{" "}
+                <code>role="region"</code> in an accordion where more than about six
+                panels can be open at once. The heading wrapper, however, is not
                 optional. Set the heading level to fit the page outline — see the{" "}
                 <Link href="/reference/aria" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   ARIA roles &amp; attributes reference
                 </Link>{" "}
                 for how each attribute is exposed.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Keyboard model */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Keyboard model */}
+            <GuideSection id="keyboard-model">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. The Keyboard Interaction Model
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                The good news: an accordion built from real buttons needs almost
-                no keyboard code. Because each header is a native{" "}
+                The good news: an accordion built from real buttons needs no keyboard
+                code. Because each header is a native{" "}
                 <code>&lt;button&gt;</code>, <code>Tab</code> reaches it and{" "}
                 <code>Enter</code> / <code>Space</code> toggle it for free —
                 there is <strong className="text-slate-900 dark:text-white">no
-                roving tabindex</strong> here, unlike the tabs pattern. Arrow-key
-                navigation between headers is an optional convenience.
+                roving tabindex</strong> here, unlike the tabs pattern. The Arrow keys
+                should go on scrolling the page.
               </p>
               <div tabIndex={0} role="region" aria-label="Keyboard keys and the action each performs in the accordion pattern" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                 <table className="w-full text-sm text-left">
@@ -731,8 +756,8 @@ export default function AccessibleAccordionGuidePage() {
               </div>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 The critical difference from tabs: in an accordion,{" "}
-                <code>Tab</code> must always move between headers, and the Arrow
-                keys are extra. In tabs, the Arrow keys are the primary
+                <code>Tab</code> moves between headers, and the Arrow keys are left to
+                the browser. In tabs, the Arrow keys are the primary
                 navigation and the whole strip is a single Tab stop. Do not copy
                 the roving-tabindex model from the{" "}
                 <Link href="/guides/accessible-tabs" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -748,12 +773,10 @@ export default function AccessibleAccordionGuidePage() {
                 </Link>{" "}
                 for the disclosure-based pattern a navigation dropdown should use.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Vanilla JS */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Vanilla JS */}
+            <GuideSection id="vanilla-js">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Wiring It Up in Vanilla JavaScript
@@ -779,31 +802,21 @@ headers.forEach((button) => {
   button.addEventListener("click", () => toggle(button))
 })
 
-// Optional APG enhancement: Up/Down/Home/End move focus between headers
-accordion.addEventListener("keydown", (e) => {
-  const i = headers.indexOf(document.activeElement)
-  if (i === -1) return
-  let next = null
-  if (e.key === "ArrowDown") next = (i + 1) % headers.length
-  else if (e.key === "ArrowUp") next = (i - 1 + headers.length) % headers.length
-  else if (e.key === "Home") next = 0
-  else if (e.key === "End") next = headers.length - 1
-  else return
-  e.preventDefault()
-  headers[next].focus()            // Tab still works — this is extra, not required
-})`}</code></pre>
+// No keydown handler: Tab reaches every header, and the Arrow keys,
+// Home and End should keep scrolling the page.`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 For an exclusive (single-expand) accordion, collapse the others
-                inside <code>toggle()</code>{" "}before opening the new one — and
-                never disable the open header&apos;s button, so the user can
-                always collapse the current section.
+                inside <code>toggle()</code>{" "}before opening the new one. Do not put
+                the <code>disabled</code> attribute on the open header&apos;s button:
+                let the user collapse the current section. If your design needs one
+                section open at all times, the APG puts{" "}
+                <code>aria-disabled=&quot;true&quot;</code> on that header instead, so
+                it can still take focus.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. React */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. An Accessible Accordion in React
@@ -823,8 +836,9 @@ accordion.addEventListener("keydown", (e) => {
       const next = new Set(prev)          // multi-expand
       next.has(i) ? next.delete(i) : next.add(i)
       return next
-      // For single-expand: return next.has(i) ? new Set() : new Set([i])
     })
+    // For single-expand, use this line instead:
+    // setOpen((prev) => (prev.has(i) ? new Set() : new Set([i])))
   }
 
   return (
@@ -835,6 +849,7 @@ accordion.addEventListener("keydown", (e) => {
           <div key={i}>
             <h3>
               <button
+                type="button"
                 id={\`\${uid}-h-\${i}\`}
                 aria-expanded={isOpen}
                 aria-controls={\`\${uid}-p-\${i}\`}
@@ -858,11 +873,15 @@ accordion.addEventListener("keydown", (e) => {
   )
 }`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                In production, a headless, WAI-ARIA-tested library —{" "}
-                <strong className="text-slate-900 dark:text-white">Radix UI Accordion</strong>,{" "}
-                <strong className="text-slate-900 dark:text-white">React Aria Disclosure</strong>, or{" "}
-                Headless UI — ships the state, heading structure, and optional
-                keyboard handling for you. The{" "}
+                In production, a headless library can manage the state and the ids for
+                you.{" "}
+                <strong className="text-slate-900 dark:text-white">Radix UI Accordion</strong>{" "}
+                also renders the heading, and adds Arrow-key handling that the APG no
+                longer suggests.{" "}
+                <strong className="text-slate-900 dark:text-white">React Aria</strong>{" "}
+                has a <code>DisclosureGroup</code>{" "}whose header holds a heading you
+                supply. Headless UI ships a single <code>Disclosure</code>, so you
+                wrap each button in a heading yourself. The{" "}
                 <Link href="/guides/react-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   React accessibility guide
                 </Link>{" "}
@@ -877,12 +896,10 @@ accordion.addEventListener("keydown", (e) => {
                 </Link>{" "}
                 accessibility guides.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Single vs multi expand */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Single vs multi expand */}
+            <GuideSection id="single-vs-multi-expand">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ChevronsDownUp className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. Single-Expand vs Multi-Expand
@@ -941,25 +958,22 @@ accordion.addEventListener("keydown", (e) => {
                 <code>aria-expanded</code> must flip back to{" "}
                 <code>&quot;false&quot;</code> and its content must gain the{" "}
                 <code>hidden</code> attribute — otherwise a screen reader still
-                thinks it is open. If you only need exclusive behavior and no
-                animation, the native <code>&lt;details name&gt;</code> approach
+                thinks it is open. If you only need exclusive behavior, the native <code>&lt;details name&gt;</code> approach
                 from section 1 handles all of this for you.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Bug className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How to Test an Accessible Accordion
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                Automated scanners can confirm a button exists and{" "}
-                <code>aria-controls</code> points at a real id, but they cannot
-                tell you the state stays in sync. Run this manual pass on every
-                accordion:
+                Automated scanners can confirm that an open header&apos;s{" "}
+                <code>aria-controls</code> points at a real id, but they cannot tell
+                you that a toggle is missing <code>aria-expanded</code>, or that the
+                state stays in sync. Run this manual pass on every accordion:
               </p>
               <ol className="space-y-3 text-muted-foreground leading-relaxed list-decimal pl-6">
                 <li>
@@ -994,9 +1008,10 @@ accordion.addEventListener("keydown", (e) => {
                 </li>
               </ol>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                Then layer automated checks on top: <code>axe-core</code> flags a
-                missing <code>aria-controls</code> target or an{" "}
-                <code>aria-expanded</code> on a non-interactive element. See{" "}
+                Then layer automated checks on top: <code>axe-core</code> flags an
+                open header whose <code>aria-controls</code> target does not exist,
+                or <code>aria-expanded</code> on a plain <code>&lt;div&gt;</code>.
+                See{" "}
                 <Link href="/guides/automated-vs-manual-accessibility-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   automated vs manual testing
                 </Link>{" "}
@@ -1006,12 +1021,10 @@ accordion.addEventListener("keydown", (e) => {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Accordion Mistakes &amp; How to Fix Them
               </h2>
@@ -1041,12 +1054,10 @@ accordion.addEventListener("keydown", (e) => {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Accessible Accordion Checklist
@@ -1054,8 +1065,8 @@ accordion.addEventListener("keydown", (e) => {
               <ol className="space-y-4 text-muted-foreground leading-relaxed list-decimal pl-6">
                 <li>
                   <strong className="text-slate-900 dark:text-white">Right pattern.</strong>{" "}
-                  Sections can expand independently — not one-at-a-time peer
-                  panels (use{" "}
+                  These are stacked sections that open and close, not peer panels
+                  where exactly one always shows (use{" "}
                   <Link href="/guides/accessible-tabs" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     tabs
                   </Link>
@@ -1102,23 +1113,22 @@ accordion.addEventListener("keydown", (e) => {
                 </Link>{" "}
                 to see accordions in the context of every other requirement.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Accordion on a Live Page
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Scan any page with our free axe-core-powered auditor to catch a
-                  missing <code>aria-expanded</code>, a broken{" "}
-                  <code>aria-controls</code> target, or a toggle that is not a
-                  real button — then run the manual keyboard pass above.
+                  broken <code>aria-controls</code> target,{" "}
+                  <code>aria-expanded</code> on the wrong element, or a clickable
+                  element the keyboard cannot reach, then run the manual keyboard
+                  pass above.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1132,16 +1142,14 @@ accordion.addEventListener("keydown", (e) => {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1156,21 +1164,18 @@ accordion.addEventListener("keydown", (e) => {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="accessible accordion disclosure widget aria-expanded aria-controls details summary element collapsible expand collapse button heading structure single multi expand keyboard navigation react accordion focus management keyboard accessibility screen reader wcag 4.1.2 2.1.1 1.3.1 aria pattern tabs"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/accessible-accordion"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="accessible accordion disclosure widget aria-expanded aria-controls details summary element collapsible expand collapse button heading structure single multi expand keyboard navigation react accordion focus management keyboard accessibility screen reader wcag 4.1.2 2.1.1 1.3.1 aria pattern tabs"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/accessible-accordion"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

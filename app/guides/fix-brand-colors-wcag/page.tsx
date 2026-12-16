@@ -1,4 +1,6 @@
 import Link from "next/link"
+import { BrandColorFixesDemo } from "@/components/guides/demos/brand-color-fixes-demo"
+import type { GuideGlance } from "@/components/guides/guide-page"
 import { GuideShell, GuideTable, guideMetadata } from "@/components/guides/guide-shell"
 import type { FaqItem } from "@/components/seo/faq-section"
 
@@ -51,52 +53,48 @@ const faqs: FaqItem[] = [
   },
   {
     "question": "Should I use APCA instead of the WCAG ratio?",
-    "answer": "For conformance with WCAG 2.2, the 2.x contrast ratio is the measure that counts. APCA is a candidate method for WCAG 3, which is still a draft. Our APCA vs WCAG contrast guide explains the differences."
+    "answer": "For conformance with WCAG 2.2, the 2.x contrast ratio is the measure that counts. APCA was developed for WCAG 3, but WCAG 3 is still a draft, and its September 2026 version has not chosen a contrast method and does not name APCA. Our APCA vs WCAG contrast guide explains the differences."
   }
 ]
 
 const sections = [
-  {
-    "id": "what-wcag-actually-asks-for",
-    "title": "What WCAG actually asks for"
-  },
-  {
-    "id": "five-brand-colours-that-fail-with-white-text",
-    "title": "Five brand colours that fail with white text"
-  },
-  {
-    "id": "fix-1-put-dark-text-on-the-brand-colour",
-    "title": "Fix 1: Put dark text on the brand colour"
-  },
-  {
-    "id": "fix-2-add-a-darker-ink-shade-for-text-and-links",
-    "title": "Fix 2: Add a darker \"ink\" shade for text and links"
-  },
-  {
-    "id": "fix-3-use-tints-for-large-surfaces",
-    "title": "Fix 3: Use tints for large surfaces"
-  },
-  {
-    "id": "fix-4-know-where-31-is-enough",
-    "title": "Fix 4: Know where 3:1 is enough"
-  },
-  {
-    "id": "fix-5-give-dark-mode-its-own-variants",
-    "title": "Fix 5: Give dark mode its own variants"
-  },
-  {
-    "id": "write-it-down-brand-colour-usage-rules",
-    "title": "Write it down: brand colour usage rules"
-  },
-  {
-    "id": "how-to-explain-this-to-stakeholders",
-    "title": "How to explain this to stakeholders"
-  },
-  {
-    "id": "check-your-own-colours",
-    "title": "Check your own colours"
-  }
+  { id: "what-wcag-actually-asks-for", title: "What WCAG asks for" },
+  { id: "try-it", title: "Try it: live demo" },
+  { id: "five-brand-colours-that-fail-with-white-text", title: "Five colours that fail" },
+  { id: "fix-1-put-dark-text-on-the-brand-colour", title: "Fix 1: Dark text on the colour" },
+  { id: "fix-2-add-a-darker-ink-shade-for-text-and-links", title: "Fix 2: A darker ink shade" },
+  { id: "fix-3-use-tints-for-large-surfaces", title: "Fix 3: Tints for surfaces" },
+  { id: "fix-4-know-where-31-is-enough", title: "Fix 4: Where 3:1 is enough" },
+  { id: "fix-5-give-dark-mode-its-own-variants", title: "Fix 5: Dark mode variants" },
+  { id: "write-it-down-brand-colour-usage-rules", title: "Write down the usage rules" },
+  { id: "how-to-explain-this-to-stakeholders", title: "Explaining it to stakeholders" },
+  { id: "check-your-own-colours", title: "Check your own colours" },
 ]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What stays the same",
+      items: [
+        "The logo, which is exempt from contrast rules",
+        "Large fills, illustrations and decoration at full strength",
+        "The orange button, with a dark label instead of a white one",
+        "The hue: each ink shade is the same colour, deeper",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "What you need to add",
+      items: [
+        "A darker ink shade for links and small text, at 5:1 on white",
+        "Separate text colours for dark mode",
+        "Focus rings and input borders that reach 3:1",
+        "A usage table that says where each colour may go, and where never",
+      ],
+    },
+  ],
+}
 
 export default function FixBrandColorsPage() {
   return (
@@ -109,6 +107,8 @@ export default function FixBrandColorsPage() {
       description={description}
       datePublished={datePublished}
       sections={sections}
+      glance={glance}
+      demo
       faqs={faqs}
       relatedContent="color contrast brand colours 1.4.3 1.4.11 contrast checker palette generator dark mode contrast oklch apca accessible color palettes"
       intro={
@@ -129,9 +129,10 @@ export default function FixBrandColorsPage() {
 <p>That exemption is narrow. The Understanding document for 1.4.3 says it plainly: beyond logos and logotypes, &quot;text that has insufficient contrast due to corporate identity or brand guidelines is not exempted&quot;. Your brand book cannot excuse a failing button label, link or heading.</p>
 <h3 id="do-not-round">Do not round</h3>
 <p>The ratios are thresholds. The Understanding document says computed values should not be rounded, so 4.499:1 does not meet 4.5:1. In this guide every ratio is truncated to two decimals. A colour that computes to 4.4999 is shown as 4.49, a fail.</p>
+<div id="live-demo" className="not-prose my-12"><BrandColorFixesDemo /></div>
 <h2 id="five-brand-colours-that-fail-with-white-text">Five brand colours that fail with white text</h2>
 <p>Here are five made-up brand colours, typical of the bright shades that fail. We tested each one against white (#FFFFFF) and against a near-black text colour (#1A1A1A).</p>
-<GuideTable caption="Table">
+<GuideTable caption="White and dark text on common brand colours">
 <thead><tr>
 <th scope="col">Brand colour</th>
 <th scope="col">White text on it</th>
@@ -155,7 +156,7 @@ export default function FixBrandColorsPage() {
 <p>Most brand colours need a sibling: a darker shade of the same hue, used wherever the colour has to work as text on a light background. We call this the ink shade.</p>
 <p>We made each ink shade by keeping the hue fixed in OKLCH and lowering lightness until the colour reached 5:1 on white. Where the darker colour fell outside the sRGB range, we reduced chroma just enough to bring it back in. (Our <Link href="/guides/oklch-apca-color-systems">OKLCH and APCA colour systems guide</Link> explains why OKLCH is a good space for this.)</p>
 <p>We aimed for 5:1 rather than 4.5:1 on purpose. The shade that just scrapes 4.5:1 on white drops to about 4.2:1 on a light grey #F7F7F7 panel. A little headroom lets the ink survive off-white cards and pale tints.</p>
-<GuideTable caption="Table">
+<GuideTable caption="Ink shades of brand colours on white and near-white">
 <thead><tr>
 <th scope="col">Brand colour</th>
 <th scope="col">Ink shade</th>
@@ -175,9 +176,9 @@ export default function FixBrandColorsPage() {
 <p>Yellow needs one honest note. A dark yellow is a mustard or olive. #8C6A00 is still recognisably the same hue, but it reads as gold rather than sunshine. Many yellow brands handle this by never using yellow as text at all. They pair the yellow with black or a deep neutral for every text role, and keep yellow for fills.</p>
 <h2 id="fix-3-use-tints-for-large-surfaces">Fix 3: Use tints for large surfaces</h2>
 <p>Bright colours at full strength can be tiring across a whole section. A very light tint of the brand hue gives a branded feel and makes text easy.</p>
-<p>We built tints at OKLCH lightness 0.97 with a quarter of the brand&rsquo;s chroma. Dark text is not an issue on them. #1A1A1A on every tint scores above 15:1.</p>
+<p>We built tints at OKLCH lightness 0.97 with a quarter of the brand&rsquo;s chroma, or less where sRGB cannot show that much. Dark text is not an issue on them. #1A1A1A on every tint scores above 15:1.</p>
 <p>The ink shade also needs checking on the tint, because the tint is darker than white. All five inks still pass:</p>
-<GuideTable caption="Table">
+<GuideTable caption="Ink shades on tinted backgrounds">
 <thead><tr>
 <th scope="col">Tint</th>
 <th scope="col">Ink on the tint</th>
@@ -191,7 +192,7 @@ export default function FixBrandColorsPage() {
 <p>These margins are thin. Had we used the 4.5:1 ink, every pairing here would fail. Test tints and inks together, never one at a time.</p>
 <h2 id="fix-4-know-where-31-is-enough">Fix 4: Know where 3:1 is enough</h2>
 <p>Not every use needs 4.5:1. Here is where 3:1 applies, and what it means for a bright brand colour on a white page.</p>
-<p><strong>Large text.</strong> A 32px bold headline only needs 3:1. Our raw brand colours still fail this on white (2.22 to 2.60). But a mid shade gets there with less darkening than the ink. For orange, #F06F00 reaches 3.00:1 on white. That shade can carry large display text while staying closer to the original colour.</p>
+<p><strong>Large text.</strong> A 32px bold headline only needs 3:1. Our raw brand colours still fail this on white (1.59 to 2.60). But a mid shade gets there with less darkening than the ink. For orange, #F06F00 reaches 3.00:1 on white. That shade can carry large display text on white while staying closer to the original colour. It has no headroom: on the orange tint it drops to 2.74:1.</p>
 <p><strong>Buttons.</strong> The Understanding document for 1.4.11 says a button whose text identifies it does not need a contrasting boundary. So an orange button with a dark label on a white page passes 1.4.11, even though the orange fill against white is only 2.60:1. The label carries the meaning. Do give the label the 4.5:1 it needs against the fill.</p>
 <p><strong>Input borders.</strong> If a text field shows its shape with a border, that border needs 3:1 against the background. A brand-coloured border at 2.55:1 fails. Use the ink shade or a dark neutral.</p>
 <p><strong>Focus rings.</strong> The focus indicator must have 3:1 against the adjacent background. A sky blue #3FA9F5 ring on white is 2.55:1, so it fails. Use the ink shade for the ring, or a two-colour ring that works on any background.</p>
@@ -199,7 +200,7 @@ export default function FixBrandColorsPage() {
 <p><strong>Decoration.</strong> Stripes, blobs, illustrations and background shapes that convey no information have no contrast requirement. This is where the bright brand colour can be at its brightest.</p>
 <h2 id="fix-5-give-dark-mode-its-own-variants">Fix 5: Give dark mode its own variants</h2>
 <p>Dark mode turns the problem around. Against a dark background of #121212, the raw brand colours do well:</p>
-<GuideTable caption="Table">
+<GuideTable caption="Brand colours and ink shades on a dark background">
 <thead><tr>
 <th scope="col">Brand colour</th>
 <th scope="col">On #121212</th>
@@ -215,7 +216,7 @@ export default function FixBrandColorsPage() {
 <p>So define the text colour per theme. In light mode, links use the ink. In dark mode, links use the original brand colour, which passes. Check each pair with the <Link href="/tools/dark-mode-contrast-checker">dark mode contrast checker</Link>, which tests both themes side by side.</p>
 <h2 id="write-it-down-brand-colour-usage-rules">Write it down: brand colour usage rules</h2>
 <p>The fixes only last if they are written into the brand guidelines and the design tokens. A table like this, one per brand colour, removes the guesswork. Here it is for the example orange.</p>
-<GuideTable caption="Table">
+<GuideTable caption="Colour roles in light and dark mode">
 <thead><tr>
 <th scope="col">Role</th>
 <th scope="col">Light mode</th>
@@ -227,7 +228,7 @@ export default function FixBrandColorsPage() {
 <tr><td>Primary button, dark label</td><td>Fill #FF7A1A, label #1A1A1A (6.67:1)</td><td>Fill #FF7A1A, label #1A1A1A (6.67:1)</td><td>4.5:1 label</td></tr>
 <tr><td>Primary button, white label</td><td>Fill #B65200, label #FFFFFF (5.00:1)</td><td>Use dark-label version</td><td>4.5:1 label</td></tr>
 <tr><td>Body links and small text</td><td>#B65200 (5.00:1)</td><td>#FF7A1A (7.18:1)</td><td>4.5:1, plus underline</td></tr>
-<tr><td>Large display text</td><td>#F06F00 (3.00:1) or darker</td><td>#FF7A1A</td><td>3:1</td></tr>
+<tr><td>Large display text</td><td>#F06F00 on white (3.00:1) or darker</td><td>#FF7A1A</td><td>3:1</td></tr>
 <tr><td>Section background</td><td>Tint #FFF2EC with #1A1A1A text</td><td>Not used</td><td>4.5:1 text</td></tr>
 <tr><td>Focus ring, input borders</td><td>#B65200</td><td>#FF7A1A</td><td>3:1</td></tr>
 <tr><td>White text on #FF7A1A</td><td>Never (2.60:1)</td><td>Never</td><td>Fails at all sizes</td></tr>
@@ -236,7 +237,7 @@ export default function FixBrandColorsPage() {
 <p>If you are building the palette from scratch, our <Link href="/tools/color-palette-generator">accessible colour palette generator</Link> builds tested shades around a brand colour. Our <Link href="/accessible-color-palettes">accessible colour palettes</Link> page has ready-made light and dark sets you can study.</p>
 <h2 id="how-to-explain-this-to-stakeholders">How to explain this to stakeholders</h2>
 <p>Brand owners worry that accessibility means losing the colour they paid for. Lead with what stays the same.</p>
-<ul><li><strong>&quot;We keep the colour. We change where it goes.&quot;</strong> The logo, the hero fills and the illustrations stay exactly as they are.</li><li><strong>&quot;We add one shade, not a new brand.&quot;</strong> The ink is the same hue, slightly deeper. Most people will never notice it as a separate colour.</li><li><strong>&quot;The rules protect the brand.&quot;</strong> Failing text is hard to read for people with low vision, and for everyone on a phone in sunlight. A colour nobody can read does nothing for the brand.</li><li><strong>&quot;It is a written rule, not a judgement call.&quot;</strong> The usage table means nobody has to argue about each new page.</li></ul>
+<ul><li><strong>&quot;We keep the colour. We change where it goes.&quot;</strong> The logo, the hero fills and the illustrations stay exactly as they are.</li><li><strong>&quot;We add one shade, not a new brand.&quot;</strong> The ink is the same hue, deeper. Side by side, the two read as one family.</li><li><strong>&quot;The rules protect the brand.&quot;</strong> Failing text is hard to read for people with low vision, and for everyone on a phone in sunlight. A colour nobody can read does nothing for the brand.</li><li><strong>&quot;It is a written rule, not a judgement call.&quot;</strong> The usage table means nobody has to argue about each new page.</li></ul>
 <p>Show the before and after side by side at real size. A well-built ink shade is often less controversial than people expect.</p>
 <h2 id="check-your-own-colours">Check your own colours</h2>
 <p>Start with your primary brand colour. Put it in the <Link href="/tools/contrast-checker">contrast checker</Link> against white and against your text colour. Copy the share link into your brand guidelines so anyone can re-run the check. If it fails with white, work through the fixes above in order.</p>

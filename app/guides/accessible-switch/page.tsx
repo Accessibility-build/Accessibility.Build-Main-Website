@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -22,9 +21,11 @@ import {
   Sparkles,
   Focus,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { SwitchDemo } from "@/components/guides/demos/switch-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Switch & Toggle Guide (role=switch)"
 const pageDescription =
@@ -101,37 +102,37 @@ const faqs = [
   {
     question: "How do I make an accessible toggle switch in HTML?",
     answer:
-      "The shortest correct path is a native checkbox with the switch role: <input type=\"checkbox\" role=\"switch\">, wired to a real <label>. You keep everything the browser already gives a checkbox — the label association, keyboard support, focus handling, and form participation — and the single role attribute changes how assistive technology announces it, from \"checkbox, checked\" to \"switch, on\". The checkbox's checked state is mapped to aria-checked for you, so there is no state to synchronise by hand. Style the visual track and thumb with CSS on the label; the input itself can be visually hidden but must stay in the accessibility tree, never display:none. Reach for a <button role=\"switch\"> only when the control is a purely app-like toggle that never participates in a form.",
+      "The shortest correct path is a native checkbox with the switch role: <input type=\"checkbox\" role=\"switch\">, wired to a real <label>. You keep everything the browser already gives a checkbox (the label association, keyboard support, focus handling, and form participation), and the single role attribute changes how assistive technology typically announces it, from \"checkbox, checked\" to \"switch, on\". The checkbox's checked state is mapped to aria-checked for you, so there is no state to synchronise by hand. Style the visual track and thumb with CSS on the label; the input itself can be visually hidden but must stay in the accessibility tree, never display:none. Reach for a <button role=\"switch\"> only when the control is a purely app-like toggle that never participates in a form.",
   },
   {
     question: "Which key toggles a switch?",
     answer:
-      "Space. A switch built on a native checkbox toggles with Space and does nothing on Enter, which is exactly the checkbox behaviour and is what screen reader users expect. A switch built from a <button role=\"switch\"> should toggle on both Space and Enter, because that is how buttons behave and you are responsible for the key handling. Either way the control must be reachable with Tab and must show a visible focus indicator. Arrow keys are not part of the switch pattern — a lone switch is a single control, not a composite widget, so there is nothing for arrows to move between.",
+      "Space. A switch built on a native checkbox toggles with Space and not with Enter, which is exactly the checkbox behaviour and is what screen reader users expect. Inside a form, Enter on a checkbox can submit the form instead. A switch built from a <button role=\"switch\"> toggles on both Space and Enter, because the browser fires a click for either key. The ARIA pattern requires Space and treats Enter as optional. Either way the control must be reachable with Tab and must show a visible focus indicator. Arrow keys are not part of the switch pattern — a lone switch is a single control, not a composite widget, so there is nothing for arrows to move between.",
   },
   {
     question: "Should the label of a switch change when it is toggled on and off?",
     answer:
-      "No. The accessible name must stay constant — it describes what the switch controls, such as \"Dark mode\" or \"Wi-Fi\", and it should read the same whether the switch is on or off. The on/off value is carried separately by aria-checked, which the screen reader announces alongside the name (\"Dark mode, switch, on\"). If you swap the visible or accessible label between \"On\" and \"Off\" as the user toggles, you break that model: the state ends up encoded in the name, screen readers may announce contradictory things, and speech-recognition users can no longer say a stable command like \"click Dark mode\". Keep the name fixed and let aria-checked do the work.",
+      "No. The accessible name must stay constant — it describes what the switch controls, such as \"Dark mode\" or \"Wi-Fi\", and it should read the same whether the switch is on or off. The on/off value is carried separately by aria-checked, which the screen reader announces alongside the name (\"Dark mode, switch, on\"). If you swap the visible or accessible label between \"On\" and \"Off\" as the user toggles, you break that model: the state ends up encoded in the name, screen readers announce it twice and never say what the switch controls, and speech-recognition users can no longer say a stable command like \"click Dark mode\". Keep the name fixed and let aria-checked do the work.",
   },
   {
     question: "Do I need aria-checked if I use a native checkbox?",
     answer:
-      "No — and you should not add it yourself. When you put role=\"switch\" on a native <input type=\"checkbox\">, the browser maps the element's checked property to aria-checked automatically, so the state stays correct without any code. Adding an explicit aria-checked attribute on top risks it drifting out of sync with the real checked state. You only manage aria-checked by hand when you build the switch from a non-native element such as <button role=\"switch\">, where there is no checked property for the browser to map and you must set aria-checked=\"true\" or \"false\" every time the state changes.",
+      "No, and you should not add it yourself. When you put role=\"switch\" on a native <input type=\"checkbox\">, the browser maps the element's checked property to aria-checked automatically, so the state stays correct without any code. The ARIA in HTML specification does not allow an explicit aria-checked on a native checkbox, and browsers are meant to ignore one that is there. You only manage aria-checked by hand when you build the switch from a non-native element such as <button role=\"switch\">, where there is no checked property for the browser to map and you must set aria-checked=\"true\" or \"false\" every time the state changes.",
   },
   {
     question: "What contrast does a toggle switch need?",
     answer:
-      "The visual parts of a switch are user-interface components, so their meaningful boundaries fall under WCAG 1.4.11 Non-text Contrast and must reach a contrast ratio of at least 3:1 against adjacent colours. In practice that means the switch track has a visible edge against the page background, the thumb has a visible edge against the track, and — critically — the on state and the off state are distinguishable from each other by more than colour, since 1.4.1 Use of Color forbids relying on colour alone. The classic failure is a green \"on\" and a grey \"off\" that look identical to a red-green colour-blind user and sit at barely 2:1 against the surrounding card. The fix is to move the thumb position, which everyone can see regardless of colour perception, and to check the real rendered edges with a contrast tool. The label text itself still has to meet 1.4.3 Contrast (Minimum) at 4.5:1.",
+      "The visual parts of a switch are user-interface components, so their meaningful boundaries fall under WCAG 1.4.11 Non-text Contrast and must reach a contrast ratio of at least 3:1 against adjacent colours. In practice that means the switch track stands out from the page background and the thumb stands out from the track. The on state and the off state must also be distinguishable from each other by more than colour, since 1.4.1 Use of Color forbids relying on colour alone. The classic failure is a green \"on\" and a grey \"off\" that can look the same to a red-green colour-blind user and sit at barely 2:1 against the surrounding card. The fix is to move the thumb position, which does not depend on colour perception, and to check the colours the browser actually uses with a contrast tool. The label text itself still has to meet 1.4.3 Contrast (Minimum) at 4.5:1.",
   },
   {
     question: "Can toggling a switch reload the page or navigate somewhere?",
     answer:
-      "Not without warning the user first. WCAG 3.2.2 On Input says that changing a control's setting must not cause an unexpected change of context — and navigating, submitting a form, or reloading the page all count as changes of context. A switch strongly implies a small, immediate, in-place effect; a user who flips \"Compact view\" does not expect to be thrown to a different URL. If a toggle genuinely must trigger something large, describe it before the control so the outcome is not a surprise, or reconsider whether a switch is the right pattern at all. A switch that quietly submits a form the moment it changes is a common and disorienting 3.2.2 failure.",
+      "Not without warning the user first. WCAG 3.2.2 On Input says that changing a control's setting must not cause a change of context unless the user was told about it beforehand, and navigating to a new page, or submitting a form that loads one, is a change of context. A switch strongly implies a small, immediate, in-place effect; a user who flips \"Compact view\" does not expect to be thrown to a different URL. If a toggle genuinely must trigger something large, describe it before the control so the outcome is not a surprise, or reconsider whether a switch is the right pattern at all. A switch that quietly submits a form the moment it changes is a common and disorienting 3.2.2 failure.",
   },
   {
     question: "How do I test a toggle switch for accessibility?",
     answer:
-      "Five minutes of keyboard and screen reader work catches almost everything. Tab to the switch and confirm it takes focus with a clearly visible indicator. Press Space and confirm the state flips and the effect happens immediately. Listen with a screen reader: you should hear the control's fixed name, that it is a switch, and its current state — \"Dark mode, switch, off\" — and the state must update when you toggle. Turn the display to greyscale and confirm you can still tell on from off, which proves you are not relying on colour. Check the track and thumb edges reach 3:1 with a contrast checker, and confirm the hit area is at least 24 by 24 CSS pixels for 2.5.8. Finish with an automated scan for a missing accessible name or a role that never made it onto the element.",
+      "Five minutes of keyboard and screen reader work catches almost everything. Tab to the switch and confirm it takes focus with a clearly visible indicator. Press Space and confirm the state flips and the effect happens immediately. Listen with a screen reader: you should hear the control's fixed name, that it is a switch, and its current state — \"Dark mode, switch, off\" — and the state must update when you toggle. Turn the display to greyscale and confirm you can still tell on from off, which proves you are not relying on colour. Check the track and thumb edges reach 3:1 with a contrast checker, and confirm the hit area is at least 24 by 24 CSS pixels for 2.5.8. Finish with an automated scan, which finds a switch with no accessible name or no aria-checked value. It will not find a <div> that never got a role, because to a scanner that is not a control at all.",
   },
 ]
 
@@ -149,7 +150,7 @@ const keyboardRows = [
   {
     key: "Enter",
     action:
-      "Also toggles a switch built from a <button role=\"switch\">, because buttons respond to Enter. A native checkbox does not toggle on Enter, and that is expected.",
+      "Also toggles a switch built from a <button role=\"switch\">, because buttons respond to Enter. A native checkbox does not toggle on Enter, and that is expected: Enter is optional in the ARIA pattern. Inside a form it can submit the form.",
   },
   {
     key: "Arrow keys",
@@ -161,9 +162,9 @@ const keyboardRows = [
 const attributeRows = [
   {
     element: "The switch control",
-    role: 'role="switch" (implicit on a native checkbox you add the role to)',
+    role: 'role="switch", added to a native checkbox or a <button>',
     attrs:
-      "aria-checked reflects the state (true = on, false = off). On a native <input type=\"checkbox\">, the browser maps checked to aria-checked for you — do not set it by hand.",
+      "aria-checked reflects the state (true = on, false = off). On a native <input type=\"checkbox\">, the browser maps checked to aria-checked for you, and you must not set it by hand.",
   },
   {
     element: "The accessible name",
@@ -175,13 +176,13 @@ const attributeRows = [
     element: "A disabled switch",
     role: "No role change",
     attrs:
-      "The disabled attribute on a native checkbox, or aria-disabled=\"true\" plus your own guard on a button switch. A disabled switch stays in the accessibility tree so its state is still discoverable.",
+      "The disabled attribute on a native checkbox, or aria-disabled=\"true\" plus your own guard on a button switch. A disabled switch stays in the accessibility tree so its state is still discoverable, but the disabled attribute takes it out of the Tab order.",
   },
   {
     element: "A read-only switch",
     role: "No role change",
     attrs:
-      "aria-readonly=\"true\" when the value is exposed but cannot be changed here. Rare — prefer disabled unless the value must still be submitted with a form.",
+      "aria-readonly=\"true\" when the value is exposed but cannot be changed here. It only informs assistive technology, so your own code has to block the change. Rare: prefer disabled unless the value must still be submitted with a form.",
   },
   {
     element: "The visual track and thumb",
@@ -204,7 +205,7 @@ const antiPatterns = [
   },
   {
     bad: "The label reads \"On\" when checked and \"Off\" when unchecked.",
-    why: "The state is baked into the name, so screen readers announce contradictions and speech-input users lose a stable command target (1.3.1, 4.1.2).",
+    why: "The state is baked into the name, so screen readers read it twice and never say what the switch controls, and speech-input users lose a stable command target (2.4.6).",
     fix: "Keep the name fixed (\"Notifications\") and let aria-checked carry on/off.",
   },
   {
@@ -229,6 +230,51 @@ const antiPatterns = [
   },
 ]
 
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Light switch, not ballot box" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "decision", label: "1. Switch, checkbox or radio" },
+  { id: "native-path", label: "2. The native checkbox" },
+  { id: "anatomy", label: "3. Roles and states" },
+  { id: "naming", label: "4. Naming the switch" },
+  { id: "button-based-switch", label: "5. A switch from a button" },
+  { id: "keyboard", label: "6. The keyboard model" },
+  { id: "non-text-contrast", label: "7. Showing on and off" },
+  { id: "on-input", label: "8. Immediate effect" },
+  { id: "react", label: "9. Switches in React" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a checkbox with the switch role gives you",
+      items: [
+        "Focus, Space and form support from the browser",
+        "On or off, announced from the real checked state",
+        "A name and a bigger target from its label",
+        "Nothing to keep in sync by hand",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Checking that the change really takes effect at once",
+        "Keeping the name fixed while the state changes",
+        "Moving the thumb, so the state never relies on colour",
+        "Giving the track and thumb edges 3:1 contrast",
+        "Never reloading, submitting or navigating on a toggle",
+      ],
+    },
+  ],
+}
+
 export default function AccessibleSwitchGuidePage() {
   return (
     <>
@@ -239,7 +285,7 @@ export default function AccessibleSwitchGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -275,45 +321,39 @@ export default function AccessibleSwitchGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Component Pattern Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Switch &amp; Toggle Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A toggle switch is not a checkbox wearing a costume. This guide
-                covers <code>role=&quot;switch&quot;</code> and{" "}
-                <code>aria-checked</code>, the native{" "}
-                <code>&lt;input type=&quot;checkbox&quot; role=&quot;switch&quot;&gt;</code>{" "}
-                path that needs almost no JavaScript, why the label must stay put
-                while the state moves, the non-text contrast the track and thumb
-                owe, and immediate-effect semantics — with copy-ready code mapped
-                to WCAG 2.2.
-              </p>
-              <PageByline route="/guides/accessible-switch" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-switch"
+            badge="Component Pattern Guide"
+            title={<>Accessible Switch &amp; Toggle Guide</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            A toggle switch is not a checkbox wearing a costume. This guide
+            covers <code>role=&quot;switch&quot;</code> and{" "}
+            <code>aria-checked</code>, the native{" "}
+            <code>&lt;input type=&quot;checkbox&quot; role=&quot;switch&quot;&gt;</code>{" "}
+            path that needs almost no JavaScript, why the label must stay put
+            while the state moves, the non-text contrast the track and thumb
+            owe, and immediate-effect semantics — with copy-ready code mapped
+            to WCAG 2.2.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 A Switch Is a Light Switch, Not a Ballot Box
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The toggle switch is one of the most-copied components on the
-                  web and one of the most-broken. It usually starts life as a{" "}
+                  The toggle switch is copied from site to site, and many of the copies are
+                  broken. It usually starts life as a{" "}
                   <code>&lt;div&gt;</code> with a rounded background and a circle
                   that slides left and right, wired to a click handler that
-                  flips a class. It looks perfect. It is, to a screen reader,
-                  nothing at all — no role, no state, no way to operate it from
-                  the keyboard. The user is told the page has a rectangle on it,
-                  and never learns there is a control there to turn something on.
+                  flips a class. It looks perfect. To a screen reader it is nothing at all:
+                  no role, no state, no way to operate it from the keyboard. The user never
+                  learns there is a control there to turn something on.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The fix is smaller than the bug. A switch has an ARIA pattern
@@ -369,12 +409,15 @@ export default function AccessibleSwitchGuidePage() {
                   </p>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <SwitchDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria a Switch Must Satisfy
@@ -478,18 +521,16 @@ export default function AccessibleSwitchGuidePage() {
                 <Link href="/wcag/1-4-11" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   1.4.11 Non-text Contrast
                 </Link>{" "}
-                is the criterion switches fail most often and audits catch least
-                often, because a light-grey track on a white card reads as
+                is an easy criterion for a switch to fail and for an audit to miss,
+                because a light-grey track on a white card reads as
                 &ldquo;subtle&rdquo; to a designer and as &ldquo;invisible&rdquo;
-                to a user with low vision. It is a measurement, not an opinion —
-                check the rendered edges rather than trusting the mockup.
+                to a user with low vision. It is a measurement, not an opinion, so check
+                the colours in the browser rather than trusting the mockup.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Decision */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Decision */}
+            <GuideSection id="decision">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <GitBranch className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Switch, Checkbox, or Radio? Choose Before You Style
@@ -571,12 +612,10 @@ export default function AccessibleSwitchGuidePage() {
                 is a tri-state checkbox with <code>aria-checked=&quot;mixed&quot;</code>,
                 which the switch role does not support.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Native path */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Native path */}
+            <GuideSection id="native-path">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ToggleRight className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Start With a Native Checkbox and <code>role=&quot;switch&quot;</code>
@@ -584,15 +623,15 @@ export default function AccessibleSwitchGuidePage() {
               <p className="text-muted-foreground leading-relaxed mb-4">
                 A switch is, behaviourally, a two-state checkbox: focusable,
                 toggled with Space, labelled, and able to travel with a form.
-                The ARIA specification lets you keep every one of those native
+                The ARIA in HTML specification lets you keep every one of those native
                 behaviours and simply change how the control is announced, by
                 adding <code>role=&quot;switch&quot;</code> to a real{" "}
                 <code>&lt;input type=&quot;checkbox&quot;&gt;</code>. Assistive
-                technology now says &ldquo;switch, on&rdquo; instead of
+                technology typically says &ldquo;switch, on&rdquo; instead of
                 &ldquo;checkbox, checked&rdquo;, and the element&apos;s{" "}
-                <code>checked</code> property is mapped to{" "}
-                <code>aria-checked</code> for you — so there is no state to
-                synchronise and nothing to keep from drifting.
+                <code>checked</code> property is mapped to{" "} <code>aria-checked</code>
+                for you, so there is no state to synchronise and nothing to keep from
+                drifting.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- The whole switch is one real checkbox and one real label. -->
 <label class="switch">
@@ -602,6 +641,7 @@ export default function AccessibleSwitchGuidePage() {
   <span class="switch__label">Dark mode</span>
 </label>`}</code></pre>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`.switch {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.75rem;
@@ -610,33 +650,42 @@ export default function AccessibleSwitchGuidePage() {
   min-height: 44px;
 }
 
-/* Visually hide the input but KEEP it in the accessibility tree.
-   Never display:none — that deletes the real control. */
+/* Hide the input from view but KEEP it in the accessibility tree.
+   It lies invisibly over the track, so someone exploring a touch
+   screen with a screen reader finds it where the switch is drawn.
+   Never display:none, which removes the real control. */
 .switch input {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  inset-inline-start: 0;
+  inline-size: 2.75rem;
+  block-size: 1.5rem;
+  margin: 0;
   opacity: 0;
+  cursor: pointer;
 }
 
 .switch__track {
   position: relative;
+  box-sizing: border-box;
+  flex: none;
   inline-size: 2.75rem;
   block-size: 1.5rem;
   border-radius: 999px;
-  background: #64748b;          /* off: >= 3:1 vs the card (1.4.11) */
+  background: #64748b;          /* off: 4.7:1 vs a white card (1.4.11) */
   border: 1px solid #475569;    /* a visible track edge */
   transition: background 150ms;
 }
 .switch__track::after {         /* the thumb */
   content: "";
   position: absolute;
-  inset-block: 2px;
+  inset-block-start: 2px;
   inset-inline-start: 2px;
-  inline-size: 1.25rem;
+  box-sizing: border-box;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
   border-radius: 50%;
-  background: #ffffff;
-  border: 1px solid #475569;    /* thumb edge >= 3:1 vs the track */
+  background: #ffffff;          /* over 4.5:1 vs both track colours */
+  border: 1px solid #475569;    /* keeps the thumb in forced colours */
   transition: inset-inline-start 150ms;
 }
 
@@ -645,7 +694,7 @@ export default function AccessibleSwitchGuidePage() {
   background: #2563eb;
 }
 .switch input:checked + .switch__track::after {
-  inset-inline-start: calc(100% - 1.25rem - 2px); /* thumb MOVES */
+  inset-inline-start: calc(100% - 1.125rem - 2px); /* thumb MOVES */
 }
 
 /* A visible focus ring, distinct from the on/off colour (2.4.7). */
@@ -676,15 +725,13 @@ export default function AccessibleSwitchGuidePage() {
                 <Link href="/wcag/1-4-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   1.4.1 Use of Color
                 </Link>
-                . A switch whose only difference between on and off is the track
-                colour fails for a large share of users.
+                . A switch whose only difference between on and off is the track colour
+                fails anyone who cannot tell the two colours apart.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anatomy */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anatomy */}
+            <GuideSection id="anatomy">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Layers className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. Anatomy: Roles, States, and Properties
@@ -734,23 +781,20 @@ export default function AccessibleSwitchGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Naming */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Naming */}
+            <GuideSection id="naming">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Focus className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. Naming: The Label Stays Put, the State Moves
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                The single most common switch bug that survives a casual review
-                is a label that changes with the state — &ldquo;On&rdquo; when
-                checked, &ldquo;Off&rdquo; when not. It reads fine on screen and
+                A switch bug that often survives a casual review is a label that changes
+                with the state: &ldquo;On&rdquo; when checked, &ldquo;Off&rdquo; when not. It reads fine on screen and
                 breaks the moment a screen reader gets involved, because the
-                control now announces its state twice and contradicts itself:{" "}
-                &ldquo;Off, switch, on&rdquo;.
+                control now announces its state twice and never says what it
+                controls:{" "} &ldquo;On, switch, on&rdquo;.
               </p>
               <p className="text-muted-foreground leading-relaxed mb-6">
                 The model is a clean split. The{" "}
@@ -803,12 +847,10 @@ export default function AccessibleSwitchGuidePage() {
                 bare &ldquo;switch, on&rdquo;, which tells the user a thing is on
                 without telling them what.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Button-based switch */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Button-based switch */}
+            <GuideSection id="button-based-switch">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Building a Switch From a Button
@@ -838,15 +880,15 @@ sw.addEventListener("click", () => {
 
 // A native <button> already toggles on Enter and Space via its click
 // behaviour, so no extra keydown handler is needed here. If you ever
-// build a switch on a non-button element, you must add Space AND Enter
-// yourself - and preventDefault on Space so the page does not scroll.`}</code></pre>
+// build a switch on a non-button element, you must handle Space yourself
+// (Enter is optional) and preventDefault on it so the page does not scroll.`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-6">
                 The load-bearing detail is that a real <code>&lt;button&gt;</code>{" "}
                 fires a <code>click</code> for both Enter and Space, so basing the
                 switch on it removes an entire class of keyboard bugs. The moment
                 you drop to a <code>&lt;div role=&quot;switch&quot;&gt;</code> you
                 inherit all of them — you must add <code>tabindex=&quot;0&quot;</code>,
-                a keydown handler for Space and Enter, and{" "}
+                a keydown handler for Space (the pattern makes Enter optional), and{" "}
                 <code>preventDefault</code> on Space to stop the page scrolling.
                 That is a lot of code to re-earn what the button gave you for
                 free. The{" "}
@@ -855,12 +897,10 @@ sw.addEventListener("click", () => {
                 </Link>{" "}
                 covers the wider contract every custom control owes.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Keyboard */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Keyboard */}
+            <GuideSection id="keyboard">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. The Keyboard Model
@@ -894,10 +934,10 @@ sw.addEventListener("click", () => {
                 </table>
               </div>
               <p className="text-muted-foreground leading-relaxed mt-6">
-                The one thing to verify by hand is that Space actually toggles
-                and does not scroll the page — the default action of Space on a
-                focused element is to page down, and if you built the switch on
-                anything other than a native checkbox or button you must call{" "}
+                The one thing to verify by hand is that Space actually toggles and does
+                not scroll the page. On an element with no use for the key, Space pages
+                down, so if you built the switch on anything other than a native checkbox
+                or button you must call{" "}
                 <code>event.preventDefault()</code> to suppress it. On the native
                 paths this is handled for you. Whichever base you chose, confirm
                 the control is a single Tab stop under{" "}
@@ -906,12 +946,10 @@ sw.addEventListener("click", () => {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Non-text contrast */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Non-text contrast */}
+            <GuideSection id="non-text-contrast">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Contrast className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. Making the On/Off State Visible (Not Just Colored)
@@ -957,7 +995,8 @@ sw.addEventListener("click", () => {
                   <Link href="/wcag/2-5-8" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.5.8 Target Size
                   </Link>{" "}
-                  — aim for 44 on touch. Wrapping the control in its{" "}
+                  (an exception allows smaller ones with enough clear space
+                  around them). Aim for 44 on touch. Wrapping the control in its{" "}
                   <code>&lt;label&gt;</code> is the easiest way to get there,
                   because the whole label becomes the hit area.
                 </li>
@@ -970,15 +1009,16 @@ sw.addEventListener("click", () => {
                       A quick proof: turn your screen to greyscale.
                     </strong>{" "}
                     If you cannot tell your switch&apos;s on state from its off
-                    state with all colour removed, neither can a large group of
-                    your users. Every switch should pass this in one glance —
+                    state with all colour removed, neither can some of your users. Every switch should pass this in one glance —
                     because the thumb has moved.
                   </span>
                 </p>
               </div>
               <p className="text-muted-foreground leading-relaxed">
-                Verify the real rendered colours — not the values in the design
-                file, which rarely survive anti-aliasing and opacity — with the{" "}
+                Verify the colours the browser ends up with, after opacity and overrides,
+                not the values in the design file. Read them from the computed styles,
+                because WCAG&apos;s own guidance is not to sample anti-aliased pixels, and
+                compare them with the{" "}
                 <Link href="/tools/contrast-checker" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   contrast checker
                 </Link>
@@ -988,12 +1028,10 @@ sw.addEventListener("click", () => {
                 </Link>{" "}
                 at 4.5:1, a separate check from the track and thumb.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* On Input */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* On Input */}
+            <GuideSection id="on-input">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <AlertTriangle className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 8. Immediate Effect and the On-Input Trap
@@ -1002,13 +1040,14 @@ sw.addEventListener("click", () => {
                 The whole reason to choose a switch is that its effect is{" "}
                 <em>immediate and in place</em>. That is also where it goes
                 wrong. Because a switch takes effect the instant it is toggled,
-                developers sometimes hang large actions off that toggle — submit
-                the form, reload the results, navigate to a filtered URL. Every
-                one of those is a change of context, and{" "}
+                developers sometimes hang large actions off that toggle: submit the form,
+                reload the page, navigate to a filtered URL. Every one of those is a
+                change of context, and{" "}
                 <Link href="/wcag/3-2-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   3.2.2 On Input
                 </Link>{" "}
-                says changing a setting must not cause one unexpectedly.
+                says changing a setting must not cause one unless the user was told
+                beforehand.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
                 <Card className="border-emerald-200 dark:border-emerald-900">
@@ -1018,7 +1057,7 @@ sw.addEventListener("click", () => {
                   <CardContent>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       &ldquo;Dark mode&rdquo; recolours the page. &ldquo;Show
-                      archived&rdquo; reveals rows already on screen.
+                      archived&rdquo; adds rows to the list in view.
                       &ldquo;Compact view&rdquo; tightens spacing. The user stays
                       exactly where they were; only the thing the switch names
                       changes.
@@ -1040,28 +1079,26 @@ sw.addEventListener("click", () => {
                 </Card>
               </div>
               <p className="text-muted-foreground leading-relaxed">
-                If a toggle genuinely must trigger something big, you have two
-                honest options: describe the outcome in text{" "}
-                <em>before</em> the control so it is no longer unexpected, or
-                announce the result in an{" "}
-                <code>aria-live=&quot;polite&quot;</code> region so a screen
-                reader user learns what changed —{" "}
+                If a toggle genuinely must cause a change of context, describe the outcome
+                in text{" "} <em>before</em> the control, so the user knows before they
+                use it. Announcing it afterwards does not meet 3.2.2. If the effect stays
+                in place but is easy to miss, announce the result in an{" "}
+                <code>aria-live=&quot;polite&quot;</code> region so a screen reader user
+                learns what changed. That is{" "}
                 <Link href="/wcag/4-1-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   4.1.3 Status Messages
                 </Link>
-                . But the better question is usually whether a switch was the
-                right control: an action that navigates wants a{" "}
+                . The better question is usually whether a switch was the right control:
+                an action that navigates wants a{" "}
                 <Link href="/guides/accessible-menu" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   link or a button
                 </Link>
                 , not a toggle dressed up as one.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* React */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 9. Switches in React
@@ -1123,22 +1160,21 @@ function DarkModeSwitch() {
                 for the surrounding patterns. Whatever you ship, verify it against
                 the testing workflow below rather than trusting the README.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How to Test an Accessible Switch
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                Automated tools catch a missing accessible name and a role that
-                never reached the element. Everything that decides whether the
-                switch is actually usable — whether you can read the state,
-                operate it by keyboard, and see it without colour — takes about
-                five minutes by hand.
+                Automated tools catch a switch with no accessible name, or a button-based
+                one with no <code>aria-checked</code>. They do not catch a
+                <code>&lt;div&gt;</code> that never got a role, because to a scanner it is
+                not a control. Everything that decides whether the switch is actually
+                usable (whether you can read the state, operate it by keyboard, and see it
+                without colour) takes about five minutes by hand.
               </p>
               <ol className="space-y-4 text-muted-foreground leading-relaxed list-decimal pl-6">
                 <li>
@@ -1198,14 +1234,12 @@ function DarkModeSwitch() {
                 <Link href="/tools/url-accessibility-auditor" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   URL accessibility auditor
                 </Link>{" "}
-                to catch a missing name or role before it ships.
+                to catch a missing name or state before it ships.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Switch Mistakes &amp; How to Fix Them
               </h2>
@@ -1235,12 +1269,10 @@ function DarkModeSwitch() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Accessible Switch Checklist
@@ -1313,24 +1345,21 @@ function DarkModeSwitch() {
                 </Link>{" "}
                 to see the switch in the context of every other requirement.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Switches on a Live Page
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Scan any page with our free axe-core-powered auditor to catch a
-                  switch with no accessible name, a missing role, or an{" "}
-                  <code>aria-checked</code> that never updates — then run the
-                  six-step keyboard and greyscale pass above for the failures no
-                  scanner can see.
+                  switch with no accessible name or a missing{" "}
+                  <code>aria-checked</code>, then run the six-step keyboard and greyscale
+                  pass above for the failures no scanner can see.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1344,16 +1373,14 @@ function DarkModeSwitch() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1368,21 +1395,18 @@ function DarkModeSwitch() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="accessible switch accessible toggle role switch aria-checked switch vs checkbox toggle switch on off setting native checkbox role switch non-text contrast use of color target size 3.2.2 on input keyboard accessibility focus visible screen reader react accessible switch aria pattern menu dialog combobox forms wcag 1.4.1 1.4.11 2.5.8 4.1.2"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/accessible-switch"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="accessible switch accessible toggle role switch aria-checked switch vs checkbox toggle switch on off setting native checkbox role switch non-text contrast use of color target size 3.2.2 on input keyboard accessibility focus visible screen reader react accessible switch aria pattern menu dialog combobox forms wcag 1.4.1 1.4.11 2.5.8 4.1.2"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/accessible-switch"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

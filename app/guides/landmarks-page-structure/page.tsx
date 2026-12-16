@@ -5,12 +5,13 @@ import {
   FAQStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ShieldCheck, ListChecks } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { LandmarksDemo } from "@/components/guides/demos/landmarks-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "ARIA Landmarks & Page Structure: Complete Guide"
 const pageDescription =
@@ -83,12 +84,12 @@ const faqs = [
   {
     question: "What are ARIA landmarks?",
     answer:
-      "Landmarks are the named regions of a page that a screen reader can list and jump between, the way a sighted user glances at the header, the main column, the sidebar, and the footer. There are eight landmark roles: banner, navigation, main, complementary, contentinfo, search, form, and region. You almost never write these roles by hand, because the HTML5 sectioning elements provide them for free: header maps to banner, nav to navigation, main to main, aside to complementary, and footer to contentinfo. Landmarks matter because they give a non-visual user the same overview and the same shortcuts a sighted user gets from layout. Without them, a screen reader user faces one undifferentiated stream of content with no way to skip to the part they want.",
+      "Landmarks are the named regions of a page that a screen reader can list and jump between, the way a sighted user glances at the header, the main column, the sidebar, and the footer. There are eight landmark roles: banner, navigation, main, complementary, contentinfo, search, form, and region. You almost never write these roles by hand, because native HTML elements provide them for free: header maps to banner, nav to navigation, main to main, aside to complementary, and footer to contentinfo. Landmarks matter because they give a non-visual user the same overview and the same shortcuts a sighted user gets from layout. Without them, and without headings, a screen reader user faces one undifferentiated stream of content with no quick way to the part they want.",
   },
   {
     question: "What is the difference between a landmark and a heading?",
     answer:
-      "They are two separate navigation maps, and an accessible page provides both. Landmarks are the handful of big regions: this is the banner, this is the main content, this is the sidebar. Headings are the fine-grained outline inside those regions: the page title, then its sections and subsections. A screen reader user moves between landmarks to reach the right area, then moves between headings to find the right spot within it. Landmarks answer where am I on the page, and headings answer what is the structure of this content. Providing landmarks but no headings leaves users lost inside a region; providing headings but no landmarks makes them wade through the header and nav every time.",
+      "They are two separate navigation maps, and an accessible page provides both. Landmarks are the handful of big regions: this is the banner, this is the main content, this is the sidebar. Headings are the fine-grained outline inside those regions: the page title, then its sections and subsections. A screen reader user moves between landmarks to reach the right area, then moves between headings to find the right spot within it. Landmarks answer where am I on the page, and headings answer what is the structure of this content. Providing landmarks but no headings leaves users lost inside a region; providing headings but no landmarks leaves them hunting for the heading where the main content starts.",
   },
   {
     question: "Do I need role=\"banner\" if I already use a header element?",
@@ -103,12 +104,12 @@ const faqs = [
   {
     question: "How many main elements can a page have?",
     answer:
-      "One. A page has exactly one main landmark, and it holds the primary content unique to that page, everything that is not the repeated header, navigation, sidebar, or footer. More than one main makes the region ambiguous, so a screen reader user pressing the shortcut to jump to main no longer has a single destination; some assistive technology ignores the extras or reports an error. If you are using a client-side router and swap the page content, keep swapping the contents of the same single main element rather than mounting a second one.",
+      "One that is visible. HTML does not allow a second main element unless all but one carry the hidden attribute. The main landmark holds the primary content unique to that page, everything that is not the repeated header, navigation, sidebar, or footer. More than one main makes the region ambiguous, so a screen reader user pressing the shortcut to jump to main no longer has a single destination, and checkers report it. If you are using a client-side router and swap the page content, keep swapping the contents of the same single main element rather than mounting a second one.",
   },
   {
     question: "Is the HTML5 document outline real? Can I use h1 for every section?",
     answer:
-      "No, and you should not. The HTML5 specification once described a document outline algorithm in which each sectioning element such as section or article would restart the heading scope, so you could use an h1 in every section and the browser would compute the real levels from the nesting. No browser and no screen reader ever implemented it, and it was removed from the specification. In practice, heading level comes only from the actual tag you use, so a page of nested h1 elements reads to a screen reader as many top-level headings with no hierarchy. Use explicit h1 through h6 levels that reflect the real structure, one h1 per page, and do not skip levels.",
+      "No, and you should not. The HTML5 specification once described a document outline algorithm in which each sectioning element such as section or article would restart the heading scope, so you could use an h1 in every section and the browser would compute the real levels from the nesting. No browser ever implemented it, the one screen reader that tried, JAWS, dropped its version, and it was removed from the specification. In practice, heading level comes from the tag you use, not from how deeply it is nested, so a page of nested h1 elements reads to a screen reader as many top-level headings with no hierarchy. Use explicit h1 through h6 levels that reflect the real structure, one h1 per page, and do not skip levels.",
   },
   {
     question: "How do I label two navigation landmarks so they are not confused?",
@@ -125,17 +126,17 @@ const faqs = [
 const antiPatterns = [
   {
     bad: "The whole page is built from div elements with no landmarks.",
-    why: "A screen reader user gets no region map and no way to skip repeated content; the page is one undifferentiated stream (weakens 1.3.1 and 2.4.1).",
-    fix: "Use the native sectioning elements: header, nav, main, aside, and footer, so the page exposes banner, navigation, main, complementary, and contentinfo for free.",
+    why: "A screen reader user gets no region map, and unless there are headings or a skip link, no way to skip repeated content either (weakens 1.3.1 and 2.4.1).",
+    fix: "Use the native elements: header, nav, main, aside, and footer, so the page exposes banner, navigation, main, complementary, and contentinfo for free.",
   },
   {
     bad: "The page has two main elements, or none.",
-    why: "The jump-to-main shortcut has no single destination, so the primary bypass target is ambiguous and some assistive technology reports an error (fails 1.3.1).",
+    why: "The jump-to-main shortcut has no single destination, so the primary bypass target is ambiguous. Two visible main elements are also invalid HTML. Checkers report both cases as best practice; neither is a WCAG failure by itself.",
     fix: "Use exactly one main element per page, holding the primary content, and keep swapping its contents on client-side route changes instead of mounting a second one.",
   },
   {
     bad: "Two nav or two aside regions with no accessible name.",
-    why: "Both announce identically, as navigation, navigation, so a screen reader user cannot tell the primary nav from the footer nav (fails 4.1.2).",
+    why: "Both announce identically, as navigation, navigation, so a screen reader user cannot tell the primary nav from the footer nav without visiting each one (weakens 1.3.1).",
     fix: "Give each repeated landmark a unique accessible name with aria-label or aria-labelledby, and do not include the role word (navigation, region) in the name.",
   },
   {
@@ -150,7 +151,7 @@ const antiPatterns = [
   },
   {
     bad: "A top-level footer is nested inside main or an article, expecting it to stay contentinfo.",
-    why: "banner and contentinfo only apply at the top level; nested inside a sectioning element, header and footer expose no landmark role, so the region silently disappears from the map.",
+    why: "banner and contentinfo only apply at the top level; nested inside main, article, aside, nav, or section, header and footer expose no landmark role, so the region silently disappears from the map.",
     fix: "Keep the page banner and contentinfo as direct top-level regions, and treat header and footer inside cards or articles as ordinary content.",
   },
   {
@@ -159,6 +160,49 @@ const antiPatterns = [
     fix: "Name the purpose only. Let the role speak for itself and write labels like Primary, Footer, or Related articles.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "the-core-idea", label: "Why page structure matters" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "the-eight-landmark-roles", label: "1. The eight landmark roles" },
+  { id: "scoping", label: "2. Landmark scoping" },
+  { id: "one-main-naming", label: "3. One main, and naming" },
+  { id: "the-section-trap", label: "4. The section trap" },
+  { id: "the-heading-map-outline-myth", label: "5. The heading map" },
+  { id: "complete-coverage-reading-order", label: "6. Coverage and reading order" },
+  { id: "how-sr-users-navigate-by", label: "7. How people navigate by it" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What native elements give you",
+      items: [
+        "Landmarks with no ARIA to write or maintain",
+        "A list of regions that screen reader users can jump between",
+        "A way past repeated content, which is what 2.4.1 asks for",
+        "An outline to skim, once the headings are real",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        <>Exactly one <code>&lt;main&gt;</code></>,
+        "A distinct name for every repeated landmark",
+        "Keeping the page header and footer at the top level",
+        "Naming only the few sections worth jumping to",
+        "One h1, and no skipped levels",
+      ],
+    },
+  ],
+}
 
 export default function LandmarksPageStructureGuidePage() {
   return (
@@ -170,7 +214,7 @@ export default function LandmarksPageStructureGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -196,7 +240,7 @@ export default function LandmarksPageStructureGuidePage() {
                   /
                 </li>
                 <li>
-                  <span className="text-slate-900 dark:text-white font-medium">
+                  <span aria-current="page" className="text-slate-900 dark:text-white font-medium">
                     Landmarks &amp; Page Structure
                   </span>
                 </li>
@@ -206,36 +250,31 @@ export default function LandmarksPageStructureGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                ARIA Landmarks &amp; Page Structure
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A sighted user sees a page&rsquo;s structure at a glance: header
-                on top, main column in the middle, sidebar to one side, footer at
-                the bottom. A screen reader user gets that same structure only if
-                you put it in the markup. This guide covers the two maps they
-                navigate by, landmarks and headings, the eight landmark roles and
-                the HTML that provides them, the scoping and naming rules almost
-                everyone gets wrong, and how real screen readers jump around a
-                page by structure. Copy-ready HTML mapped to WCAG 2.2.
-              </p>
-              <PageByline route="/guides/landmarks-page-structure" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/landmarks-page-structure"
+            badge="Implementation Guide"
+            title={<>ARIA Landmarks &amp; Page Structure</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            A sighted user sees a page&rsquo;s structure at a glance: header
+            on top, main column in the middle, sidebar to one side, footer at
+            the bottom. A screen reader user gets that same structure only if
+            you put it in the markup. This guide covers the two maps they
+            navigate by, landmarks and headings, the eight landmark roles and
+            the HTML that provides them, the scoping and naming rules almost
+            everyone gets wrong, and how real screen readers jump around a
+            page by structure. Copy-ready HTML mapped to WCAG 2.2.
+          </GuideHero>
 
-          {/* The core idea */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* The core idea */}
+            <GuideSection id="the-core-idea">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why Page Structure Is an Accessibility Feature
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   When you look at a web page, you take in its structure before
                   you read a single word. Your eye separates the banner across the
@@ -283,23 +322,26 @@ export default function LandmarksPageStructureGuidePage() {
                   <Link href="/wcag/1-3-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     1.3.1 Info and Relationships
                   </Link>
-                  , one of the most-cited WCAG failures on the web, and it is what
+                  , one of the broadest criteria in WCAG, and it is what
                   makes the bypass mechanisms in{" "}
                   <Link href="/guides/skip-links" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     skip links and bypass blocks
                   </Link>{" "}
                   possible in the first place. Good structure also happens to be
                   the cheapest accessibility win there is: it is mostly a matter of
-                  choosing the right element, and it helps everyone, including
-                  search engines that read your page&rsquo;s outline the same way.
+                  choosing the right element, and it changes nothing about how the
+                  page looks.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <LandmarksDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How Page Structure Maps to WCAG 2.2
@@ -388,7 +430,7 @@ export default function LandmarksPageStructureGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Each landmark exposes a role. When two landmarks share a role, such as two navigation regions, each needs a distinct accessible name so they can be told apart.</td>
+                      <td className="px-4 py-3">This one covers controls rather than regions, so an unnamed landmark does not fail it. It applies to what sits inside them: menu buttons, search fields, and links each need a name and a role.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -413,20 +455,19 @@ export default function LandmarksPageStructureGuidePage() {
                 </Link>{" "}
                 are one click away.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. The eight landmark roles */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. The eight landmark roles */}
+            <GuideSection id="the-eight-landmark-roles">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 1. The Eight Landmark Roles, and the HTML That Gives Them to You
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  There are eight landmark roles in ARIA, and for five of them
-                  there is a native HTML element that provides the role
-                  automatically. The single most important rule of this guide
+                  There are eight landmark roles in ARIA, and every one has a native
+                  HTML element. Six provide the role automatically, two of them only
+                  at the top level of the page, and <code>&lt;form&gt;</code> and{" "}
+                  <code>&lt;section&gt;</code>{" "}provide it once you name them. The single most important rule of this guide
                   follows the{" "}
                   <Link href="/guides/using-aria" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     first rule of ARIA
@@ -479,7 +520,7 @@ export default function LandmarksPageStructureGuidePage() {
                       <tr>
                         <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top">search</th>
                         <td className="px-4 py-3 align-top"><code>&lt;search&gt;</code>, or <code>role=&quot;search&quot;</code> on a form</td>
-                        <td className="px-4 py-3 align-top">The search facility for the site or page. The native <code>&lt;search&gt;</code> element is newer; <code>role=&quot;search&quot;</code> on the form is the widely supported technique.</td>
+                        <td className="px-4 py-3 align-top">The search facility for the site or page. Chrome, Firefox, and Safari have supported <code>&lt;search&gt;</code> since 2023; <code>role=&quot;search&quot;</code> also covers older versions. Use one or the other: nested together they make two search landmarks.</td>
                       </tr>
                       <tr>
                         <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top">form</th>
@@ -507,7 +548,7 @@ export default function LandmarksPageStructureGuidePage() {
       <ul> ... </ul>
     </nav>
     <search>                      <!-- search -->
-      <form role="search">
+      <form>
         <label for="q">Search Acme</label>
         <input id="q" type="search" name="q">
         <button type="submit">Search</button>
@@ -515,7 +556,7 @@ export default function LandmarksPageStructureGuidePage() {
     </search>
   </header>
 
-  <main id="main">                <!-- main: exactly one -->
+  <main id="main" tabindex="-1">  <!-- main: exactly one -->
     <h1>Accessible page structure</h1>
     <p> ... primary content ... </p>
 
@@ -540,16 +581,14 @@ export default function LandmarksPageStructureGuidePage() {
                   way their tag names suggest.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Scoping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Scoping */}
+            <GuideSection id="scoping">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 2. Landmark Scoping: the Rule Almost Everyone Misses
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Here is the detail that trips up even experienced developers:{" "}
                   <code>&lt;header&gt;</code> and <code>&lt;footer&gt;</code> only
@@ -619,7 +658,7 @@ export default function LandmarksPageStructureGuidePage() {
                       </tr>
                       <tr>
                         <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top"><code>&lt;aside&gt;</code></th>
-                        <td className="px-4 py-3 align-top">At the top level, always complementary. Nested inside article or section it is complementary only if it has an accessible name; otherwise it is a generic container.</td>
+                        <td className="px-4 py-3 align-top">At the top level or directly in main, always complementary. Nested inside article, aside, nav, or section it is complementary only if it has an accessible name; otherwise it is a generic container.</td>
                       </tr>
                       <tr>
                         <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top"><code>&lt;section&gt;</code></th>
@@ -644,16 +683,14 @@ export default function LandmarksPageStructureGuidePage() {
                   contentinfo where the scoping rule can find them.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. One main + naming */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. One main + naming */}
+            <GuideSection id="one-main-naming">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 3. One Main, and Naming Repeated Landmarks
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Two rules govern how many landmarks you have and how a user tells
                   them apart.
@@ -668,8 +705,8 @@ export default function LandmarksPageStructureGuidePage() {
                   landmark is the destination the whole bypass model points at:
                   when a screen reader user presses the shortcut to jump to main,
                   there must be a single, unambiguous target. Two main elements
-                  break that, and some assistive technology flags it as an error or
-                  ignores the extra one. In a single-page app, keep one main and
+                  break that, and HTML does not allow it unless all but one are{" "}
+                  <code>hidden</code>. In a single-page app, keep one main and
                   swap its contents as the route changes, rather than mounting a
                   second main per view.
                 </p>
@@ -715,12 +752,14 @@ export default function LandmarksPageStructureGuidePage() {
 </aside>`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  This naming is the{" "}
-                  <Link href="/wcag/4-1-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                    4.1.2 Name, Role, Value
-                  </Link>{" "}
-                  tie-in for structure: the role comes from the element, and you
-                  supply the name that distinguishes one instance from another. The{" "}
+                  This is the division of labor for structure: the role comes from
+                  the element, and you supply the name that distinguishes one
+                  instance from another. No WCAG criterion asks for landmark names
+                  outright, but the ones you write have to be descriptive under{" "}
+                  <Link href="/wcag/2-4-6" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    2.4.6 Headings and Labels
+                  </Link>
+                  . The{" "}
                   <code>Breadcrumb</code> navigation above is a pattern in its own
                   right; for marking the current page with{" "}
                   <code>aria-current</code>, hiding the separators from assistive
@@ -732,16 +771,14 @@ export default function LandmarksPageStructureGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. The section trap */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. The section trap */}
+            <GuideSection id="the-section-trap">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 4. The Section Trap: a Section Is Only a Landmark When You Name It
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A common misconception is that wrapping content in{" "}
                   <code>&lt;section&gt;</code> makes it a landmark. It does not. A{" "}
@@ -813,16 +850,14 @@ export default function LandmarksPageStructureGuidePage() {
                   covers labeling and grouping inside forms in depth.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. The heading map + outline myth */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. The heading map + outline myth */}
+            <GuideSection id="the-heading-map-outline-myth">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 5. The Heading Map: the Other Half of Page Structure
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Landmarks give the few big regions; headings give the outline
                   inside them, and screen reader users rely on headings even more
@@ -872,8 +907,12 @@ export default function LandmarksPageStructureGuidePage() {
                     <code>&lt;section&gt;</code> and <code>&lt;article&gt;</code>,
                     and the browser will compute the real heading levels from the
                     nesting. That was a proposed &ldquo;document outline
-                    algorithm&rdquo;, and it was never implemented by a single
-                    browser or screen reader. It has since been removed from the
+                    algorithm&rdquo;, and no browser ever implemented it. The one
+                    screen reader that tried, JAWS,{" "}
+                    <a href="https://adrianroselli.com/2016/08/there-is-no-document-outline-algorithm.html" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                      dropped its version
+                    </a>
+                    . It has since been removed from the
                     HTML specification, which now explicitly tells authors to use{" "}
                     <code>&lt;h1&gt;</code> through <code>&lt;h6&gt;</code> to
                     convey structure. In reality, a page of nested{" "}
@@ -897,16 +936,14 @@ export default function LandmarksPageStructureGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Complete coverage + reading order */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Complete coverage + reading order */}
+            <GuideSection id="complete-coverage-reading-order">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 6. Complete Coverage and Reading Order
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   Leave no content outside a landmark
                 </h3>
@@ -940,7 +977,7 @@ export default function LandmarksPageStructureGuidePage() {
                     1.3.2 Meaningful Sequence
                   </Link>
                   : the sequence in which content is read must preserve its meaning.
-                  A classic failure is a &ldquo;visually first&rdquo; call to action
+                  A common mistake is a &ldquo;visually first&rdquo; call to action
                   that is placed last in the DOM, so keyboard users reach it only
                   after everything else. Keep the DOM order sensible and use CSS for
                   presentation, not to reorder content that a non-visual user needs
@@ -964,16 +1001,14 @@ export default function LandmarksPageStructureGuidePage() {
                   on and having to explore to find out.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. How SR users navigate by structure */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. How SR users navigate by structure */}
+            <GuideSection id="how-sr-users-navigate-by">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 7. How Screen Reader Users Navigate by Structure
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   All of this only matters because of what it lets users do. Every
                   major screen reader offers single-key or rotor navigation by
@@ -1011,7 +1046,7 @@ export default function LandmarksPageStructureGuidePage() {
                         </th>
                         <td className="px-4 py-3 align-top"><code>R</code> and <code>Shift+R</code> cycle through regions, the JAWS term for landmarks.</td>
                         <td className="px-4 py-3 align-top"><code>H</code> and <code>Shift+H</code>, or number keys <code>1</code> to <code>6</code>.</td>
-                        <td className="px-4 py-3 align-top">Headings list with <code>Insert+F6</code>.</td>
+                        <td className="px-4 py-3 align-top">Headings list with <code>Insert+F6</code>, landmarks list with <code>Ctrl+Insert+R</code>.</td>
                       </tr>
                       <tr>
                         <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top">
@@ -1030,23 +1065,22 @@ export default function LandmarksPageStructureGuidePage() {
                   <Link href="/guides/talkback-screen-reader-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     TalkBack
                   </Link>{" "}
-                  on Android both have a rotor or reading-control that includes
-                  Landmarks and Headings, so a user swipes to move between your
-                  regions and headings the same way. The lesson for you as a builder
+                  on Android can both be set to move by heading or by landmark, with
+                  the rotor on iOS and the reading controls in TalkBack (where
+                  landmarks have to be switched on in the settings first). The user
+                  then swipes up or down to move between them. The lesson for you as a builder
                   is that a clean structure is not a checkbox; it is a set of
                   working shortcuts your users press dozens of times a day.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 8. Testing Page Structure
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   See the map for yourself
                 </h3>
@@ -1083,7 +1117,8 @@ export default function LandmarksPageStructureGuidePage() {
                   are genuinely good at the mechanical structural rules: a missing or
                   duplicated main, a page with no h1, skipped heading levels, content
                   outside all landmarks, and two landmarks of the same type without
-                  distinct names. Run them and fix what they flag. What they cannot
+                  distinct names. Most of these are reported as best practices, not
+                  WCAG failures, but they are worth fixing. What the tools cannot
                   judge is whether the structure is <em>right</em>: whether your h1
                   actually describes the page, whether a landmark&rsquo;s name is
                   meaningful, whether the region you marked as main is really the
@@ -1101,12 +1136,10 @@ export default function LandmarksPageStructureGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Page Structure Mistakes &amp; How to Fix Them
               </h2>
@@ -1142,12 +1175,10 @@ export default function LandmarksPageStructureGuidePage() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The Page Structure Checklist
@@ -1205,23 +1236,21 @@ export default function LandmarksPageStructureGuidePage() {
                   screen reader and match what a sighted user sees.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Structure First, Then the Bypass
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Landmarks are the bypass for screen reader users; a visible skip
                   link is the bypass for sighted keyboard users. Build both on top of
                   a clean structure, and see exactly how structure satisfies Info and
                   Relationships.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/guides/skip-links">
                       Skip Links &amp; Bypass Blocks Guide
@@ -1235,16 +1264,14 @@ export default function LandmarksPageStructureGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1259,17 +1286,14 @@ export default function LandmarksPageStructureGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/landmarks-page-structure"
-                content="aria landmarks landmark roles html landmarks page structure semantic html accessibility accessible page structure landmark regions banner navigation main complementary contentinfo search form region role section vs region html5 sectioning elements header footer nav aside main aria-label aria-labelledby one main per page naming landmarks repeated navigation heading structure heading levels h1 skipped heading levels html5 document outline myth meaningful sequence reading order source order page title screen reader landmark navigation nvda jaws voiceover rotor bypass blocks skip links info and relationships 1.3.1 1.3.2 2.4.1 2.4.2 2.4.6 2.4.10 4.1.2"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/landmarks-page-structure"
+              content="aria landmarks landmark roles html landmarks page structure semantic html accessibility accessible page structure landmark regions banner navigation main complementary contentinfo search form region role section vs region html5 sectioning elements header footer nav aside main aria-label aria-labelledby one main per page naming landmarks repeated navigation heading structure heading levels h1 skipped heading levels html5 document outline myth meaningful sequence reading order source order page title screen reader landmark navigation nvda jaws voiceover rotor bypass blocks skip links info and relationships 1.3.1 1.3.2 2.4.1 2.4.2 2.4.6 2.4.10 4.1.2"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

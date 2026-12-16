@@ -1,5 +1,7 @@
 import Link from "next/link"
 import { GuideShell, GuideTable, GuideCode, guideMetadata } from "@/components/guides/guide-shell"
+import type { GuideGlance } from "@/components/guides/guide-page"
+import { AriaLabelDemo } from "@/components/guides/demos/aria-label-demo"
 import type { FaqItem } from "@/components/seo/faq-section"
 
 // Search Console, Nov 2026: "aria label", "aria-label", "aria labels", "aria-labelledby",
@@ -47,17 +49,17 @@ const faqs: FaqItem[] = [
   {
     question: "Should I use aria-label or title?",
     answer:
-      "Use visible text first, then aria-labelledby, then aria-label. The title attribute is the last fallback in name computation, shows only on mouse hover, never appears for keyboard or touch users, and is read inconsistently. Do not rely on title for anything people need.",
+      "Use visible text first, then aria-labelledby, then aria-label. The title attribute is the last fallback in name computation, shows on mouse hover, does not appear for touch users or, in most browsers, keyboard users, and is read inconsistently. Do not rely on title for anything people need.",
   },
   {
     question: "Does aria-label override the text inside a button or link?",
     answer:
-      "Yes. aria-label replaces the name a button or link would otherwise get from its content. That is why aria-label=\"Close\" on a button that visibly says \"Cancel\" is a WCAG 2.5.3 Label in Name failure: a voice-control user who says \"click Cancel\" cannot activate it. Keep the visible words in the accessible name, ideally at the start.",
+      "Yes. aria-label replaces the name a button or link would otherwise get from its content. That is why aria-label=\"Close\" on a button that visibly says \"Cancel\" is a WCAG 2.5.3 Label in Name failure: a voice-control user who says \"click Cancel\" may not be able to activate it. Keep the visible words in the accessible name, ideally at the start.",
   },
   {
     question: "How do I add aria-label in Angular?",
     answer:
-      "Use attribute binding for dynamic values: [attr.aria-label]=\"label\". A static value needs no binding: aria-label=\"Close dialog\". For aria-labelledby and aria-describedby, bind the ID the same way: [attr.aria-labelledby]=\"titleId\".",
+      "Use attribute binding for dynamic values: [attr.aria-label]=\"label\". Since Angular 20.2 you can also drop the prefix and write [aria-label]=\"label\". A static value needs no binding: aria-label=\"Close dialog\". For aria-labelledby and aria-describedby, bind the ID the same way: [attr.aria-labelledby]=\"titleId\".",
   },
   {
     question: "Is aria-describedby read automatically?",
@@ -68,6 +70,7 @@ const faqs: FaqItem[] = [
 
 const sections = [
   { id: "short-answer", title: "The short answer" },
+  { id: "try-it", title: "Try it: live demo" },
   { id: "name-order", title: "How browsers pick the name" },
   { id: "aria-label", title: "aria-label" },
   { id: "aria-labelledby", title: "aria-labelledby" },
@@ -77,6 +80,31 @@ const sections = [
   { id: "frameworks", title: "React, Angular and Vue" },
   { id: "testing", title: "How to test it" },
 ]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "Which one to reach for",
+      items: [
+        <>Visible text already on the page: <code>aria-labelledby</code></>,
+        <>An icon and no words: <code>aria-label</code></>,
+        <>A hint, a format or an error: <code>aria-describedby</code></>,
+        "A form field, an image or a button with text: native HTML, no ARIA",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Keeping the visible words inside the accessible name",
+        "Giving the element a role that can carry a name",
+        "Checking that every referenced ID exists and is unique",
+        "Keeping essential information out of descriptions",
+      ],
+    },
+  ],
+}
 
 export default function AriaLabelGuidePage() {
   return (
@@ -89,6 +117,8 @@ export default function AriaLabelGuidePage() {
       description={description}
       datePublished={datePublished}
       sections={sections}
+      glance={glance}
+      demo
       faqs={faqs}
       relatedContent="aria-label aria-labelledby aria-describedby accessible name name role value 4.1.2 label in name 2.5.3 using aria screen reader testing accessible name previewer forms labels"
       intro={
@@ -136,6 +166,11 @@ export default function AriaLabelGuidePage() {
         image, or real text inside a button names the element without ARIA and works everywhere. The first rule of
         ARIA is not to use it when HTML already does the job.
       </p>
+
+      {/* Live demo */}
+      <div id="live-demo" className="not-prose my-12">
+        <AriaLabelDemo />
+      </div>
 
       <h2 id="name-order">How browsers pick the name</h2>
       <p>
@@ -187,7 +222,8 @@ export default function AriaLabelGuidePage() {
         The referenced text is used even if that element is hidden with <code>hidden</code> or{" "}
         <code>display:none</code>, which is handy for a label you do not want to show. Two limits: it is not followed
         more than one step (an element referenced by <code>aria-labelledby</code> does not contribute its own{" "}
-        <code>aria-labelledby</code>), and every ID must exist, or that part of the name is silently dropped.
+        <code>aria-labelledby</code>), and every ID must exist. A missing one is silently dropped, and if none of them exists the browser falls
+        back to the next source in the list above.
       </p>
 
       <h2 id="aria-describedby">aria-describedby</h2>
@@ -236,8 +272,9 @@ export default function AriaLabelGuidePage() {
           <code>aria-label</code> uses only the <code>aria-label</code>. Remove one.
         </li>
         <li>
-          <strong>Broken ID references.</strong> Generated or duplicated IDs (common in components rendered twice) leave
-          the name empty. Check that every referenced ID is unique and present.
+          <strong>Broken ID references.</strong> Generated or duplicated IDs (common in components rendered twice) go wrong
+          quietly. A missing ID is ignored, so the name comes from the next source, or is empty if there is none. A
+          duplicated ID uses the first match, which may be the wrong text. Check that every referenced ID is unique and present.
         </li>
         <li>
           <strong>Redundant role words.</strong> <code>aria-label=&quot;Menu button&quot;</code> is announced as &ldquo;Menu
@@ -256,12 +293,14 @@ export default function AriaLabelGuidePage() {
   <XIcon aria-hidden="true" />
 </button>
 
-// Generate stable IDs for aria-labelledby and aria-describedby
-const hintId = useId()
-<input aria-describedby={hintId} />
-<p id={hintId}>At least 12 characters.</p>`}</GuideCode>
+// Generate stable IDs for label, aria-labelledby and aria-describedby
+const id = useId()
+<label htmlFor={id}>Password</label>
+<input id={id} type="password" aria-describedby={\`\${id}-hint\`} />
+<p id={\`\${id}-hint\`}>At least 12 characters.</p>`}</GuideCode>
       <p>
-        <strong>Angular</strong> needs attribute binding for dynamic values:
+        <strong>Angular</strong> uses attribute binding for dynamic values (from version 20.2 the <code>attr.</code>{" "}
+        prefix is optional for ARIA attributes):
       </p>
       <GuideCode label="Angular example">{`<button type="button" [attr.aria-label]="closeLabel">
   <mat-icon aria-hidden="true">close</mat-icon>
@@ -284,8 +323,10 @@ const hintId = useId()
           Accessibility panel) and read the computed name and description.
         </li>
         <li>
-          Run an automated check. axe and Lighthouse flag empty names, broken ID references and prohibited{" "}
-          <code>aria-label</code> use.
+          Run an automated check. axe and Lighthouse flag controls with empty names. axe lists a broken{" "}
+          <code>aria-labelledby</code> or <code>aria-describedby</code> reference under &ldquo;needs review&rdquo;, and
+          does the same for a prohibited <code>aria-label</code> unless the element is empty, which it reports as a
+          violation. Lighthouse scores only violations, so open axe itself to see the rest.
         </li>
         <li>
           Listen with a screen reader. Tab through with NVDA or VoiceOver and confirm each control is announced the way
@@ -293,8 +334,7 @@ const hintId = useId()
           covers the commands.
         </li>
         <li>
-          Try voice control. Say the visible label (&ldquo;click Search&rdquo;) in Voice Control or Dragon. If nothing
-          happens, the name does not contain the label.
+          Try voice control. Say the visible label (&ldquo;click Search&rdquo;) in Voice Control or Dragon. If nothing happens, the name probably does not contain the label.
         </li>
       </ol>
     </GuideShell>

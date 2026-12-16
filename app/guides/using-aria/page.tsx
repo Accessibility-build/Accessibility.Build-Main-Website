@@ -5,16 +5,17 @@ import {
   FAQStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ShieldCheck, ListChecks } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { UsingAriaDemo } from "@/components/guides/demos/using-aria-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "How to Use ARIA: Roles, States & Properties (The Right Way)"
 const pageDescription =
-  "Learn to use ARIA correctly instead of making things worse. The five rules of ARIA, when native HTML is the better choice, roles versus states versus properties, accessible names (aria-label vs aria-labelledby vs aria-describedby), landmark roles, the aria-hidden traps that break keyboard users, live regions, and the most common ARIA mistakes from real-world data, all mapped to WCAG 2.2 with copy-ready code."
+  "Learn to use ARIA correctly instead of making things worse. The five rules of ARIA, when native HTML is the better choice, roles versus states versus properties, accessible names (aria-label vs aria-labelledby vs aria-describedby), landmark roles, the aria-hidden traps that break keyboard users, live regions, and common ARIA mistakes, all mapped to WCAG 2.2 with copy-ready code."
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -90,12 +91,12 @@ const faqs = [
   {
     question: "Why do pages that use ARIA have more accessibility errors?",
     answer:
-      "The WebAIM Million analysis of the top one million home pages found that pages using ARIA averaged about 59 detected errors each, compared with about 42 on pages with no ARIA, roughly 40 percent more. That association is partly because ARIA-heavy pages tend to be more complex, but it also reflects a real pattern: ARIA is frequently applied incorrectly. A broken aria-labelledby reference, an aria-hidden on a focusable control, or a role that contradicts the element it sits on all create new failures that would not exist without the ARIA. The lesson is not to avoid ARIA, which is essential for custom widgets, but to treat every attribute as a promise your markup and JavaScript must keep. Used with discipline, ARIA is indispensable; sprinkled on for reassurance, it is a liability.",
+      "The 2026 WebAIM Million analysis of the top one million home pages found that pages using ARIA averaged about 59 detected errors each, compared with 42 on pages with no ARIA, roughly 40 percent more. That is an association, not proof that ARIA caused the errors: WebAIM points out that pages with more ARIA were also more complex. But ARIA is often applied incorrectly. In the same data, 22 percent of ARIA menus introduced barriers because the markup or interactions they need were missing. An aria-hidden on a focusable control, or a role that contradicts the element it sits on, creates a failure that would not exist without the ARIA. The lesson is not to avoid ARIA, which is essential for custom widgets, but to treat every attribute as a promise your markup and JavaScript must keep. Used with discipline, ARIA is indispensable; sprinkled on for reassurance, it is a liability.",
   },
   {
     question: "What are the five rules of ARIA?",
     answer:
-      "The W3C Using ARIA document sets out five rules. One: if a native HTML element or attribute already has the semantics and behavior you need, use it instead of recreating it with ARIA. Two: do not change native semantics unless you really have to, so do not put role=\"tab\" on a heading. Three: all interactive ARIA controls must be usable with the keyboard. Four: do not put role=\"presentation\" or aria-hidden=\"true\" on a focusable element, because that creates a control a keyboard user can reach but a screen reader cannot announce. Five: every interactive element must have an accessible name. If you follow only these five rules, you will avoid the large majority of ARIA mistakes.",
+      "They come from the W3C Using ARIA document. W3C stopped maintaining it in February 2026 and now points to the ARIA Authoring Practices Guide, but the five rules still hold. One: if a native HTML element or attribute already has the semantics and behavior you need, use it instead of recreating it with ARIA. Two: do not change native semantics unless you really have to, so do not put role=\"tab\" on a heading. Three: all interactive ARIA controls must be usable with the keyboard. Four: do not put role=\"presentation\" or aria-hidden=\"true\" on a focusable element, because aria-hidden can leave a control that a keyboard user reaches and a screen reader does not announce, and browsers ignore role=\"presentation\" on anything focusable. Five: every interactive element must have an accessible name. If you follow only these five rules, you will avoid the large majority of ARIA mistakes.",
   },
   {
     question: "When should I not use ARIA?",
@@ -105,12 +106,12 @@ const faqs = [
   {
     question: "What is the difference between aria-label, aria-labelledby, and aria-describedby?",
     answer:
-      "All three influence what a screen reader says, but they play different roles. aria-labelledby sets the accessible name by pointing at the id of visible text already on the page, and it wins over every other naming source. aria-label sets the accessible name from a string you write in the attribute, and it is for controls that have no visible text, such as an icon-only button. aria-describedby does not set the name at all; it adds an extra description, announced after the name, and is meant for hints, formatting instructions, or error messages. A good rule: prefer visible text referenced by aria-labelledby, use aria-label only when there is no visible text, and use aria-describedby for the supporting detail. Note also that aria-label and aria-labelledby are ignored on generic elements such as a plain div or span that has no interactive or landmark role.",
+      "All three influence what a screen reader says, but they play different roles. aria-labelledby sets the accessible name by pointing at the id of visible text already on the page, and it wins over every other naming source. aria-label sets the accessible name from a string you write in the attribute, and it is for controls that have no visible text, such as an icon-only button. aria-describedby does not set the name at all; it adds an extra description, announced after the name, and is meant for hints, formatting instructions, or error messages. A good rule: prefer visible text referenced by aria-labelledby, use aria-label only when there is no visible text, and use aria-describedby for the supporting detail. Note also that ARIA prohibits naming a generic element such as a plain div or span with no role, so a label there may be ignored or read inconsistently.",
   },
   {
     question: "Does aria-hidden remove an element from the keyboard tab order?",
     answer:
-      "No, and this is one of the most damaging ARIA mistakes. aria-hidden=\"true\" removes an element and everything inside it from the accessibility tree, so a screen reader will not announce it, but it does nothing to the visual display or the keyboard tab order. If you put aria-hidden on a link, a button, or any container that holds focusable controls, a keyboard user can still Tab onto those controls, but the screen reader stays silent, so a blind keyboard user lands on a control that seemingly does not exist. Never place aria-hidden on a focusable element or on an ancestor of one. If you genuinely need to hide interactive content, remove it from the tab order too, using the hidden attribute, display:none, or the inert attribute, all of which hide it from sight, from the accessibility tree, and from focus at once.",
+      "No, and this is one of the most damaging ARIA mistakes. aria-hidden=\"true\" removes an element and everything inside it from the accessibility tree, so a screen reader will not announce it, but it does nothing to the visual display or the keyboard tab order. If you put aria-hidden on a link, a button, or any container that holds focusable controls, a keyboard user can still Tab onto those controls, but the screen reader may stay silent, so a blind keyboard user can land on a control that seemingly does not exist. ARIA asks browsers to expose a hidden element while it has focus, and Chrome does, but that softens the problem rather than fixing it. Never place aria-hidden on a focusable element or on an ancestor of one. If you genuinely need to hide interactive content, remove it from the tab order too. The hidden attribute and display:none hide it from sight, from the accessibility tree, and from focus at once. The inert attribute leaves it visible but takes it out of the accessibility tree and out of focus.",
   },
   {
     question: "Do I still need semantic HTML if I use ARIA?",
@@ -120,7 +121,7 @@ const faqs = [
   {
     question: "Will automated tools catch my ARIA mistakes?",
     answer:
-      "They catch some, but not the most important ones. Scanners such as axe and WAVE reliably flag ARIA that is invalid or broken: misspelled attributes, non-existent role values, aria-labelledby or aria-describedby pointing at ids that do not exist, required parent or child roles that are missing, and aria-hidden on a focusable element. What they cannot judge is ARIA that is valid but wrong: a role=\"button\" on something that should be a link, an aria-label that contradicts the visible text, or a state such as aria-expanded that your JavaScript never updates. Those only surface when a person tests the page with a keyboard and a screen reader and inspects the accessibility tree in the browser developer tools. Automated testing is a first pass for ARIA, never the last word.",
+      "They catch some, but not the most important ones. axe flags ARIA that is invalid: misspelled attributes, non-existent role values, required parent or child roles that are missing, and aria-hidden on a focusable element. An aria-labelledby or aria-describedby that points at a missing id is an error in WAVE but only a needs-review item in axe, so read that list too. What scanners do not judge, with their default rules, is ARIA that is valid but wrong: a role=\"button\" on something that should be a link, an aria-label that contradicts the visible text, or a state such as aria-expanded that your JavaScript never updates. Those only surface when a person tests the page with a keyboard and a screen reader and inspects the accessibility tree in the browser developer tools. Automated testing is a first pass for ARIA, never the last word.",
   },
 ]
 
@@ -132,17 +133,17 @@ const antiPatterns = [
   },
   {
     bad: "aria-hidden=\"true\" on a focusable element or its container.",
-    why: "The element stays in the tab order but vanishes from the accessibility tree, so a keyboard user reaches a control the screen reader never announces (rule 4).",
+    why: "The element stays in the tab order but is removed from the accessibility tree, so a keyboard user can reach a control the screen reader does not announce, or announces only while it has focus (rule 4).",
     fix: "Remove interactive content from focus too. Use the hidden attribute, display:none, or the inert attribute; reserve aria-hidden for decorative, non-focusable content.",
   },
   {
     bad: "aria-labelledby or aria-describedby pointing at an id that does not exist.",
-    why: "A broken reference produces no name or description at all, so the control is left unnamed. This is one of the most common detected ARIA errors in the wild.",
+    why: "The browser ignores the broken reference and tries the next source of a name. When there is none, as on an icon-only button, the control is left unnamed. A broken description is lost with no fallback.",
     fix: "Confirm every referenced id is present and unique in the DOM, and keep the reference in sync when content is conditionally rendered.",
   },
   {
     bad: "aria-label on a plain div, span, or other element with no role.",
-    why: "Generic elements without an interactive or landmark role do not take an accessible name, so the label is silently ignored and the content is lost.",
+    why: "ARIA prohibits naming generic elements. Some screen readers ignore the label and others read it inconsistently, so anything said only there can be lost.",
     fix: "Put the label on a real interactive element or landmark, or give the element the appropriate role first, then name it.",
   },
   {
@@ -162,6 +163,48 @@ const antiPatterns = [
   },
 ]
 
+const tocEntries: GuideTocEntry[] = [
+  { id: "the-evidence-hook-what-aria", label: "ARIA changes semantics only" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "the-five-rules-of-aria", label: "1. The five rules of ARIA" },
+  { id: "roles-states-and-properties", label: "2. Roles, states, and properties" },
+  { id: "accessible-names", label: "3. Accessible names" },
+  { id: "landmark-roles", label: "4. Landmark roles" },
+  { id: "aria-hidden-and-the-traps", label: "5. aria-hidden and its traps" },
+  { id: "live-regions", label: "6. Live regions" },
+  { id: "when-to-reach-for-a", label: "7. The component patterns" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What ARIA does",
+      items: [
+        "Tells assistive technology the role, name and state of a control",
+        "Describes widgets HTML has no element for, such as tabs and trees",
+        "Announces a change without moving focus, through a live region",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Checking for a native element first",
+        "Focus, and what Enter and Space do",
+        "Updating each state in the code that changes the visual",
+        "A name that contains the visible label",
+        <>Keeping <code>aria-hidden</code> off anything focusable</>,
+      ],
+    },
+  ],
+}
+
 export default function UsingAriaGuidePage() {
   return (
     <>
@@ -172,7 +215,7 @@ export default function UsingAriaGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -208,37 +251,32 @@ export default function UsingAriaGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                How to Use ARIA: Roles, States &amp; Properties
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                ARIA is the most misused tool in accessibility. It does exactly
-                one thing, adjust what a screen reader announces, and it adds no
-                behavior of its own, so a wrong attribute makes your interface
-                lie to assistive technology. This guide teaches the discipline
-                that makes you the exception: the five rules of ARIA, when native
-                HTML wins, how roles, states, and properties really work,
-                accessible names, landmarks, the aria-hidden traps, and the
-                mistakes that show up most in the wild. Mapped to WCAG 2.2, with
-                copy-ready code.
-              </p>
-              <PageByline route="/guides/using-aria" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/using-aria"
+            badge="Implementation Guide"
+            title={<>How to Use ARIA: Roles, States &amp; Properties</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            ARIA is the most misused tool in accessibility. It does exactly
+            one thing, adjust what a screen reader announces, and it adds no
+            behavior of its own, so a wrong attribute makes your interface
+            lie to assistive technology. This guide teaches the discipline
+            that makes you the exception: the five rules of ARIA, when native
+            HTML wins, how roles, states, and properties really work,
+            accessible names, landmarks, the aria-hidden traps, and the
+            mistakes to check for first. Mapped to WCAG 2.2, with
+            copy-ready code.
+          </GuideHero>
 
-          {/* The evidence hook / what ARIA is */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* The evidence hook / what ARIA is */}
+            <GuideSection id="the-evidence-hook-what-aria">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 ARIA Changes Semantics, Nothing Else
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   ARIA (Accessible Rich Internet Applications) is a set of
                   attributes, <strong className="text-slate-900 dark:text-white">roles</strong>,{" "}
@@ -284,9 +322,10 @@ export default function UsingAriaGuidePage() {
                     </strong>{" "}
                     each, versus{" "}
                     <strong className="text-slate-900 dark:text-white">42</strong>{" "}
-                    on pages with no ARIA, about 40 percent more. Some of that gap
-                    is greater page complexity, but a large part is ARIA applied
-                    incorrectly. The takeaway is not to avoid ARIA, it is essential
+                    on pages with no ARIA, about 40 percent more. That is an association, not proof:
+                    WebAIM notes that pages with more ARIA were also more
+                    complex. Misapplied ARIA is still common, and 22% of the
+                    ARIA menus in the same data introduced barriers. The takeaway is not to avoid ARIA, it is essential
                     for custom widgets, but to treat every attribute as a promise
                     your markup and JavaScript have to keep. That discipline is
                     what this guide is about.
@@ -304,12 +343,15 @@ export default function UsingAriaGuidePage() {
                   <em>no ARIA is better than bad ARIA</em>.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <UsingAriaDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Which WCAG Criteria ARIA Serves
@@ -439,20 +481,23 @@ export default function UsingAriaGuidePage() {
                 </Link>{" "}
                 is the companion to this guide.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. The five rules of ARIA */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. The five rules of ARIA */}
+            <GuideSection id="the-five-rules-of-aria">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 1. The Five Rules of ARIA
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The W3C{" "}
                   <em>Using ARIA</em> document distills correct usage into five
-                  rules. Internalize them and you will avoid the large majority of
+                  rules. W3C stopped maintaining it in February 2026 and points
+                  to the{" "}
+                  <a href="https://www.w3.org/WAI/ARIA/apg/" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    ARIA Authoring Practices Guide
+                  </a>{" "}
+                  instead, but the rules still hold. Internalize them and you will avoid the large majority of
                   the mistakes in this guide before you write a single attribute.
                 </p>
                 <ol className="text-muted-foreground leading-relaxed mb-4 list-decimal pl-6 space-y-3">
@@ -472,9 +517,12 @@ export default function UsingAriaGuidePage() {
                       Do not change native semantics unless you must.
                     </strong>{" "}
                     Do not put <code>role=&quot;tab&quot;</code> on an{" "}
-                    <code>&lt;h2&gt;</code>. If you need a heading to also be a tab,
-                    nest the semantics (<code>&lt;h2&gt;&lt;button role=&quot;tab&quot;&gt;...&lt;/button&gt;&lt;/h2&gt;</code>)
-                    rather than overwriting the heading.
+                    <code>&lt;h2&gt;</code>. If you need a heading that is also a control, nest the
+                    semantics, as an accordion does
+                    (<code>&lt;h2&gt;&lt;button aria-expanded=&quot;false&quot;&gt;...&lt;/button&gt;&lt;/h2&gt;</code>),
+                    rather than overwriting the heading. A tab cannot be both: it
+                    has to belong directly to its tablist, and anything inside it
+                    is presentational.
                   </li>
                   <li>
                     <strong className="text-slate-900 dark:text-white">
@@ -482,7 +530,8 @@ export default function UsingAriaGuidePage() {
                     </strong>{" "}
                     If you build a <code>role=&quot;slider&quot;</code> or{" "}
                     <code>role=&quot;menuitem&quot;</code>, it has to respond to the
-                    expected keys and be reachable in the tab order. See the{" "}
+                    expected keys and be reachable by them, either in the tab
+                    order or with the arrow keys from its group. See the{" "}
                     <Link href="/guides/keyboard-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                       keyboard accessibility
                     </Link>{" "}
@@ -497,36 +546,36 @@ export default function UsingAriaGuidePage() {
                       Do not use role=&quot;presentation&quot; or
                       aria-hidden=&quot;true&quot; on a focusable element.
                     </strong>{" "}
-                    Doing so creates a control a keyboard user can land on but a
-                    screen reader will not announce. This is covered in depth in
-                    section 5.
+                    With <code>aria-hidden</code>, a keyboard user can land on a
+                    control that a screen reader does not announce. Browsers
+                    ignore <code>role=&quot;presentation&quot;</code>{" "}on anything
+                    focusable, so it does not even do what its author wanted. This
+                    is covered in depth in section 5.
                   </li>
                   <li>
                     <strong className="text-slate-900 dark:text-white">
                       Every interactive element must have an accessible name.
                     </strong>{" "}
-                    A control with an empty name is announced only by its role
+                    A control with an empty name is typically announced only by its role
                     (&ldquo;button,&rdquo; &ldquo;edit&rdquo;), which tells the user
                     nothing about what it does. Section 3 is all about names.
                   </li>
                 </ol>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Rules one and two are about restraint, rules three and five are
-                  obligations you take on the moment you add a widget role, and
-                  rule four is the single most common serious bug. The rest of this
+                  obligations you take on the moment you add a widget role, and rule four
+                  guards against one of the most damaging bugs. The rest of this
                   guide is these five rules in practice.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Roles, states, and properties */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Roles, states, and properties */}
+            <GuideSection id="roles-states-and-properties">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 2. Roles, States, and Properties
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   ARIA comes in three parts, and knowing which is which tells you
                   how to maintain each one.
@@ -588,7 +637,7 @@ export default function UsingAriaGuidePage() {
                 </p>
                 <div className="not-prose rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 p-5 my-6">
                   <p className="text-sm font-semibold text-amber-900 dark:text-amber-200 mb-2">
-                    A role overrides every native semantic on the element
+                    A role replaces the element&rsquo;s native role
                   </p>
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     This is the sharpest edge of ARIA. When you add a role, the
@@ -604,8 +653,8 @@ export default function UsingAriaGuidePage() {
                   </p>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Here is a state kept in sync, the way rule three of section 2
-                  demands. The visual change and the ARIA change happen together, in
+                  Here is a state kept in sync, as the entry on states above asks.
+                  The visual change and the ARIA change happen together, in
                   one place:
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
@@ -626,16 +675,14 @@ export default function UsingAriaGuidePage() {
 </script>`}</code></pre>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. Accessible names */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. Accessible names */}
+            <GuideSection id="accessible-names">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 3. Accessible Names: aria-label vs aria-labelledby vs aria-describedby
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The <strong className="text-slate-900 dark:text-white">accessible name</strong>{" "}
                   is the string a screen reader announces to identify a control, and
@@ -644,12 +691,12 @@ export default function UsingAriaGuidePage() {
                     accessible name computation
                   </strong>
                   , which checks sources in a fixed priority order and uses the
-                  first one it finds:
+                  first one that produces any text:
                 </p>
                 <ol className="text-muted-foreground leading-relaxed mb-4 list-decimal pl-6 space-y-1">
                   <li>
                     <code>aria-labelledby</code> (references the id of visible text;
-                    wins over everything)
+                    wins over everything, unless no referenced id exists)
                   </li>
                   <li>
                     <code>aria-label</code> (a string you write in the attribute)
@@ -693,7 +740,7 @@ export default function UsingAriaGuidePage() {
                       aria-describedby
                     </strong>{" "}
                     does <em>not</em> set the name. It adds an extra description,
-                    announced after the name following a short pause, and it is for
+                    typically announced after the name and role, and it is for
                     hints, format requirements, and error messages, not for
                     identifying the control.
                   </li>
@@ -721,11 +768,12 @@ export default function UsingAriaGuidePage() {
                     <strong className="text-slate-900 dark:text-white">
                       Generic elements do not take a name.
                     </strong>{" "}
-                    <code>aria-label</code> and <code>aria-labelledby</code> are
-                    ignored on a plain <code>&lt;div&gt;</code> or{" "}
-                    <code>&lt;span&gt;</code> that has no interactive or landmark
-                    role. The label simply disappears. Put it on a real control, or
-                    give the element a role first.
+                    ARIA prohibits <code>aria-label</code> and{" "}
+                    <code>aria-labelledby</code> on a plain{" "}
+                    <code>&lt;div&gt;</code> or <code>&lt;span&gt;</code> with no
+                    role. Some browsers pass the label on anyway and some screen
+                    readers ignore it, so you cannot count on it being heard. Put
+                    it on a real control, or give the element a role first.
                   </p>
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     <strong className="text-slate-900 dark:text-white">
@@ -736,7 +784,7 @@ export default function UsingAriaGuidePage() {
                     </Link>{" "}
                     means a button that visually reads &ldquo;Send&rdquo; must not
                     have <code>aria-label=&quot;Submit&quot;</code>: a speech-input
-                    user who says &ldquo;click Send&rdquo; would find nothing to
+                    user who says &ldquo;click Send&rdquo; may find nothing to
                     click. Match the accessible name to the visible words.
                   </p>
                 </div>
@@ -749,16 +797,14 @@ export default function UsingAriaGuidePage() {
                   workflow.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Landmark roles */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Landmark roles */}
+            <GuideSection id="landmark-roles">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 4. Landmark Roles: Structure You Mostly Get for Free
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Landmarks let screen reader users jump straight to the major
                   regions of a page, the navigation, the main content, the footer,
@@ -792,7 +838,7 @@ export default function UsingAriaGuidePage() {
                         <td className="px-4 py-3"><code>main</code></td>
                       </tr>
                       <tr>
-                        <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white"><code>&lt;aside&gt;</code></th>
+                        <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white"><code>&lt;aside&gt;</code> (top level, or with a name)</th>
                         <td className="px-4 py-3"><code>complementary</code></td>
                       </tr>
                       <tr>
@@ -876,19 +922,17 @@ export default function UsingAriaGuidePage() {
                   . Landmarks and a skip link are complementary, not alternatives.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. aria-hidden and the traps */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. aria-hidden and the traps */}
+            <GuideSection id="aria-hidden-and-the-traps">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 5. aria-hidden and How to Hide Things Correctly
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Rule four of ARIA gets its own section because breaking it is the
-                  most common serious ARIA bug on the web.{" "}
+                  Rule four of ARIA gets its own section because breaking it can
+                  leave someone on a control they cannot identify.{" "}
                   <code>aria-hidden=&quot;true&quot;</code> removes an element{" "}
                   <em>and its entire subtree</em> from the accessibility tree, so a
                   screen reader will not announce it.{" "}
@@ -901,9 +945,12 @@ export default function UsingAriaGuidePage() {
                   So if you place <code>aria-hidden=&quot;true&quot;</code>{" "}on a link,
                   a button, or any container that holds focusable controls, a
                   keyboard user can still Tab onto those controls, but the screen
-                  reader stays completely silent. A blind keyboard user lands on
+                  reader may stay completely silent. A blind keyboard user lands on
                   &ldquo;nothing,&rdquo; loses their place, and cannot tell what the
-                  control does. Never put <code>aria-hidden</code> on a focusable
+                  control does. ARIA 1.2 asks browsers to expose a hidden element
+                  while it has focus, and Chrome does, but the control is still
+                  missing from browse mode and from lists of links and buttons.
+                  Never put <code>aria-hidden</code> on a focusable
                   element or on an ancestor of one. If interactive content must be
                   hidden, remove it from focus at the same time.
                 </p>
@@ -942,7 +989,7 @@ export default function UsingAriaGuidePage() {
                       <tr className="bg-amber-50/60 dark:bg-amber-950/20">
                         <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white"><code>aria-hidden=&quot;true&quot;</code></th>
                         <td className="px-4 py-3">Yes</td>
-                        <td className="px-4 py-3">No</td>
+                        <td className="px-4 py-3">No (some browsers expose it while focused)</td>
                         <td className="px-4 py-3 font-semibold text-amber-700 dark:text-amber-300">Yes (the trap)</td>
                       </tr>
                       <tr>
@@ -970,8 +1017,10 @@ export default function UsingAriaGuidePage() {
                   redundant or noisy to a screen reader, such as a decorative icon
                   sitting beside visible text, or the &ldquo;/&rdquo; separators in a
                   breadcrumb. Use <code>.sr-only</code> for the opposite case: text
-                  you want a screen reader to read but not display, like the hidden
-                  label on a skip link.
+                  you want a screen reader to read but not display, like the extra
+                  words that tell two &ldquo;Edit&rdquo; buttons apart. Anything
+                  focusable hidden this way, such as a skip link, must become
+                  visible when it takes focus.
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`<!-- Correct: decorative icon, not focusable, hidden from the screen reader -->
@@ -989,23 +1038,22 @@ export default function UsingAriaGuidePage() {
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   One related tool: <code>role=&quot;presentation&quot;</code> (and its
                   synonym <code>role=&quot;none&quot;</code>) strips only the{" "}
-                  <em>element&rsquo;s own</em> semantics while keeping its children
-                  in the tree, which is how you tell a screen reader to ignore a
+                  <em>element&rsquo;s own</em> semantics (and, on a table or a
+                  list, those of the rows, cells or items that depend on it) while
+                  keeping the content in the tree, which is how you tell a screen reader to ignore a
                   layout <code>&lt;table&gt;</code> without hiding its contents. That
                   is different from <code>aria-hidden</code>, which removes the whole
                   subtree.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Live regions */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Live regions */}
+            <GuideSection id="live-regions">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 6. Live Regions: Announcing Change Without Moving Focus
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   When something updates on the page without a full navigation, a
                   saved confirmation, a validation error, a search-result count, a
@@ -1051,9 +1099,11 @@ export default function UsingAriaGuidePage() {
                     the live region must already be in the DOM before you change its
                     text
                   </strong>
-                  . If you insert the region and its message at the same time, most
-                  screen readers treat it as initial content and stay silent. Render
-                  an empty region on load, then write into it.
+                  . If you insert the region and its message at the same time, a
+                  screen reader can treat it as initial content and stay silent.{" "}
+                  <code>role=&quot;alert&quot;</code> is the usual exception: most
+                  announce one that is added with its message. For everything else,
+                  render an empty region on load, then write into it.
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`<!-- Mounted empty on load; you set textContent later -->
@@ -1084,16 +1134,14 @@ export default function UsingAriaGuidePage() {
                   (announcing errors without double-speaking).
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. When to reach for a pattern guide (the hub) */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. When to reach for a pattern guide (the hub) */}
+            <GuideSection id="when-to-reach-for-a">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 7. Where ARIA Gets Hard: The Component Patterns
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   ARIA is easy for a single attribute and genuinely hard for a full
                   composite widget, where you have to combine roles, keep several
@@ -1148,16 +1196,14 @@ export default function UsingAriaGuidePage() {
                   hand-rolled widget.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 8. Testing Your ARIA
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   ARIA is uniquely easy to get wrong in ways that look fine, so it
                   needs a layered check.
@@ -1176,12 +1222,13 @@ export default function UsingAriaGuidePage() {
                     <strong className="text-slate-900 dark:text-white">
                       Run an automated scanner, but know its limits.
                     </strong>{" "}
-                    Tools like axe and WAVE reliably flag <em>invalid</em> ARIA:
-                    misspelled attributes, non-existent roles, broken{" "}
-                    <code>aria-labelledby</code> references, missing required
-                    children, and <code>aria-hidden</code> on a focusable element.
-                    They cannot flag ARIA that is valid but <em>wrong</em>, such as a
-                    role that misrepresents the control or a state your code never
+                    axe flags <em>invalid</em> ARIA: misspelled attributes,
+                    non-existent roles, missing required children, and{" "}
+                    <code>aria-hidden</code> on a focusable element. WAVE reports a
+                    broken <code>aria-labelledby</code> reference as an error, while
+                    axe lists it under needs review, so read that list too. Neither
+                    can flag ARIA that is valid but <em>wrong</em>, such as a role
+                    that misrepresents the control or a state your code never
                     updates. See{" "}
                     <Link href="/guides/automated-vs-manual-accessibility-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                       automated vs manual testing
@@ -1222,18 +1269,16 @@ export default function UsingAriaGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common ARIA Mistakes &amp; How to Fix Them
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                These are the ARIA errors that show up most often in real-world
-                audits and in the WebAIM Million data. Each one comes from a good
+                These are the ARIA errors to look for first in an audit. Each one
+                comes from a good
                 intention applied without the rule behind it.
               </p>
               <div tabIndex={0} role="region" aria-label="Common ARIA anti-patterns, why each one fails, and the fix" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
@@ -1261,12 +1306,10 @@ export default function UsingAriaGuidePage() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The ARIA Checklist
@@ -1328,21 +1371,19 @@ export default function UsingAriaGuidePage() {
                   reader.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Get the Semantics Right
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Start from the criterion ARIA exists to serve, then keep the
                   interactive reference open while you build.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/wcag/4-1-2">
                       WCAG 4.1.2 Name, Role, Value
@@ -1356,16 +1397,14 @@ export default function UsingAriaGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1380,20 +1419,17 @@ export default function UsingAriaGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/using-aria"
-                content="how to use aria wai-aria aria roles states properties five rules of aria when not to use aria no aria is better than bad aria aria-label aria-labelledby aria-describedby accessible name computation aria-hidden landmark roles banner navigation main complementary contentinfo aria live regions role status role alert 4.1.2 name role value 1.3.1 info and relationships 4.1.3 status messages 2.5.3 label in name semantic html accessibility tree screen reader"
-                title="Related Guides & References"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/using-aria"
+              content="how to use aria wai-aria aria roles states properties five rules of aria when not to use aria no aria is better than bad aria aria-label aria-labelledby aria-describedby accessible name computation aria-hidden landmark roles banner navigation main complementary contentinfo aria live regions role status role alert 4.1.2 name role value 1.3.1 info and relationships 4.1.3 status messages 2.5.3 label in name semantic html accessibility tree screen reader"
+              title="Related Guides & References"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

@@ -4,12 +4,12 @@ import Link from "next/link"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { FaqSection, type FaqItem } from "@/components/seo/faq-section"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, FileCheck, ListChecks, ShieldCheck } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const ROUTE = "/guides/accessible-word-documents"
 const TOOL = "/tools/word-powerpoint-accessibility-checker"
@@ -280,15 +280,40 @@ function CheckItem({ children }: { children: ReactNode }) {
   )
 }
 
-const toc = [
-  ["why", "Why Word accessibility matters"],
-  ["steps", "Step by step: make a Word document accessible"],
-  ["templates", "Start from an accessible template"],
-  ["checker", "Word's Check Accessibility, and what it misses"],
-  ["pdf", "Export to an accessible PDF"],
-  ["mistakes", "Common mistakes and how to fix them"],
-  ["checklist", "Word accessibility checklist"],
-  ["test", "Test the document with the free checker"],
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What an accessible document has",
+      items: [
+        "A title and a set language",
+        "Real heading styles and real lists",
+        "Alt text, and simple tables with header rows",
+        "Clear link text and enough contrast",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "What Word will not do for you",
+      items: [
+        "Judge whether alt text or link text makes sense",
+        "Notice a heading that is only bold text",
+        "Guarantee a tagged PDF: the export settings matter",
+      ],
+    },
+  ],
+}
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Why it matters" },
+  { id: "steps", label: "Step by step" },
+  { id: "templates", label: "Start from a template" },
+  { id: "checker", label: "What Word's checker misses" },
+  { id: "pdf", label: "Export to an accessible PDF" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "test", label: "Test with the free checker" },
+  { id: "sources", label: "Microsoft sources" },
 ]
 
 export default function AccessibleWordDocumentsGuidePage() {
@@ -300,7 +325,7 @@ export default function AccessibleWordDocumentsGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -328,54 +353,34 @@ export default function AccessibleWordDocumentsGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                How to Make a Word Document Accessible
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Most inaccessible PDFs, policies and reports start as Word documents, and nearly every problem is cheaper
-                to fix there. This guide walks through each step in Microsoft 365 for Windows and Mac, with the web
-                version where it differs: a title, the language, heading styles, real lists, alt text, simple tables,
-                clear links, contrast and layout. It ends with what Word&apos;s own checker misses, how to export a
-                tagged PDF, and a checklist you can print.
-              </p>
-              <PageByline route={ROUTE} variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route={ROUTE}
+            badge="Implementation Guide"
+            title="How to Make a Word Document Accessible"
+            checklistId="checklist"
+            glance={glance}
+          >
+            Most inaccessible PDFs, policies and reports start as Word documents, and nearly every problem is cheaper
+            to fix there. This guide walks through each step in Microsoft 365 for Windows and Mac, with the web
+            version where it differs: a title, the language, heading styles, real lists, alt text, simple tables,
+            clear links, contrast and layout. It ends with what Word&apos;s own checker misses, how to export a
+            tagged PDF, and a checklist you can print.
+          </GuideHero>
 
-          {/* Intro callout + contents */}
-          <section className="pb-4 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* Intro callout + contents */}
+            <GuideSection>
               <ToolCallout heading="Check your document as you go">
                 The free Word and PowerPoint Accessibility Checker opens a .docx file in your browser and lists
                 missing alt text, headings, table header rows, link text, language and more, with the fix for each.
                 The file is never uploaded.
               </ToolCallout>
-              <nav aria-label="On this page" className="rounded-lg border border-slate-200 dark:border-slate-800 p-5">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white mb-3">On this page</p>
-                <ol className="text-sm leading-relaxed list-decimal pl-5 space-y-1 text-muted-foreground">
-                  {toc.map(([id, label]) => (
-                    <li key={id}>
-                      <a href={`#${id}`} className={linkClass}>
-                        {label}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </nav>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Why */}
-          <section id="why" className="py-10 px-4 sm:px-6 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Why */}
+            <GuideSection id="why">
               <h2 className={h2Class}>Why Word Accessibility Matters</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   A Word document is not just text on a page. Under the surface it records which paragraphs are
                   headings, which are list items, which row of a table holds the column names and what each picture
@@ -468,12 +473,10 @@ export default function AccessibleWordDocumentsGuidePage() {
                   Each step below says which one it serves.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Steps */}
-          <section id="steps" className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Steps */}
+            <GuideSection id="steps">
               <h2 className={`${h2Class} flex items-center gap-3`}>
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 Step by Step: Make a Word Document Accessible
@@ -483,7 +486,7 @@ export default function AccessibleWordDocumentsGuidePage() {
                 the step says so. Older versions such as Word 2019 use slightly different names for a few commands;
                 those are noted too.
               </p>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 {/* 1 Title */}
                 <h3 className={h3Class}>1. Give the document a title</h3>
                 <p className={pClass}>
@@ -889,14 +892,12 @@ Normal, bold          Our services         <- not a heading`}
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Templates */}
-          <section id="templates" className="py-10 px-4 sm:px-6 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Templates */}
+            <GuideSection id="templates">
               <h2 className={h2Class}>Start From an Accessible Template</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   The cheapest accessible document is one built on a template that already does the right thing, so
                   authors get headings, lists and table styles by default instead of by memory.
@@ -925,14 +926,12 @@ Normal, bold          Our services         <- not a heading`}
                   real document built from it with the free checker before rolling it out.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checker */}
-          <section id="checker" className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checker */}
+            <GuideSection id="checker">
               <h2 className={h2Class}>Word&apos;s Check Accessibility, and What It Misses</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   Word has a built-in checker on every platform. Select{" "}
                   <MenuPath steps={["Review", "Check Accessibility"]} /> in Word for Windows, Mac or the web. If you do
@@ -1005,14 +1004,12 @@ Normal, bold          Our services         <- not a heading`}
                 sections, or whether the order makes sense when read aloud. That part needs a person, and the testing
                 section below shows a quick way to do it.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* PDF */}
-          <section id="pdf" className="py-10 px-4 sm:px-6 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* PDF */}
+            <GuideSection id="pdf">
               <h2 className={h2Class}>Export to an Accessible PDF</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   Many Word documents end up as PDFs. Word turns headings, lists, tables, alt text and the title into
                   PDF tags only if you export with tags switched on; printing to PDF throws them away. Microsoft&apos;s{" "}
@@ -1060,12 +1057,10 @@ Normal, bold          Our services         <- not a heading`}
                   for tags, reading order and PDF/UA.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Mistakes */}
-          <section id="mistakes" className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Mistakes */}
+            <GuideSection id="mistakes">
               <h2 className={h2Class}>Common Mistakes and How to Fix Them</h2>
               <div tabIndex={0} role="region" aria-label="Common Word accessibility mistakes, why they fail, and the fix" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300">
                 <table className="w-full text-sm text-left">
@@ -1090,12 +1085,10 @@ Normal, bold          Our services         <- not a heading`}
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section id="checklist" className="py-10 px-4 sm:px-6 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className={`${h2Class} flex items-center gap-3`}>
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 Word Accessibility Checklist
@@ -1155,19 +1148,17 @@ Normal, bold          Our services         <- not a heading`}
                   </ul>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Test */}
-          <section id="test" className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Test */}
+            <GuideSection id="test">
               <h2 className={h2Class}>Test the Document With the Free Checker</h2>
               <ToolCallout heading="Word and PowerPoint Accessibility Checker">
                 Drop in a .docx file to see errors, warnings and tips for each check, located by page and paragraph,
                 with the Microsoft 365 fix. Download the list as CSV or Excel to share it. Your file stays on your
                 device.
               </ToolCallout>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <ol className={olClass}>
                   <li>
                     <strong className={strongClass}>Save a .docx copy.</strong>{" "}The checker reads .docx files, the
@@ -1221,12 +1212,10 @@ Normal, bold          Our services         <- not a heading`}
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Sources */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Sources */}
+            <GuideSection id="sources">
               <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-4">Microsoft Sources Used</h2>
               <p className={pClass}>
                 Menu paths in this guide were checked against these Microsoft Support articles in October 2026.
@@ -1285,21 +1274,19 @@ Normal, bold          Our services         <- not a heading`}
                   </Ext>
                 </li>
               </ul>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Find the Problems Before Your Readers Do
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Check a Word document in your browser in seconds, fix what it finds in Microsoft 365, then export a
                   tagged PDF and check that too.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href={TOOL}>
                       Word and PowerPoint Checker
@@ -1311,27 +1298,22 @@ Normal, bold          Our services         <- not a heading`}
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* FAQ */}
+            <GuideSection>
               <FaqSection faqs={faqs} />
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/accessible-word-documents"
-                content="word document accessibility office docx heading styles alt text decorative tables header row link text contrast language document title pdf export tagged pdf accessible pdf powerpoint en 301 549 section 508 wcag2ict screen reader"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/accessible-word-documents"
+              content="word document accessibility office docx heading styles alt text decorative tables header row link text contrast language document title pdf export tagged pdf accessible pdf powerpoint en 301 549 section 508 wcag2ict screen reader"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

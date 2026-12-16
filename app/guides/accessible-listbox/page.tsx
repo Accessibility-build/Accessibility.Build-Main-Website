@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -24,9 +23,11 @@ import {
   Focus,
   Users,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { ListboxDemo } from "@/components/guides/demos/listbox-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Listbox Guide: role=listbox & Multi-Select"
 const pageDescription =
@@ -105,7 +106,7 @@ const faqs = [
   {
     question: "What is the difference between a listbox and a combobox?",
     answer:
-      "A listbox is the list of options itself; a combobox is a text input paired with a popup — and that popup is usually a listbox. The crucial difference is where keyboard focus lives. In a standalone listbox, DOM focus moves into the list and onto the options (or a roving tabindex does), so the arrow keys act directly on the list. In a combobox, focus must stay in the input so the user can keep typing, so the list cannot take real focus; instead the input uses aria-activedescendant to point at the active option while the caret never leaves the input. So a listbox can use either the roving-tabindex model or the aria-activedescendant model, whereas a combobox's popup is forced to use aria-activedescendant. If your control has a text field the user types into to filter, you want the combobox pattern; if it is a list they arrow through and select from directly, you want this listbox pattern.",
+      "A listbox is the list of options itself; a combobox is a text input paired with a popup — and that popup is usually a listbox. The crucial difference is where keyboard focus lives. In a standalone listbox, DOM focus moves into the list, usually onto the options themselves, so the arrow keys act directly on the list. In a combobox, focus must stay in the input so the user can keep typing, so the list cannot take real focus; instead the input uses aria-activedescendant to point at the active option while the caret never leaves the input. So a listbox can use either the roving-tabindex model or the aria-activedescendant model, whereas a combobox's popup is forced to use aria-activedescendant. If your control has a text field the user types into to filter, you want the combobox pattern; if it is a list they arrow through and select from directly, you want this listbox pattern.",
   },
   {
     question: "Should I use a listbox or a group of checkboxes or radio buttons?",
@@ -115,12 +116,12 @@ const faqs = [
   {
     question: "What is the difference between single-select and multi-select listboxes?",
     answer:
-      "In a single-select listbox exactly one option is selected at a time, and selection normally follows focus: as the user arrows from option to option, the newly focused option becomes the selected one, so aria-selected=\"true\" moves with the focus, much like a native select does when its list is open. In a multi-select listbox — marked with aria-multiselectable=\"true\" on the listbox — focus and selection are separate: arrowing moves focus without changing what is selected, and the user presses Space to toggle the selected state of the focused option, so several options can carry aria-selected=\"true\" at once. Because they behave so differently, decide up front which one you are building. A good rule: make selection follow focus only in single-select, and only when selecting an option has no expensive side effect; if choosing an option triggers something costly, require an explicit Enter or Space to commit instead.",
+      "In a single-select listbox no more than one option is selected at a time, and selection usually follows focus: as the user arrows from option to option, the newly focused option becomes the selected one, so aria-selected=\"true\" moves with the focus, much as it does in a native list box (<select size=\"5\">). In a multi-select listbox — marked with aria-multiselectable=\"true\" on the listbox — focus and selection are separate: arrowing moves focus without changing what is selected, and the user presses Space to toggle the selected state of the focused option, so several options can carry aria-selected=\"true\" at once. Because they behave so differently, decide up front which one you are building. A good rule: make selection follow focus only in single-select, and only when selecting an option has no expensive side effect; if choosing an option triggers something costly, require an explicit Enter or Space to commit instead.",
   },
   {
     question: "What keyboard interactions does an accessible listbox need?",
     answer:
-      "The listbox is one Tab stop. Once focus is inside, Down Arrow and Up Arrow move focus to the next and previous option, Home moves to the first option and End to the last, and typing a character (type-ahead) moves focus to the next option whose label starts with that character. In a single-select listbox, moving focus also moves the selection. In a multi-select listbox, Space toggles the selected state of the focused option, Shift+Down Arrow and Shift+Up Arrow extend a contiguous selection while moving focus, and Ctrl+A selects or clears all options. Tab and Shift+Tab move focus into and out of the whole listbox, never between its options. Every one of these must work with no pointer, or the listbox fails 2.1.1 Keyboard. The arrow keys stop at the first and last option — they do not wrap — and you must call preventDefault on the keys you handle so the page does not scroll underneath the list.",
+      "The listbox is one Tab stop. Once focus is inside, Down Arrow and Up Arrow move focus to the next and previous option, Home moves to the first option and End to the last, and typing a character (type-ahead) moves focus to the next option whose label starts with that character. In a single-select listbox, moving focus usually moves the selection too. In a multi-select listbox, Space toggles the selected state of the focused option, Shift+Down Arrow and Shift+Up Arrow extend a contiguous selection while moving focus, and Ctrl+A (Cmd+A on a Mac) selects or clears all options. Tab and Shift+Tab move focus into and out of the whole listbox, never between its options. If moving through the options or selecting one needs a pointer, the listbox fails 2.1.1 Keyboard; Home, End, type-ahead and the modifier shortcuts are recommendations of the ARIA pattern rather than WCAG requirements. The arrow keys stop at the first and last option — they do not wrap — and you must call preventDefault on the keys you handle so the page does not scroll underneath the list.",
   },
   {
     question: "Should a listbox use roving tabindex or aria-activedescendant?",
@@ -130,7 +131,7 @@ const faqs = [
   {
     question: "How do I mark options as selected and disabled?",
     answer:
-      "Selection is carried by aria-selected on each option — never by a CSS class or background colour alone. In a single-select listbox, put aria-selected=\"true\" on the one chosen option; the others need no aria-selected, or you can set it to \"false\". In a multi-select listbox, put aria-multiselectable=\"true\" on the listbox and give every selectable option an explicit aria-selected of \"true\" or \"false\" so a screen reader can announce the state of each. A disabled option carries aria-disabled=\"true\"; keep it in the arrow-key order so the user still learns it exists, but do not let it become selected. Whatever the visual design, pair the selected state with a non-colour cue — a checkmark, a filled checkbox, a bold outline — so the choice survives 1.4.1 Use of Color, and make sure the option's accessible name is its visible label so speech-input users can call it by the word they see.",
+      "Selection is carried by aria-selected on each option — never by a CSS class or background colour alone. In a single-select listbox, put aria-selected=\"true\" on the one chosen option and \"false\" on every other option that can be chosen. In a multi-select listbox, put aria-multiselectable=\"true\" on the listbox and give every selectable option an explicit aria-selected of \"true\" or \"false\" so a screen reader can announce the state of each. A disabled option carries aria-disabled=\"true\" and no aria-selected; keep it in the arrow-key order so the user still learns it exists, but do not let it become selected. Whatever the visual design, pair the selected state with a non-colour cue — a checkmark, a filled checkbox, a bold outline — so the choice survives 1.4.1 Use of Color, and make sure the option's accessible name is its visible label so speech-input users can call it by the word they see.",
   },
   {
     question: "How do I test a listbox for accessibility?",
@@ -143,7 +144,7 @@ const keyboardRows = [
   {
     key: "Down Arrow",
     action:
-      "Moves focus to the next option. In a single-select listbox, selection follows focus, so the newly focused option becomes the selected one. Stops at the last option — it does not wrap.",
+      "Moves focus to the next option. In a single-select listbox where selection follows focus, the newly focused option also becomes the selected one. Stops at the last option — it does not wrap.",
   },
   {
     key: "Up Arrow",
@@ -176,7 +177,7 @@ const keyboardRows = [
   {
     key: "Ctrl + A",
     action:
-      "Multi-select only (optional but expected): selects all options, or clears the selection if everything is already selected.",
+      "Multi-select only (optional but expected, and Cmd + A on a Mac): selects all options, or clears the selection if everything is already selected.",
   },
   {
     key: "Shift + Space",
@@ -186,7 +187,7 @@ const keyboardRows = [
   {
     key: "Tab / Shift + Tab",
     action:
-      "Moves focus into and out of the whole listbox. The listbox is a single Tab stop; Tab never moves between the options — the arrow keys do that.",
+      "Moves focus into and out of the whole listbox. Focus enters on the first selected option, or on the first option if nothing is selected. The listbox is a single Tab stop; Tab never moves between the options — the arrow keys do that.",
   },
 ]
 
@@ -201,13 +202,13 @@ const attributeRows = [
     element: "Each option",
     role: 'role="option"',
     attrs:
-      "One per choice. Carries aria-selected to say whether it is chosen, an aria-disabled when it cannot be selected, and — in the roving-tabindex model — the tabindex. Its accessible name should be its visible label.",
+      "One per choice. Carries aria-selected to say whether it is chosen, or aria-disabled when it cannot be, and in the roving-tabindex model the tabindex. Its accessible name should be its visible label.",
   },
   {
     element: "Selected state",
     role: "aria-selected",
     attrs:
-      "\"true\" on a chosen option, \"false\" on an unchosen one. Required on every selectable option in a multi-select listbox; on the single chosen option in a single-select one. This — not a colour — is what a screen reader announces.",
+      "\"true\" on a chosen option, \"false\" on an unchosen one. Give it to every option that can be selected, in single-select and multi-select alike, and leave it off options that cannot. This — not a colour — is what a screen reader announces.",
   },
   {
     element: "Multiple selection",
@@ -249,7 +250,7 @@ const antiPatterns = [
   },
   {
     bad: "Every option carries tabindex=\"0\".",
-    why: "The listbox stops being a single Tab stop, so a keyboard user must Tab through every option to get past it and the arrow-key model never engages — a 200-option list becomes 200 Tab stops (2.1.1, 2.4.3).",
+    why: "The listbox stops being a single Tab stop, so a keyboard user must Tab through every option to get past it: a 200-option list becomes 200 Tab stops. WCAG does not forbid that on its own, but it breaks the keyboard model that role=\"listbox\" promises.",
     fix: "Use roving tabindex: one option at tabindex=\"0\", every other at tabindex=\"-1\", moved by the arrow keys. Or use aria-activedescendant instead.",
   },
   {
@@ -274,6 +275,51 @@ const antiPatterns = [
   },
 ]
 
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Choosing from a set" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "decision", label: "1. Listbox or a native control" },
+  { id: "anatomy", label: "2. Roles and properties" },
+  { id: "structure", label: "3. The HTML structure" },
+  { id: "keyboard", label: "4. The keyboard model" },
+  { id: "single-select-selection-follows-focus", label: "5. Single-select" },
+  { id: "multi-select", label: "6. Multi-select" },
+  { id: "roving-tabindex-vs-activedescendant", label: "7. Roving tabindex or not" },
+  { id: "groups-and-disabled", label: "8. Groups and disabled options" },
+  { id: "react", label: "9. Listboxes in React" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a correct listbox gives people",
+      items: [
+        "One Tab stop, however long the list is",
+        "Arrow keys, Home, End and type-ahead to move around",
+        "Each option announced with its position and selected state",
+        "Focus and selection that can both be seen, and told apart",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Checking whether radios, checkboxes or a select would do",
+        "Choosing single-select or multi-select before you build",
+        <>Moving <code>tabindex</code> and focus together</>,
+        "A tick or other cue, so selection is not colour alone",
+        "Keeping disabled options reachable but not selectable",
+      ],
+    },
+  ],
+}
+
 export default function AccessibleListboxGuidePage() {
   return (
     <>
@@ -284,7 +330,7 @@ export default function AccessibleListboxGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -320,39 +366,34 @@ export default function AccessibleListboxGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Component Pattern Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Listbox Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A listbox lets a user pick from a set of choices — one option, or
-                several. This guide covers the{" "}
-                <code>role=&quot;listbox&quot;</code> /{" "}
-                <code>option</code> / <code>group</code> structure, single-select
-                where selection follows focus, multi-select with{" "}
-                <code>aria-multiselectable</code> and Space to toggle,{" "}
-                <code>aria-selected</code>, the roving-tabindex vs{" "}
-                <code>aria-activedescendant</code> focus choice, grouped and
-                disabled options, type-ahead, and React — with copy-ready code
-                mapped to WCAG 2.2, and the one question to ask before you build
-                one at all.
-              </p>
-              <PageByline route="/guides/accessible-listbox" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-listbox"
+            badge="Component Pattern Guide"
+            title="Accessible Listbox Guide"
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            A listbox lets a user pick from a set of choices — one option, or
+            several. This guide covers the{" "}
+            <code>role=&quot;listbox&quot;</code> /{" "}
+            <code>option</code> / <code>group</code> structure, single-select
+            where selection follows focus, multi-select with{" "}
+            <code>aria-multiselectable</code> and Space to toggle,{" "}
+            <code>aria-selected</code>, the roving-tabindex vs{" "}
+            <code>aria-activedescendant</code> focus choice, grouped and
+            disabled options, type-ahead, and React — with copy-ready code
+            mapped to WCAG 2.2, and the one question to ask before you build
+            one at all.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 The Widget for Choosing From a Set
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A listbox is the control you reach for when the user needs to
                   choose from a set of options that is too long, too dynamic, or
@@ -396,9 +437,10 @@ export default function AccessibleListboxGuidePage() {
                     menu
                   </Link>
                   , there is no single native element that gives you a fully
-                  custom listbox — a native <code>&lt;select&gt;</code> is close
-                  but styling and multi-select behaviour are where it runs out — so
-                  the roles, the roving focus, and the keyboard model are yours to
+                  custom listbox in every browser. A native{" "}
+                  <code>&lt;select&gt;</code> is close, but fully styling its
+                  options is not supported everywhere yet and its multi-select
+                  behaviour is awkward, so the roles, the roving focus, and the keyboard model are yours to
                   wire up.
                 </p>
                 <div className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-5 my-6">
@@ -430,12 +472,15 @@ export default function AccessibleListboxGuidePage() {
                   to test the result.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo: the accessible version runs on the page, the broken one in a sandboxed frame. */}
+            <GuideSection id="live-demo" wide>
+              <ListboxDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria a Listbox Must Satisfy
@@ -476,7 +521,7 @@ export default function AccessibleListboxGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Every action — move between options, jump to first and last, type-ahead, select and, in multi-select, toggle and extend — works from the keyboard alone.</td>
+                      <td className="px-4 py-3">Moving between options, selecting one and, in multi-select, toggling several all work from the keyboard alone.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -485,7 +530,7 @@ export default function AccessibleListboxGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Roving tabindex (or aria-activedescendant) keeps the listbox a single Tab stop, and focus moves through the options in a predictable order.</td>
+                      <td className="px-4 py-3">Focus moves through the options in a predictable order and leaves the list in one step, which roving tabindex (or aria-activedescendant) gives you.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -494,7 +539,7 @@ export default function AccessibleListboxGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Which option is selected is shown by more than colour — aria-selected plus a checkmark, checkbox, or outline, not a background tint alone.</td>
+                      <td className="px-4 py-3">Which option is selected is shown by more than colour: a checkmark, a checkbox or an outline, not a background tint alone.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -536,24 +581,22 @@ export default function AccessibleListboxGuidePage() {
                 </table>
               </div>
               <p className="text-muted-foreground leading-relaxed mt-6">
-                The criterion a listbox fails most often is{" "}
+                The first criterion to check is{" "}
                 <Link href="/wcag/4-1-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   4.1.2 Name, Role, Value
                 </Link>
-                , because the selected state lives in a CSS class instead of{" "}
-                <code>aria-selected</code>, so a screen reader user can see nothing
-                is chosen — closely followed by{" "}
+                . When the selected state lives in a CSS class instead of{" "}
+                <code>aria-selected</code>, a screen reader user never hears what
+                is chosen. Check{" "}
                 <Link href="/wcag/2-1-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.1.1 Keyboard
                 </Link>{" "}
-                when the arrow-key model was never wired up at all.
+                next, because the arrow-key model is easy to leave out altogether.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Decision */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Decision */}
+            <GuideSection id="decision">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <GitBranch className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Listbox, Radios, Checkboxes, or a Native Select?
@@ -642,10 +685,10 @@ export default function AccessibleListboxGuidePage() {
                       Why not a native <code>&lt;select multiple&gt;</code> for
                       multi-select?
                     </strong>{" "}
-                    It is a real, accessible listbox — but its user experience is
-                    notoriously poor: the box is small, users must hold Ctrl or
-                    Shift to pick more than one, a stray click wipes the whole
-                    selection, and on touch it is worse still. That awkwardness is{" "}
+                    It is a real, accessible listbox, but its user experience is
+                    notoriously poor: the box is small, mouse users must hold Ctrl
+                    (Command on a Mac) or Shift to pick more than one, and a stray
+                    click wipes the whole selection. That awkwardness is{" "}
                     <em>why</em> custom multi-select listboxes exist. Even so, a
                     group of checkboxes usually beats both — reach for a custom
                     listbox only when the option count makes checkboxes unwieldy.
@@ -661,12 +704,10 @@ export default function AccessibleListboxGuidePage() {
                 Tab stop. When in doubt, start with the native control and upgrade
                 only if it genuinely will not do the job.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anatomy */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anatomy */}
+            <GuideSection id="anatomy">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Layers className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Anatomy: Roles, States, and Properties
@@ -720,12 +761,10 @@ export default function AccessibleListboxGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Structure */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Structure */}
+            <GuideSection id="structure">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. The HTML Structure
@@ -737,18 +776,19 @@ export default function AccessibleListboxGuidePage() {
                 model. The listbox has an accessible name, exactly one option
                 starts selected and in the Tab order, and the roles do the rest.
               </p>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<label id="size-label">T-shirt size</label>
-<ul
-  role="listbox"
-  aria-labelledby="size-label"
-  tabindex="-1"          <!-- container is not the Tab stop; the option is -->
->
-  <li role="option" id="size-s" tabindex="-1">Small</li>
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<span id="size-label">T-shirt size</span>
+
+<!-- The option is the Tab stop, not the container. tabindex="-1" says so:
+     without it, Firefox adds a list that scrolls to the Tab order. -->
+<ul role="listbox" aria-labelledby="size-label" tabindex="-1">
+  <li role="option" id="size-s" tabindex="-1" aria-selected="false">Small</li>
 
   <!-- The one selected option, and the one in the Tab order to start. -->
   <li role="option" id="size-m" tabindex="0" aria-selected="true">Medium</li>
 
-  <li role="option" id="size-l" tabindex="-1">Large</li>
+  <li role="option" id="size-l" tabindex="-1" aria-selected="false">Large</li>
+
+  <!-- Cannot be selected, so it has no aria-selected. -->
   <li role="option" id="size-xl" tabindex="-1" aria-disabled="true">
     Extra Large (out of stock)
   </li>
@@ -779,12 +819,10 @@ export default function AccessibleListboxGuidePage() {
                 in the list — the user still arrows to it and hears it is out of
                 stock — but it can never take <code>aria-selected</code>.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Keyboard */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Keyboard */}
+            <GuideSection id="keyboard">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. The Keyboard Model
@@ -795,10 +833,10 @@ export default function AccessibleListboxGuidePage() {
                 custom one. A list that responds only to Tab and a click is not a
                 listbox; it is a set of clickable divs.
               </p>
-              <div tabIndex={0} role="region" aria-label="Keyboard commands a conformant listbox must support" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              <div tabIndex={0} role="region" aria-label="Keyboard commands an accessible listbox should support" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
-                    Keyboard commands a conformant listbox must support
+                    Keyboard commands an accessible listbox should support
                   </caption>
                   <thead className="bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white">
                     <tr>
@@ -832,55 +870,58 @@ export default function AccessibleListboxGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Single-select: selection follows focus */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Single-select: selection follows focus */}
+            <GuideSection id="single-select-selection-follows-focus">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Focus className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Single-Select: Selection Follows Focus
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                In a single-select listbox, exactly one option is chosen at a time,
-                and the defining behaviour is that{" "}
+                In a single-select listbox, no more than one option is chosen at a
+                time, and the usual behaviour is that{" "}
                 <strong className="text-slate-900 dark:text-white">selection follows focus</strong>
                 : as the user arrows from option to option, the newly focused
                 option immediately becomes the selected one — <code>aria-selected</code>{" "}
-                moves with the focus. It is the way a native{" "}
-                <code>&lt;select&gt;</code>{" "}behaves while its list is open, and it
-                is what a screen reader user expects from a &ldquo;choose one&rdquo;
-                list.
+                moves with the focus. It is the way a native list box, such as{" "}
+                <code>&lt;select size=&quot;5&quot;&gt;</code>, behaves.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`const listbox = document.querySelector('[role="listbox"]')
 const options = [...listbox.querySelectorAll('[role="option"]')]
-let activeIndex = options.findIndex((o) => o.getAttribute("aria-selected") === "true")
+let activeIndex = options.findIndex((o) => o.tabIndex === 0)
 
-function select(index) {
+function moveTo(index) {
   const option = options[index]
-  if (!option || option.getAttribute("aria-disabled") === "true") return
-
-  // Single-select: exactly one aria-selected="true" at a time.
-  options.forEach((o) => o.setAttribute("aria-selected", "false"))
-  option.setAttribute("aria-selected", "true")
+  if (!option) return                                  // stop at the ends
 
   // Roving tabindex: move the "0" and focus the new option.
-  options[activeIndex]?.setAttribute("tabindex", "-1")
-  option.setAttribute("tabindex", "0")
+  options[activeIndex].tabIndex = -1
+  option.tabIndex = 0
   option.focus()
   activeIndex = index
+
+  // A disabled option takes focus, so the user hears it, but never selection.
+  if (option.getAttribute("aria-disabled") === "true") return
+
+  // Single-select: never more than one aria-selected="true".
+  listbox.querySelector('[aria-selected="true"]')?.setAttribute("aria-selected", "false")
+  option.setAttribute("aria-selected", "true")
 }
 
 listbox.addEventListener("keydown", (e) => {
   switch (e.key) {
-    case "ArrowDown": select(activeIndex + 1); break   // selection follows focus
-    case "ArrowUp":   select(activeIndex - 1); break
-    case "Home":      select(0); break
-    case "End":       select(options.length - 1); break
+    case "ArrowDown": moveTo(activeIndex + 1); break   // selection follows focus
+    case "ArrowUp":   moveTo(activeIndex - 1); break
+    case "Home":      moveTo(0); break
+    case "End":       moveTo(options.length - 1); break
     default: return                                    // let type-ahead etc. run
   }
   e.preventDefault()   // <- stop the arrows scrolling the page
+})
+
+listbox.addEventListener("click", (e) => {
+  moveTo(options.indexOf(e.target.closest('[role="option"]')))
 })`}</code></pre>
               <div className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-5 my-6">
                 <p className="text-sm text-slate-800 dark:text-amber-100 leading-relaxed flex gap-3">
@@ -906,17 +947,15 @@ listbox.addEventListener("keydown", (e) => {
               <p className="text-muted-foreground leading-relaxed">
                 Note the closing <code>e.preventDefault()</code>: without it the
                 arrow keys move the selection <em>and</em> scroll the page. And
-                because the code sets every option to{" "}
-                <code>aria-selected=&quot;false&quot;</code> before selecting one,
+                because <code>moveTo()</code> clears the old{" "}
+                <code>aria-selected=&quot;true&quot;</code> before setting a new one,
                 the state can never drift into two options both claiming to be
                 selected.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Multi-select */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Multi-select */}
+            <GuideSection id="multi-select">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <CheckSquare className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. Multi-Select: Focus and Selection Are Separate
@@ -943,32 +982,59 @@ listbox.addEventListener("keydown", (e) => {
   <li role="option" tabindex="-1" aria-selected="true">Peppers</li>
   <li role="option" tabindex="-1" aria-selected="false">Onions</li>
 </ul>`}</code></pre>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`listbox.addEventListener("keydown", (e) => {
-  const option = options[activeIndex]
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`const listbox = document.querySelector('[role="listbox"]')
+const options = [...listbox.querySelectorAll('[role="option"]')]
+const selectable = options.filter((o) => o.getAttribute("aria-disabled") !== "true")
+const isSelected = (o) => o.getAttribute("aria-selected") === "true"
+let activeIndex = options.findIndex((o) => o.tabIndex === 0)
+
+// Roving tabindex. False at the ends, so Shift+Arrow toggles nothing there.
+function moveFocus(index) {
+  if (!options[index]) return false
+  options[activeIndex].tabIndex = -1
+  options[index].tabIndex = 0
+  options[index].focus()
+  activeIndex = index
+  return true
+}
+
+// Toggle one option's aria-selected between "true" and "false".
+function toggle(option) {
+  if (selectable.includes(option)) option.setAttribute("aria-selected", String(!isSelected(option)))
+}
+
+function toggleSelectAll() {
+  const all = selectable.every(isSelected)
+  selectable.forEach((o) => o.setAttribute("aria-selected", String(!all)))
+}
+
+listbox.addEventListener("keydown", (e) => {
   switch (e.key) {
-    // Plain arrows move FOCUS only — the selection does not change.
-    case "ArrowDown": if (!e.shiftKey) { moveFocus(activeIndex + 1); break }
-                      moveFocus(activeIndex + 1); toggle(options[activeIndex]); break
-    case "ArrowUp":   if (!e.shiftKey) { moveFocus(activeIndex - 1); break }
-                      moveFocus(activeIndex - 1); toggle(options[activeIndex]); break
+    // Plain arrows move FOCUS only. With Shift, the option they reach is toggled.
+    case "ArrowDown": case "ArrowUp": {
+      const next = activeIndex + (e.key === "ArrowDown" ? 1 : -1)
+      if (moveFocus(next) && e.shiftKey) toggle(options[next])
+      break
+    }
+    case "Home": moveFocus(0); break
+    case "End":  moveFocus(options.length - 1); break
 
     // Space toggles the selected state of the focused option.
-    case " ": toggle(option); break
+    case " ": toggle(options[activeIndex]); break
 
-    // Ctrl+A selects every option (or clears them if all are selected).
+    // Ctrl+A (Cmd+A on a Mac) selects every option, or clears them all.
     case "a": case "A":
-      if (e.ctrlKey) { toggleSelectAll(); break }
+      if (e.ctrlKey || e.metaKey) { toggleSelectAll(); break }
       return
     default: return   // let type-ahead and other keys through
   }
   e.preventDefault()
 })
 
-// Toggle one option's aria-selected between "true" and "false".
-function toggle(option) {
-  const selected = option.getAttribute("aria-selected") === "true"
-  option.setAttribute("aria-selected", String(!selected))
-}`}</code></pre>
+listbox.addEventListener("click", (e) => {
+  const option = e.target.closest('[role="option"]')
+  if (option && moveFocus(options.indexOf(option))) toggle(option)
+})`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-6">
                 Beyond Space, a full multi-select listbox supports{" "}
                 <strong className="text-slate-900 dark:text-white">Shift+Down/Up Arrow</strong>{" "}
@@ -999,12 +1065,10 @@ function toggle(option) {
                   </span>
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Roving tabindex vs activedescendant */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Roving tabindex vs activedescendant */}
+            <GuideSection id="roving-tabindex-vs-activedescendant">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <MousePointer2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. Roving Tabindex or aria-activedescendant?
@@ -1049,16 +1113,17 @@ function toggle(option) {
                   </CardContent>
                 </Card>
               </div>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- The aria-activedescendant model: focus stays on the <ul>. -->
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- The aria-activedescendant model: focus stays on the <ul>, so the <ul>
+     has the tabindex="0" and points at the active option's id. -->
 <ul
   role="listbox"
   aria-label="Country"
-  tabindex="0"                          <!-- the listbox itself is focusable -->
-  aria-activedescendant="country-fr"    <!-- points at the active option -->
+  tabindex="0"
+  aria-activedescendant="country-fr"
 >
-  <li role="option" id="country-de">Germany</li>
+  <li role="option" id="country-de" aria-selected="false">Germany</li>
   <li role="option" id="country-fr" aria-selected="true">France</li>
-  <li role="option" id="country-it">Italy</li>
+  <li role="option" id="country-it" aria-selected="false">Italy</li>
 </ul>
 
 <!-- On Arrow Down you move aria-activedescendant to the next id and move a
@@ -1074,19 +1139,17 @@ function toggle(option) {
                 without extra CSS. Reach for{" "}
                 <strong className="text-slate-900 dark:text-white">aria-activedescendant</strong>{" "}
                 when the list is virtualised (options come and go from the DOM as
-                the user scrolls) or when the same component also powers a combobox
+                the user scrolls, although the active one has to stay in it) or when the same component also powers a combobox
                 where focus must live in the input. See{" "}
                 <Link href="/guides/focus-management" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   focus management
                 </Link>{" "}
                 for both models side by side.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Groups and disabled */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Groups and disabled */}
+            <GuideSection id="groups-and-disabled">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Users className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 8. Grouped and Disabled Options
@@ -1101,23 +1164,22 @@ function toggle(option) {
                 that has its own accessible name, so a screen reader can announce
                 which group an option belongs to. The group label itself is not an
                 option — the user never lands on it, and it can never be selected.
+                Put the options directly inside the group: a plain{" "}
+                <code>&lt;ul&gt;</code> in between is a list of its own, and it cuts
+                the options off from their listbox.
               </p>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<ul role="listbox" aria-label="Choose an ingredient">
-  <li role="group" aria-labelledby="grp-fruit">
-    <span id="grp-fruit">Fruit</span>
-    <ul>
-      <li role="option" tabindex="0" aria-selected="true">Apricot</li>
-      <li role="option" tabindex="-1">Cherry</li>
-    </ul>
-  </li>
-  <li role="group" aria-labelledby="grp-veg">
-    <span id="grp-veg">Vegetables</span>
-    <ul>
-      <li role="option" tabindex="-1">Carrot</li>
-      <li role="option" tabindex="-1" aria-disabled="true">Kale (sold out)</li>
-    </ul>
-  </li>
-</ul>`}</code></pre>
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<div role="listbox" aria-label="Choose an ingredient" tabindex="-1">
+  <ul role="group" aria-labelledby="grp-fruit">
+    <li role="presentation" id="grp-fruit">Fruit</li>
+    <li role="option" tabindex="0" aria-selected="true">Apricot</li>
+    <li role="option" tabindex="-1" aria-selected="false">Cherry</li>
+  </ul>
+  <ul role="group" aria-labelledby="grp-veg">
+    <li role="presentation" id="grp-veg">Vegetables</li>
+    <li role="option" tabindex="-1" aria-selected="false">Carrot</li>
+    <li role="option" tabindex="-1" aria-disabled="true">Kale (sold out)</li>
+  </ul>
+</div>`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-6">
                 For a{" "}
                 <strong className="text-slate-900 dark:text-white">disabled option</strong>
@@ -1132,23 +1194,22 @@ function toggle(option) {
                 <p className="text-sm text-slate-800 dark:text-amber-100 leading-relaxed flex gap-3">
                   <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                   <span>
-                    <strong>A disabled option must still meet contrast where it carries meaning.</strong>{" "}
-                    Greying out is fine, but if the disabled label conveys
-                    information the user needs — <em>why</em> it is unavailable —
-                    keep its text readable rather than fading it below{" "}
+                    <strong>Keep a disabled option readable where it carries meaning.</strong>{" "}
+                    WCAG exempts inactive components from{" "}
                     <Link href="/wcag/1-4-3" className="underline">
                       1.4.3 Contrast
                     </Link>
-                    . Disabled is not a licence to make text invisible.
+                    , so greying out is allowed. But if the label tells the user
+                    something they need, such as <em>why</em> the option is
+                    unavailable, keep its text readable anyway. Disabled is not a
+                    licence to make text invisible.
                   </span>
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* React */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 9. Listboxes in React
@@ -1161,7 +1222,9 @@ function toggle(option) {
                 yours to get right. Here is a single-select listbox where selection
                 follows focus.
               </p>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`function Listbox({ label, options }) {
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`import { useRef, useState } from "react"
+
+function Listbox({ label, options }) {
   const [active, setActive] = useState(0)   // index of the focused/selected option
   const refs = useRef([])
 
@@ -1180,14 +1243,14 @@ function toggle(option) {
   }
 
   return (
-    <ul role="listbox" aria-label={label} onKeyDown={onKeyDown}>
+    <ul role="listbox" aria-label={label} tabIndex={-1} onKeyDown={onKeyDown}>
       {options.map((opt, i) => (
         <li
           key={opt.id}
-          ref={(el) => (refs.current[i] = el)}
+          ref={(el) => { refs.current[i] = el }}
           role="option"
           tabIndex={i === active ? 0 : -1}
-          aria-selected={i === active}      {/* single-select: follows focus */}
+          aria-selected={i === active}      // single-select: follows focus
           onClick={() => move(i)}
         >
           {opt.label}
@@ -1223,21 +1286,19 @@ function toggle(option) {
                 guides. Whatever you ship, verify it against the workflow below
                 rather than trusting the README.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How to Test an Accessible Listbox
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                Automated tools catch a missing role or an option with no
-                accessible name, but almost everything that decides whether a
-                listbox is usable — the arrow navigation, the selection model, the
-                type-ahead — is a hands-on check that takes a couple of minutes.
+                Automated tools catch a broken role structure or an option with no
+                accessible name. What decides whether a listbox is usable (the
+                arrow navigation, the selection model, the type-ahead) is a
+                hands-on check that takes a couple of minutes.
               </p>
               <ol className="space-y-4 text-muted-foreground leading-relaxed list-decimal pl-6">
                 <li>
@@ -1305,14 +1366,12 @@ function toggle(option) {
                 <Link href="/tools/url-accessibility-auditor" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   URL accessibility auditor
                 </Link>{" "}
-                to catch a missing name, role, or state before it ships.
+                to catch a missing name or a broken role structure before it ships.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Listbox Mistakes &amp; How to Fix Them
               </h2>
@@ -1342,12 +1401,10 @@ function toggle(option) {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Accessible Listbox Checklist
@@ -1393,10 +1450,11 @@ function toggle(option) {
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Selection model.</strong>{" "}
-                  Single-select: one <code>aria-selected</code>, selection follows
-                  focus. Multi-select: <code>aria-multiselectable</code> on the
-                  listbox, an explicit <code>true</code>/<code>false</code> on every
-                  option, Space to toggle.
+                  Single-select: at most one option selected, and selection usually
+                  follows focus. Multi-select: <code>aria-multiselectable</code> on
+                  the listbox and Space to toggle. Either way, an explicit{" "}
+                  <code>true</code> or <code>false</code> on every option that can
+                  be selected.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Selection shown, not just coloured.</strong>{" "}
@@ -1434,24 +1492,22 @@ function toggle(option) {
                 </Link>{" "}
                 to see the listbox in the context of every other requirement.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Listbox on a Live Page
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Scan any page with our free axe-core-powered auditor to catch a
-                  listbox with a missing role, options with no accessible name, or a
-                  selected state that lives only in CSS — then run the Tab,
-                  arrow-key, and Space passes above for the failures no scanner can
-                  see.
+                  listbox or an option with no accessible name, or options that sit
+                  outside a listbox. Then run the Tab, arrow-key, and Space passes
+                  above for the failures no scanner can see, such as a selected
+                  state that lives only in CSS.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1465,16 +1521,14 @@ function toggle(option) {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1489,21 +1543,18 @@ function toggle(option) {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="accessible listbox role listbox option group aria-selected aria-multiselectable aria-activedescendant roving tabindex single select multi select selection follows focus type-ahead disabled option grouped options combobox menu tree data grid select radio checkbox focus management react accessible listbox wcag 1.3.1 2.1.1 2.4.3 2.4.7 1.4.1 1.4.11 2.5.8 4.1.2"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/accessible-listbox"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="accessible listbox role listbox option group aria-selected aria-multiselectable aria-activedescendant roving tabindex single select multi select selection follows focus type-ahead disabled option grouped options combobox menu tree data grid select radio checkbox focus management react accessible listbox wcag 1.3.1 2.1.1 2.4.3 2.4.7 1.4.1 1.4.11 2.5.8 4.1.2"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/accessible-listbox"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

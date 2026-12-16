@@ -5,12 +5,13 @@ import {
   FAQStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ShieldCheck, ListChecks } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { MapDemo } from "@/components/guides/demos/map-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Maps: Interactive Maps & Store Locators"
 const pageDescription =
@@ -83,7 +84,7 @@ const faqs = [
   {
     question: "Do interactive maps have to be accessible?",
     answer:
-      "Yes, when the map delivers information or a function people need. A store locator that is the only way to find a branch, a service-area map, a transit map, or a data map that carries a statistic are all covered by the same accessibility obligations as the rest of the page, and store locators in particular are a recurring subject of ADA web accessibility complaints. The important nuance is how you satisfy the requirement: you rarely have to make the map canvas itself perfect. You have to make the task the map supports achievable without the map, by providing an equivalent path in text and structured controls. A purely decorative map that carries no information can simply be hidden from assistive technology instead.",
+      "Yes, when the map delivers information or a function people need. A store locator that is the only way to find a branch, a service-area map, a transit map, or a data map that carries a statistic all have to be usable by everyone, and store locators have featured in ADA lawsuits, including Gil v. Winn-Dixie. The important nuance is how you satisfy the requirement: you rarely have to make the map canvas itself perfect. You have to make the task the map supports achievable without the map, by providing an equivalent path in text and structured controls. The European Accessibility Act says much the same: it leaves online maps out of scope only if, for maps meant for navigation, the essential information is also provided in an accessible digital form. A purely decorative map that carries no information can simply be hidden from assistive technology instead.",
   },
   {
     question: "What is the best way to make a store locator accessible?",
@@ -93,7 +94,7 @@ const faqs = [
   {
     question: "Is Google Maps or an embedded map accessible by default?",
     answer:
-      "Partly, and not enough to rely on. A Google Maps embed and the major mapping libraries include some keyboard support and some assistive-technology labeling, and that is genuinely better than a hand-built canvas with nothing. But an embed still needs a descriptive title on its iframe so a screen reader announces what the frame contains, and it still does not, on its own, give a non-visual user a usable way to complete your specific task, such as finding the nearest of your twelve stores. You still owe an equivalent non-map path, the list, and you still need to test the keyboard and screen reader experience yourself rather than assuming the provider handled it. Treat the provider's accessibility as a starting point, not a finished job.",
+      "Partly, and not enough to rely on. A Google Maps embed and the major mapping libraries include some keyboard support and some assistive-technology labeling, and that is genuinely better than a hand-built canvas with nothing. Most libraries, though, ship zoom buttons and no pan buttons. An embed also needs a descriptive title on its iframe so a screen reader announces what the frame contains, and it still does not, on its own, give a non-visual user a usable way to complete your specific task, such as finding the nearest of your twelve stores. You still owe an equivalent non-map path, the list, and you still need to test the keyboard and screen reader experience yourself rather than assuming the provider handled it. Treat the provider's accessibility as a starting point, not a finished job.",
   },
   {
     question: "How do I write alt text for a map image?",
@@ -103,7 +104,7 @@ const faqs = [
   {
     question: "Should I put role=\"application\" on my map?",
     answer:
-      "Usually no. role=\"application\" tells a screen reader to stop intercepting keystrokes and pass them straight to the widget, which switches off the browse-mode shortcuts blind users rely on to read and navigate. That is only appropriate if you have genuinely implemented full keyboard operation for everything inside the map, panning, zooming, reaching and activating every marker, and reading their information. If you have not, role=\"application\" traps the user in a region where their normal reading commands no longer work and there is nothing to operate in their place. The safer default is to expose the map as a labeled region or group, give it an accessible name, and let the list carry the real interaction. Reach for role=\"application\" only when you have built and tested the keyboard experience to match it.",
+      "Usually no. role=\"application\" tells Windows screen readers such as NVDA and JAWS to stop intercepting keystrokes and pass them straight to the widget, which switches off the browse-mode shortcuts blind users rely on to read and navigate. On macOS it has no effect. That is only appropriate if you have genuinely implemented full keyboard operation for everything inside the map, panning, zooming, reaching and activating every marker, and reading their information. If you have not, role=\"application\" strands the user in a region where their normal reading commands no longer work and there is nothing to operate in their place. The safer default is to expose the map as a labeled region or group, give it an accessible name, and let the list carry the real interaction. Reach for role=\"application\" only when you have built and tested the keyboard experience to match it.",
   },
   {
     question: "How do people who cannot see the map get the location?",
@@ -130,7 +131,7 @@ const antiPatterns = [
   },
   {
     bad: "An embedded map iframe with no title.",
-    why: "A screen reader announces only \"frame\" with no idea what it contains, so the user cannot tell whether it matters or what to do with it (fails 4.1.2 and 1.1.1).",
+    why: "A screen reader may announce only \"frame\" or read out a web address, so the user cannot tell whether it matters or what to do with it (fails 4.1.2).",
     fix: "Give the iframe a descriptive title that says what the map shows, for example \"Map of Acme store locations\", and still provide the list.",
   },
   {
@@ -140,20 +141,63 @@ const antiPatterns = [
   },
   {
     bad: "Panning and zooming work only by mouse drag, scroll, or pinch.",
-    why: "There is no keyboard path and no single-pointer alternative, excluding keyboard users and people who cannot perform a sustained drag (fails 2.1.1 and 2.5.7).",
+    why: "There is no keyboard path and no single-pointer alternative, excluding keyboard users and people who cannot perform a sustained drag or a two-finger gesture (fails 2.1.1, 2.5.7 for the drag, and 2.5.1 for the pinch).",
     fix: "Add keyboard support and visible pan and zoom buttons that move the map with a single tap or click.",
   },
   {
     bad: "role=\"application\" on a map with no real keyboard implementation.",
-    why: "It suppresses the screen reader's browse-mode reading commands but offers nothing operable in their place, trapping the user in an unusable region.",
+    why: "It suppresses browse-mode reading commands in Windows screen readers but offers nothing operable in their place, stranding the user in an unusable region.",
     fix: "Expose the map as a labeled region and carry the real interaction in the list, or actually build and test full keyboard operation before using role=\"application\".",
   },
   {
     bad: "Address, hours, or values baked into the map image or a marker tooltip only.",
-    why: "That text cannot be read by a screen reader, resized, or reflowed, and it disappears if the map fails to load (fails 1.1.1, 1.4.4, and 1.4.10).",
+    why: "A screen reader cannot read it, nobody can restyle or copy it, and it disappears if the map fails to load (fails 1.1.1, and 2.1.1 when only a hover reveals it).",
     fix: "Put the address, hours, and any data in live HTML text beside the map, and use the map to reinforce it rather than to hold it.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "the-core-idea", label: "Why maps are hard" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "decide-the-job", label: "1. What job is the map doing?" },
+  { id: "the-map-list-pattern", label: "2. The map-plus-list pattern" },
+  { id: "static-maps", label: "3. Static maps" },
+  { id: "interactive-and-embedded-maps", label: "4. Interactive and embedded" },
+  { id: "markers-and-popups", label: "5. Markers, pins and popups" },
+  { id: "color-contrast-and-text-on", label: "6. Color, contrast and text" },
+  { id: "data-maps", label: "7. Data maps are charts" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a map plus a list gives people",
+      items: [
+        "The whole task, finished without touching the map",
+        "Addresses, hours and distances as text to read or copy",
+        "Pan and zoom with one tap, click or key press",
+        "Something that still works when the map does not load",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Deciding what the map is for, or whether you need one",
+        "Keeping the list and the map in step",
+        "Naming each marker by its place, not \u201cmarker\u201d",
+        "Clustering or filtering, so pins do not become hundreds of tab stops",
+        "Giving every iframe map a title",
+      ],
+    },
+  ],
+}
 
 export default function AccessibleMapsGuidePage() {
   return (
@@ -165,7 +209,7 @@ export default function AccessibleMapsGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -201,36 +245,31 @@ export default function AccessibleMapsGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Maps &amp; Geospatial Content
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                An interactive map is a picture of spatial data. Just like a
-                chart, the accessible version is usually the same information
-                delivered as text and structured controls, not the pixels. So the
-                real work is deciding what job the map is doing, then providing
-                that job as an equivalent path anyone can use, with the visual map
-                layered on top as an enhancement. This guide covers store
-                locators, embedded maps, markers, static maps, and data maps end
-                to end, mapped to WCAG 2.2, with copy-ready HTML.
-              </p>
-              <PageByline route="/guides/accessible-maps" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-maps"
+            badge="Implementation Guide"
+            title={<>Accessible Maps &amp; Geospatial Content</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            An interactive map is a picture of spatial data. Just like a
+            chart, the accessible version is usually the same information
+            delivered as text and structured controls, not the pixels. So the
+            real work is deciding what job the map is doing, then providing
+            that job as an equivalent path anyone can use, with the visual map
+            layered on top as an enhancement. This guide covers store
+            locators, embedded maps, markers, static maps, and data maps end
+            to end, mapped to WCAG 2.2, with copy-ready HTML.
+          </GuideHero>
 
-          {/* The core idea */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* The core idea */}
+            <GuideSection id="the-core-idea">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why Maps Are Their Own Accessibility Problem
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A map is a visual model of spatial relationships. For a sighted
                   mouse user it is intuitive: glance, drag, click a pin, read the
@@ -239,10 +278,10 @@ export default function AccessibleMapsGuidePage() {
                   that are not real controls. A screen reader user meets an
                   unlabeled <code>&lt;div&gt;</code>, or the opposite problem, a
                   firehose of hundreds of markers with no structure. A low-vision
-                  user finds the street names are baked into the map tiles as
-                  images of text that will not resize or reflow. A user who cannot
-                  perform a sustained drag finds that panning works only by
-                  dragging.
+                  user finds the street names are drawn into the map, where their
+                  own text size, spacing, and color settings do not apply. A user
+                  who cannot perform a sustained drag finds that panning works
+                  only by dragging.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Trying to make the map canvas itself perfect for all of these
@@ -271,24 +310,39 @@ export default function AccessibleMapsGuidePage() {
                   </p>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  This is not a niche concern. Store locators, branch finders,
-                  service-area maps, and government service maps are common
-                  targets in web accessibility complaints, precisely because a map
-                  is often the only way a site lets someone find something they
-                  need. Where an organization is covered by the ADA, Section 508,
-                  or the European Accessibility Act, a map that carries essential
-                  information or function carries the same obligations as the rest
-                  of the page. The good news is that the fix, an equivalent path
+                  This is not a niche concern. A map is often the only way a site
+                  lets someone find something they need, and store locators have
+                  featured in ADA lawsuits such as{" "}
+                  <Link href="/cases/gil-v-winn-dixie" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    Gil v. Winn-Dixie
+                  </Link>
+                  . Under the ADA and Section 508, a map that carries essential
+                  information or function is judged like the rest of the page. The{" "}
+                  <a
+                    href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32019L0882"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"
+                  >
+                    European Accessibility Act
+                  </a>{" "}
+                  treats maps separately: Article 2(4) leaves out online maps and
+                  mapping services, but a map meant for navigation is left out only
+                  if its essential information is also provided in an accessible
+                  digital form. Either way the work is the same. The good news is that the fix, an equivalent path
                   in text, also helps people on slow connections, people who want
                   to copy an address, and search engines indexing your locations.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <MapDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How Map Accessibility Maps to WCAG 2.2
@@ -298,8 +352,8 @@ export default function AccessibleMapsGuidePage() {
                 <Link href="/wcag/1-1-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   1.1.1 Non-text Content
                 </Link>
-                , is the one maps fail most often, because the location or data
-                the map shows lives only in the pixels and never in text. The rest
+                , is the one to check first, because the location or data the map
+                shows so often lives only in the pixels and never in text. The rest
                 are the criteria a well-built map experience must also satisfy,
                 from keyboard operation to a single-pointer alternative for
                 dragging.
@@ -332,7 +386,7 @@ export default function AccessibleMapsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">The map&rsquo;s information must exist as text: an embedded map needs a title, markers need names, and any location or value shown only on the map must also be available as HTML text.</td>
+                      <td className="px-4 py-3">The map&rsquo;s information must exist as text: a static map needs a text alternative, markers need names, and any location or value shown only on the map must also be available as HTML text.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -350,7 +404,7 @@ export default function AccessibleMapsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">A locator&rsquo;s results are a real list or table, its filters are labeled form controls, and the tie between a result and its marker is programmatic, not visual only.</td>
+                      <td className="px-4 py-3">A locator&rsquo;s results are a real list or table, its filters are labeled form controls, and the tie between a result and its marker is in the markup or the text, such as a shared name or number, not visual only.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -359,7 +413,7 @@ export default function AccessibleMapsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Markers, zoom buttons, and custom controls must expose a real name and role; a marker built from a div with a click handler has neither.</td>
+                      <td className="px-4 py-3">Markers, zoom buttons, custom controls, and the iframe of an embedded map must expose a real name and role; a marker built from a div with a click handler has neither.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -376,7 +430,7 @@ export default function AccessibleMapsGuidePage() {
                           2.4.7 Focus Visible
                         </Link>
                       </th>
-                      <td className="px-4 py-3">A</td>
+                      <td className="px-4 py-3">AA</td>
                       <td className="px-4 py-3">The focused marker or control needs a visible focus indicator that stands out against the busy, variable map background.</td>
                     </tr>
                     <tr>
@@ -395,7 +449,7 @@ export default function AccessibleMapsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Map controls, route lines, and marker icons need 3:1 against their background; a pale route on a pale map fails.</td>
+                      <td className="px-4 py-3">Map controls need 3:1 against their background. So do route lines and marker icons, unless the same information is also given as text; a pale route on a pale map fails.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -404,7 +458,7 @@ export default function AccessibleMapsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">The locator and its controls must reflow to a single column at 320px; baked-in tile text cannot reflow, another reason the data must live in your HTML.</td>
+                      <td className="px-4 py-3">The search, the list, and the controls must work at 320 CSS pixels wide without sideways scrolling. The map itself is exempt, because it needs two dimensions, which is another reason the data must live in your HTML.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -413,7 +467,16 @@ export default function AccessibleMapsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Pan-by-drag needs a single-pointer alternative: visible pan and zoom buttons that move the map with a tap or click.</td>
+                      <td className="px-4 py-3">Pan-by-drag needs a single-pointer alternative: visible pan buttons that move the map with a tap or click. Keyboard panning alone does not count.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" className="px-4 py-3 font-medium">
+                        <Link href="/wcag/2-5-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                          2.5.1 Pointer Gestures
+                        </Link>
+                      </th>
+                      <td className="px-4 py-3">A</td>
+                      <td className="px-4 py-3">Pinch-to-zoom needs two fingers, so zooming must also work with one: zoom buttons, or a double-tap.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -429,16 +492,14 @@ export default function AccessibleMapsGuidePage() {
                 </Link>{" "}
                 are one click away.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Decide the job */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Decide the job */}
+            <GuideSection id="decide-the-job">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 1. Decide What Job the Map Is Doing
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Every accessibility decision about a map flows from one question:
                   what is this map <em>for</em>? Most maps fall into three jobs,
@@ -493,16 +554,14 @@ export default function AccessibleMapsGuidePage() {
                   order.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. The map + list pattern */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. The map + list pattern */}
+            <GuideSection id="the-map-list-pattern">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 2. The Text Alternative: the Map-plus-List Pattern
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   This is the centerpiece technique, and it is the geospatial
                   version of a rule you may know from{" "}
@@ -526,21 +585,21 @@ export default function AccessibleMapsGuidePage() {
   <button type="submit">Search</button>
 </form>
 
-<!-- Announce how many results the search returned -->
+<!-- Keep this element in the page and change its text after each search -->
 <p aria-live="polite">12 stores found near 90210.</p>
 
 <ul aria-label="Store search results">
   <li>
     <h3>Acme Coffee, Central</h3>
     <p>5th and Main, Springfield &middot; 0.4 miles &middot; Open until 8pm</p>
-    <a href="https://maps.example/dir?to=acme-central">Get directions</a>
-    <button type="button" data-store="acme-central">Show on map</button>
+    <a href="https://maps.example/dir?to=acme-central">Get directions<span class="visually-hidden"> to Acme Coffee, Central</span></a>
+    <button type="button" data-store="acme-central">Show on map<span class="visually-hidden">: Acme Coffee, Central</span></button>
   </li>
   <li>
     <h3>Acme Coffee, Riverside</h3>
     <p>18 Canal Street, Springfield &middot; 1.1 miles &middot; Open until 6pm</p>
-    <a href="https://maps.example/dir?to=acme-riverside">Get directions</a>
-    <button type="button" data-store="acme-riverside">Show on map</button>
+    <a href="https://maps.example/dir?to=acme-riverside">Get directions<span class="visually-hidden"> to Acme Coffee, Riverside</span></a>
+    <button type="button" data-store="acme-riverside">Show on map<span class="visually-hidden">: Acme Coffee, Riverside</span></button>
   </li>
 </ul>`}</code></pre>
                 </div>
@@ -600,21 +659,20 @@ export default function AccessibleMapsGuidePage() {
                   </p>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. Static maps */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. Static maps */}
+            <GuideSection id="static-maps">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 3. Static Maps: the Simplest Accessible Answer
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   For the &ldquo;one fixed location&rdquo; job, a static map image
                   is simpler and more robust than an interactive embed. A static
-                  image from a maps provider, or even a screenshot, with real alt
-                  text and the address written out beside it, gives everyone the
+                  image from a maps provider, or a screenshot if the provider&rsquo;s
+                  terms allow it, with real alt text and the address written out
+                  beside it, gives everyone the
                   information without a widget to operate, a script to load, or a
                   keyboard trap to escape.
                 </p>
@@ -653,19 +711,13 @@ export default function AccessibleMapsGuidePage() {
                     <strong className="text-slate-900 dark:text-white">
                       Always pair it with the address as live text.
                     </strong>{" "}
-                    Put the address in real HTML, ideally in an{" "}
-                    <code>&lt;address&gt;</code>{" "}element, plus a Get directions
-                    link that hands off to the user&rsquo;s maps app. Do not let
-                    the only copy of the address be baked into the image, which
-                    also fails{" "}
-                    <Link href="/wcag/1-4-5" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                      1.4.5 Images of Text
-                    </Link>{" "}
-                    and{" "}
-                    <Link href="/wcag/1-4-10" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                      1.4.10 Reflow
-                    </Link>
-                    .
+                    Put the address in real HTML, plus a Get directions link that
+                    hands off to the user&rsquo;s maps app. The{" "}
+                    <code>&lt;address&gt;</code>{" "}element is for the contact
+                    details of the page or article, so use it for your own address
+                    and a plain paragraph for any other. Do not let the only copy
+                    of the address be baked into the image, where nobody can
+                    enlarge it cleanly, restyle it, or copy it.
                   </li>
                   <li>
                     <strong className="text-slate-900 dark:text-white">
@@ -678,16 +730,14 @@ export default function AccessibleMapsGuidePage() {
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Interactive and embedded maps */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Interactive and embedded maps */}
+            <GuideSection id="interactive-and-embedded-maps">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 4. Interactive and Embedded Maps
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   When you do need a live map, the two common forms are an embedded
                   iframe from a provider and a JavaScript map built with a library
@@ -701,7 +751,8 @@ export default function AccessibleMapsGuidePage() {
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   An embedded map is an <code>&lt;iframe&gt;</code>, and every
                   iframe needs a <code>title</code>{" "}so a screen reader announces
-                  what the frame contains instead of just &ldquo;frame.&rdquo; The
+                  what the frame contains instead of just &ldquo;frame&rdquo; or a
+                  web address. The
                   title satisfies{" "}
                   <Link href="/wcag/4-1-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     4.1.2 Name, Role, Value
@@ -728,9 +779,13 @@ export default function AccessibleMapsGuidePage() {
                     <strong className="text-slate-900 dark:text-white">
                       Name the map container.
                     </strong>{" "}
-                    Give the map element an <code>aria-label</code>{" "}such as
-                    &ldquo;Map of store locations&rdquo; so it is announced as a
-                    meaningful region rather than an anonymous block.
+                    Give the map element <code>role=&quot;region&quot;</code>{" "}
+                    (or <code>group</code>) and an <code>aria-label</code>{" "}such
+                    as &ldquo;Map of store locations&rdquo;. The role matters: ARIA
+                    does not allow a name on a plain <code>&lt;div&gt;</code>. Mapbox
+                    GL and MapLibre already set the role on their canvas with the
+                    name &ldquo;Map&rdquo;, which you can change through the{" "}
+                    <code>locale</code> option.
                   </li>
                   <li>
                     <strong className="text-slate-900 dark:text-white">
@@ -738,29 +793,37 @@ export default function AccessibleMapsGuidePage() {
                     </strong>{" "}
                     Most libraries can pan with the arrow keys and zoom with{" "}
                     <code>+</code> and <code>-</code> once the map has focus
-                    (Leaflet enables this by default and makes the map focusable),
-                    but do not stop there. Surface{" "}
+                    (Leaflet, Mapbox GL, and Google Maps do this by default;
+                    OpenLayers needs a <code>tabindex</code> on the map element
+                    first), but do not stop there. A screen reader in browse mode
+                    keeps the arrow keys for itself. Surface{" "}
                     <strong className="text-slate-900 dark:text-white">
                       visible, focusable zoom and pan buttons
                     </strong>{" "}
-                    so the controls are discoverable and satisfy{" "}
+                    so everyone can find and use the controls, and{" "}
                     <Link href="/wcag/2-1-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                       2.1.1 Keyboard
-                    </Link>
-                    .
+                    </Link>{" "}
+                    does not depend on keys nobody was told about.
                   </li>
                   <li>
                     <strong className="text-slate-900 dark:text-white">
                       Those buttons are also your 2.5.7 answer.
                     </strong>{" "}
                     Panning by mouse drag is a dragging movement, so it needs a
-                    single-pointer alternative. Pan and zoom buttons that move the
-                    map with one tap satisfy{" "}
+                    single-pointer alternative. Pan buttons that move the map with
+                    one tap satisfy{" "}
                     <Link href="/wcag/2-5-7" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                       2.5.7 Dragging Movements
                     </Link>
-                    . Make sure the library&rsquo;s controls are enabled and
-                    reachable rather than hidden.
+                    , and zoom buttons do the same for pinching under{" "}
+                    <Link href="/wcag/2-5-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                      2.5.1 Pointer Gestures
+                    </Link>
+                    . Check what your library gives you: Google Maps has a camera
+                    control with both, while Leaflet, Mapbox GL, MapLibre, and
+                    OpenLayers ship zoom buttons only, so you add the pan buttons
+                    yourself.
                   </li>
                 </ul>
                 <div className="not-prose rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 p-5 my-6">
@@ -769,27 +832,26 @@ export default function AccessibleMapsGuidePage() {
                   </p>
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     Putting <code>role=&quot;application&quot;</code> on a map tells
-                    the screen reader to stop intercepting keys and pass them to the
-                    widget, which switches off the browse-mode reading commands
-                    blind users depend on. Only use it if you have genuinely built
+                    Windows screen readers such as NVDA and JAWS to stop
+                    intercepting keys and pass them to the widget, which switches
+                    off the browse-mode reading commands blind users depend on. On
+                    macOS it changes nothing. Only use it if you have genuinely built
                     full keyboard operation for everything inside, panning, zooming,
-                    reaching and reading every marker. If you have not, it traps the
+                    reaching and reading every marker. If you have not, it strands the
                     user in a region where their normal commands no longer work and
                     nothing replaces them. The safer default is a labeled region and
                     letting the list carry the interaction.
                   </p>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Markers and popups */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Markers and popups */}
+            <GuideSection id="markers-and-popups">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 5. Markers, Pins, and Popups
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   When markers are interactive, they have to be real controls. A
                   pin a mouse user can click must be a{" "}
@@ -812,8 +874,9 @@ export default function AccessibleMapsGuidePage() {
                       Name every marker by its place.
                     </strong>{" "}
                     &ldquo;Acme Coffee, 5th and Main&rdquo; tells a screen reader
-                    user which location they are on. &ldquo;Marker&rdquo; or a pin
-                    file name tells them nothing (4.1.2). The pin image inside gets
+                    user which location they are on. &ldquo;Marker&rdquo;, which is
+                    what Leaflet calls a pin until you set its <code>alt</code>, or a
+                    pin file name tells them nothing. The pin image inside gets
                     an empty alt, since the button already carries the name.
                   </li>
                   <li>
@@ -833,9 +896,9 @@ export default function AccessibleMapsGuidePage() {
                       Do not signal a marker&rsquo;s meaning by color alone.
                     </strong>{" "}
                     If a red pin means &ldquo;closed&rdquo; and a green pin means
-                    &ldquo;open,&rdquo; that difference must also be in the
-                    accessible name or a text label, not the color of the icon
-                    (
+                    &ldquo;open,&rdquo; a color-blind user needs to see the
+                    difference another way, in the pin&rsquo;s shape or a text label,
+                    and a screen reader user needs it in the accessible name (
                     <Link href="/wcag/1-4-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                       1.4.1 Use of Color
                     </Link>
@@ -852,16 +915,14 @@ export default function AccessibleMapsGuidePage() {
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Color, contrast, and text on maps */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Color, contrast, and text on maps */}
+            <GuideSection id="color-contrast-and-text-on">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 6. Color, Contrast, and Text on Maps
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Maps are visually dense, which makes contrast and color harder
                   than on a plain page, and the provider&rsquo;s own tiles are
@@ -872,18 +933,16 @@ export default function AccessibleMapsGuidePage() {
                 <ul className="text-muted-foreground leading-relaxed mb-4 list-disc pl-6 space-y-2">
                   <li>
                     <strong className="text-slate-900 dark:text-white">
-                      Baked-in tile text cannot resize or reflow.
+                      Text drawn into the map ignores user settings.
                     </strong>{" "}
-                    Street and label text rendered into map tiles is an image of
-                    text, so it does not respond to{" "}
-                    <Link href="/wcag/1-4-4" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                      1.4.4 Resize Text
-                    </Link>{" "}
-                    or{" "}
-                    <Link href="/wcag/1-4-10" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                      1.4.10 Reflow
+                    Street names and labels in map tiles are pixels, so a reader
+                    cannot change their font, spacing, or colors. WCAG does not
+                    count text inside a map as{" "}
+                    <Link href="/wcag/1-4-5" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                      an image of text
                     </Link>
-                    . You cannot fix the provider&rsquo;s tiles, so keep your own
+                    , so this is not a failure in itself, but it is a barrier. You
+                    cannot fix the provider&rsquo;s tiles, so keep your own
                     overlay labels, legends, and callouts as live HTML text, and
                     offer zoom controls so users can enlarge the view.
                   </li>
@@ -891,12 +950,14 @@ export default function AccessibleMapsGuidePage() {
                     <strong className="text-slate-900 dark:text-white">
                       Give controls, routes, and markers 3:1 non-text contrast.
                     </strong>{" "}
-                    Zoom buttons, your custom controls, route lines, and marker
-                    icons all need 3:1 against the background under{" "}
+                    Zoom buttons and your custom controls need 3:1 against the
+                    background, and so do route lines and marker icons, unless the
+                    same information is also given as text. That is{" "}
                     <Link href="/wcag/1-4-11" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                       1.4.11 Non-text Contrast
                     </Link>
-                    . A thin pale route drawn over a pale map fails, so give routes
+                    . A thin pale route drawn over a pale map is hard to see either
+                    way, so give routes
                     and markers a contrasting outline or casing that holds up over
                     a variable background.
                   </li>
@@ -921,16 +982,14 @@ export default function AccessibleMapsGuidePage() {
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Data maps */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Data maps */}
+            <GuideSection id="data-maps">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 7. Data Maps: a Choropleth Is a Chart
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A choropleth, a heat map, or a bubble map is not really a map in
                   the navigational sense. It is a{" "}
@@ -980,16 +1039,14 @@ export default function AccessibleMapsGuidePage() {
                   is really a chart.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 8. Testing an Accessible Map
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The most important test is whether the task works without the
                   map, so start there and only then check the map itself. Automated
@@ -1033,10 +1090,11 @@ export default function AccessibleMapsGuidePage() {
                   Zoom, pointer, and contrast
                 </h3>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  At 200% browser zoom and 320px width, confirm the locator list
-                  and controls reflow to a single column and the page does not
-                  scroll sideways. Confirm every drag has a single-pointer
-                  alternative and pinch-zoom has button equivalents (2.5.7). Check
+                  At 320px width, which is the same as 400% zoom in a 1280px
+                  window, confirm the locator list and controls stay usable and the
+                  page does not scroll sideways. Confirm every drag has a
+                  single-pointer alternative (2.5.7) and pinch-zoom has button
+                  equivalents (2.5.1). Check
                   that your controls, routes, and markers meet 3:1 contrast. For
                   where this fits in a wider process, see the{" "}
                   <Link href="/guides/how-to-audit-website-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -1050,18 +1108,16 @@ export default function AccessibleMapsGuidePage() {
                   matters here.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Map Accessibility Mistakes &amp; How to Fix Them
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                These are the errors that turn up most in real map audits. Every
-                one comes back to the same root cause: the map is treated as the
+                These are the errors to look for first in a map. Every one comes
+                back to the same root cause: the map is treated as the
                 experience, instead of an enhancement on top of an experience that
                 already works without it.
               </p>
@@ -1091,12 +1147,10 @@ export default function AccessibleMapsGuidePage() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The Accessible Map Checklist
@@ -1154,22 +1208,20 @@ export default function AccessibleMapsGuidePage() {
                   and a plain-language summary of the takeaway.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Build the Equivalent Path First
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   A map is easy once the task works without it. Start with the two
                   techniques that carry an accessible map: a real results list or
                   table, and a single-pointer alternative to every drag.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/guides/accessible-data-tables">
                       Accessible Data Tables Guide
@@ -1183,16 +1235,14 @@ export default function AccessibleMapsGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1207,20 +1257,17 @@ export default function AccessibleMapsGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/accessible-maps"
-                content="accessible maps map accessibility interactive map store locator branch finder location finder embedded map google maps leaflet mapbox openlayers map alt text static map marker pin popup infowindow keyboard accessible map pan zoom single pointer alternative dragging movements 2.5.7 choropleth heat map data map data visualization data table text alternative iframe title role application labeled region live region results list use of color non-text contrast reflow images of text screen reader testing 1.1.1 2.1.1 1.3.1 4.1.2 1.4.1 1.4.11 1.4.10"
-                title="Related Guides & References"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/accessible-maps"
+              content="accessible maps map accessibility interactive map store locator branch finder location finder embedded map google maps leaflet mapbox openlayers map alt text static map marker pin popup infowindow keyboard accessible map pan zoom single pointer alternative dragging movements 2.5.7 choropleth heat map data map data visualization data table text alternative iframe title role application labeled region live region results list use of color non-text contrast reflow images of text screen reader testing 1.1.1 2.1.1 1.3.1 4.1.2 1.4.1 1.4.11 1.4.10"
+              title="Related Guides & References"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -22,10 +21,11 @@ import {
   Zap,
   FileText,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "JAWS Screen Reader Testing: The Complete Guide (2026)"
 const pageDescription =
@@ -194,6 +194,44 @@ const antiPatterns = [
   },
 ]
 
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What you need",
+      items: [
+        "A Windows computer",
+        "JAWS in its free demo mode",
+        "Chrome, with Speech History to review output",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "What to listen for",
+      items: [
+        "A name and a role on every control",
+        "Headings and regions in a sensible order",
+        "Row and column headers in data tables",
+        "Errors and updates, spoken as they happen",
+      ],
+    },
+  ],
+}
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Why test with JAWS" },
+  { id: "install-setup", label: "1. Install and set up" },
+  { id: "virtual-cursor-vs-forms-mode", label: "2. Virtual Cursor and Forms Mode" },
+  { id: "quick-nav-keys", label: "3. Quick navigation keys" },
+  { id: "command-cheat-sheet", label: "4. Essential commands" },
+  { id: "structure-audit-with-lists", label: "5. Audit structure with lists" },
+  { id: "testing", label: "How to test" },
+  { id: "common-findings", label: "Common findings and fixes" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
 export default function JawsScreenReaderTestingGuidePage() {
   return (
     <>
@@ -204,7 +242,7 @@ export default function JawsScreenReaderTestingGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -240,36 +278,30 @@ export default function JawsScreenReaderTestingGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Testing Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                JAWS Screen Reader Testing: The Complete Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                JAWS is the screen reader your enterprise and government users
-                are most likely running — and you can test with it today without
-                buying a license. This guide covers the{" "}
-                <strong>JAWS key</strong>, the{" "}
-                <strong>Virtual Cursor and Forms Mode</strong>, quick navigation
-                keys, and a repeatable testing workflow, with full command cheat
-                sheets mapped to WCAG 2.2 AA.
-              </p>
-              <PageByline route="/guides/jaws-screen-reader-testing" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/jaws-screen-reader-testing"
+            badge="Testing Guide"
+            title="JAWS Screen Reader Testing: The Complete Guide"
+            checklistId="checklist"
+            glance={glance}
+          >
+            JAWS is the screen reader your enterprise and government users
+            are most likely running — and you can test with it today without
+            buying a license. This guide covers the{" "}
+            <strong>JAWS key</strong>, the{" "}
+            <strong>Virtual Cursor and Forms Mode</strong>, quick navigation
+            keys, and a repeatable testing workflow, with full command cheat
+            sheets mapped to WCAG 2.2 AA.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <AudioLines className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Why Test with JAWS
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A screen reader turns the visual interface into speech and
                   braille. It reads out headings, links, buttons, form labels,
@@ -334,12 +366,10 @@ export default function JawsScreenReaderTestingGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Install & setup */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Install & setup */}
+            <GuideSection id="install-setup">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Download className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Install JAWS &amp; Configure It for Testing
@@ -417,12 +447,10 @@ export default function JawsScreenReaderTestingGuidePage() {
                 live region fires once and you are not sure whether you actually
                 heard it.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Virtual Cursor vs Forms Mode */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Virtual Cursor vs Forms Mode */}
+            <GuideSection id="virtual-cursor-vs-forms-mode">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ToggleLeft className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. The JAWS Key, the Virtual Cursor, and Forms Mode
@@ -500,12 +528,10 @@ export default function JawsScreenReaderTestingGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Quick nav keys */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Quick nav keys */}
+            <GuideSection id="quick-nav-keys">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Zap className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. Quick Navigation Keys (Cheat Sheet)
@@ -547,12 +573,10 @@ export default function JawsScreenReaderTestingGuidePage() {
                 button, you have found a real structural defect — not a JAWS
                 quirk.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Command cheat sheet */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Command cheat sheet */}
+            <GuideSection id="command-cheat-sheet">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Command className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. Essential JAWS Commands (Cheat Sheet)
@@ -593,12 +617,10 @@ export default function JawsScreenReaderTestingGuidePage() {
                 between JAWS releases — the authoritative list is always in the
                 JAWS Help menu on the version you have installed.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Structure audit with lists */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Structure audit with lists */}
+            <GuideSection id="structure-audit-with-lists">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <FileText className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Audit Structure with the JAWS Lists
@@ -654,12 +676,10 @@ export default function JawsScreenReaderTestingGuidePage() {
                   contentinfo regions all exist.
                 </li>
               </ul>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing workflow */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing workflow */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Play className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. A Repeatable JAWS Testing Workflow
@@ -721,12 +741,10 @@ export default function JawsScreenReaderTestingGuidePage() {
                   close.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Common findings */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Common findings */}
+            <GuideSection id="common-findings">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Bug className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Common JAWS Findings &amp; How to Fix Them
@@ -773,12 +791,10 @@ export default function JawsScreenReaderTestingGuidePage() {
                 product of both working together, and a report without them is
                 often unreproducible.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 What JAWS Testing Verifies in WCAG 2.2
@@ -864,12 +880,10 @@ export default function JawsScreenReaderTestingGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* JAWS vs NVDA */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* JAWS vs NVDA */}
+            <GuideSection>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card>
                   <CardHeader className="flex flex-row items-start gap-3 pb-3">
@@ -918,12 +932,10 @@ export default function JawsScreenReaderTestingGuidePage() {
                   </CardContent>
                 </Card>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 JAWS Testing Checklist
@@ -975,23 +987,21 @@ export default function JawsScreenReaderTestingGuidePage() {
                   VoiceOver, since JAWS is the most forgiving of the three.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Scan Before You Listen
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Automated scanning clears the obvious issues so your 40-minute
                   JAWS session is spent on the problems only a human can hear. Run
                   a free axe-core scan first, then work through the JAWS pass
                   above.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1005,16 +1015,14 @@ export default function JawsScreenReaderTestingGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1029,20 +1037,17 @@ export default function JawsScreenReaderTestingGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/jaws-screen-reader-testing"
-                content="jaws screen reader testing windows freedom scientific jaws key insert capslock virtual cursor forms mode quick navigation keys headings list links list speech history accessible name role value status messages aria live region wcag 4.1.2 4.1.3 1.3.1 keyboard accessibility screen reader nvda voiceover"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/jaws-screen-reader-testing"
+              content="jaws screen reader testing windows freedom scientific jaws key insert capslock virtual cursor forms mode quick navigation keys headings list links list speech history accessible name role value status messages aria live region wcag 4.1.2 4.1.3 1.3.1 keyboard accessibility screen reader nvda voiceover"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

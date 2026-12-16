@@ -3,7 +3,6 @@ import Link from "next/link"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { FaqSection } from "@/components/seo/faq-section"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -15,10 +14,11 @@ import {
   Scale,
   ShieldCheck,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 import { ALL_PROOF_POINTS, MATURITY_MODEL_SOURCE } from "@/lib/maturity/model"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const ROUTE = "/guides/accessibility-maturity-model"
 const pageTitle = "W3C Accessibility Maturity Model: A Practical Guide"
@@ -340,6 +340,43 @@ function CodeBlock({ code }: { code: string }) {
   )
 }
 
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What the model gives you",
+      items: [
+        "A free, open framework from the W3C",
+        "Seven dimensions, each rated on four levels",
+        "Evidence to show where the organisation stands",
+        "A basis for a roadmap, not only a score",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "What it will not do",
+      items: [
+        "Tell you whether a page meets WCAG",
+        "Certify you: it is a Group Note, not a standard",
+        "Replace audits and testing with disabled people",
+      ],
+    },
+  ],
+}
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "what-it-is", label: "What a maturity model is" },
+  { id: "status", label: "Status: a W3C Group Note" },
+  { id: "dimensions", label: "The seven dimensions" },
+  { id: "levels", label: "The four levels" },
+  { id: "how-to-run", label: "How to run an assessment" },
+  { id: "roadmap", label: "From results to a roadmap" },
+  { id: "other-models", label: "Compared with other models" },
+  { id: "eaa-procurement-iso", label: "EAA, procurement and ISO 30071-1" },
+  { id: "pitfalls", label: "Common pitfalls" },
+  { id: "checklist", label: "Checklist" },
+]
+
 export default function AccessibilityMaturityModelGuidePage() {
   return (
     <>
@@ -354,7 +391,7 @@ export default function AccessibilityMaturityModelGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -390,57 +427,46 @@ export default function AccessibilityMaturityModelGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Programme Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                The W3C Accessibility Maturity Model: Dimensions, Levels and
-                Assessment
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                WCAG tells you whether a page is accessible. A maturity model
-                asks a harder question: can your organisation keep producing
-                accessible pages, documents, products and services, year after
-                year, without relying on a few determined people? The W3C
-                Accessibility Maturity Model is the free, open framework for that
-                question. This guide explains its status, its seven dimensions
-                and four levels in plain terms, how to run an assessment that
-                rests on evidence rather than opinion, how it relates to other
-                models, the European Accessibility Act, procurement rules and
-                ISO/IEC 30071-1, and how to turn the result into a roadmap.
-              </p>
-              <PageByline
-                route={ROUTE}
-                variant="hero"
-                align="center"
-                source={{
-                  label: "W3C Accessibility Maturity Model (Group Note)",
-                  href: MATURITY_MODEL_SOURCE.url,
-                }}
-              />
-            </div>
-          </section>
+          <GuideHero
+            route={ROUTE}
+            badge="Programme Guide"
+            title="The W3C Accessibility Maturity Model: Dimensions, Levels and Assessment"
+            byline={{
+              source: {
+                label: "W3C Accessibility Maturity Model (Group Note)",
+                href: MATURITY_MODEL_SOURCE.url,
+              },
+            }}
+            checklistId="checklist"
+            glance={glance}
+          >
+            WCAG tells you whether a page is accessible. A maturity model
+            asks a harder question: can your organisation keep producing
+            accessible pages, documents, products and services, year after
+            year, without relying on a few determined people? The W3C
+            Accessibility Maturity Model is the free, open framework for that
+            question. This guide explains its status, its seven dimensions
+            and four levels in plain terms, how to run an assessment that
+            rests on evidence rather than opinion, how it relates to other
+            models, the European Accessibility Act, procurement rules and
+            ISO/IEC 30071-1, and how to turn the result into a roadmap.
+          </GuideHero>
 
-          <section className="pb-4 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            <GuideSection>
               <AssessmentCallout
                 id="assessment-callout-top"
                 text={`Rate all ${proofPointCount} proof points across the seven dimensions as Inactive, Launch, Integrate or Optimize, with notes on your evidence. You get a level for each dimension, a chart, next steps for the weakest areas, and Excel and PDF exports. Your answers stay in your browser.`}
               />
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* What it is */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* What it is */}
+            <GuideSection id="what-it-is">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Building2 className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 What an Accessibility Maturity Model Is
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A maturity model describes the stages an organisation moves
                   through as a capability becomes part of how it works, and the
@@ -495,7 +521,7 @@ export default function AccessibilityMaturityModelGuidePage() {
                   </tbody>
                 </table>
               </div>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   Who it is for
                 </h3>
@@ -519,17 +545,15 @@ export default function AccessibilityMaturityModelGuidePage() {
                   multinational assessing a single business unit.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Status */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Status */}
+            <GuideSection id="status">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 Status: A W3C Group Note, Not a Standard
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The{" "}
                   <a href={MATURITY_MODEL_SOURCE.url} className={linkClass}>
@@ -588,16 +612,14 @@ export default function AccessibilityMaturityModelGuidePage() {
                   version, with every proof point paraphrased in our own words.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Dimensions */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Dimensions */}
+            <GuideSection id="dimensions">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 The Seven Dimensions
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The model divides an organisation into seven dimensions, the
                   areas where better maturity leads to better conformance with
@@ -641,12 +663,10 @@ export default function AccessibilityMaturityModelGuidePage() {
                   </div>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Levels */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Levels */}
+            <GuideSection id="levels">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Gauge className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 The Four Maturity Levels
@@ -694,7 +714,7 @@ export default function AccessibilityMaturityModelGuidePage() {
                   </tbody>
                 </table>
               </div>
-              <div className="prose prose-slate dark:prose-invert max-w-none mt-6">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none mt-6">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   The rules that sit behind the levels
                 </h3>
@@ -730,17 +750,15 @@ export default function AccessibilityMaturityModelGuidePage() {
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* How to run */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* How to run */}
+            <GuideSection id="how-to-run">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ClipboardCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 How to Run an Accessibility Maturity Assessment
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The Note&rsquo;s own advice comes down to a short sequence:
                   form a cross-functional team, gather current evidence, validate
@@ -797,7 +815,7 @@ Owner:        Head of Procurement
 Next step:    Add the clause and an acceptance test to the template by March
 Checked on:   2026-10-28`}
               />
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
                   4. Rate the proof points, then the dimension
                 </h3>
@@ -847,17 +865,15 @@ Checked on:   2026-10-28`}
                 id="assessment-callout-run"
                 text="Work through the seven dimensions one at a time, record the evidence for each rating in the notes, and export to Excel or PDF to share with dimension owners and compare next year."
               />
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Roadmap */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Roadmap */}
+            <GuideSection id="roadmap">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Route className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 Turning Results into a Roadmap
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The Note asks for a corrective action plan with goals,
                   milestones, owners and timelines, managed inside the systems you
@@ -947,7 +963,7 @@ Checked on:   2026-10-28`}
                   </tbody>
                 </table>
               </div>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Useful building blocks for those actions: the{" "}
                   <Link href="/guides/how-to-write-an-accessibility-statement" className={linkClass}>
@@ -976,12 +992,10 @@ Checked on:   2026-10-28`}
                   for the budget conversation.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Other models */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Other models */}
+            <GuideSection id="other-models">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 How It Compares with Other Maturity Models
               </h2>
@@ -1072,7 +1086,7 @@ Checked on:   2026-10-28`}
                 </a>
                 .
               </p>
-              <div className="prose prose-slate dark:prose-invert max-w-none mt-6">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none mt-6">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The models overlap heavily: governance, communications, the
                   development lifecycle, procurement, skills and support appear in
@@ -1084,17 +1098,15 @@ Checked on:   2026-10-28`}
                   the W3C dimensions when a partner asks for them.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* EAA, procurement, ISO */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* EAA, procurement, ISO */}
+            <GuideSection id="eaa-procurement-iso">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Scale className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 How It Relates to the EAA, Procurement Rules and ISO/IEC 30071-1
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   The European Accessibility Act
                 </h3>
@@ -1212,12 +1224,10 @@ Checked on:   2026-10-28`}
                   Support.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Pitfalls */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Pitfalls */}
+            <GuideSection id="pitfalls">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Pitfalls and How to Avoid Them
               </h2>
@@ -1247,12 +1257,10 @@ Checked on:   2026-10-28`}
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 Accessibility Maturity Assessment Checklist
@@ -1265,22 +1273,20 @@ Checked on:   2026-10-28`}
                   </li>
                 ))}
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Find Out Where Your Programme Stands
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Rate your organisation against all seven dimensions, then test
                   your products so you know both how mature you are and how
                   accessible your work is today.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/accessibility-maturity-assessment">
                       Take the maturity assessment
@@ -1292,27 +1298,22 @@ Checked on:   2026-10-28`}
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* FAQ */}
+            <GuideSection>
               <FaqSection faqs={faqs} />
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/accessibility-maturity-model"
-                content="accessibility maturity model w3c maturity assessment programme governance policy procurement training audit accessibility statement vpat acr european accessibility act en 301 549 section 508 organisation roadmap"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/accessibility-maturity-model"
+              content="accessibility maturity model w3c maturity assessment programme governance policy procurement training audit accessibility statement vpat acr european accessibility act en 301 549 section 508 organisation roadmap"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

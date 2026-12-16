@@ -5,12 +5,13 @@ import {
   FAQStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ShieldCheck, ListChecks } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { CognitiveDemo } from "@/components/guides/demos/cognitive-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Cognitive Accessibility & Plain Language Guide"
 const pageDescription =
@@ -105,22 +106,22 @@ const faqs = [
   {
     question: "What reading level should web content target?",
     answer:
-      "For general audiences, aim for a lower secondary reading level, roughly an eighth to ninth grade level, which corresponds to WCAG 3.1.5 Reading Level. A Flesch Reading Ease score of about 60 or higher and a Flesch-Kincaid grade level of 8 or lower are useful automated proxies. These scores only measure sentence length and syllable counts, so they cannot tell you whether the meaning is clear; treat them as a smoke alarm, not a certificate. When a topic genuinely requires advanced reading ability, 3.1.5 asks you to provide a simpler alternative version or supplemental content (a summary, a glossary, or an explainer) rather than lowering the technical accuracy of the original.",
+      "For general audiences, aim for a lower secondary reading level, which WCAG 3.1.5 Reading Level defines as no more than nine years of school, roughly seventh to ninth grade. A Flesch Reading Ease score of about 60 or higher and a Flesch-Kincaid grade level of 8 or lower are useful automated proxies. These scores only measure sentence length and syllable counts, so they cannot tell you whether the meaning is clear; treat them as a smoke alarm, not a certificate. When a topic genuinely requires advanced reading ability, 3.1.5 asks you to provide a simpler alternative version or supplemental content (a summary, a glossary, or an explainer) rather than lowering the technical accuracy of the original.",
   },
   {
     question: "What are the WCAG 2.2 cognitive accessibility criteria?",
     answer:
-      "WCAG 2.2 added three criteria that directly reduce cognitive load. 3.2.6 Consistent Help (Level A) requires that if a help mechanism such as a phone number, contact form, or chat appears across pages, it appears in the same relative place, so people do not have to search for support. 3.3.7 Redundant Entry (Level A) says you must not make people re-enter information they already provided in the same process; auto-populate it or let them select it. 3.3.8 Accessible Authentication (Level AA) prohibits a cognitive function test, such as memorizing a password or transcribing characters, as the only way to log in, which is why you must allow paste and password managers and can support passkeys. A Level AAA version, 3.3.9, removes the object and personal-content exceptions.",
+      "WCAG 2.2 added three criteria that directly reduce cognitive load. 3.2.6 Consistent Help (Level A) requires that if a help mechanism such as a phone number, contact form, or chat is repeated across pages, it comes in the same order relative to the rest of the page, so people do not have to search for support. It does not require you to offer help in the first place. 3.3.7 Redundant Entry (Level A) says you must not make people re-enter information they already provided in the same process; auto-populate it or let them select it. 3.3.8 Accessible Authentication (Minimum) (Level AA) says no step of logging in may depend on a cognitive function test, such as memorizing a password or transcribing characters, unless there is another method or something to help, which is why you should allow paste and password managers and can support passkeys. Recognizing objects or your own pictures is still allowed at this level. A Level AAA version, 3.3.9 Accessible Authentication (Enhanced), removes those two exceptions.",
   },
   {
     question: "How do I test cognitive accessibility?",
     answer:
-      "Automated tools help at the edges but cannot judge clarity, so a real test combines a few methods. Run a readability score on your actual copy to flag long sentences and dense vocabulary. Do a plain-language editing pass and the explain-it-back test: read a screen, look away, and try to say what it asked you to do; if you cannot, it is too complex. Walk your key flows checking for memory demands, surprise timeouts, re-entered information, inconsistent components, and interrupting motion. Then, most importantly, run moderated usability sessions with people who have cognitive and learning disabilities, because they will surface confusion that no checker and no guideline can. The W3C Making Content Usable document ships a checklist you can work through.",
+      "Automated tools help at the edges but cannot judge clarity, so a real test combines a few methods. Run a readability score on your actual copy to flag long sentences and dense vocabulary. Do a plain-language editing pass and the explain-it-back test: read a screen, look away, and try to say what it asked you to do; if you cannot, it is too complex. Walk your key flows checking for memory demands, surprise timeouts, re-entered information, inconsistent components, and interrupting motion. Then, most importantly, run moderated usability sessions with people who have cognitive and learning disabilities, because they will surface confusion that no checker and no guideline can. The design guide in the W3C Making Content Usable document gives you patterns to check against, grouped by objective.",
   },
   {
     question: "Is cognitive accessibility a legal requirement?",
     answer:
-      "Yes, to the extent it is expressed in WCAG. Laws such as the Americans with Disabilities Act in the United States, the European Accessibility Act, and Section 508 measure conformance against WCAG Level AA, and that includes the cognitive-focused criteria at A and AA: Labels or Instructions, Consistent Navigation and Identification, Timing Adjustable, Consistent Help, Redundant Entry, and Accessible Authentication. The many cognitive recommendations that live at Level AAA or in the COGA guidance are usually not legally mandated, but they are where much of the real-world benefit is, and courts and regulators increasingly expect content that a broad public can actually understand, not just markup that passes a scanner.",
+      "Yes, to the extent it is expressed in the version of WCAG a law uses. Section 508 names WCAG 2.0 Level AA, the ADA Title II rule for state and local government names WCAG 2.1 Level AA, and the European Accessibility Act is measured in practice through EN 301 549. All of them reach the long-standing cognitive criteria at A and AA: Labels or Instructions, Consistent Navigation and Identification, and Timing Adjustable. Consistent Help, Redundant Entry, and Accessible Authentication are new in WCAG 2.2, so they are a legal requirement only where a law or contract uses 2.2, as the United Kingdom's public sector rules do. The many cognitive recommendations that live at Level AAA or in the COGA guidance are usually not legally mandated, but they are where much of the real-world benefit is.",
   },
 ]
 
@@ -137,7 +138,7 @@ const antiPatterns = [
   },
   {
     bad: "Login puzzles, memorized codes, or transcription CAPTCHAs.",
-    why: "They are a cognitive function test that memory and attention disabilities fail, with no reasonable alternative (3.3.8).",
+    why: "They are cognitive function tests, which shut out people with memory and attention disabilities when there is no other way in (3.3.8).",
     fix: "Allow paste and password managers, support passkeys, and drop transcription and puzzle CAPTCHAs.",
   },
   {
@@ -147,7 +148,7 @@ const antiPatterns = [
   },
   {
     bad: "Icon-only controls that move or get renamed between pages.",
-    why: "Users cannot build a stable model of what things are or where to find them (3.2.4, 3.2.6).",
+    why: "Users cannot build a stable model of what things are or where to find them (3.2.3, 3.2.4).",
     fix: "Pair icons with text labels, and keep repeated components named and placed consistently.",
   },
   {
@@ -156,6 +157,47 @@ const antiPatterns = [
     fix: "Do not autoplay, honor prefers-reduced-motion, and let users control motion and dismiss interruptions.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why-cognitive-is-different", label: "Why cognitive is different" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "plain-language", label: "1. Plain language" },
+  { id: "structure-and-navigation", label: "2. Structure and navigation" },
+  { id: "reducing-memory-load", label: "3. Do not rely on memory" },
+  { id: "forms-and-error-prevention", label: "4. Forms, errors and time" },
+  { id: "attention-and-focus", label: "5. Help users focus" },
+  { id: "reading-and-processing", label: "6. Easier reading" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What lower effort looks like",
+      items: [
+        "The point first, in short sentences and common words",
+        "Navigation, names and help in the same place on every page",
+        "Codes and passwords that can be pasted or filled in",
+        "Enough time, with a warning before anything expires",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "What no scanner can check for you",
+      items: [
+        "Whether the words are clear to the people reading them",
+        "Whether anyone has to remember something between screens",
+        "Whether an error says how to fix the problem",
+        "How it goes for real users with cognitive disabilities",
+      ],
+    },
+  ],
+}
 
 export default function CognitiveAccessibilityGuidePage() {
   return (
@@ -167,7 +209,7 @@ export default function CognitiveAccessibilityGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -203,36 +245,31 @@ export default function CognitiveAccessibilityGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Cognitive Accessibility &amp; Plain Language
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Cognitive accessibility serves the largest and most varied group
-                of disabled users, and the one automated checkers help least. It
-                is not a set of attributes you can bolt on; it is a decision to
-                lower the mental effort your product asks of everyone. This guide
-                turns that idea into concrete moves: plain language, scannable
-                structure, consistent navigation, less reliance on memory, and
-                forgiving forms. Everything is mapped to WCAG 2.2 and the W3C
-                cognitive guidance, with copy-ready examples.
-              </p>
-              <PageByline route="/guides/cognitive-accessibility" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/cognitive-accessibility"
+            badge="Implementation Guide"
+            title={<>Cognitive Accessibility &amp; Plain Language</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            Cognitive accessibility serves one of the largest and most varied
+            groups of disabled users, and the one automated checkers help least. It
+            is not a set of attributes you can bolt on; it is a decision to
+            lower the mental effort your product asks of everyone. This guide
+            turns that idea into concrete moves: plain language, scannable
+            structure, consistent navigation, less reliance on memory, and
+            forgiving forms. Everything is mapped to WCAG 2.2 and the W3C
+            cognitive guidance, with copy-ready examples.
+          </GuideHero>
 
-          {/* Why cognitive is different */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* Why cognitive is different */}
+            <GuideSection id="why-cognitive-is-different">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why Cognitive Accessibility Is Different
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Most accessibility work has a clear pass or fail. A control
                   either has an accessible name or it does not; contrast either
@@ -297,9 +334,13 @@ export default function CognitiveAccessibilityGuidePage() {
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   One assumption to drop: that because much of this is not testable,
-                  it is not required. The laws that govern the rest of your product
-                  reach it too, measured against WCAG Level AA, which now includes
-                  cognitive criteria. This guide is the build layer; for the letter
+                  it is not required. The laws that govern the rest of your product reach it too,
+                  through the cognitive criteria in the version of WCAG they use.
+                  The three newest of those arrived in WCAG 2.2, and{" "}
+                  <Link href="/compliance" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    many laws still name 2.0 or 2.1
+                  </Link>
+                  . This guide is the build layer; for the letter
                   of the standard, see the{" "}
                   <Link
                     href="/guides/wcag-2-2-aa-requirements"
@@ -310,12 +351,15 @@ export default function CognitiveAccessibilityGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <CognitiveDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG Criteria That Support Cognition
@@ -354,7 +398,7 @@ export default function CognitiveAccessibilityGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A (new in 2.2)</td>
-                      <td className="px-4 py-3">Help such as contact details, a form, or chat appears in the same relative place on every page so no one has to hunt for support.</td>
+                      <td className="px-4 py-3">Help such as contact details, a form, or chat, when it is repeated across pages, comes in the same relative order so no one has to hunt for support.</td>
                     </tr>
                     <tr className="bg-blue-50/60 dark:bg-blue-950/20">
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -368,11 +412,11 @@ export default function CognitiveAccessibilityGuidePage() {
                     <tr className="bg-blue-50/60 dark:bg-blue-950/20">
                       <th scope="row" className="px-4 py-3 font-medium">
                         <Link href="/wcag/3-3-8" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                          3.3.8 Accessible Authentication
+                          3.3.8 Accessible Authentication (Minimum)
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA (new in 2.2)</td>
-                      <td className="px-4 py-3">No memory or puzzle test as the only way to log in; allow paste and password managers, and you can support passkeys.</td>
+                      <td className="px-4 py-3">No memory or puzzle test at any step of logging in without another way or help to pass it; allow paste and password managers, and you can support passkeys.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -408,7 +452,7 @@ export default function CognitiveAccessibilityGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">The same component is named and marked up the same way everywhere it appears.</td>
+                      <td className="px-4 py-3">Components that do the same job are identified the same way everywhere they appear.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -417,7 +461,7 @@ export default function CognitiveAccessibilityGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Time limits can be turned off, adjusted, or extended, so no one is rushed out of a task.</td>
+                      <td className="px-4 py-3">Time limits can be turned off, adjusted, or extended, so no one is rushed out of a task. Real-time events, essential limits, and limits over 20 hours are excepted.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -435,7 +479,7 @@ export default function CognitiveAccessibilityGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AAA</td>
-                      <td className="px-4 py-3">User-controllable color, line length under 80 characters, no justified text, and generous line spacing.</td>
+                      <td className="px-4 py-3">A way for the user to get their own colors, lines of no more than 80 characters, no justified text, 1.5 line spacing, and text at 200% without sideways scrolling.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -453,7 +497,7 @@ export default function CognitiveAccessibilityGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AAA</td>
-                      <td className="px-4 py-3">Define jargon and idioms, and expand or explain abbreviations on first use.</td>
+                      <td className="px-4 py-3">Give people a way to find the meaning of jargon and idioms, and the expanded form of abbreviations.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -475,16 +519,14 @@ export default function CognitiveAccessibilityGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Plain language */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Plain language */}
+            <GuideSection id="plain-language">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 1. Plain Language: The Highest-Leverage Skill
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   If you do only one thing for cognitive accessibility, write
                   plainly. Plain language, now formalized in the international
@@ -544,7 +586,7 @@ export default function CognitiveAccessibilityGuidePage() {
                   Before and after
                 </h3>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                  <pre className="p-4 text-sm text-slate-100"><code>{`<!-- Before: 41 words, one sentence, passive, bureaucratic -->
+                  <pre className="p-4 text-sm text-slate-100"><code>{`<!-- Before: 33 words, one sentence, passive, bureaucratic -->
 <p>In the event that the aforementioned documentation is not
    submitted prior to the stipulated deadline, the processing
    of your application may be subject to delay or, in certain
@@ -552,8 +594,8 @@ export default function CognitiveAccessibilityGuidePage() {
 
 <!-- After: three short sentences, active, leads with the action -->
 <p>Send us your documents before the deadline. If they arrive
-   late, we may delay your application. If we cannot reach you,
-   we may cancel it.</p>`}</code></pre>
+   late, we may delay your application. Sometimes we may cancel
+   it without telling you again.</p>`}</code></pre>
                 </div>
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
                   Reading level, and what the score does not tell you
@@ -563,7 +605,8 @@ export default function CognitiveAccessibilityGuidePage() {
                   <strong className="text-slate-900 dark:text-white">
                     lower secondary reading level
                   </strong>{" "}
-                  (roughly eighth to ninth grade), which is what{" "}
+                  (no more than nine years of school, roughly
+                  seventh to ninth grade), which is what{" "}
                   <Link href="/wcag/3-1-5" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     3.1.5 Reading Level
                   </Link>{" "}
@@ -582,16 +625,14 @@ export default function CognitiveAccessibilityGuidePage() {
                   covers Flesch-Kincaid scoring and dyslexia-friendly type in depth.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Structure and navigation */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Structure and navigation */}
+            <GuideSection id="structure-and-navigation">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 2. Clear Structure &amp; Consistent Navigation
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   People with cognitive disabilities rely on a{" "}
                   <strong className="text-slate-900 dark:text-white">
@@ -673,7 +714,8 @@ export default function CognitiveAccessibilityGuidePage() {
                   <strong className="text-slate-900 dark:text-white">
                     same relative order
                   </strong>{" "}
-                  each time. Put it in a stable place, such as the end of the header
+                  each time. It does not make you offer help, only keep it in
+                  place once you do. Put it in a stable place, such as the end of the header
                   or the start of the footer, and keep it there.
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
@@ -686,16 +728,14 @@ export default function CognitiveAccessibilityGuidePage() {
 </header>`}</code></pre>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. Reducing memory load */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. Reducing memory load */}
+            <GuideSection id="reducing-memory-load">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 3. Do Not Rely on Memory
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   COGA objective six is blunt:{" "}
                   <strong className="text-slate-900 dark:text-white">
@@ -715,8 +755,9 @@ export default function CognitiveAccessibilityGuidePage() {
                   </Link>{" "}
                   requires that information the user already entered in the same
                   process is either auto-populated or available to select, unless
-                  re-entering is essential (a password confirmation), the data is
-                  security-sensitive, or the earlier value is no longer valid. The
+                  re-entering is essential (a memory game), the information is
+                  needed for security (confirming a new password), or the earlier
+                  value is no longer valid. The
                   classic case is a shipping and billing address:
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
@@ -726,24 +767,28 @@ export default function CognitiveAccessibilityGuidePage() {
   Billing address is the same as shipping
 </label>
 
-<!-- And help the browser fill known fields, cutting entry entirely -->
-<input name="email" type="email" autocomplete="email">
-<input name="address" autocomplete="street-address">`}</code></pre>
+<!-- Also let the browser fill known fields. This saves typing, but it
+     does not meet 3.3.7 alone: your page has to carry the answer forward -->
+<label for="email">Email</label>
+<input id="email" name="email" type="email" autocomplete="email">
+<label for="address">Street address</label>
+<textarea id="address" name="address" autocomplete="street-address"></textarea>`}</code></pre>
                 </div>
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
                   Accessible Authentication (3.3.8): logging in without a memory test
                 </h3>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   <Link href="/wcag/3-3-8" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                    3.3.8 Accessible Authentication
+                    3.3.8 Accessible Authentication (Minimum)
                   </Link>{" "}
-                  prohibits a{" "}
+                  says no step of logging in may depend on a{" "}
                   <strong className="text-slate-900 dark:text-white">
                     cognitive function test
                   </strong>{" "}
                   (remembering a password, transcribing characters, solving a
-                  puzzle) as the only way to authenticate, unless you provide an
-                  alternative or a mechanism to help. In practice that means: allow
+                  puzzle) unless you provide an alternative or a mechanism to help.
+                  Recognizing objects, or pictures the user supplied, is excepted
+                  at this level. In practice that means: allow
                   paste and do not block password managers, keep{" "}
                   <code>autocomplete</code> on so credentials can be filled, and
                   prefer methods that lean on recognition or the device rather than
@@ -752,17 +797,20 @@ export default function CognitiveAccessibilityGuidePage() {
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`<!-- Password managers can fill it; nothing blocks paste -->
-<input type="password" name="password" autocomplete="current-password">
+<label for="password">Password</label>
+<input id="password" type="password" name="password"
+       autocomplete="current-password">
 
 <!-- One-time code the user can paste, and the OS can offer to fill -->
-<input type="text" inputmode="numeric" autocomplete="one-time-code"
-       name="otp" aria-label="One-time code">
+<label for="otp">One-time code</label>
+<input id="otp" name="otp" type="text" inputmode="numeric"
+       autocomplete="one-time-code">
 
 <!-- Do NOT do this: onpaste return false blocks the very users 3.3.8 protects -->`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Puzzle and transcription CAPTCHAs are a direct violation when they
-                  are the only path through. The{" "}
+                  Puzzle and transcription CAPTCHAs in a login are a direct
+                  violation when they are the only path through. The{" "}
                   <Link href="/guides/accessible-form-validation" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     accessible form validation guide
                   </Link>{" "}
@@ -783,16 +831,14 @@ export default function CognitiveAccessibilityGuidePage() {
                   to the user before they commit.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Forms and error prevention */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Forms and error prevention */}
+            <GuideSection id="forms-and-error-prevention">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 4. Forms, Errors &amp; Enough Time
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Forms are where cognitive load spikes and where users with these
                   disabilities most often abandon a task. The goal is to prevent
@@ -858,8 +904,11 @@ export default function CognitiveAccessibilityGuidePage() {
                   <Link href="/wcag/2-2-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.2.1 Timing Adjustable
                   </Link>{" "}
-                  requires that time limits can be turned off, adjusted, or extended.
-                  Warn before a timeout, offer a one-click extension, and preserve
+                  requires that time limits can be turned off, adjusted, or extended,
+                  unless the limit is essential, part of a real-time event, or
+                  longer than 20 hours. To meet it by extending, warn before a
+                  timeout, give people at least 20 seconds to extend with one
+                  simple action, and let them do it at least ten times. Also preserve
                   what the person entered so a re-login never means starting over.
                   The full timing-first approach to validation lives in the{" "}
                   <Link href="/guides/accessible-form-validation" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -872,16 +921,14 @@ export default function CognitiveAccessibilityGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Attention and focus */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Attention and focus */}
+            <GuideSection id="attention-and-focus">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 5. Help Users Focus
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Attention is a finite resource, and for people with ADHD, autism,
                   anxiety, or memory conditions it can be especially hard to protect.
@@ -947,16 +994,14 @@ export default function CognitiveAccessibilityGuidePage() {
 }`}</code></pre>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Reading and processing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Reading and processing */}
+            <GuideSection id="reading-and-processing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 6. Presentation That Supports Reading
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   How text sits on the page changes how much effort it takes to
                   read. These are visual choices with a cognitive payoff, and
@@ -976,14 +1021,14 @@ export default function CognitiveAccessibilityGuidePage() {
                       Generous spacing.
                     </strong>{" "}
                     Line-height of at least 1.5, clear space between paragraphs, and
-                    a little extra letter and word spacing all reduce visual crowding
+                    a little extra letter and word spacing can all reduce visual crowding
                     for dyslexic readers.
                   </li>
                   <li>
                     <strong className="text-slate-900 dark:text-white">
                       Short line length.
                     </strong>{" "}
-                    Keep measure to roughly 70 to 80 characters. Very long lines make
+                    Keep lines to 80 characters at most (1.4.8). Very long lines make
                     it easy to lose your place returning to the next line.
                   </li>
                   <li>
@@ -1037,16 +1082,14 @@ p { margin-bottom: 2em !important; }`}</code></pre>
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Testing */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 7. Testing Cognitive Accessibility
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   This is the area where{" "}
                   <strong className="text-slate-900 dark:text-white">
@@ -1095,10 +1138,11 @@ p { margin-bottom: 2em !important; }`}</code></pre>
                   </li>
                   <li>
                     <strong className="text-slate-900 dark:text-white">
-                      The COGA checklist.
+                      The COGA design patterns.
                     </strong>{" "}
-                    Work through the checklist that ships with the W3C{" "}
-                    <em>Making Content Usable</em> document, objective by objective.
+                    Work through the design guide in the W3C{" "}
+                    <em>Making Content Usable</em> document, objective by
+                    objective.
                   </li>
                 </ul>
                 <p className="text-muted-foreground leading-relaxed mb-4">
@@ -1118,12 +1162,10 @@ p { margin-bottom: 2em !important; }`}</code></pre>
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Cognitive Accessibility Mistakes &amp; How to Fix Them
               </h2>
@@ -1153,12 +1195,10 @@ p { margin-bottom: 2em !important; }`}</code></pre>
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Cognitive Accessibility Checklist
@@ -1224,21 +1264,19 @@ p { margin-bottom: 2em !important; }`}</code></pre>
                 and, above all, watch real people with cognitive disabilities use
                 it.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Make Your Content Easier for Everyone
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Start with the WCAG 2.2 criteria that reduce cognitive load, then
                   run your real copy through a readability and structure check.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/wcag/3-3-8">
                       Accessible Authentication (3.3.8)
@@ -1252,16 +1290,14 @@ p { margin-bottom: 2em !important; }`}</code></pre>
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1276,20 +1312,17 @@ p { margin-bottom: 2em !important; }`}</code></pre>
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/cognitive-accessibility"
-                content="cognitive accessibility plain language cognitive disability learning disability dyslexia adhd autism memory attention low literacy readability reading level flesch kincaid coga making content usable consistent help 3.2.6 redundant entry 3.3.7 accessible authentication 3.3.8 labels or instructions timing adjustable consistent navigation identification visual presentation text spacing error prevention forms typography wcag 2.2"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/cognitive-accessibility"
+              content="cognitive accessibility plain language cognitive disability learning disability dyslexia adhd autism memory attention low literacy readability reading level flesch kincaid coga making content usable consistent help 3.2.6 redundant entry 3.3.7 accessible authentication 3.3.8 labels or instructions timing adjustable consistent navigation identification visual presentation text spacing error prevention forms typography wcag 2.2"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

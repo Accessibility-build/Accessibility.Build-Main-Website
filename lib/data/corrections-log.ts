@@ -22,6 +22,266 @@ export interface CorrectionEntry {
 }
 
 export const correctionsLog: CorrectionEntry[] = [
+  /* ---------------- 16 December 2026: every guide with a live demo checked against the standards ---------------- */
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-tabs",
+    page: "Accessible tabs",
+    change:
+      "The guide called wrapping from the last tab to the first optional. In the ARIA Authoring Practices Guide (APG) it is part of the pattern, and Home and End are the optional keys. Panels that do not start with a focusable element now take focus themselves. Reach UI, which supports only React 16 and 17, was removed from the recommendations here and in the React guide.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-accordion",
+    page: "Accessible accordion",
+    change:
+      "The guide listed Arrow, Home and End keys between headers as optional parts of the APG pattern, which no longer includes them. The single-expand React sample had its condition reversed, so closed sections never opened. Headless UI was credited with an accordion it does not ship.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-menu",
+    page: "Accessible menu",
+    change:
+      "The React sample ignored Enter and Space, and the plain JavaScript sample ignored mouse clicks on items. The guide said Escape closes a whole chain of submenus; it closes one level (APG).",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-dialog",
+    page: "Accessible dialog",
+    change:
+      "In the sample, pressing Enter in a field pressed Cancel, a later Escape could be treated as another save in Firefox and Safari, and a display rule showed the closed dialog. The guide also said axe-core reports a native dialog with no name; version 4.11 does not.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-combobox",
+    page: "Accessible combobox",
+    change:
+      "In the sample script, every option passed with the arrow keys stayed marked as selected, and Down Arrow on an empty field could throw an error. The guide recommended a Radix combobox, which does not exist, and described the history of the combobox role backwards (ARIA 1.2 moved the role back to the input).",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-listbox",
+    page: "Accessible listbox",
+    change:
+      "Arrow keys stuck at disabled options in the sample, although the text said they stay reachable. The grouped markup hid its options from assistive technology, two samples had comments inside a tag, and the React sample did not compile. All now run as printed and follow the APG.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-tree-view",
+    page: "Accessible tree view",
+    change:
+      "A sample marked a branch as collapsed but left its children showing, and the keyboard script called functions that were never defined. The guide said React Aria renders a tree; it renders a treegrid. It also ruled out aria-checked, which the APG allows.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-data-grid",
+    page: "Accessible data grid",
+    change:
+      "Samples left controls inside cells in the Tab order, against the guide's own rule of one Tab stop, and treated Ctrl+Home and Ctrl+End as plain Home and End. The React sample never moved focus. The guide also credited AG Grid with an accessibility mode it does not have.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-tooltip",
+    page: "Accessible tooltips and toggletips",
+    change:
+      "The guide said the title attribute fails WCAG 1.4.13; the criterion exempts tooltips drawn by the browser. The CSS sample left a gap that closed the tooltip as the pointer moved to it, and the toggletip sample did not close when focus left, as its comment claimed.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/wcag/1-4-13",
+    page: "WCAG 1.4.13 Content on Hover or Focus",
+    change:
+      "The page said the title attribute fails this criterion. W3C names it as an example of content the criterion exempts, though it remains a poor choice. The Escape sample now listens on the document, so it also works for tooltips opened with a mouse.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-switch",
+    page: "Accessible switch",
+    change:
+      "The guide said automated scanners catch a missing switch role and an aria-checked value that never updates; they do not. The CSS sample drew the thumb as an off-center oval.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-slider",
+    page: "Accessible slider",
+    change:
+      "The samples printed the value in an output element, which is a live region by default, so the value could be announced twice: the mistake the guide warns about. The custom sample lost focus on press, and Headless UI was recommended although it has no slider.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-notifications",
+    page: "Accessible notifications",
+    change:
+      "The guide said popular toast libraries keep a live region on the page. That is true of Sonner, but Radix Toast creates a region per toast and react-hot-toast adds the role and the text together. The timer sample could remove a toast that still had focus.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-data-tables",
+    page: "Accessible data tables",
+    change:
+      "The guide had the announcements reversed: moving down a column typically repeats the row header, not the column header. It said scanners reliably flag tables without header cells (the axe-core rule is experimental and off by default), and a scope=\"colgroup\" sample was invalid HTML.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-pagination",
+    page: "Accessible pagination",
+    change:
+      "The guide recommended the disabled attribute on Next and Previous for pagers that update in place, which drops keyboard focus on the last page. It now uses aria-disabled. It also put aria-label on a plain span, which ARIA does not allow.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-breadcrumbs",
+    page: "Accessible breadcrumbs",
+    change:
+      "The guide said separators added with the CSS content property are hidden from screen readers. Browsers expose them. The sample now draws the separator as a border, as the APG example does.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/landmarks-page-structure",
+    page: "Landmarks and page structure",
+    change:
+      "A sample nested the search element and role=\"search\", which creates two search landmarks. The guide said five of the eight landmark roles come from native elements (it is six), and called unnamed landmarks WCAG failures in themselves.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/skip-links",
+    page: "Skip links",
+    change:
+      "The guide said that without tabindex=\"-1\" on the target, the next Tab press returns to the top of the page. Current versions of Chrome, Firefox and WebKit continue from the target. It also said screen reader users rarely use skip links; 31% use them always or often (WebAIM survey 9).",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-forms",
+    page: "Accessible forms",
+    change:
+      "The error summary sample used role=\"alert\" and also took focus, so it could be read twice. Two samples used the wrong autocomplete values for a new password and a street address.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-form-validation",
+    page: "Accessible form validation",
+    change:
+      "The React sample removed aria-invalid from valid fields, which lets the browser's own check show through; it now always writes true or false. The guide also misstated parts of 3.3.1 and 3.3.7, and said React Hook Form leaves moving focus to you; it focuses the first invalid field by default.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/focus-management",
+    page: "Focus management",
+    change:
+      "A sample moved focus to list rows without the tabindex=\"-1\" they need. The guide said axe-core has a rule for missing focus rings (it does not) and named 2.4.13 as the stricter version of 2.4.11 (it is 2.4.12).",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-ai-chat",
+    page: "Accessible AI chat",
+    change:
+      "The guide said role=\"log\" announces additions and not edits; by default it announces both (ARIA 1.2). It said a disabled Send button must meet 4.5:1, which WCAG 1.4.3 exempts, and a sample moved focus to the composer whenever a reply ended.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/keyboard-accessibility",
+    page: "Keyboard accessibility",
+    change:
+      "One of the page's demos took focus as the page loaded, and others lost focus or let it out of the dialog. The guide called modals an exception to 2.1.2 and said aria-modal makes the page behind inert; neither is true. It now explains how Safari handles the Tab key.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/using-aria",
+    page: "How to use ARIA",
+    change:
+      "The guide said a broken aria-labelledby reference leaves a control with no name; browsers fall back to the next source. A sample put a tab role inside a heading, which is invalid, and the guide said inert hides content from sight. It now notes that W3C discontinued its Using ARIA document in February 2026.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/aria-label",
+    page: "aria-label, aria-labelledby and aria-describedby",
+    change:
+      "The guide said a broken aria-labelledby reference leaves a control with no name; browsers fall back to the next source. It also listed several problems as axe-core violations that version 4.11 reports only as needing review.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/how-to-write-alt-text",
+    page: "How to write alt text",
+    change:
+      "The figure sample placed figcaption where HTML does not allow it, and the guide misquoted how Facebook starts its automatic descriptions (\"May be\").",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/mobile-accessibility",
+    page: "Mobile accessibility",
+    change:
+      "The guide said laws measure apps against WCAG 2.2 AA; Section 508 names 2.0 and the ADA Title II rule names 2.1. Dragging was listed under 2.5.1 instead of 2.5.7, the 2.5.8 spacing rule was incomplete, and the Android sample used a method deprecated in API 36.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/cognitive-accessibility",
+    page: "Cognitive accessibility",
+    change:
+      "The guide said US and EU laws already require 3.2.6, 3.3.7 and 3.3.8. Those criteria are new in WCAG 2.2, which most current laws do not name yet. The wording of several criteria was corrected, and a reference to a COGA checklist that does not exist was removed.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/color-blind-friendly-design",
+    page: "Colour blind friendly design",
+    change:
+      "Seven contrast ratios were rounded up and are now cut off at two decimals. The guide said a design that works in greyscale is safe for every type of colour vision. It misses one case: reds look darker with protanopia.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-color-palettes",
+    page: "Accessible color palettes",
+    change:
+      "The guide said disabled controls are often exempt from the contrast minimums; they are fully exempt under WCAG 1.4.3 and 1.4.11.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/fix-brand-colors-wcag",
+    page: "Brand colours that fail WCAG",
+    change:
+      "The contrast range given for the sample brand colours on white was 1.59 to 2.22; it is 1.59 to 2.60.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/apca-vs-wcag-contrast",
+    page: "APCA vs WCAG 2 contrast",
+    change:
+      "Four contrast ratios and two Lc values were rounded up and are now cut off, and the Lc table now gives the font sizes that APCA attaches to each level.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/oklch-apca-color-systems",
+    page: "OKLCH and APCA color systems",
+    change:
+      "The guide recommended stop 600 for buttons with white labels, which reaches 4.5:1 at only about a quarter of hues; it now recommends 700. An answer on dark mode suggested text colors with contrast as low as 1.8:1, and a column presented APCA levels as equivalent to WCAG ratios, which they are not.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-typography-wcag",
+    page: "Accessible typography",
+    change:
+      "Two unsourced claims that 1.4.12 is the most failed criterion, or one of them, were removed, British Dyslexia Association advice was misquoted, a clamp() formula was wrong by a factor of 100, and 1.4.8 is now marked as Level AAA.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-charts",
+    page: "Accessible charts",
+    change:
+      "The guide told readers to send each focused value to a live region, which is usually read twice; the focused point's name is enough. It also placed a data table inside a canvas with role=\"img\", which hides it from assistive technology. The React sample always described the trend as a rise, whatever the data.",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-maps",
+    page: "Accessible maps",
+    change:
+      "The guide said the European Accessibility Act applies to maps like the rest of a page. Article 2(4)(c) exempts online maps if navigational maps also give the essential information accessibly. 2.4.7 was listed as Level A (it is AA), and pinch zoom under 2.5.7 (it is 2.5.1).",
+  },
+  {
+    date: "2026-12-16",
+    route: "/guides/accessible-video-player",
+    page: "Accessible video player",
+    change:
+      "The caption sample named speakers only in a tag that browsers do not display. The guide recommended Plyr and Vidstack, which are both deprecated in favor of Video.js 10, and did not mention 2.1.4, which applies to single-key player shortcuts.",
+  },
   /* ---------------- 13 December 2026: site-wide audit of legal and statistical claims ---------------- */
   {
     date: "2026-12-13",

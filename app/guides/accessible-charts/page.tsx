@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -25,9 +24,11 @@ import {
   AlertTriangle,
   Sparkles,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { ChartDemo } from "@/components/guides/demos/chart-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle =
   "Accessible Charts & Data Visualization Guide (SVG, WCAG 2.2)"
@@ -105,7 +106,7 @@ const faqs = [
   {
     question: "How do I make a chart accessible to screen readers?",
     answer:
-      "Give the chart a text alternative that carries the same information the picture does, because a screen reader cannot see shapes and colours. For a simple chart with one clear takeaway, that can be a short text summary that states the trend — \"Revenue rose from $12k in January to $47k in June, with a dip in April.\" For anything with more than a handful of data points, the real alternative is an accessible data table holding the numbers, placed near the chart or revealed by a toggle, because a table is the one format that gives a screen reader user the same random access to individual values that a sighted user gets from reading the chart. Then make sure the visual itself is not a black hole in the accessibility tree: an inline SVG needs role=\"img\" and a label, a canvas chart needs fallback content, and a chart image needs real alt text. The picture is the enhancement; the text alternative is the part that has to work.",
+      "Give the chart a text alternative that carries the same information the picture does, because a screen reader cannot see shapes and colours. For a simple chart with one clear takeaway, that can be a short text summary that states the trend — \"Revenue rose from $12k in January to $47k in June, with a dip in April.\" For anything with more than a handful of data points, the real alternative is an accessible data table holding the numbers, placed near the chart or revealed by a toggle, because a table is the one format that gives a screen reader user the same random access to individual values that a sighted user gets from reading the chart. Then make sure the visual itself is not a black hole in the accessibility tree: an inline SVG needs role=\"img\" and a label, a canvas chart needs a label or fallback content, and a chart image needs real alt text. The picture is the enhancement; the text alternative is the part that has to work.",
   },
   {
     question: "Do I need a data table for every chart?",
@@ -115,54 +116,54 @@ const faqs = [
   {
     question: "Should I use an image, inline SVG, or canvas for an accessible chart?",
     answer:
-      "All three can be made accessible, but they start from very different places. An <img> pointing at an SVG or PNG is the simplest robust option: give it real alt text (a summary, not \"chart\") and, for anything non-trivial, an accompanying data table — the image itself exposes nothing else to assistive technology. An inline <svg> is the richest: it lives in the DOM, so you can label it with role=\"img\" and aria-labelledby, keep axis text as real selectable text, and even make individual data points focusable for an interactive chart. A <canvas> is the trap: it paints pixels and produces no accessible DOM for what it draws, so a canvas chart with nothing else is completely invisible to a screen reader. If you use canvas, you must supply fallback content inside the element and, in practice, an adjacent data table. For most charts, prefer SVG (or an SVG-rendering library) precisely because the accessibility hooks come built in.",
+      "All three can be made accessible, but they start from very different places. An <img> pointing at an SVG or PNG is the simplest robust option: give it real alt text (a summary, not \"chart\") and, for anything non-trivial, an accompanying data table — the image itself exposes nothing else to assistive technology. An inline <svg> is the richest: it lives in the DOM, so you can label it with role=\"img\" and aria-labelledby, keep axis text as real selectable text, and even make individual data points focusable for an interactive chart. A <canvas> is the trap: it paints pixels and produces no accessible DOM for what it draws, so a canvas chart with nothing else is completely invisible to a screen reader. If you use canvas, you must supply the text yourself: role=\"img\" with an aria-label, or fallback content inside the element, and in practice a data table next to it. For most charts, prefer SVG (or an SVG-rendering library) precisely because the accessibility hooks come built in.",
   },
   {
     question: "How do I write good alt text or a text description for a chart?",
     answer:
-      "Describe what the chart shows, not what it is. \"Bar chart\" tells a screen reader user nothing they could not guess; \"Support tickets by month: a steady rise from 40 in January to 210 in June\" tells them the actual finding. Lead with the takeaway — the trend, the outlier, the comparison the chart was drawn to make — because that is the insight a sighted reader extracts at a glance. Keep the short alternative short; do not try to read out every data point in an alt attribute, because that is unbearable to listen to and it is what the data table is for. So the pattern for a complex chart is two layers: a short text alternative (or aria-label) that gives the summary, and a longer alternative — the data table, or a paragraph below the figure — that holds the detail. The W3C's complex-images tutorial calls this the short-description-plus-long-description model, and it is the right mental model for charts.",
+      "Describe what the chart shows, not what it is. \"Bar chart\" tells a screen reader user nothing they could not guess; \"Support tickets by month: a steady rise from 40 in January to 210 in June\" tells them the actual finding. Lead with the takeaway — the trend, the outlier, the comparison the chart was drawn to make — because that is the insight a sighted reader extracts at a glance. Keep the short alternative short; do not try to read out every data point in an alt attribute, because that is unbearable to listen to and it is what the data table is for. So the pattern for a complex chart is two layers: a short text alternative (or aria-label) that gives the summary, and a longer alternative — the data table, or a paragraph below the figure — that holds the detail. The W3C's complex-images tutorial asks for the same two parts, a short description and a long description, and it is the right mental model for charts.",
   },
   {
     question: "Are SVG <title> and <desc> reliably announced by screen readers?",
     answer:
-      "Not on their own, which surprises people. The SVG <title> and <desc> elements are the semantically correct way to name and describe a graphic, but historically screen readers and browsers have exposed them inconsistently — a bare <svg> with a <title> is often announced as nothing, or as a group of shapes. The reliable pattern is to add role=\"img\" to the <svg> so the browser treats it as a single image, and then point aria-labelledby at the ids of your <title> and <desc> (or use a plain aria-label for the short version). role=\"img\" also collapses the SVG's internal shapes so assistive technology reads only your label rather than announcing every <path> and <rect>, which is exactly what you want for a static chart. Keep the <title>/<desc> elements — they are good practice and help other tools — but do not rely on them being read without the ARIA wiring, and always verify in your target screen readers.",
+      "Not on their own, which surprises people. The SVG <title> and <desc> elements are the semantically correct way to name and describe a graphic, but historically screen readers and browsers have exposed them inconsistently — a bare <svg> with a <title> is often announced as nothing, or as a group of shapes. The reliable pattern is to add role=\"img\" to the <svg> so the browser treats it as a single image, and then point aria-labelledby at the ids of your <title> and <desc> (or use a plain aria-label for the short version). role=\"img\" also makes everything inside the SVG presentational, so assistive technology reads your label instead of loose axis text and shapes, which is exactly what you want for a static chart. Keep the <title>/<desc> elements — they are good practice and help other tools — but do not rely on them being read without the ARIA wiring, and always verify in your target screen readers.",
   },
   {
     question: "How do I make chart colours accessible and colour-blind friendly?",
     answer:
-      "Two rules. First, never let colour be the only thing that distinguishes one series or category from another — that fails WCAG 1.4.1 Use of Color and leaves colour-blind users and anyone viewing in greyscale unable to tell your lines apart. Add a second cue: label lines directly at their end rather than relying on a legend, give each series a distinct pattern or texture, use different dash styles for lines and different marker shapes for points, and order stacked segments meaningfully. Second, give chart elements enough contrast — WCAG 1.4.11 Non-text Contrast asks for at least 3:1 between adjacent colours that carry meaning and against the background, so a pale bar on a white background fails even if its hue is distinct. Choosing a colour-blind-safe categorical palette helps, but it does not remove the need for a non-colour cue: the safest charts are readable in black and white. Our accessible colour palettes guide covers building such a palette.",
+      "Two rules. First, never let colour be the only thing that distinguishes one series or category from another — that fails WCAG 1.4.1 Use of Color and leaves colour-blind users and anyone viewing in greyscale unable to tell your lines apart. Add a second cue: label lines directly at their end rather than relying on a legend, give each series a distinct pattern or texture, use different dash styles for lines and different marker shapes for points, and order stacked segments meaningfully. Second, give chart elements enough contrast. WCAG 1.4.11 Non-text Contrast asks for at least 3:1 between the parts of a graphic needed to understand it and the colours next to them, so a pale bar on a white background fails even if its hue is distinct, unless the same values are also given as text. Choosing a colour-blind-safe categorical palette helps, but it does not remove the need for a non-colour cue: the safest charts are readable in black and white. Our accessible colour palettes guide covers building such a palette.",
   },
   {
     question: "How do I make an interactive chart keyboard accessible?",
     answer:
-      "There are two honest paths, and the pragmatic one is often best. The pragmatic path is to expose the underlying data table as the keyboard-and-screen-reader route into the data: sighted mouse users get the interactive chart, everyone else gets a fully navigable table with the same values, and you have satisfied the requirement without rebuilding a charting engine as a keyboard widget. The richer path — worth it for genuine data-exploration tools — is to make each data point focusable, with tabindex, a role, and an aria-label announcing its value, and to wire arrow keys to move between points the way a grid does. Whichever you choose, two rules apply: any information shown in a hover tooltip must also appear on keyboard focus and be dismissible (WCAG 1.4.13 Content on Hover or Focus), and as focus moves between points, announce the focused value through a live region so a screen reader user hears it change (WCAG 4.1.3). Never make the values available on hover only.",
+      "There are two honest paths, and the pragmatic one is often best. The pragmatic path is to expose the underlying data table as the keyboard-and-screen-reader route into the data: sighted mouse users get the interactive chart, everyone else gets a fully navigable table with the same values, and you have satisfied the requirement without rebuilding a charting engine as a keyboard widget. The table has to be visible, or one press away, because a table hidden for screen readers only does nothing for a sighted person using a keyboard. The richer path — worth it for genuine data-exploration tools — is to make each data point focusable, with tabindex, a role, and an aria-label announcing its value, and to wire arrow keys to move between points the way a grid does. Whichever you choose, two rules apply. Anything shown in a hover tooltip must also be reachable with the keyboard (WCAG 2.1.1 Keyboard), and the tooltip must be dismissible and stay put while it is pointed at (WCAG 1.4.13 Content on Hover or Focus). And each value should be announced once: when focus lands on a point whose name is \"March, 115 tickets\", the screen reader reads that name, so copying it into a live region would say it twice. Keep the live region (WCAG 4.1.3 Status Messages) for changes that happen while focus stays where it is, such as refreshed data. Never make the values available on hover only.",
   },
   {
     question: "What is the most accessible charting library?",
     answer:
-      "Among mainstream libraries, Highcharts has the most complete built-in accessibility: an accessibility module that adds keyboard navigation, screen-reader descriptions of the chart and each series, a data-table view, and even audio sonification — you enable it and write meaningful series descriptions. ECharts has an aria option that generates a text description and can render as SVG. Chart.js renders to canvas, so it exposes nothing by default; you need an accessibility plugin or you must provide your own fallback table and an aria-label. D3 gives you total control and zero defaults — you own every role, label, and the data table. React libraries that output SVG, such as Recharts, Nivo, and Victory, give you a DOM you can annotate, but their built-in ARIA is minimal, so you still add role=\"img\", a label, and a table yourself. The honest summary: either choose a library with a real accessibility module and configure it, or accept that you are responsible for the text alternative, the colours, and the keyboard path. No library makes an inaccessible chart accessible for free.",
+      "Among mainstream libraries, Highcharts has one of the most complete sets of built-in features: an accessibility module that adds keyboard navigation and screen-reader descriptions of the chart and each series, plus separate modules for a data-table view (export-data) and audio sonification. You load the modules and write a meaningful description. ECharts has an aria option, off by default, that generates a text description, can add patterns as a second cue, and can render as SVG. Chart.js renders to canvas, so it exposes nothing by default; you need an accessibility plugin or you must provide your own fallback table and an aria-label. D3 gives you total control and zero defaults — you own every role, label, and the data table. React libraries that output SVG, such as Recharts, Nivo, and Victory, give you a DOM you can annotate, and their built-in support varies. Recharts 3 turns on a keyboard layer by default that moves between points with the arrow keys and announces the tooltip; in Recharts 2 the same accessibilityLayer prop is off until you set it. None of the three writes your summary or your table. The honest summary: either choose a library with a real accessibility module and configure it, or accept that you are responsible for the text alternative, the colours, and the keyboard path. No library makes an inaccessible chart accessible for free.",
   },
 ]
 
 const antiPatterns = [
   {
     bad: "The chart ships as an <img> with alt=\"chart\" or an empty alt.",
-    why: "None of the data reaches assistive technology; a screen reader user learns only that an image exists (1.1.1).",
+    why: "None of the data reaches assistive technology. A screen reader user learns only that an image exists or, with an empty alt, not even that (1.1.1).",
     fix: "Write alt text that states the chart's takeaway, and add an accessible data table for the underlying numbers when the chart has more than a trivial amount of data.",
   },
   {
     bad: "Series are told apart only by colour, decoded through a legend.",
-    why: "Colour-blind users and anyone in greyscale cannot map colours back to names, and matching a legend to the chart is extra cognitive load for everyone (1.4.1, 1.4.11).",
+    why: "Colour-blind users and anyone in greyscale cannot map colours back to names, and matching a legend to the chart is extra cognitive load for everyone (1.4.1).",
     fix: "Label series directly at the data, add patterns, dash styles, or marker shapes as a second cue, and keep 3:1 contrast between adjacent colours.",
   },
   {
     bad: "An inline <svg> chart has no role and no accessible name.",
-    why: "The screen reader either says nothing or reads out every <path> and <rect> as meaningless shapes (1.1.1, 4.1.2).",
+    why: "The screen reader typically skips the shapes and reads loose axis text, if anything, with no sign that it belongs to a chart (1.1.1).",
     fix: "Add role=\"img\" and an accessible name via aria-labelledby (pointing at <title>/<desc>) or aria-label, so the SVG is announced as one described image.",
   },
   {
     bad: "Axis labels and values are baked into a raster (PNG/JPG) image.",
-    why: "The text blurs when zoomed, is invisible to assistive technology, and often fails contrast at small sizes (1.4.5, 1.4.10, 1.4.3).",
+    why: "The text blurs when zoomed, cannot be restyled, is often too faint at small sizes, and never reaches assistive technology unless it is repeated as text (1.1.1).",
     fix: "Render labels as real text — inline SVG <text> or HTML — so they stay crisp when zoomed, are exposed to AT, and can meet contrast requirements.",
   },
   {
@@ -173,9 +174,53 @@ const antiPatterns = [
   {
     bad: "A <canvas> chart has no fallback content and no adjacent table.",
     why: "Canvas paints pixels and produces no DOM for what it draws, so the chart is entirely absent from the accessibility tree (1.1.1).",
-    fix: "Put fallback content (a description or table) between the <canvas> tags, add role=\"img\" and aria-label for the summary, and provide a real data table for the detail.",
+    fix: "Add role=\"img\" and an aria-label for the summary, and put a real data table next to the chart for the detail. Do not put the table between the <canvas> tags: role=\"img\" tells assistive technology to ignore what is inside.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Where charts lose their users" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "start-with-the-data", label: "1. Start with the data" },
+  { id: "svg-canvas-or-image", label: "2. SVG, canvas or an image" },
+  { id: "labelling-an-svg-chart", label: "3. Labelling an SVG chart" },
+  { id: "data-table", label: "4. The accessible data table" },
+  { id: "color-and-patterns", label: "5. Never colour alone" },
+  { id: "text-contrast-zoom", label: "6. Real, scalable text labels" },
+  { id: "keyboard-interactive", label: "7. Keyboard and tooltips" },
+  { id: "libraries", label: "8. Charting libraries" },
+  { id: "react", label: "9. Charts in React" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What an accessible chart gives people",
+      items: [
+        "The finding in a sentence, before the picture",
+        "Every number in a real table, from the same data",
+        "Lines and bars that still differ in greyscale",
+        "Labels that stay sharp at 400% zoom",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job, whatever the library",
+      items: [
+        "Writing the summary: the trend, not \u201cbar chart\u201d",
+        "Naming the SVG, or giving a canvas fallback content",
+        "Showing tooltips on focus as well as hover, and closing them on Escape",
+        "Checking marks for 3:1 contrast and labels for 4.5:1",
+      ],
+    },
+  ],
+}
 
 export default function AccessibleChartsGuidePage() {
   return (
@@ -187,7 +232,7 @@ export default function AccessibleChartsGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -223,40 +268,35 @@ export default function AccessibleChartsGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Data Visualization &amp; WCAG Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Charts &amp; Data Visualization
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A chart is a picture of data — and the accessible version of a
-                chart is the data itself, reachable as text. This guide covers
-                the part most teams skip: the{" "}
-                <strong className="text-slate-900 dark:text-white">
-                  data table that is the real text alternative
-                </strong>
-                , choosing between SVG, canvas, and images, labelling an SVG
-                with <code>role=&quot;img&quot;</code>, never coding a series by
-                colour alone, keeping axis labels as scalable text,
-                keyboard-navigable interactive charts and hover-or-focus
-                tooltips, what charting libraries actually give you, and React —
-                mapped to WCAG&nbsp;2.2.
-              </p>
-              <PageByline route="/guides/accessible-charts" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-charts"
+            badge={<>Data Visualization &amp; WCAG Guide</>}
+            title={<>Accessible Charts &amp; Data Visualization</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            A chart is a picture of data — and the accessible version of a
+            chart is the data itself, reachable as text. This guide covers
+            the part most teams skip: the{" "}
+            <strong className="text-slate-900 dark:text-white">
+              data table that is the real text alternative
+            </strong>
+            , choosing between SVG, canvas, and images, labelling an SVG
+            with <code>role=&quot;img&quot;</code>, never coding a series by
+            colour alone, keeping axis labels as scalable text,
+            keyboard-navigable interactive charts and hover-or-focus
+            tooltips, what charting libraries actually give you, and React —
+            mapped to WCAG&nbsp;2.2.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Where Charts Lose Their Users
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A data visualization does one job: it turns numbers into a
                   shape a person can read at a glance. That is a spectacular
@@ -301,12 +341,15 @@ export default function AccessibleChartsGuidePage() {
                   build a chart, starting with the data.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <ChartDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria Your Charts Must Satisfy
@@ -374,7 +417,7 @@ export default function AccessibleChartsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Labels and numbers are real text (SVG or HTML), not pixels baked into a raster image, so they scale and are machine-readable.</td>
+                      <td className="px-4 py-3">Headings, captions, and callouts are real text, not pictures of text. Labels that are part of a graph are outside WCAG&apos;s definition of an image of text, but SVG or HTML text still scales and can be restyled, so use it there too.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -383,7 +426,7 @@ export default function AccessibleChartsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">The chart remains usable when zoomed to 400%; vector output scales, and a data table reflows without two-dimensional scrolling.</td>
+                      <td className="px-4 py-3">The page around the chart reflows at 400% zoom (320 CSS pixels wide). Charts and data tables are exempt because they need two dimensions, so let a wide one scroll in its own container instead of widening the page.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -392,7 +435,7 @@ export default function AccessibleChartsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Bars, lines, points, and other meaningful marks have at least 3:1 contrast against adjacent colours and the background.</td>
+                      <td className="px-4 py-3">Bars, lines, points, and other marks needed to read the chart have at least 3:1 contrast against the colours next to them, unless the same information is also given as text.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -401,7 +444,7 @@ export default function AccessibleChartsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Tooltips that appear on hover also appear on keyboard focus, stay visible while pointed at, and can be dismissed.</td>
+                      <td className="px-4 py-3">Tooltips shown on hover or focus can be dismissed without moving the pointer or focus, stay visible while pointed at, and do not time out.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -410,7 +453,7 @@ export default function AccessibleChartsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Every interaction an interactive chart offers with a mouse is also possible with the keyboard — or the data is reachable through the table.</td>
+                      <td className="px-4 py-3">Every interaction an interactive chart offers with a mouse, hover tooltips included, is also possible with the keyboard, or the data is reachable through the table.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -419,27 +462,25 @@ export default function AccessibleChartsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Values revealed as focus moves between data points, and dynamic updates, are announced through a live region without moving focus.</td>
+                      <td className="px-4 py-3">Changes that happen without moving focus, such as refreshed data or a filter result, are announced through a live region. A point that takes focus is announced by its own name instead.</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
               <p className="text-muted-foreground leading-relaxed mt-6">
-                The criterion charts fail most often is{" "}
+                The criterion to check first is{" "}
                 <Link href="/wcag/1-1-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   1.1.1
                 </Link>
-                , because the data lives only in the pixels and never reaches the
-                accessibility tree at all. Everything else in this guide is, in
+                , because the data so often lives only in the pixels and never
+                reaches the accessibility tree at all. Everything else in this guide is, in
                 one way or another, in service of getting the numbers out of the
                 picture and into text.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Start with the data */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Start with the data */}
+            <GuideSection id="start-with-the-data">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Database className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Start With the Data, Not the Picture
@@ -527,12 +568,10 @@ export default function AccessibleChartsGuidePage() {
                   </span>
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. SVG, canvas, or image */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. SVG, canvas, or image */}
+            <GuideSection id="svg-canvas-or-image">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Shapes className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. SVG, Canvas, or an Image?
@@ -575,7 +614,7 @@ export default function AccessibleChartsGuidePage() {
                         <code>&lt;canvas&gt;</code>
                       </th>
                       <td className="px-4 py-3 align-top">No — pixels only</td>
-                      <td className="px-4 py-3 align-top">The trap. The drawing has no accessible representation at all; you must supply fallback content and, in practice, a table.</td>
+                      <td className="px-4 py-3 align-top">The trap. The drawing has no accessible representation at all; you must supply a label or fallback content and, in practice, a table.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -591,30 +630,28 @@ export default function AccessibleChartsGuidePage() {
                 know about the chart has to be provided <em>separately</em>,
                 because the canvas itself is a black box.
               </p>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- Canvas exposes nothing it draws. Provide fallback + a real table. -->
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- Canvas exposes nothing it draws. Provide a label + a real table. -->
 <figure>
   <canvas role="img" aria-label="Support tickets by month: a rise from 40 in January to 210 in June.">
-    <!-- Fallback content for anything that cannot use the canvas: -->
+    <!-- Shown only where canvas is not supported. With role="img",
+         assistive technology gets the label, so keep the table outside. -->
     Support tickets rose from 40 in January to 210 in June.
   </canvas>
   <figcaption>Support tickets by month, 2026. <a href="#tickets-table">View data table</a></figcaption>
 </figure>`}</code></pre>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. Labelling an SVG chart */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. Labelling an SVG chart */}
+            <GuideSection id="labelling-an-svg-chart">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Tags className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. Labelling an SVG Chart
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                For a chart you are treating as a single described image — the
-                common case — three things turn a jumble of shapes into one
+                For a chart you are treating as a single described image, which
+                is the common case, three things turn a jumble of shapes into one
                 announced graphic: <code>role=&quot;img&quot;</code> on the{" "}
-                <code>&lt;svg&gt;</code>, an accessible name, and an accessible
-                description.
+                <code>&lt;svg&gt;</code>, a short name, and a longer summary.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<svg
   role="img"
@@ -622,6 +659,7 @@ export default function AccessibleChartsGuidePage() {
   viewBox="0 0 640 360"
   width="640"
   height="360"
+  style="max-width: 100%; height: auto"
 >
   <title id="rev-title">Monthly revenue, 2026</title>
   <desc id="rev-desc">
@@ -632,13 +670,13 @@ export default function AccessibleChartsGuidePage() {
 </svg>`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4 mb-4">
                 <code>role=&quot;img&quot;</code> does two jobs. It tells
-                assistive technology to treat the SVG as a single image, and it{" "}
-                <em>collapses</em> the internal shapes so a screen reader reads
-                only your label — not every <code>&lt;path&gt;</code> and{" "}
-                <code>&lt;rect&gt;</code> in turn. <code>aria-labelledby</code>{" "}
-                points at the short name; the <code>&lt;desc&gt;</code> supplies
-                the longer summary. For a one-line label you can use a plain{" "}
-                <code>aria-label</code> instead.
+                assistive technology to treat the SVG as a single image, and it
+                makes everything inside <em>presentational</em>, so a screen
+                reader reads your label instead of loose axis text and shapes.{" "}
+                <code>aria-labelledby</code> lists both ids, so the browser joins
+                the short <code>&lt;title&gt;</code> and the longer{" "}
+                <code>&lt;desc&gt;</code> into one accessible name. For a one-line
+                label you can use a plain <code>aria-label</code> instead.
               </p>
               <div className="rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30 p-5 my-6">
                 <p className="text-sm text-slate-800 dark:text-blue-100 leading-relaxed flex gap-3">
@@ -664,13 +702,15 @@ export default function AccessibleChartsGuidePage() {
                 Decorative SVG: hide it, and stop it stealing tab stops
               </h3>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                When an SVG adds nothing — an icon, a purely ornamental
-                flourish, a sparkline that repeats a nearby figure — hide it from
-                assistive technology <em>and</em> keep its inner shapes out of
-                the tab order. In some browsers, SVG elements (and the root{" "}
-                <code>&lt;svg&gt;</code>{" "}in legacy engines) can become keyboard
-                tab stops, so a decorative graphic can quietly add empty stops to
-                every keyboard user&apos;s journey.
+                When an SVG adds nothing (an icon, a purely ornamental flourish,
+                a sparkline that repeats a nearby figure), hide it from assistive
+                technology <em>and</em> keep everything inside it out of the tab
+                order. Current browsers do not make a plain{" "}
+                <code>&lt;svg&gt;</code> a tab stop. Internet Explorer and the
+                original Edge did, which is why older code carries{" "}
+                <code>focusable=&quot;false&quot;</code>. What adds an empty stop
+                today is a link or a <code>tabindex</code> left inside a graphic
+                you have hidden.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<svg aria-hidden="true" focusable="false" viewBox="0 0 100 24">
   <!-- ornamental sparkline; the real number is in the text beside it -->
@@ -678,15 +718,14 @@ export default function AccessibleChartsGuidePage() {
               <p className="text-muted-foreground leading-relaxed mt-4">
                 <code>aria-hidden=&quot;true&quot;</code> removes it from the
                 accessibility tree; <code>focusable=&quot;false&quot;</code>{" "}
-                keeps it out of the tab order. Use both on any SVG a keyboard or
-                screen reader user has no reason to reach.
+                keeps it out of the tab order in those older engines and does
+                nothing elsewhere. Never put <code>aria-hidden</code> on a graphic
+                that still contains something focusable.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Data table */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Data table */}
+            <GuideSection id="data-table">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Table2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. The Accessible Data Table: The Load-Bearing Alternative
@@ -741,10 +780,11 @@ export default function AccessibleChartsGuidePage() {
                 . The <code>&lt;details&gt;</code>/<code>&lt;summary&gt;</code>{" "}
                 disclosure keeps the page tidy while leaving the table one
                 keystroke away and needs no JavaScript. If you would rather keep
-                the table always present but out of the visual layout, a{" "}
-                <code>sr-only</code> table works too — but a visible, toggleable
-                table often helps sighted users who just want the exact numbers,
-                so consider showing it to everyone.
+                the table always present but out of the visual layout, a table in
+                an <code>sr-only</code> wrapper works for screen reader users. A
+                visible, toggleable table also serves sighted people who want the
+                exact numbers or who cannot hover, so consider showing it to
+                everyone.
               </p>
               <p className="text-muted-foreground leading-relaxed">
                 The chart and the table are two views of one dataset. Generate
@@ -761,12 +801,10 @@ export default function AccessibleChartsGuidePage() {
                 </Link>{" "}
                 shows the patterns live.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Color and patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Color and patterns */}
+            <GuideSection id="color-and-patterns">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Palette className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Colour, Patterns, and Never Colour Alone
@@ -778,10 +816,11 @@ export default function AccessibleChartsGuidePage() {
                   1.4.1 Use of Color
                 </Link>
                 . If the only thing separating the &ldquo;desktop&rdquo; line
-                from the &ldquo;mobile&rdquo; line is that one is blue and one is
-                green, then a red-green colour-blind user — around one in twelve
-                men — sees two identical lines, and so does anyone printing in
-                greyscale. Colour can be <em>a</em> cue; it must never be the{" "}
+                from the &ldquo;mobile&rdquo; line is that one is red and one is
+                green, then someone with red-green colour blindness may see two
+                lines of the same colour, and so may anyone printing in greyscale.
+                Around one man in twelve has some form of colour blindness, and
+                red-green is the most common kind. Colour can be <em>a</em> cue; it must never be the{" "}
                 <em>only</em> cue.
               </p>
               <p className="text-muted-foreground leading-relaxed mb-4">
@@ -818,8 +857,10 @@ export default function AccessibleChartsGuidePage() {
                     </Link>
                     : a pale bar on a white background, or two adjacent segments
                     only a shade apart, do not reach the required 3:1 for marks
-                    that carry meaning. Check chart marks against their neighbours
-                    and the background, and check label text against{" "}
+                    that carry meaning. W3C&apos;s guidance lets a mark off when the
+                    same value is also given as text, but a low-vision reader still
+                    needs to see the chart. Check chart marks against their
+                    neighbours and the background, and check label text against{" "}
                     <Link href="/wcag/1-4-3" className="underline">
                       1.4.3
                     </Link>{" "}
@@ -846,12 +887,10 @@ export default function AccessibleChartsGuidePage() {
                 series. The rule that ties it together: the safest chart is one
                 that still reads in black and white.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Text, contrast, zoom */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Text, contrast, zoom */}
+            <GuideSection id="text-contrast-zoom">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Type className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. Keep Labels as Real, Scalable Text
@@ -863,25 +902,29 @@ export default function AccessibleChartsGuidePage() {
                 is exporting the whole chart, labels and all, as a flat PNG.
               </p>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                Baking text into a raster image trips three criteria at once. It
-                fails{" "}
+                Baking text into a raster image causes three problems at once. The
+                words are pixels, so nobody can select, restyle, or translate
+                them. They turn to mush when a low-vision user zooms to 400%. And
+                small baked labels are often too faint, with no way to override
+                the colour. Rendering the same labels as real text, either SVG{" "}
+                <code>&lt;text&gt;</code> elements or HTML positioned over the
+                chart, fixes all three: the text scales crisply, stays selectable
+                and machine-readable, and takes its colour from CSS.
+              </p>
+              <p className="text-muted-foreground leading-relaxed mb-4">
+                WCAG is less strict here than many people expect. Its definition of
+                an image of text leaves out text that is part of a graph or
+                diagram, so a raster chart does not automatically fail{" "}
                 <Link href="/wcag/1-4-5" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   1.4.5 Images of Text
-                </Link>{" "}
-                because the words are pixels, not text; it fails{" "}
-                <Link href="/wcag/1-4-10" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                  1.4.10 Reflow
-                </Link>{" "}
-                and turns to mush when a low-vision user zooms to 400%; and small
-                baked labels routinely fail{" "}
+                </Link>
+                .{" "}
                 <Link href="/wcag/1-4-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   1.4.3 Contrast (Minimum)
                 </Link>{" "}
-                with no way to override the colour. Rendering the same labels as
-                real text — SVG <code>&lt;text&gt;</code> elements, or HTML
-                positioned over the chart — fixes all three: the text scales
-                crisply, stays selectable and machine-readable, and can meet
-                contrast because it is styled with CSS.
+                has the same exception, although W3C&apos;s notes on non-text
+                contrast say that text within a graphic must meet it. Real text
+                that meets the ratio settles the question either way.
               </p>
               <ul className="space-y-3 text-muted-foreground leading-relaxed list-disc pl-6">
                 <li>
@@ -903,20 +946,18 @@ export default function AccessibleChartsGuidePage() {
                   fighting them.
                 </li>
               </ul>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Keyboard & interactive */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Keyboard & interactive */}
+            <GuideSection id="keyboard-interactive">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. Interactive Charts: Keyboard and Tooltips
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                The moment a chart responds to the mouse — hover tooltips,
-                clickable points, drag-to-zoom — it takes on interaction
-                requirements, and the most common failure is that all of the
+                The moment a chart responds to the mouse (hover tooltips,
+                clickable points, drag-to-zoom), it takes on interaction
+                requirements, and a frequent failure is that all of the
                 value lives behind a mouse. There are two honest ways to make an
                 interactive chart operable for everyone, and the pragmatic one is
                 usually right.
@@ -931,8 +972,9 @@ export default function AccessibleChartsGuidePage() {
                       Mouse users get the interactive chart; keyboard and screen
                       reader users get the fully navigable data table as the route
                       into the same values. Robust, cheap, and enough for most
-                      dashboards — you are not rebuilding a charting engine as a
-                      keyboard widget.
+                      dashboards, as long as the table is visible or one press
+                      away. You are not rebuilding a charting engine as a keyboard
+                      widget.
                     </p>
                   </CardContent>
                 </Card>
@@ -953,29 +995,36 @@ export default function AccessibleChartsGuidePage() {
               </div>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 Whichever path you take, two rules are non-negotiable for the
-                tooltip that shows a point&apos;s value:
+                tooltip and the value it shows:
               </p>
               <ul className="space-y-3 text-muted-foreground leading-relaxed list-disc pl-6 mb-4">
                 <li>
-                  <strong className="text-slate-900 dark:text-white">Hover content must also appear on focus.</strong>{" "}
-                  If a value is revealed when the mouse hovers a point, the same
-                  value must appear when the point receives keyboard focus, it
-                  must stay visible while it is pointed at, and it must be
-                  dismissible (Escape) without moving focus — that is{" "}
+                  <strong className="text-slate-900 dark:text-white">Hover content must also reach the keyboard.</strong>{" "}
+                  If a value is revealed when the mouse hovers a point, a keyboard
+                  user must be able to get it too (
+                  <Link href="/wcag/2-1-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    2.1.1 Keyboard
+                  </Link>
+                  ): on focus if the points are focusable, or from the table if they
+                  are not. The tooltip itself must stay visible while it is pointed
+                  at and be dismissible, usually with Escape, without moving the
+                  pointer or focus. That part is{" "}
                   <Link href="/wcag/1-4-13" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     1.4.13 Content on Hover or Focus
                   </Link>
                   .
                 </li>
                 <li>
-                  <strong className="text-slate-900 dark:text-white">Announce the change.</strong>{" "}
-                  As focus moves from point to point, push the new value into a
-                  polite{" "}
+                  <strong className="text-slate-900 dark:text-white">Announce each value once.</strong>{" "}
+                  When focus lands on a point named &ldquo;March, 115
+                  tickets&rdquo;, the screen reader reads that name. Sending the
+                  same words to a live region would say them twice. Use a polite{" "}
                   <Link href="/wcag/4-1-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     live region
                   </Link>{" "}
-                  so a screen reader speaks &ldquo;March, 115 tickets&rdquo;
-                  without you having to move focus into a tooltip.
+                  when focus does not move: the data refreshes, a filter changes,
+                  or the whole chart is the tab stop and the arrow keys only move a
+                  highlight, which is how Recharts&apos; own keyboard layer works.
                 </li>
               </ul>
               <p className="text-muted-foreground leading-relaxed">
@@ -994,12 +1043,10 @@ export default function AccessibleChartsGuidePage() {
                   never make a value available on hover only.
                 </strong>
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. Libraries */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. Libraries */}
+            <GuideSection id="libraries">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Library className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 8. Charting Libraries: What They Do and Don&apos;t Give You
@@ -1027,13 +1074,13 @@ export default function AccessibleChartsGuidePage() {
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top">Highcharts</th>
                       <td className="px-4 py-3 align-top">SVG</td>
-                      <td className="px-4 py-3 align-top">A dedicated accessibility module: keyboard navigation, screen-reader descriptions, a data-table view, and audio sonification.</td>
-                      <td className="px-4 py-3 align-top">Enable the module and write meaningful chart and series descriptions.</td>
+                      <td className="px-4 py-3 align-top">A dedicated accessibility module: keyboard navigation and screen-reader descriptions. Separate modules add a data-table view and audio sonification.</td>
+                      <td className="px-4 py-3 align-top">Load the modules and write meaningful chart and series descriptions.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top">ECharts</th>
                       <td className="px-4 py-3 align-top">Canvas or SVG</td>
-                      <td className="px-4 py-3 align-top">An <code>aria</code> option that generates a text description of the chart.</td>
+                      <td className="px-4 py-3 align-top">An <code>aria</code> option, off by default, that generates a text description of the chart and can add patterns to the colours.</td>
                       <td className="px-4 py-3 align-top">Turn on the <code>aria</code> option, prefer the SVG renderer, and add a data table.</td>
                     </tr>
                     <tr>
@@ -1045,8 +1092,8 @@ export default function AccessibleChartsGuidePage() {
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top">Recharts / Nivo / Victory</th>
                       <td className="px-4 py-3 align-top">SVG (React)</td>
-                      <td className="px-4 py-3 align-top">A DOM you can annotate; minimal built-in ARIA that varies by release.</td>
-                      <td className="px-4 py-3 align-top">Add <code>role=&quot;img&quot;</code> and a label, colours with a second cue, and a table.</td>
+                      <td className="px-4 py-3 align-top">A DOM you can annotate, plus support that varies by library and release. Recharts 3 turns on arrow-key navigation and tooltip announcements by default (<code>accessibilityLayer</code>, off by default in 2.x). Nivo and Victory render <code>role=&quot;img&quot;</code> and take props for the label.</td>
+                      <td className="px-4 py-3 align-top">Add a summary, colours with a second cue, and a table, and check what your version exposes.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium text-slate-900 dark:text-white align-top">D3</th>
@@ -1068,12 +1115,10 @@ export default function AccessibleChartsGuidePage() {
                 verify. Treat the library&apos;s output as a starting point, then
                 run the tests below.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 9. React */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 9. React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 9. Charts in React
@@ -1084,33 +1129,33 @@ export default function AccessibleChartsGuidePage() {
                 graphic, and pair it with a reachable table. Wrap the chart in a{" "}
                 <code>&lt;figure&gt;</code>, label the SVG as an image, and drive
                 both the chart and the table from one array of data so they never
-                drift. Use <code>useId</code> to tie the label and table together
-                without hard-coded ids.
+                drift. Use <code>useId</code> to tie the caption to the figure
+                without a hard-coded id.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`function TicketsChart({ data }) {
-  const id = useId()
-  const titleId = id + "-title"
-  const tableId = id + "-table"
+  const captionId = useId()
+  const first = data[0]
+  const last = data[data.length - 1]
 
   const summary =
-    "Support tickets by month: a rise from " +
-    data[0].value + " in " + data[0].month + " to " +
-    data[data.length - 1].value + " in " + data[data.length - 1].month + "."
+    "Support tickets by month: " +
+    first.value + " in " + first.month + ", " +
+    last.value + " in " + last.month + "."
 
   return (
-    <figure>
-      {/* role="img" + aria-label makes the whole SVG one described image.
-          Recharts renders the inner <svg>; wrap or configure it so the
-          accessible name lands on the chart's root svg element. */}
+    <figure aria-labelledby={captionId}>
+      {/* role="img" + aria-label makes the whole chart one described image.
+          Recharts 3 also makes the chart a tab stop by default. An image
+          should not hide a tab stop, so that layer is turned off here. */}
       <div role="img" aria-label={summary}>
-        <BarChart data={data} /* ...Recharts config... */ />
+        <BarChart data={data} accessibilityLayer={false} /* ...config... */ />
       </div>
 
-      <figcaption id={titleId}>Support tickets by month, 2026</figcaption>
+      <figcaption id={captionId}>Support tickets by month, 2026</figcaption>
 
       <details>
         <summary>Show data table</summary>
-        <table id={tableId}>
+        <table>
           <caption>Support tickets by month, 2026</caption>
           <thead>
             <tr>
@@ -1152,12 +1197,10 @@ export default function AccessibleChartsGuidePage() {
                 </Link>{" "}
                 accessibility guides.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldAlert className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How to Test an Accessible Chart
@@ -1181,9 +1224,9 @@ export default function AccessibleChartsGuidePage() {
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Run a screen reader over it.</strong>{" "}
-                  It should announce a meaningful description — not
-                  &ldquo;image&rdquo;, not silence, and not a stream of{" "}
-                  <code>path</code> elements. Use the commands in the{" "}
+                  It should announce a meaningful description, not
+                  &ldquo;image&rdquo;, silence, or a run of loose axis labels. Use
+                  the commands in the{" "}
                   <Link href="/guides/nvda-screen-reader-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     NVDA
                   </Link>{" "}
@@ -1205,13 +1248,9 @@ export default function AccessibleChartsGuidePage() {
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Zoom to 400%.</strong>{" "}
-                  Labels should stay crisp and the layout should reflow without a
-                  horizontal scrollbar — proof the text is real and the output is
-                  vector (
-                  <Link href="/wcag/1-4-5" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                    1.4.5
-                  </Link>
-                  ,{" "}
+                  Labels should stay crisp and readable, and the page around the
+                  chart should reflow without a horizontal scrollbar. A chart or
+                  table that needs its width may scroll inside its own container (
                   <Link href="/wcag/1-4-10" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     1.4.10
                   </Link>
@@ -1221,8 +1260,8 @@ export default function AccessibleChartsGuidePage() {
                   <strong className="text-slate-900 dark:text-white">Put the mouse away.</strong>{" "}
                   If the chart is interactive, reach every value with the keyboard
                   or through the table, confirm hover tooltips also appear on
-                  focus and can be dismissed, and listen for the value being
-                  announced as focus moves (
+                  focus and can be dismissed, and listen for each value being
+                  announced once as focus moves (
                   <Link href="/wcag/1-4-13" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     1.4.13
                   </Link>
@@ -1251,22 +1290,21 @@ export default function AccessibleChartsGuidePage() {
                 </li>
               </ol>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                Layer <code>axe-core</code> on top for the mechanical checks — see{" "}
+                Layer <code>axe-core</code> on top for the mechanical checks (see{" "}
                 <Link href="/guides/automated-vs-manual-accessibility-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   automated vs manual testing
-                </Link>{" "}
-                — and scan the live page with the{" "}
+                </Link>
+                ) and scan the live page with the{" "}
                 <Link href="/tools/url-accessibility-auditor" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   URL accessibility auditor
                 </Link>{" "}
-                to catch an unlabelled graphic or a missing table before it ships.
+                to catch a chart image with no alt text, or an SVG marked as an
+                image but left unnamed, before it ships.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Chart Accessibility Mistakes &amp; How to Fix Them
               </h2>
@@ -1296,12 +1334,10 @@ export default function AccessibleChartsGuidePage() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Accessible Chart Checklist
@@ -1320,15 +1356,15 @@ export default function AccessibleChartsGuidePage() {
                 <li>
                   <strong className="text-slate-900 dark:text-white">Right technology.</strong>{" "}
                   SVG or an <code>&lt;img&gt;</code> you can label; any{" "}
-                  <code>&lt;canvas&gt;</code> chart has explicit fallback content
-                  and a table.
+                  <code>&lt;canvas&gt;</code> chart has an explicit label or
+                  fallback content, and a table.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">SVG is labelled.</strong>{" "}
                   <code>role=&quot;img&quot;</code> plus{" "}
                   <code>aria-labelledby</code> or <code>aria-label</code>;
                   decorative SVG uses <code>aria-hidden=&quot;true&quot;</code>{" "}
-                  and <code>focusable=&quot;false&quot;</code>.
+                  and has nothing focusable inside.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Not colour alone.</strong>{" "}
@@ -1345,12 +1381,8 @@ export default function AccessibleChartsGuidePage() {
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Real, scalable text.</strong>{" "}
-                  Labels are live text, not baked pixels; readable at 400% zoom,
-                  and label text meets 4.5:1 (
-                  <Link href="/wcag/1-4-5" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                    1.4.5
-                  </Link>
-                  ,{" "}
+                  Labels are live text, not baked pixels, and meet 4.5:1. The page
+                  around the chart reflows at 400% zoom (
                   <Link href="/wcag/1-4-10" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     1.4.10
                   </Link>
@@ -1367,6 +1399,10 @@ export default function AccessibleChartsGuidePage() {
                   <Link href="/wcag/1-4-13" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     1.4.13
                   </Link>
+                  ,{" "}
+                  <Link href="/wcag/2-1-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    2.1.1
+                  </Link>
                   ).
                 </li>
                 <li>
@@ -1379,9 +1415,9 @@ export default function AccessibleChartsGuidePage() {
                   ).
                 </li>
                 <li>
-                  <strong className="text-slate-900 dark:text-white">Changes announced.</strong>{" "}
-                  Values revealed on focus, and dynamic updates, go through a
-                  polite live region (
+                  <strong className="text-slate-900 dark:text-white">Values announced once.</strong>{" "}
+                  A focused point is read by its own name. Updates that do not move
+                  focus, such as refreshed data, go through a polite live region (
                   <Link href="/wcag/4-1-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     4.1.3
                   </Link>
@@ -1399,24 +1435,22 @@ export default function AccessibleChartsGuidePage() {
                 </Link>{" "}
                 for building a series palette that holds up.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Charts on a Live Page
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
-                  Scan any page with our free axe-core-powered auditor to catch
-                  an unlabelled SVG, a chart image with no alt text, or a data
-                  table that never made it into the markup — then run the
-                  cover-the-picture and greyscale tests above for the failures no
-                  scanner can see.
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
+                  Scan any page with our free axe-core-powered auditor to catch a
+                  chart image with no alt text or an SVG marked as an image but
+                  left unnamed. Then run the cover-the-picture and greyscale tests
+                  above for the failures no scanner can see, such as a data table
+                  that was never added.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1430,16 +1464,14 @@ export default function AccessibleChartsGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1454,20 +1486,17 @@ export default function AccessibleChartsGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/accessible-charts"
-                content="accessible charts data visualization svg accessibility chart alt text accessible data table figure figcaption role img aria-labelledby svg title desc canvas chart accessibility color blind friendly charts use of color non-text contrast images of text reflow content on hover or focus tooltip keyboard accessible chart live region status messages highcharts accessibility chart.js d3 recharts nivo victory charting library accessible bar chart line chart pie chart dashboard screen reader charts wcag 1.1.1 1.4.1 1.4.3 1.4.5 1.4.10 1.4.11 1.4.13 2.1.1 4.1.3 accessible color palettes contrast checker"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/accessible-charts"
+              content="accessible charts data visualization svg accessibility chart alt text accessible data table figure figcaption role img aria-labelledby svg title desc canvas chart accessibility color blind friendly charts use of color non-text contrast images of text reflow content on hover or focus tooltip keyboard accessible chart live region status messages highcharts accessibility chart.js d3 recharts nivo victory charting library accessible bar chart line chart pie chart dashboard screen reader charts wcag 1.1.1 1.4.1 1.4.3 1.4.5 1.4.10 1.4.11 1.4.13 2.1.1 4.1.3 accessible color palettes contrast checker"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

@@ -5,7 +5,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import {
@@ -23,13 +22,14 @@ import {
   ArrowRight,
 } from "lucide-react"
 import { getRouteDate } from "@/lib/site-routes"
-import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
 import { SourcesList } from "@/components/compliance/sources-list"
 import { AUDIT_MARKET_PRICE, AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
 import { keyRulings, may2026RegulatorySnapshot } from "@/lib/data/lawsuit-statistics"
 import { lawSource, rulingSource, siteSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
 import { serviceStartingPrices } from "@/lib/service-pricing"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 // Facts on this page come from the site's own trackers, so they follow the data:
 // - FTC order: the "FTC final order against accessiBe" row of keyRulings in
@@ -192,6 +192,39 @@ const faqItems = [
   },
 ]
 
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What works instead",
+      items: [
+        "A proper accessibility audit",
+        "Training developers on WCAG 2.2",
+        "Automated tests in CI/CD",
+        "Testing with people who use assistive technology",
+        "Accessibility built into the design system",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "What a widget leaves you with",
+      items: [
+        "The barriers in your own code",
+        "The legal duty, which stays with you",
+        "The risk of a claim: sites with widgets are still sued",
+      ],
+    },
+  ],
+}
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "what-are-accessibility-overlays", label: "What overlays are" },
+  { id: "why-overlays-cannot-fix-accessibility", label: "Why they cannot fix it" },
+  { id: "legal-risks", label: "Legal risks" },
+  { id: "what-to-do-instead", label: "What to do instead" },
+  { id: "faq", label: "FAQ" },
+]
+
 export default function AccessibilityOverlaysGuidePage() {
   return (
     <>
@@ -247,7 +280,7 @@ export default function AccessibilityOverlaysGuidePage() {
       <div className="min-h-screen pt-12 bg-gradient-to-br from-amber-50/50 via-background to-red-50/50 dark:from-amber-950/10 dark:via-background dark:to-red-950/10">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -284,35 +317,25 @@ export default function AccessibilityOverlaysGuidePage() {
 
         {/* Hero Section */}
         <article>
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge
-                variant="secondary"
-                className="mb-4 text-sm px-3 py-1"
-              >
-                Expert Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessibility Overlays: What They Are, Why They Fail, and What
-                To Do Instead
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Accessibility overlay widgets promise one-click WCAG compliance,
-                but the reality is far more complicated. This guide explains
-                what overlays are, why they fail, the legal risks they carry,
-                and what you should do instead.
-              </p>
-              <PageByline route="/guides/accessibility-overlays" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessibility-overlays"
+            badge="Expert Guide"
+            title="Accessibility Overlays: What They Are, Why They Fail, and What To Do Instead"
+            glance={glance}
+          >
+            Accessibility overlay widgets promise one-click WCAG compliance,
+            but the reality is far more complicated. This guide explains
+            what overlays are, why they fail, the legal risks they carry,
+            and what you should do instead.
+          </GuideHero>
 
-          {/* What Are Accessibility Overlays? */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What Are Accessibility Overlays? */}
+            <GuideSection id="what-are-accessibility-overlays">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 What Are Accessibility Overlays?
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Accessibility overlays are third-party JavaScript widgets that
                   get injected into a website with the promise of automatically
@@ -343,12 +366,10 @@ export default function AccessibilityOverlaysGuidePage() {
                   and content-level issues that make a website inaccessible.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Why Overlays Cannot Fix Accessibility */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Why Overlays Cannot Fix Accessibility */}
+            <GuideSection id="why-overlays-cannot-fix-accessibility">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why Overlays Cannot Fix Accessibility
               </h2>
@@ -464,17 +485,15 @@ export default function AccessibilityOverlaysGuidePage() {
                 keyboard, and one &ldquo;blind&rdquo; profile started reading
                 aloud over the user&apos;s own screen reader.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Legal Risks */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Legal Risks */}
+            <GuideSection id="legal-risks">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Gavel className="h-7 w-7 text-red-600 dark:text-red-400" />
                 Legal Risks of Using Overlays
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   An overlay does not protect an organization from an
                   accessibility lawsuit. No product can guarantee that a
@@ -593,12 +612,10 @@ export default function AccessibilityOverlaysGuidePage() {
                   </div>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* What To Do Instead */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* What To Do Instead */}
+            <GuideSection id="what-to-do-instead">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 What To Do Instead
               </h2>
@@ -706,22 +723,20 @@ export default function AccessibilityOverlaysGuidePage() {
                   </div>
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA Section */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/20 p-8 text-center">
+            {/* CTA Section */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
                 <div className="flex justify-center mb-4">
                   <div className="rounded-full bg-amber-100 dark:bg-amber-900/40 p-3">
                     <ShieldX className="h-8 w-8 text-amber-600 dark:text-amber-400" />
                   </div>
                 </div>
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check If Your Site Uses an Overlay
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Use our free Overlay Detector tool to scan any website for
                   overlay widgets. See which vendor is installed and discover
                   real WCAG violations the overlay fails to fix.
@@ -733,16 +748,14 @@ export default function AccessibilityOverlaysGuidePage() {
                   </Link>
                 </Button>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ Section */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ Section */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqItems.map((item, i) => (
                   <details
                     key={i}
@@ -760,8 +773,7 @@ export default function AccessibilityOverlaysGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
           {/* Sources */}
           <div className="pb-12 px-4 sm:px-6">
@@ -772,18 +784,16 @@ export default function AccessibilityOverlaysGuidePage() {
               />
             </div>
           </div>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/accessibility-overlays"
-                content="accessibility overlay audit compliance alternative"
-                title="Related Tools & Resources"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/accessibility-overlays"
+              content="accessibility overlay audit compliance alternative"
+              title="Related Tools & Resources"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

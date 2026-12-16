@@ -5,12 +5,13 @@ import {
   FAQStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ShieldCheck, ListChecks } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { BreadcrumbsDemo } from "@/components/guides/demos/breadcrumbs-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Breadcrumb Navigation: A Complete Guide"
 const pageDescription =
@@ -81,7 +82,7 @@ const faqs = [
   {
     question: "Should a breadcrumb use an ordered list or an unordered list?",
     answer:
-      "An ordered list. The whole point of a breadcrumb is that the items run in a meaningful sequence, from the site root down to the current page, so an ol communicates that order to assistive technology in a way a ul does not. Some very well-known examples use a ul, and a screen reader user can still read them, but ol is the more correct choice because the position of each crumb in the trail carries meaning. Wrap the list in a nav element with an accessible name, put one li per crumb, and let the ordered list express the hierarchy.",
+      "An ordered list. The whole point of a breadcrumb is that the items run in a meaningful sequence, from the site root down to the current page, and ol is the element for a list whose order matters. Do not expect a screen reader user to hear a difference, though: browsers expose ol and ul with the same list role, and once CSS removes the numbers both are announced as a list with a number of items. Some very well-known examples, including the ones in W3C technique G65, use a ul, and nobody is locked out by that. Wrap the list in a nav element with an accessible name, and put one li per crumb, which is the part that gives people the item count.",
   },
   {
     question: "Do I need aria-label on the breadcrumb nav?",
@@ -91,7 +92,7 @@ const faqs = [
   {
     question: "Should the last breadcrumb be a link?",
     answer:
-      "It can be either a link to the current page or plain text, and both are accepted. What matters is that the current page is marked with aria-current=\"page\" so assistive technology announces it as the current location, and that it is not a link to a different page. The WAI-ARIA Authoring Practices example uses a link to the current page carrying aria-current=\"page\"; many teams instead render the last crumb as a plain span with aria-current=\"page\", which avoids a link that navigates to the page you are already on. Choose one, keep it consistent, and never distinguish the current crumb by bold or color alone.",
+      "It can be either a link to the current page or plain text, and both are accepted. What matters is that the current page is marked with aria-current=\"page\" so assistive technology announces it as the current location, and that it is not a link to a different page. The WAI-ARIA Authoring Practices example uses a link to the current page carrying aria-current=\"page\"; many teams instead render the last crumb as a plain span with aria-current=\"page\", which avoids a link that navigates to the page you are already on. Choose one, keep it consistent, and never let bold text or color be the only thing that marks the current crumb.",
   },
   {
     question: "What is aria-current=\"page\" and where does it go?",
@@ -101,62 +102,103 @@ const faqs = [
   {
     question: "How do I make breadcrumb separators accessible?",
     answer:
-      "Treat the separators as decoration, because that is what they are. A slash, chevron, or arrow between crumbs conveys nothing that the list structure does not already convey, so it must not be read aloud. The cleanest technique is to draw the separator with CSS, using a ::before or ::after pseudo-element on each list item, so it never enters the accessibility tree at all. If the separator has to live in the markup, for example an inline SVG icon, give it aria-hidden=\"true\" (and focusable=\"false\" on an SVG) so screen readers skip it. Never place the separator inside the link text, and never leave a bare slash as real text, or users will hear Home slash Products slash Shoes.",
+      "Treat the separators as decoration, because that is what they are. A slash, chevron, or arrow between crumbs conveys nothing that the list structure does not already convey, so it must not be read aloud. The cleanest technique is to draw the separator with CSS, using a ::before or ::after pseudo-element on each list item, as long as you do not draw it as plain text. Browsers pass text in the content property on to screen readers, so content: \"/\" is read aloud like any other slash. Draw the line with a border on an empty box, as the WAI-ARIA Authoring Practices example does, or give the text an empty alternative with content: \"/\" / \"\". If the separator has to live in the markup, for example an inline SVG icon, give it aria-hidden=\"true\" so screen readers skip it. Never place the separator inside the link text, and never leave a bare slash as real text, or many users will hear Home slash Products slash Shoes.",
   },
   {
     question: "Are breadcrumbs required by WCAG?",
     answer:
-      "No single criterion says every page must have a breadcrumb. Breadcrumbs are a technique, not a requirement. They are the standard way to satisfy 2.4.8 Location, which is a AAA criterion about helping users understand where they are within a set of pages, and they count as one of the ways to locate content under 2.4.5 Multiple Ways at AA (alongside site search and a sitemap). So while you are not obligated to use breadcrumbs, when you do, the markup has to meet the A and AA criteria that apply to any navigation: correct structure under 1.3.1, an accessible name and current state under 4.1.2, clear link text under 2.4.4, no reliance on color under 1.4.1, and a visible focus indicator under 2.4.7.",
+      "No single criterion says every page must have a breadcrumb. Breadcrumbs are a technique, not a requirement. They are the standard way to satisfy 2.4.8 Location, which is a AAA criterion about helping users understand where they are within a set of pages, and W3C lists them as a technique for that criterion only. Do not count on one for 2.4.5 Multiple Ways at AA: a breadcrumb leads up to parent pages, it does not help someone find a page the way site search or a sitemap does. So while you are not obligated to use breadcrumbs, when you do, the markup has to meet the A and AA criteria that apply to any navigation: correct structure and a programmatic current page under 1.3.1, names and states under 4.1.2, clear link text under 2.4.4, no reliance on color under 1.4.1, and a visible focus indicator under 2.4.7.",
   },
   {
     question: "Do breadcrumbs need structured data, and does it help SEO?",
     answer:
-      "Structured data is separate from accessibility and serves a different consumer. The ARIA markup is read by screen readers; the BreadcrumbList JSON-LD is read by search engines, and it is what lets Google show a breadcrumb trail instead of a raw URL in the search result. Adding it is optional but worthwhile for discoverability. The rule that connects the two is that the structured data must describe the same trail the user can see on the page. Google requires breadcrumb markup to reflect visible content, so a BreadcrumbList that lists pages the breadcrumb does not show, or names them differently, is both a structured-data violation and a signal that your two representations have drifted apart. Generate the visible list and the JSON-LD from one source so they cannot disagree.",
+      "Structured data is separate from accessibility and serves a different consumer. The ARIA markup is read by screen readers; the BreadcrumbList JSON-LD is read by search engines, and it helps Google show a breadcrumb trail instead of a raw URL in desktop search results. Since January 2025, mobile results have shown only the domain. Adding it is optional but worthwhile for discoverability. The rule that connects the two is that the structured data must describe the same trail the user can see on the page. Google's structured data guidelines say not to mark up content that readers of the page cannot see, so a BreadcrumbList that lists pages the breadcrumb does not show, or names them differently, is both a structured-data violation and a signal that your two representations have drifted apart. Generate the visible list and the JSON-LD from one source so they cannot disagree.",
   },
   {
     question: "How should breadcrumbs behave on a small screen?",
     answer:
-      "Long trails have to fit narrow viewports without breaking the trail or the layout. The safe pattern is to keep every crumb in the DOM and collapse the middle of the trail visually, showing the root, an expandable control, and the last one or two crumbs, so it reads as Home, ellipsis, Current. The collapse control must be a real button with an accessible name such as Show full path, not a bare ellipsis that does nothing, and activating it should reveal the hidden crumbs. Do not solve the space problem by deleting the middle crumbs from the markup, because that removes them from the screen reader trail and from the structured data at the same time. Also make sure the row can wrap or scroll rather than forcing horizontal page scrolling, which would fail 1.4.10 Reflow.",
+      "Long trails have to fit narrow viewports without breaking the trail or the layout. The safe pattern is to collapse the middle of the trail but keep every crumb one press away, showing the root, an expandable control, and the last one or two crumbs, so it reads as Home, ellipsis, Current. The collapse control must be a real button with an accessible name such as Show full path, not a bare ellipsis that does nothing, and activating it should reveal the hidden crumbs. Do not solve the space problem by deleting the middle crumbs with no way to bring them back, and do not shorten the structured data to match: it should still describe the full trail. Also make sure the row can wrap or scroll rather than forcing horizontal page scrolling, which would fail 1.4.10 Reflow.",
   },
 ]
 
 const antiPatterns = [
   {
     bad: "The separator is real text, so a screen reader reads \"Home slash Products slash Shoes\".",
-    why: "The slash, chevron, or arrow is decoration that conveys nothing the list already conveys, and reading it aloud clutters every crumb (weakens 1.3.1).",
-    fix: "Draw separators with a CSS ::before or ::after pseudo-element, or if they must be in the markup, add aria-hidden=\"true\" (and focusable=\"false\" on an SVG).",
+    why: "The slash, chevron, or arrow is decoration that conveys nothing the list already conveys, and reading it aloud clutters every crumb. It is noise rather than a WCAG failure. The same happens with a slash typed into the CSS content property.",
+    fix: "Draw separators with a border on an empty ::before or ::after, or write content: \"/\" / \"\" so the text has an empty alternative. If they must be in the markup, add aria-hidden=\"true\".",
   },
   {
     bad: "The breadcrumb nav has no accessible name.",
-    why: "It announces only as \"navigation,\" identical to the main menu and any other nav, so a screen reader user cannot pick it out of the landmarks list (fails 4.1.2).",
+    why: "It announces only as \"navigation,\" identical to the main menu and any other nav, so a screen reader user cannot pick it out of the landmarks list (weakens 1.3.1).",
     fix: "Add aria-label=\"Breadcrumb\" to the nav, without the word navigation in the label since the role already supplies it.",
   },
   {
     bad: "The current page is unmarked, or is a link to a different page.",
-    why: "Nothing tells a screen reader user which crumb is the page they are on, so the trail has no endpoint and the location cue is lost (weakens 1.3.1 and 4.1.2).",
+    why: "Nothing tells a screen reader user which crumb is the page they are on, so the trail has no endpoint and the location cue is lost (weakens 1.3.1).",
     fix: "Mark the last crumb with aria-current=\"page\", and make it plain text or a link to the current page, never a link elsewhere.",
   },
   {
     bad: "The crumbs are divs and spans with no list.",
-    why: "The trail has no programmatic structure and no item count, so assistive technology cannot present it as an ordered set (fails 1.3.1).",
+    why: "The trail has no programmatic structure and no item count, so assistive technology cannot present it as a list or say how many steps it has (can fail 1.3.1).",
     fix: "Use an ordered list: a nav wrapping an ol, with one li per crumb, so the sequence is exposed.",
   },
   {
     bad: "The current crumb is distinguished only by bold text or a color.",
-    why: "A user who cannot perceive the color or weight gets no cue about which page is current, and a screen reader gets nothing at all (fails 1.4.1).",
+    why: "A screen reader gets nothing at all (fails 1.3.1), and if color is the only visual cue, anyone who cannot perceive it gets nothing either (fails 1.4.1).",
     fix: "Convey the current page with aria-current=\"page\" plus a visible non-color cue, not styling alone.",
   },
   {
     bad: "The BreadcrumbList structured data lists a different trail than the one on screen.",
-    why: "Google requires breadcrumb markup to match visible content, so a mismatch is a structured-data violation and a sign the two representations have drifted.",
+    why: "Google's guidelines say not to mark up content that readers cannot see, so a mismatch is a structured-data violation and a sign the two representations have drifted.",
     fix: "Generate the visible list and the JSON-LD from a single array of crumbs so they cannot disagree.",
   },
   {
-    bad: "On mobile the middle crumbs are deleted from the markup to save space.",
-    why: "Removing them from the DOM strips them from the screen reader trail and from the structured data, and an ellipsis with no control leaves nothing to expand.",
-    fix: "Keep every crumb in the DOM and collapse the middle behind a real button with a name like \"Show full path,\" and let the row wrap or scroll.",
+    bad: "On mobile the middle crumbs are deleted to save space.",
+    why: "Nobody can get them back, because an ellipsis with no control leaves nothing to expand, and if the JSON-LD is built from the shortened list it loses them too.",
+    fix: "Collapse the middle behind a real button with a name like \"Show full path,\" keep the structured data complete, or let the row wrap.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "the-core-idea", label: "Why breadcrumbs matter" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "minimum-viable-breadcrumb", label: "1. The minimum breadcrumb" },
+  { id: "separators", label: "2. Separators are decoration" },
+  { id: "aria-current", label: "3. Marking the current page" },
+  { id: "structured-data", label: "4. BreadcrumbList data" },
+  { id: "truncation-responsive", label: "5. Long trails on small screens" },
+  { id: "how-sr-users-experience-it", label: "6. What it sounds like" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a good breadcrumb gives people",
+      items: [
+        "Where this page sits in the site, the same on every visit",
+        "A named landmark they can jump straight to",
+        "A list, so they know how many steps there are",
+        <>&ldquo;Current page&rdquo; at the end of the trail</>,
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Keeping the separators out of what is read aloud",
+        <><code>aria-current=&quot;page&quot;</code> on the last crumb, and only there</>,
+        <>Keeping the <code>BreadcrumbList</code> data the same as the visible trail</>,
+        "Collapsing long trails behind a real button",
+      ],
+    },
+  ],
+}
 
 export default function AccessibleBreadcrumbsGuidePage() {
   return (
@@ -168,7 +210,7 @@ export default function AccessibleBreadcrumbsGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -207,38 +249,33 @@ export default function AccessibleBreadcrumbsGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Breadcrumb Navigation
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A breadcrumb trail is one of the most-copied patterns on the web,
-                and almost every version gets it nearly right before tripping on a
-                small set of specific mistakes. It also answers to two audiences at
-                once: screen reader users, through ARIA, and search engines, through
-                structured data. This guide covers the semantic markup, marking the
-                current page with <code>aria-current</code>, hiding the separators
-                from assistive technology, keeping the visible trail and the
-                <code> BreadcrumbList</code> data in sync, and shrinking long trails
-                on mobile without breaking either. Copy-ready HTML and JSON-LD
-                mapped to WCAG 2.2.
-              </p>
-              <PageByline route="/guides/accessible-breadcrumbs" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-breadcrumbs"
+            badge="Implementation Guide"
+            title="Accessible Breadcrumb Navigation"
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            A breadcrumb trail is one of the most-copied patterns on the web,
+            and almost every version gets it nearly right before tripping on a
+            small set of specific mistakes. It also answers to two audiences at
+            once: screen reader users, through ARIA, and search engines, through
+            structured data. This guide covers the semantic markup, marking the
+            current page with <code>aria-current</code>, hiding the separators
+            from assistive technology, keeping the visible trail and the
+            <code> BreadcrumbList</code> data in sync, and shrinking long trails
+            on mobile without breaking either. Copy-ready HTML and JSON-LD
+            mapped to WCAG 2.2.
+          </GuideHero>
 
-          {/* The core idea */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* The core idea */}
+            <GuideSection id="the-core-idea">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why a Breadcrumb Is an Accessibility Feature
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A breadcrumb answers one question: where am I in this site? It
                   shows the path from the home page down through the hierarchy to
@@ -291,12 +328,15 @@ export default function AccessibleBreadcrumbsGuidePage() {
                   walks through.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <BreadcrumbsDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How Breadcrumbs Map to WCAG 2.2
@@ -358,7 +398,7 @@ export default function AccessibleBreadcrumbsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">The navigation landmark carries an accessible name, and the current page is conveyed as a state with aria-current=&quot;page&quot;, not as visual weight.</td>
+                      <td className="px-4 py-3">Each crumb that is a link needs a name and a role, and a collapse button needs its expanded or collapsed state. Real links and buttons with text give you this.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -376,7 +416,7 @@ export default function AccessibleBreadcrumbsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Breadcrumbs are one accepted way to locate a page within a set, counting alongside site search and a sitemap toward providing more than one route to content.</td>
+                      <td className="px-4 py-3">A breadcrumb leads up to parent pages, so it is not a substitute for the routes W3C lists here, such as site search, a sitemap, or a table of contents. Provide those as well.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -385,7 +425,7 @@ export default function AccessibleBreadcrumbsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">The current crumb and the separators must not be distinguished by color alone; the current state comes from aria-current and a non-color cue.</td>
+                      <td className="px-4 py-3">The current crumb must not be distinguished from the links by color alone. Give it a visible non-color cue, such as weight or a missing underline, as well as aria-current.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -410,16 +450,14 @@ export default function AccessibleBreadcrumbsGuidePage() {
                 </Link>{" "}
                 are one click away.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Minimum viable breadcrumb */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Minimum viable breadcrumb */}
+            <GuideSection id="minimum-viable-breadcrumb">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 1. The Minimum Viable Accessible Breadcrumb
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Almost all of a breadcrumb&rsquo;s accessibility comes from four
                   markup decisions, and none of them needs JavaScript. Wrap the
@@ -461,40 +499,43 @@ export default function AccessibleBreadcrumbsGuidePage() {
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The <code>&lt;ol&gt;</code>{" "}is deliberate. A breadcrumb is an
                   ordered sequence, home first and current page last, and the ordered
-                  list is what carries that meaning to assistive technology. It also
-                  gives the user an item count, so a screen reader can announce
-                  &ldquo;list, four items&rdquo; and let them move crumb by crumb.
-                  An unordered list works mechanically, and some famous design
-                  systems ship one, but <code>&lt;ol&gt;</code> is the honest choice
-                  for content whose order is the point.
+                  list is the element that says so. What a screen reader user
+                  gets from it is the item count, &ldquo;list, four items&rdquo;,
+                  and a way to move crumb by crumb. An unordered list gives them the
+                  same, because browsers expose both with the same list role, and
+                  W3C&rsquo;s own{" "}
+                  <a href="https://www.w3.org/WAI/WCAG22/Techniques/general/G65" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    technique G65
+                  </a>{" "}
+                  uses one, but <code>&lt;ol&gt;</code> is the honest choice for
+                  content whose order is the point.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Everything except the last crumb is a link that climbs one level
                   of the hierarchy. The last crumb names the current page and carries{" "}
                   <code>aria-current=&quot;page&quot;</code>, which section three
                   covers in full. That single attribute is what tells a non-visual
-                  user which crumb is the end of the trail, and it is the piece most
-                  breadcrumbs leave out.
+                  user which crumb is the end of the trail, and it is easy to
+                  leave out, because the trail looks the same without it.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Separators */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Separators */}
+            <GuideSection id="separators">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
-                2. The Separators Are Decoration: the Number One Bug
+                2. The Separators Are Decoration, Not Content
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The most common breadcrumb accessibility bug is not a missing
+                  The breadcrumb bug that is easiest to hear is not a missing
                   attribute; it is the little slash, chevron, or arrow between the
                   crumbs. Those separators are purely visual. They tell a sighted
                   user where one crumb ends and the next begins, but the list
                   structure already conveys that to assistive technology, so the
                   separator conveys nothing new. When it is real text in the markup,
-                  a screen reader dutifully reads it, and the trail comes out as
+                  many screen readers dutifully read it, depending on the character
+                  and the punctuation setting, and the trail comes out as
                   &ldquo;Home, slash, Shoes, slash, Running, slash, Trailblazer 3.&rdquo;
                   The fix is to make sure the separator never reaches the
                   accessibility tree.
@@ -504,10 +545,13 @@ export default function AccessibleBreadcrumbsGuidePage() {
                 </h3>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The cleanest approach keeps the separator out of the DOM entirely,
-                  by generating it with a CSS pseudo-element. Content added through{" "}
-                  <code>::before</code> or <code>::after</code> is presentational and
-                  is not exposed to assistive technology, so there is nothing for a
-                  screen reader to read:
+                  by generating it with a CSS pseudo-element. One trap: text in the{" "}
+                  <code>content</code> property is not silent. Browsers expose it to
+                  assistive technology like any other text, so a plain{" "}
+                  <code>content: &quot;/&quot;</code> is read aloud just as a typed
+                  slash is. Draw the line as a border on an empty box instead, which
+                  is what the WAI-ARIA Authoring Practices example does, and there is
+                  nothing to read:
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`<nav aria-label="Breadcrumb">
@@ -520,14 +564,26 @@ export default function AccessibleBreadcrumbsGuidePage() {
 
 <style>
   .breadcrumb { display: flex; flex-wrap: wrap; list-style: none; }
-  /* The separator is drawn before each crumb except the first. */
+  /* An empty box before each crumb except the first, with its right
+     border tilted into a slash. There is no text for anyone to hear. */
   .breadcrumb li + li::before {
-    content: "/";
+    content: "";
+    display: inline-block;
+    height: 0.8em;
     margin: 0 0.5rem;
-    color: #64748b;   /* decorative only */
+    border-right: 0.1em solid #64748b;   /* decorative only */
+    transform: rotate(15deg);
   }
 </style>`}</code></pre>
                 </div>
+                <p className="text-muted-foreground leading-relaxed mb-4">
+                  If you want a typed character, give it an empty text alternative
+                  after a second slash: <code>{`content: "/" / "";`}</code>. That
+                  works in Chrome, in Firefox from version 128, and in Safari from
+                  version 17.4. Older versions drop the whole declaration, so they show
+                  no separator unless you put a plain{" "}
+                  <code>{`content: "/";`}</code> before it, and that one is read aloud.
+                </p>
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
                   Acceptable: hide it with aria-hidden
                 </h3>
@@ -535,15 +591,16 @@ export default function AccessibleBreadcrumbsGuidePage() {
                   Sometimes the separator has to be in the markup, for example a
                   designed chevron delivered as an inline SVG. In that case, hide it
                   from assistive technology with{" "}
-                  <code>aria-hidden=&quot;true&quot;</code>. For an inline SVG, also
-                  add <code>focusable=&quot;false&quot;</code>, because in some
-                  browsers an SVG can otherwise become a stray tab stop:
+                  <code>aria-hidden=&quot;true&quot;</code>. You will often see{" "}
+                  <code>focusable=&quot;false&quot;</code> on the SVG as well. That was
+                  for Internet Explorer and the first version of Edge, which made every
+                  inline SVG a stray tab stop; current browsers do not need it:
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`<ol class="breadcrumb">
   <li><a href="/">Home</a></li>
   <li aria-hidden="true">
-    <svg aria-hidden="true" focusable="false" width="16" height="16"> ... </svg>
+    <svg width="16" height="16"> ... </svg>
   </li>
   <li><a href="/shoes/">Shoes</a></li>
 </ol>`}</code></pre>
@@ -551,27 +608,20 @@ export default function AccessibleBreadcrumbsGuidePage() {
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Two rules apply whichever technique you use. Never put the
                   separator <em>inside</em> the link, or it becomes part of the link
-                  text and, worse, part of the clickable target. And remember the
-                  separators fall under{" "}
-                  <Link href="/wcag/1-4-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                    1.4.1 Use of Color
-                  </Link>{" "}
-                  only in the sense that they must never be the <em>only</em> thing
-                  distinguishing crumbs; since the list already separates them
-                  structurally, a decorative separator is safe as long as it is
-                  hidden from assistive technology.
+                  text and, worse, part of the clickable target. And never let the
+                  separator be the <em>only</em> thing that keeps the crumbs apart.
+                  With a list in the markup the crumbs are already separate items, so
+                  hiding the separator from assistive technology loses nothing.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. aria-current */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. aria-current */}
+            <GuideSection id="aria-current">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 3. Marking the Current Page with aria-current
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   <code>aria-current</code>{" "}is a state that marks the single item in
                   a set that represents the user&rsquo;s current position. In a
@@ -643,8 +693,11 @@ export default function AccessibleBreadcrumbsGuidePage() {
                   <code>aria-current=&quot;page&quot;</code>, on the reasoning that a
                   link to the page you are already on does nothing useful. Either is
                   fine; the two things that are not fine are leaving the current page
-                  unmarked, and making it a link to some <em>other</em> page. What
-                  matters is the state, not the element.
+                  unmarked, and making it a link to some <em>other</em> page. (The
+                  Authoring Practices call <code>aria-current</code> optional when the
+                  last crumb is not a link. Keep it anyway: it costs nothing and says
+                  plainly where the trail ends.) What matters is the state, not the
+                  element.
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`<!-- As a link (APG example) -->
@@ -654,37 +707,38 @@ export default function AccessibleBreadcrumbsGuidePage() {
 <li><span aria-current="page">Running</span></li>`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  One caution that ties back to{" "}
+                  One caution: do not let styling be the <em>only</em> signal that a
+                  crumb is current. Bold text says nothing to a screen reader, which
+                  needs <code>aria-current</code>, and a color on its own also fails{" "}
                   <Link href="/wcag/1-4-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     1.4.1 Use of Color
-                  </Link>
-                  : do not let bold text or a color be the <em>only</em> signal that
-                  a crumb is current. A sighted user who cannot perceive the weight
-                  or hue, and every screen reader user, needs the state to come from{" "}
-                  <code>aria-current</code>. Many designs also style the current
+                  </Link>{" "}
+                  for anyone who cannot tell the hues apart. Many designs also style the current
                   crumb with <code>aria-current</code> as the CSS hook, for example{" "}
                   <code>{`[aria-current="page"] { font-weight: 600; }`}</code>, which
                   keeps the visual and the programmatic cue from ever disagreeing.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Structured data */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Structured data */}
+            <GuideSection id="structured-data">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 4. The Second Contract: BreadcrumbList Structured Data
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The ARIA markup makes the breadcrumb work for people using
                   assistive technology. It does nothing for search engines, which
                   read a separate representation: <code>BreadcrumbList</code>{" "}
-                  structured data. This is the markup that lets Google replace the
-                  bare URL in a search result with a readable trail like{" "}
-                  <em>Home &rsaquo; Shoes &rsaquo; Running</em>, and it is worth
-                  adding on any site where breadcrumbs matter for discoverability.
+                  structured data. This is the markup that helps Google replace the
+                  bare URL in a desktop search result with a readable trail like{" "}
+                  <em>Home &rsaquo; Shoes &rsaquo; Running</em> (
+                  <a href="https://developers.google.com/search/blog/2025/01/simplifying-breadcrumbs" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    mobile results have shown only the domain since January 2025
+                  </a>
+                  ), and it is worth adding on any site where breadcrumbs matter for
+                  discoverability.
                   The recommended format is JSON-LD, a script block that describes
                   the trail as data, kept separate from the visible HTML:
                 </p>
@@ -708,8 +762,8 @@ export default function AccessibleBreadcrumbsGuidePage() {
                   <code>item</code> URL to signal the current page, though including
                   it is also accepted. This is exactly the shape the{" "}
                   <code>BreadcrumbStructuredData</code> component on this site emits
-                  for every page, including this one, which you can confirm by
-                  viewing source.
+                  on pages with a breadcrumb, including this one, which you can confirm
+                  by viewing source.
                 </p>
                 <div className="not-prose rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 p-5 my-6">
                   <p className="text-sm font-semibold text-amber-900 dark:text-amber-200 mb-2">
@@ -717,8 +771,9 @@ export default function AccessibleBreadcrumbsGuidePage() {
                   </p>
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     The structured data must describe the same trail the user can
-                    see. Google&rsquo;s guidelines require breadcrumb markup to
-                    reflect visible content, so a <code>BreadcrumbList</code> that
+                    see. Google&rsquo;s structured data guidelines say not to mark up
+                    content that readers of the page cannot see, so a{" "}
+                    <code>BreadcrumbList</code> that
                     lists pages the on-screen breadcrumb does not show, or names them
                     differently, is a structured-data violation as well as a sign the
                     two representations have drifted. The failure mode is mundane:
@@ -769,16 +824,14 @@ const crumbs = [
                   and neither one substitutes for the other.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Truncation / responsive */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Truncation / responsive */}
+            <GuideSection id="truncation-responsive">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 5. Long Trails: Truncation and Responsive Breadcrumbs
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A five-level trail does not fit a narrow phone screen, and the
                   usual answer is to collapse the middle, showing the root, an
@@ -788,13 +841,13 @@ const crumbs = [
                   worth doing deliberately.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The rule is simple: collapse the trail visually, but keep every
-                  crumb in the DOM. If you solve the space problem by deleting the
-                  middle crumbs from the markup, you remove them from the screen
-                  reader trail and from the <code>BreadcrumbList</code> data in the
-                  same stroke, so a non-visual user and a search crawler both lose
-                  the middle of the hierarchy. Instead, hide the middle crumbs with
-                  CSS and expose them behind a control:
+                  The rule is simple: collapse the trail, but keep every crumb one
+                  press away. If you solve the space problem by deleting the middle
+                  crumbs, nobody can get them back, and if the{" "}
+                  <code>BreadcrumbList</code> data is built from the same shortened
+                  list, a search crawler loses the middle of the hierarchy too.
+                  Instead, hide the middle crumbs with the <code>hidden</code>{" "}
+                  attribute and reveal them with a control:
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`<nav aria-label="Breadcrumb">
@@ -809,7 +862,8 @@ const crumbs = [
       </button>
     </li>
 
-    <!-- Present in the DOM, visually collapsed until expanded -->
+    <!-- Hidden from everyone, screen readers included, until the button's
+         script removes "hidden" and sets aria-expanded="true" -->
     <li id="crumb-rest" hidden><a href="/shoes/">Shoes</a></li>
     <li><a href="/shoes/running/">Running</a></li>
     <li><span aria-current="page">Trailblazer 3</span></li>
@@ -842,16 +896,14 @@ const crumbs = [
                   than the viewport does not.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. How SR users experience it */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. How SR users experience it */}
+            <GuideSection id="how-sr-users-experience-it">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 6. What a Breadcrumb Sounds Like to a Screen Reader User
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   It helps to know what all of this markup adds up to at the other
                   end. A screen reader user rarely reads a page top to bottom; they
@@ -865,7 +917,7 @@ const crumbs = [
                   .
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Inside it, a well-built trail is announced as an ordered list with a
+                  Inside it, a well-built trail is typically announced as a list with a
                   known number of items, and each item reads as its link text with no
                   separator noise: &ldquo;Home, link. Shoes, link. Running, link.
                   Trailblazer 3, current page.&rdquo; That last phrase, current page,
@@ -896,16 +948,14 @@ const crumbs = [
                   reader, covered next, is the check that matters.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Testing */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 7. Testing a Breadcrumb
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   Keyboard
                 </h3>
@@ -925,10 +975,11 @@ const crumbs = [
                   This is the test that catches the real bugs. Open the landmarks
                   list and confirm the breadcrumb appears with its name, distinct
                   from the main navigation. Move into it and listen: you should hear
-                  an ordered list, each crumb as its link text, the current page
+                  a list and its item count, each crumb as its link text, the current page
                   announced as &ldquo;current page,&rdquo; and crucially{" "}
                   <em>no separators read aloud</em>. If you hear &ldquo;slash&rdquo;
-                  between crumbs, your separators are not hidden. If you never hear
+                  between crumbs, your separators are not hidden. A plain slash in the
+                  CSS <code>content</code> property is a likely cause. If you never hear
                   &ldquo;current page,&rdquo; the <code>aria-current</code> is missing.
                 </p>
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
@@ -949,8 +1000,8 @@ const crumbs = [
                   <Link href="/guides/axe-vs-wave" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     axe and WAVE
                   </Link>{" "}
-                  will flag a navigation landmark with no accessible name and other
-                  mechanical faults, and the Rich Results Test will flag malformed
+                  will flag mechanical faults, such as two navigation landmarks with
+                  nothing to tell them apart (axe), and the Rich Results Test will flag malformed
                   structured data. What none of them can judge is whether the trail is{" "}
                   <em>right</em>: whether it reflects the true hierarchy, whether the
                   current page is the one actually marked, whether the separators are
@@ -967,12 +1018,10 @@ const crumbs = [
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Breadcrumb Mistakes &amp; How to Fix Them
               </h2>
@@ -1007,12 +1056,10 @@ const crumbs = [
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The Accessible Breadcrumb Checklist
@@ -1043,7 +1090,8 @@ const crumbs = [
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Separators are decorative.</strong>{" "}
-                  The slash or chevron is drawn with CSS or hidden with{" "}
+                  The slash or chevron is a CSS border, CSS text with an empty
+                  alternative, or markup hidden with{" "}
                   <code>aria-hidden=&quot;true&quot;</code>, and is never read aloud
                   or placed inside a link.
                 </li>
@@ -1064,32 +1112,30 @@ const crumbs = [
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Long trails collapse safely.</strong>{" "}
-                  On small screens the middle crumbs stay in the DOM and collapse
-                  behind a real button, and the row never forces horizontal page scrolling.
+                  On small screens the middle crumbs collapse behind a real button that
+                  brings them back, and the row never forces horizontal page scrolling.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Verified with a screen reader.</strong>{" "}
-                  The Breadcrumb landmark announces an ordered list, each crumb, and
-                  the current page, with no separator noise.
+                  The Breadcrumb landmark announces a list, each crumb, and the current
+                  page, with no separator noise.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Breadcrumbs Are One Part of a Page&rsquo;s Structure
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   A breadcrumb is a named navigation landmark, so it sits inside the
                   wider system of landmarks and headings that a screen reader user
                   navigates by. See how the whole structure fits together, and the
                   criterion breadcrumbs exist to satisfy.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/guides/landmarks-page-structure">
                       Landmarks &amp; Page Structure Guide
@@ -1103,16 +1149,14 @@ const crumbs = [
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1127,17 +1171,14 @@ const crumbs = [
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/accessible-breadcrumbs"
-                content="accessible breadcrumbs breadcrumb accessibility aria breadcrumb breadcrumb navigation accessibility aria-current page aria-current breadcrumb breadcrumb aria-label accessible breadcrumb navigation breadcrumb separators accessibility breadcrumblist schema breadcrumb structured data breadcrumb ol vs ul breadcrumb wcag wcag 2.4.8 location breadcrumb screen reader accessible breadcrumb html breadcrumb current page responsive breadcrumbs accessibility breadcrumb truncation nav aria-label breadcrumb navigation landmark ordered list current page aria-current structured data json-ld schema.org breadcrumblist landmarks page structure info and relationships 1.3.1 2.4.8 2.4.5 2.4.4 4.1.2 1.4.1 2.4.7"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/accessible-breadcrumbs"
+              content="accessible breadcrumbs breadcrumb accessibility aria breadcrumb breadcrumb navigation accessibility aria-current page aria-current breadcrumb breadcrumb aria-label accessible breadcrumb navigation breadcrumb separators accessibility breadcrumblist schema breadcrumb structured data breadcrumb ol vs ul breadcrumb wcag wcag 2.4.8 location breadcrumb screen reader accessible breadcrumb html breadcrumb current page responsive breadcrumbs accessibility breadcrumb truncation nav aria-label breadcrumb navigation landmark ordered list current page aria-current structured data json-ld schema.org breadcrumblist landmarks page structure info and relationships 1.3.1 2.4.8 2.4.5 2.4.4 4.1.2 1.4.1 2.4.7"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

@@ -5,12 +5,13 @@ import {
   FAQStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ShieldCheck, ListChecks } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { TargetSizeDemo } from "@/components/guides/demos/target-size-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Mobile Accessibility Guide"
 const pageDescription =
@@ -85,32 +86,32 @@ const faqs = [
   {
     question: "What is mobile accessibility?",
     answer:
-      "Mobile accessibility is the practice of designing and building mobile experiences — native iOS apps, native Android apps, and websites viewed on phones and tablets — so that people who use screen readers, switch access, magnification, large text, voice control, or one hand can complete every task. It shares the same user needs as desktop web accessibility but exposes them through different technology: on the web the browser gives you accessibility semantics for free from HTML, while in a native app there is no HTML, so every control's name, role, value, and state is something you set explicitly through the platform accessibility API. Mobile also introduces failure modes that barely exist on desktop — targets too small to tap, gestures nobody can perform one-handed, screens locked to one orientation, and text that will not grow when the user turns up the system font size.",
+      "Mobile accessibility is the practice of designing and building mobile experiences (native iOS apps, native Android apps, and websites viewed on phones and tablets) so that people who use screen readers, switch access, magnification, large text, voice control, or one hand can complete every task. It shares the same user needs as desktop web accessibility but exposes them through different technology: on the web the browser gives you accessibility semantics for free from HTML, while in a native app there is no HTML. Standard native controls bring their own semantics, but for custom views and icon-only buttons you set the name, role, value, and state yourself through the platform accessibility API. Mobile also makes some failures far more common than on desktop: targets too small to tap, gestures that cannot be performed one-handed, screens locked to one orientation, and text that will not grow when the user turns up the system font size.",
   },
   {
     question: "Does WCAG apply to mobile apps?",
     answer:
-      "Yes. The Web Content Accessibility Guidelines were written for web content, but the W3C publishes WCAG2ICT — a Group Note that explains how to apply each WCAG success criterion to non-web software, including native mobile apps. In practice you read a criterion like 4.1.2 Name, Role, Value and substitute \"software\" for \"web page.\" Regulators treat mobile apps this way too: the Americans with Disabilities Act, the European Accessibility Act, and Section 508 all reach mobile apps, and courts and enforcement bodies routinely cite WCAG 2.1 or 2.2 Level AA as the measuring stick. On top of WCAG you follow the platform guidance — Apple's Human Interface Guidelines and Google's Material Design accessibility guidance — which set stricter, mobile-specific defaults such as minimum touch target size.",
+      "Yes, in practice. The Web Content Accessibility Guidelines were written for web content, but the W3C publishes WCAG2ICT, a Group Note that explains how to apply the WCAG success criteria to non-web documents and software, including native mobile apps. Most criteria apply as written or with small word changes, such as reading \"software\" for \"web page.\" Regulators reach mobile apps too, but the version differs: the ADA Title II rule for state and local government names WCAG 2.1 Level AA for web content and mobile apps, Section 508 names WCAG 2.0 Level AA, and the European Accessibility Act is measured in practice through EN 301 549. On top of WCAG you follow the platform guidance, Apple's Human Interface Guidelines and Google's Material Design accessibility guidance, which recommend larger, mobile-specific sizes for touch targets.",
   },
   {
     question: "What is the minimum touch target size on mobile?",
     answer:
-      "There are two numbers and they answer different questions. WCAG 2.2 Success Criterion 2.5.8 Target Size (Minimum) sets a Level AA floor of 24 by 24 CSS pixels, with exceptions for targets that have enough spacing around them, inline targets in a sentence, and targets whose size is essential. The platform guidelines aim higher and are the size you should actually build to: Apple's Human Interface Guidelines call for a minimum tappable area of 44 by 44 points, and Google's Material Design guidance calls for 48 by 48 density-independent pixels. Treat 24px as the legal minimum you must never drop below and 44pt / 48dp as the ergonomic target for anything a person taps with a finger. You can keep an icon visually small while extending its hit area with padding, a TouchDelegate on Android, or SwiftUI's built-in minimum hit region.",
+      "There are two numbers and they answer different questions. WCAG 2.2 Success Criterion 2.5.8 Target Size (Minimum) sets a Level AA floor of 24 by 24 CSS pixels. It has five exceptions: enough spacing, an equivalent control on the same page that is big enough, inline targets in a sentence, targets the browser sizes by default, and targets whose size is essential. The platform guidelines aim higher and are the size you should actually build to. Apple's Human Interface Guidelines say a button generally needs a hit region of at least 44 by 44 points (the smallest iOS control size they list is 28 by 28), and Google recommends 48 by 48 density-independent pixels for Android. Treat 24px as the floor and 44pt / 48dp as the ergonomic target for anything a person taps with a finger. You can keep an icon visually small while extending its hit area with padding, a TouchDelegate on Android, or a larger frame with .contentShape(Rectangle()) in SwiftUI.",
   },
   {
     question: "How do I make a native iOS app accessible?",
     answer:
-      "Turn on VoiceOver (Settings, Accessibility, VoiceOver, or triple-click the side button) and swipe through your screens the way a blind user would. Then fix what you hear. In UIKit, give each meaningful element an accessibilityLabel (the name), the right accessibilityTraits (the role, for example .button or .header), and an accessibilityValue where relevant; mark decorative views isAccessibilityElement = false; and announce asynchronous changes with UIAccessibility.post(notification:). In SwiftUI, standard controls come labeled, so you mostly add .accessibilityLabel, .accessibilityHint, .accessibilityValue, .accessibilityAddTraits, group related views with .accessibilityElement(children:), and hide decoration with .accessibilityHidden(true). Make every text style respect Dynamic Type so labels grow with the user's font-size setting, keep tappable areas at least 44 by 44 points, and support both orientations unless one is genuinely essential.",
+      "Turn on VoiceOver (Settings, Accessibility, VoiceOver, or triple-click the side button if VoiceOver is set as your Accessibility Shortcut) and swipe through your screens the way a blind user would. Then fix what you hear. In UIKit, give each meaningful element an accessibilityLabel (the name), the right accessibilityTraits (the role, for example .button or .header), and an accessibilityValue where relevant; mark decorative views isAccessibilityElement = false; and announce asynchronous changes with UIAccessibility.post(notification:argument:). In SwiftUI, controls with a text label come labeled, so you mostly add .accessibilityLabel, .accessibilityHint, .accessibilityValue, .accessibilityAddTraits, group related views with .accessibilityElement(children:), and hide decoration with .accessibilityHidden(true). Make every text style respect Dynamic Type so labels grow with the user's font-size setting, keep tappable areas at least 44 by 44 points, and support both orientations unless one is genuinely essential.",
   },
   {
     question: "How do I make a native Android app accessible?",
     answer:
-      "Turn on TalkBack (Settings, Accessibility, TalkBack, or the volume-key shortcut) and explore by touch. In the View system, give image-only controls a contentDescription, associate visible labels with inputs using android:labelFor, mark decoration importantForAccessibility=\"no\", size touch targets to at least 48dp, use sp units for text so it scales, and announce changes with view.announceForAccessibility(). In Jetpack Compose, set contentDescription on Icon and Image (null marks them decorative), merge related nodes with Modifier.semantics(mergeDescendants = true), expose role and state through the semantics block, and use LiveRegionMode for content that updates. Compose Material components already enforce a 48dp minimum touch target. Verify with the Accessibility Scanner app and an automated Espresso accessibility check, but always finish with a manual TalkBack pass.",
+      "Turn on TalkBack (Settings, Accessibility, TalkBack, or the volume-key shortcut if you have turned it on) and explore by touch. In the View system, give image-only controls a contentDescription, associate visible labels with inputs using android:labelFor, mark decoration importantForAccessibility=\"no\", size touch targets to at least 48dp, use sp units for text so it scales, and mark text that updates with android:accessibilityLiveRegion=\"polite\" (announceForAccessibility() has been deprecated since Android 16). In Jetpack Compose, set contentDescription on Icon and Image (null marks them decorative), merge related nodes with Modifier.semantics(mergeDescendants = true), expose role and state through the semantics block, and use LiveRegionMode for content that updates. Clickable Compose Material components already reserve a 48dp minimum touch target. Verify with the Accessibility Scanner app and an automated Espresso accessibility check, but always finish with a manual TalkBack pass.",
   },
   {
     question: "Which WCAG success criteria are specific to mobile?",
     answer:
-      "A cluster of criteria fail almost exclusively on touch and small screens: 2.5.1 Pointer Gestures (do not require multipoint or path-based gestures like pinch or swipe-in-a-shape without a simple alternative), 2.5.2 Pointer Cancellation (act on the up-event, not the down-event, so a user can slide off to abort), 2.5.4 Motion Actuation (anything triggered by shaking or tilting the device needs a UI alternative and a way to turn it off), 2.5.8 Target Size Minimum and 2.5.5 Target Size Enhanced, 1.3.4 Orientation (do not lock to portrait or landscape unless essential), 1.4.10 Reflow (content works at a 320px-wide viewport with no two-dimensional scrolling), and 1.4.4 Resize Text (text scales to 200% without loss). Getting this cluster right is most of what separates a mobile-ready product from a desktop site squeezed onto a phone.",
+      "None applies only to mobile, but a cluster matters most on touch and small screens: 2.5.1 Pointer Gestures (do not require multipoint or path-based gestures like pinch or swipe without a simple alternative), 2.5.7 Dragging Movements (anything done by dragging also works with single taps), 2.5.2 Pointer Cancellation (act on the up-event, not the down-event, so a user can slide off to abort), 2.5.4 Motion Actuation (anything triggered by shaking or tilting the device needs a UI alternative and a way to turn it off), 2.5.8 Target Size (Minimum) and the stricter 2.5.5 Target Size (Enhanced) at Level AAA, 1.3.4 Orientation (do not lock to portrait or landscape unless essential), 1.4.10 Reflow (content works at a 320px-wide viewport with no two-dimensional scrolling), and 1.4.4 Resize Text (text scales to 200% without loss). Getting this cluster right is most of what separates a mobile-ready product from a desktop site squeezed onto a phone.",
   },
   {
     question: "Is testing on a real device necessary, or are emulators enough?",
@@ -120,14 +121,14 @@ const faqs = [
   {
     question: "How is mobile web accessibility different from native app accessibility?",
     answer:
-      "The underlying WCAG requirements are the same, but the mechanics differ. On mobile web you build accessible HTML — real buttons and links, labeled form fields, headings, and ARIA only where HTML falls short — and the browser plus the screen reader (VoiceOver in Safari, TalkBack in Chrome) turn that into the accessibility tree automatically. Your mobile-web-specific work is mostly the viewport: never set user-scalable=no or maximum-scale=1 (it blocks pinch-zoom and fails 1.4.4), make sure layouts reflow at 320px, give touch targets a real CSS hit area, and use :focus-visible so keyboard and switch users see focus without it flashing on every tap. In a native app there is no browser doing that translation, so you build the accessibility tree by hand with UIAccessibility / SwiftUI modifiers on iOS or contentDescription / Compose semantics on Android.",
+      "The underlying WCAG requirements are the same, but the mechanics differ. On mobile web you build accessible HTML (real buttons and links, labeled form fields, headings, and ARIA only where HTML falls short) and the browser plus the screen reader (VoiceOver in Safari, TalkBack in Chrome) turn that into the accessibility tree automatically. Your mobile-web-specific work is mostly the viewport: never set user-scalable=no or maximum-scale=1 (it blocks pinch-zoom and fails 1.4.4), make sure layouts reflow at 320px, give touch targets a real CSS hit area, and use :focus-visible so keyboard and switch users see focus without it flashing on every tap. In a native app there is no browser doing that translation. Standard controls describe themselves, and you fill in the rest with UIAccessibility / SwiftUI modifiers on iOS or contentDescription / Compose semantics on Android.",
   },
 ]
 
 const antiPatterns = [
   {
     bad: 'user-scalable="no" or maximum-scale=1 in the viewport meta tag.',
-    why: "Blocks pinch-zoom, so low-vision users cannot enlarge the page (WCAG 1.4.4).",
+    why: "Blocks pinch-zoom in browsers that obey it, so low-vision users cannot enlarge the page (WCAG 1.4.4). Safari on iOS has ignored it since iOS 10; Chrome on Android has not.",
     fix: 'Use content="width=device-width, initial-scale=1" and let users zoom.',
   },
   {
@@ -137,12 +138,12 @@ const antiPatterns = [
   },
   {
     bad: "Tap targets smaller than 44pt / 48dp packed together with no spacing.",
-    why: "Users with tremor or large fingers hit the wrong control (WCAG 2.5.8).",
-    fix: "Extend the hit area with padding or a TouchDelegate; keep 24px minimum with spacing.",
+    why: "Users with tremor or large fingers hit the wrong control. Below 24px without enough spacing it also fails WCAG 2.5.8.",
+    fix: "Extend the hit area with padding or a TouchDelegate, and leave space between neighbors.",
   },
   {
     bad: "Swipe, pinch, or drag as the only way to complete an action.",
-    why: "Screen reader and motor-impaired users cannot perform path or multipoint gestures (2.5.1).",
+    why: "Many people with motor disabilities cannot perform path-based or multipoint gestures (2.5.1) or drag (2.5.7), and a screen reader takes over the swipes.",
     fix: "Add a single-tap button alternative (arrows, a menu, a stepper) beside the gesture.",
   },
   {
@@ -157,6 +158,48 @@ const antiPatterns = [
   },
 ]
 
+const tocEntries: GuideTocEntry[] = [
+  { id: "why-mobile-is-different", label: "Why mobile is different" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "touch-targets", label: "1. Touch target size" },
+  { id: "gestures", label: "2. Gestures and motion" },
+  { id: "orientation-reflow-text-scaling", label: "3. Orientation and text scaling" },
+  { id: "native-ios", label: "4. Native iOS" },
+  { id: "native-android", label: "5. Native Android" },
+  { id: "mobile-web", label: "6. Mobile web" },
+  { id: "screen-readers-on-mobile", label: "7. VoiceOver and TalkBack" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a good mobile build gives people",
+      items: [
+        "Targets a thumb can hit: 44pt on iOS, 48dp on Android",
+        "A single tap for anything a swipe, pinch or drag can do",
+        "Text that grows with the phone's own font size setting",
+        "A layout that works in portrait and in landscape",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "A name, role and state on every native control",
+        "Extending the hit area around small icons",
+        "Leaving pinch-zoom on in the viewport tag",
+        "Testing on a real phone with the screen reader on",
+      ],
+    },
+  ],
+}
+
 export default function MobileAccessibilityGuidePage() {
   return (
     <>
@@ -167,7 +210,7 @@ export default function MobileAccessibilityGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -203,37 +246,32 @@ export default function MobileAccessibilityGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Mobile Accessibility: iOS, Android &amp; Mobile Web
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Mobile accessibility is not desktop accessibility on a small
-                screen, and it is not just &ldquo;turn on a screen
-                reader.&rdquo; It is three surfaces &mdash; native iOS, native
-                Android, and mobile web &mdash; that share one set of user needs
-                through three different APIs, plus a cluster of WCAG criteria
-                that only break on touch and small screens. This guide covers
-                touch targets, gestures, orientation and text scaling, native
-                iOS and Android code, mobile web, and a real-device testing
-                workflow &mdash; mapped to WCAG 2.2 AA.
-              </p>
-              <PageByline route="/guides/mobile-accessibility" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/mobile-accessibility"
+            badge="Implementation Guide"
+            title={<>Mobile Accessibility: iOS, Android &amp; Mobile Web</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            Mobile accessibility is not desktop accessibility on a small
+            screen, and it is not just &ldquo;turn on a screen
+            reader.&rdquo; It is three surfaces (native iOS, native
+            Android, and mobile web) that share one set of user needs
+            through three different APIs, plus a cluster of WCAG criteria
+            that matter most on touch and small screens. This guide covers
+            touch targets, gestures, orientation and text scaling, native
+            iOS and Android code, mobile web, and a real-device testing
+            workflow, mapped to WCAG 2.2 AA.
+          </GuideHero>
 
-          {/* Why mobile is different */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* Why mobile is different */}
+            <GuideSection id="why-mobile-is-different">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why Mobile Accessibility Is Different
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The user needs are identical everywhere: a blind person using a
                   screen reader, someone who enlarges text, a person who taps
@@ -246,10 +284,10 @@ export default function MobileAccessibilityGuidePage() {
                   <strong className="text-slate-900 dark:text-white">
                     there is no HTML and no browser doing that translation
                   </strong>
-                  : the accessibility tree is built by hand, and every control&apos;s
-                  name, role, value, and state is something you set through the
-                  platform accessibility API. Miss it, and VoiceOver or TalkBack
-                  reads nothing.
+                  . Standard controls bring their own semantics, but for custom
+                  views and icon-only buttons the name, role, value, and state are
+                  yours to set through the platform accessibility API. Miss them,
+                  and VoiceOver or TalkBack has nothing useful to read.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Mobile also adds a whole cluster of failure modes that barely
@@ -268,10 +306,14 @@ export default function MobileAccessibilityGuidePage() {
                   </li>
                   <li>
                     <strong className="text-slate-900 dark:text-white">Gestures</strong>{" "}
-                    &mdash; swipe, pinch, drag &mdash; that a screen reader user
+                    (swipe, pinch, drag) that a screen reader user
                     or a one-handed user cannot perform (
                     <Link href="/wcag/2-5-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                       2.5.1
+                    </Link>
+                    ,{" "}
+                    <Link href="/wcag/2-5-7" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                      2.5.7
                     </Link>
                     ,{" "}
                     <Link href="/wcag/2-5-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -307,9 +349,9 @@ export default function MobileAccessibilityGuidePage() {
                   It does. The W3C publishes{" "}
                   <strong className="text-slate-900 dark:text-white">WCAG2ICT</strong>
                   , a Group Note that explains how to read each success criterion
-                  for non-web software &mdash; you substitute &ldquo;software&rdquo;
-                  for &ldquo;web page&rdquo; and the criteria still apply. The ADA,
-                  the{" "}
+                  for non-web software. Most apply as written, or with small word
+                  changes such as &ldquo;software&rdquo; for &ldquo;web
+                  page.&rdquo; The ADA, the{" "}
                   <Link href="/compliance/eaa" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     European Accessibility Act
                   </Link>
@@ -317,28 +359,36 @@ export default function MobileAccessibilityGuidePage() {
                   <Link href="/compliance/section-508" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     Section 508
                   </Link>{" "}
-                  all reach mobile apps, and WCAG 2.2 AA is the standard they are
-                  measured against. This guide is the build layer; for how to
+                  all reach mobile apps, though{" "}
+                  <Link href="/compliance" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    the WCAG version each one uses
+                  </Link>{" "}
+                  differs: the ADA rule for state and local government names 2.1 AA
+                  and Section 508 names 2.0 AA. Building to 2.2 AA covers both. This
+                  guide is the build layer; for how to
                   scope an audit of a native app, see our companion coverage of
                   WCAG-EM and WCAG2ICT.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <TargetSizeDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
-                The WCAG 2.2 Criteria Mobile Breaks Most
+                The WCAG 2.2 Criteria That Matter Most on Mobile
               </h2>
-              <div tabIndex={0} role="region" aria-label="WCAG 2.2 success criteria most commonly failed on mobile apps and mobile web, their conformance level, and what each..." className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              <div tabIndex={0} role="region" aria-label="WCAG 2.2 success criteria that matter most on mobile apps and mobile web, their conformance level, and what each requires" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
-                    WCAG 2.2 success criteria most commonly failed on mobile
-                    apps and mobile web, their conformance level, and what each
-                    requires on mobile
+                    WCAG 2.2 success criteria that matter most on mobile apps and
+                    mobile web, their conformance level, and what each requires on
+                    mobile
                   </caption>
                   <thead className="bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white">
                     <tr>
@@ -361,7 +411,16 @@ export default function MobileAccessibilityGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Never require multipoint or path-based gestures; give a single-tap alternative.</td>
+                      <td className="px-4 py-3">Never require multipoint or path-based gestures unless essential; give a single-tap alternative.</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" className="px-4 py-3 font-medium">
+                        <Link href="/wcag/2-5-7" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                          2.5.7 Dragging Movements
+                        </Link>
+                      </th>
+                      <td className="px-4 py-3">AA</td>
+                      <td className="px-4 py-3">Anything done by dragging, such as reordering a list, also works without dragging.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -370,7 +429,7 @@ export default function MobileAccessibilityGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Trigger on the up-event, not touch-down, so a user can slide off to abort.</td>
+                      <td className="px-4 py-3">Trigger on the up-event, not touch-down, so a user can slide off to abort, or provide an undo.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -464,19 +523,17 @@ export default function MobileAccessibilityGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Touch targets */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Touch targets */}
+            <GuideSection id="touch-targets">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 1. Touch Target Size &amp; Spacing
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The single most common mobile accessibility failure is a target
-                  too small to hit. Two standards apply, and they answer
+                  A target too small to hit is one of the first things to check on
+                  mobile. Two standards apply, and they answer
                   different questions:
                 </p>
                 <ul className="text-muted-foreground leading-relaxed mb-4 list-disc pl-6 space-y-1">
@@ -490,21 +547,21 @@ export default function MobileAccessibilityGuidePage() {
                     ). It asks for 24&times;24 CSS pixels, with
                     exceptions for targets that have{" "}
                     <strong className="text-slate-900 dark:text-white">enough spacing</strong>{" "}
-                    around them, inline links inside a sentence, and cases where
-                    the size is essential.
+                    around them, targets with a big enough equivalent on the same
+                    page, inline links inside a sentence, controls left at the
+                    browser&apos;s own size, and cases where the size is essential.
                   </li>
                   <li>
-                    <strong className="text-slate-900 dark:text-white">Platform guidance</strong>{" "}
-                    &mdash; the size to actually build to:{" "}
+                    <strong className="text-slate-900 dark:text-white">Platform guidance</strong>
+                    , the size to actually build to:{" "}
                     <strong className="text-slate-900 dark:text-white">44&times;44 pt</strong>{" "}
-                    (Apple Human Interface Guidelines) and{" "}
+                    (the hit region Apple&apos;s Human Interface Guidelines ask for) and{" "}
                     <strong className="text-slate-900 dark:text-white">48&times;48 dp</strong>{" "}
-                    (Google Material Design).
+                    (Google&apos;s recommendation for Android).
                   </li>
                 </ul>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Treat 24px as the number you must never drop below and 44pt /
-                  48dp as your ergonomic target. Crucially, the{" "}
+                  Treat 24px as the floor and 44pt / 48dp as your ergonomic target. Crucially, the{" "}
                   <em>tappable area</em> is what counts, not the visible glyph:
                   you can keep a 16px icon and still meet the target by extending
                   the hit region with padding.
@@ -523,24 +580,23 @@ export default function MobileAccessibilityGuidePage() {
                   On Android, wrap a small control in a{" "}
                   <code>TouchDelegate</code> or set{" "}
                   <code>android:minWidth</code>/<code>minHeight</code> to{" "}
-                  <code>48dp</code>. In SwiftUI, standard controls already claim
-                  a minimum hit region; for custom shapes add{" "}
-                  <code>.contentShape(Rectangle())</code>{" "}and adequate padding.
-                  When two targets sit close together, the spacing exception in
-                  2.5.8 only helps if the gap keeps their 24px hit circles from
-                  overlapping &mdash; crowded toolbars are the usual offender.
+                  <code>48dp</code>. In SwiftUI, put{" "}
+                  <code>.frame(minWidth: 44, minHeight: 44)</code> and{" "}
+                  <code>.contentShape(Rectangle())</code>{" "}on the button&apos;s
+                  label. When a target is smaller than 24px, the spacing exception
+                  in 2.5.8 only helps if a 24px circle centered on it touches no
+                  other target, and no other undersized target&apos;s circle.
+                  Crowded toolbars are the usual offender.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Gestures */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Gestures */}
+            <GuideSection id="gestures">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 2. Gestures, Pointer Cancellation &amp; Motion
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Gestures are where mobile UX and accessibility collide. A blind
                   user&apos;s swipes belong to VoiceOver or TalkBack, not to your
@@ -549,41 +605,42 @@ export default function MobileAccessibilityGuidePage() {
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-2">
                   <strong className="text-slate-900 dark:text-white">
-                    2.5.1 Pointer Gestures (A)
+                    2.5.1 Pointer Gestures (A).
                   </strong>{" "}
-                  &mdash; if something needs a{" "}
+                  If something needs a{" "}
                   <strong className="text-slate-900 dark:text-white">
                     path-based
                   </strong>{" "}
-                  gesture (swipe to delete, drag to reorder, swipe a carousel) or
-                  a{" "}
+                  gesture, where the direction of the movement matters (swipe to
+                  delete, flick a carousel), or a{" "}
                   <strong className="text-slate-900 dark:text-white">
                     multipoint
                   </strong>{" "}
-                  gesture (two-finger pinch to zoom), you must provide a single
-                  pointer alternative. Put a delete button behind the swipe, arrow
-                  controls on the carousel, and zoom buttons beside the pinch. The
-                  gesture is a shortcut, never the only door.
+                  gesture (two-finger pinch to zoom), you must provide a way to do the same with
+                  one pointer and no path, unless the gesture is essential. Offer a
+                  delete button as well as the swipe, arrow controls on the
+                  carousel, and zoom buttons beside the pinch. The gesture is a shortcut, never the only door.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-2">
                   <strong className="text-slate-900 dark:text-white">
-                    2.5.2 Pointer Cancellation (A)
+                    2.5.2 Pointer Cancellation (A).
                   </strong>{" "}
-                  &mdash; do not complete an action on the{" "}
+                  Do not complete an action on the{" "}
                   <strong className="text-slate-900 dark:text-white">down-event</strong>.
                   Fire on the up-event so a user who presses the wrong control can
                   slide a finger away and release harmlessly, and provide an undo
                   where you can. A button that acts the instant a finger lands
                   gives no way to bail out. Native buttons and HTML{" "}
-                  <code>click</code> already do the right thing; custom{" "}
-                  <code>touchstart</code>/<code>onPress</code> handlers are where
-                  this breaks.
+                  <code>click</code> already do the right thing, and so does React
+                  Native&apos;s <code>onPress</code>. Custom <code>touchstart</code>,{" "}
+                  <code>pointerdown</code> and <code>onPressIn</code> handlers are
+                  where this breaks.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   <strong className="text-slate-900 dark:text-white">
-                    2.5.4 Motion Actuation (A)
+                    2.5.4 Motion Actuation (A).
                   </strong>{" "}
-                  &mdash; if shaking to undo or tilting to scroll drives a
+                  If shaking to undo or tilting to scroll drives a
                   feature, offer a normal on-screen control that does the same
                   thing, and let users turn the motion trigger off. Someone whose
                   phone is mounted to a wheelchair cannot shake it, and involuntary
@@ -594,28 +651,28 @@ export default function MobileAccessibilityGuidePage() {
                   for the full requirement.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  For drag operations specifically, WCAG 2.2 added{" "}
+                  Dragging is a separate case, because only the start and end points
+                  matter and not the path. WCAG 2.2 added{" "}
                   <Link href="/wcag/2-5-7" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.5.7 Dragging Movements
                   </Link>{" "}
-                  (AA): anything you accomplish by dragging must also be doable
-                  with single taps. Our{" "}
+                  (AA) for it: anything you accomplish by dragging, such as
+                  reordering a list, must also be doable with a single pointer and
+                  no drag, for example with Move up and Move down buttons. Our{" "}
                   <Link href="/guides/accessible-slider" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     accessible slider guide
                   </Link>{" "}
                   works through a canonical drag control end to end.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. Orientation, reflow, text scaling */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. Orientation, reflow, text scaling */}
+            <GuideSection id="orientation-reflow-text-scaling">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 3. Orientation, Reflow &amp; Text Scaling
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   <strong className="text-slate-900 dark:text-white">
                     Orientation (1.3.4, AA).
@@ -645,17 +702,18 @@ export default function MobileAccessibilityGuidePage() {
                   <strong className="text-slate-900 dark:text-white">
                     Text scaling (1.4.4, AA).
                   </strong>{" "}
-                  This is the criterion mobile teams miss most, because on the web
+                  This one is easy to miss, because on the web
                   &ldquo;resize text&rdquo; means browser zoom, but on a phone it
                   means the{" "}
                   <strong className="text-slate-900 dark:text-white">
                     system-wide font-size setting
-                  </strong>{" "}
-                  &mdash; iOS Dynamic Type and Android font scale, which users can
-                  push well past 200%. Hardcoded point or pixel sizes ignore it
-                  entirely. Use the platform text styles so type grows with the
-                  setting, and test your layouts at the largest size &mdash; that
-                  is where reflow, clipping, and truncation problems surface. On
+                  </strong>
+                  : iOS Dynamic Type, which takes 17pt body text up to 53pt, and
+                  Android font scale, which goes to 200% from Android 14. Hardcoded
+                  point or pixel sizes ignore it entirely. Use the platform text
+                  styles so type grows with the setting, and test your layouts at
+                  the largest size, where reflow, clipping, and truncation problems
+                  surface. On
                   mobile web, honoring this means{" "}
                   <strong className="text-slate-900 dark:text-white">
                     never
@@ -665,19 +723,17 @@ export default function MobileAccessibilityGuidePage() {
                   section 6).
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Native iOS */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Native iOS */}
+            <GuideSection id="native-ios">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 4. Native iOS Accessibility (UIKit &amp; SwiftUI)
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   iOS exposes your UI to VoiceOver, Voice Control, and Switch
-                  Control through the <code>UIAccessibility</code>{" "}API. The four
+                  Control through the <code>UIAccessibility</code>{" "}API. The
                   properties that map onto WCAG&apos;s Name, Role, Value are{" "}
                   <code>accessibilityLabel</code> (name),{" "}
                   <code>accessibilityTraits</code> (role),{" "}
@@ -693,11 +749,14 @@ export default function MobileAccessibilityGuidePage() {
 let favoriteButton = UIButton(type: .system)
 favoriteButton.setImage(UIImage(named: "heart"), for: .normal)
 
-// VoiceOver needs a name, a role, and (optionally) a hint:
-favoriteButton.isAccessibilityElement = true
+// UIButton already has the .button trait (the role). It still needs a name:
 favoriteButton.accessibilityLabel = "Favorite"                 // name
-favoriteButton.accessibilityTraits = .button                   // role
-favoriteButton.accessibilityHint  = "Adds this article to your favorites"
+favoriteButton.accessibilityHint  = "Adds this article to your favorites"  // optional
+
+// A custom view acting as a button needs all of it:
+customView.isAccessibilityElement = true
+customView.accessibilityLabel = "Favorite"
+customView.accessibilityTraits = .button
 
 // Announce an async change VoiceOver would otherwise miss:
 UIAccessibility.post(notification: .announcement,
@@ -714,26 +773,30 @@ titleLabel.adjustsFontForContentSizeCategory = true`}</code></pre>
                   SwiftUI
                 </h3>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  SwiftUI generates accessibility from your view tree, so most
-                  controls are labeled for free. You add modifiers to name
+                  SwiftUI generates accessibility from your view tree, so controls
+                  with a text label are named for free. You add modifiers to name
                   icon-only controls, group related views into a single swipe
                   stop, and hide decoration. System text styles scale with Dynamic
                   Type automatically.
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`Button(action: toggleFavorite) {
-    Image(systemName: "heart")            // decorative glyph inside the button
+        Image(systemName: "heart")
+        .frame(minWidth: 44, minHeight: 44)   // a full-size hit area
+        .contentShape(Rectangle())
 }
 .accessibilityLabel("Favorite")          // name; the .isButton trait is automatic
 .accessibilityHint("Adds this article to your favorites")
 
-// Collapse a rating row into ONE element with a combined label:
+// Collapse a rating row into ONE element with one clear label.
+// (.combine can also read out the symbol's built-in name.)
 HStack {
     Image(systemName: "star.fill")
     Text("4.8")
     Text("(120 reviews)")
 }
-.accessibilityElement(children: .combine)   // reads "star, 4.8, 120 reviews" as one stop
+.accessibilityElement(children: .ignore)
+.accessibilityLabel("Rated 4.8 out of 5, 120 reviews")
 
 // Hide a purely decorative image:
 Image("hero-pattern").accessibilityHidden(true)
@@ -752,16 +815,14 @@ Text("Order summary").font(.headline)`}</code></pre>
                   the text.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Native Android */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Native Android */}
+            <GuideSection id="native-android">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 5. Native Android Accessibility (View &amp; Jetpack Compose)
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Android surfaces your UI to TalkBack, Switch Access, and Voice
                   Access through the accessibility node tree. In the classic View
@@ -775,6 +836,8 @@ Text("Order summary").font(.headline)`}</code></pre>
                   <pre className="p-4 text-sm text-slate-100"><code>{`<!-- Icon-only control: give it a name and a 48dp target -->
 <ImageButton
     android:id="@+id/favorite"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
     android:src="@drawable/ic_heart"
     android:contentDescription="@string/favorite"
     android:minWidth="48dp"
@@ -783,28 +846,43 @@ Text("Order summary").font(.headline)`}</code></pre>
 <!-- Associate a visible label with its input -->
 <TextView
     android:id="@+id/emailLabel"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
     android:text="@string/email"
     android:labelFor="@+id/email" />
 <EditText
     android:id="@+id/email"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:inputType="textEmailAddress"
     android:textSize="16sp" />   <!-- sp, not dp, so text scales -->
 
 <!-- Decorative image: keep it out of the tree -->
 <ImageView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:src="@drawable/pattern"
-    android:importantForAccessibility="no" />`}</code></pre>
+    android:importantForAccessibility="no" />
+
+<!-- A live region: TalkBack announces the text when it changes -->
+<TextView
+    android:id="@+id/status"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:accessibilityLiveRegion="polite" />`}</code></pre>
                 </div>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                  <pre className="p-4 text-sm text-slate-100"><code>{`// Announce an async change to TalkBack
-favoriteButton.announceForAccessibility(
+                  <pre className="p-4 text-sm text-slate-100"><code>{`// Announce an async change to TalkBack by updating the live region
+findViewById<TextView>(R.id.status).text =
     getString(R.string.added_to_favorites)
-)`}</code></pre>
+
+// Avoid announceForAccessibility(): deprecated since Android 16 (API 36)`}</code></pre>
                 </div>
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
                   Jetpack Compose
                 </h3>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                  <pre className="p-4 text-sm text-slate-100"><code>{`// Icon-only button: label it; Material enforces a 48dp touch target
+                  <pre className="p-4 text-sm text-slate-100"><code>{`// Icon-only button: label it; Material reserves a 48dp touch target
 IconButton(onClick = ::toggleFavorite) {
     Icon(
         imageVector = Icons.Default.Favorite,
@@ -812,7 +890,7 @@ IconButton(onClick = ::toggleFavorite) {
     )
 }
 
-// Merge a rating row into one node with a combined description:
+// Merge a rating row into one node; TalkBack reads the texts together:
 Row(
     modifier = Modifier.semantics(mergeDescendants = true) {}
 ) {
@@ -831,10 +909,10 @@ Text(
 Text("Order summary", fontSize = 16.sp)`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Expose role and state through the semantics block &mdash;{" "}
+                  Expose role and state through the semantics block (
                   <code>role = Role.Button</code>,{" "}
                   <code>stateDescription</code>, <code>selected</code>,{" "}
-                  <code>toggleableState</code> &mdash; and use{" "}
+                  <code>toggleableState</code>) and use{" "}
                   <code>Modifier.clearAndSetSemantics</code>{" "}when you need to
                   replace a subtree&apos;s auto-generated description with a single
                   clean one. TalkBack, like VoiceOver, moves focus by swipe, so
@@ -842,16 +920,14 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                   visual order.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Mobile web */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Mobile web */}
+            <GuideSection id="mobile-web">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 6. Mobile Web Accessibility
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   On mobile web the accessibility tree is built for you: write
                   semantic HTML &mdash; real <code>&lt;button&gt;</code> and{" "}
@@ -874,11 +950,13 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-2">
                   <strong className="text-slate-900 dark:text-white">
-                    The viewport tag is the number-one mobile-web bug.
+                    Check the viewport tag first.
                   </strong>{" "}
                   Disabling zoom to stop your layout from &ldquo;breaking&rdquo;
-                  is an accessibility failure &mdash; low-vision users rely on
-                  pinch-zoom.
+                  is an accessibility failure, because low-vision users rely on
+                  pinch-zoom. Safari on iOS has ignored these settings since iOS
+                  10, so a test on an iPhone will not show the problem. Chrome on
+                  Android obeys them unless the user turns on Force enable zoom.
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`<!-- Correct: users can pinch-zoom -->
@@ -903,7 +981,7 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Finally, watch <strong className="text-slate-900 dark:text-white">hover-only content</strong>{" "}
-                  &mdash; there is no hover on touch, so tooltips and menus that
+                  : there is no hover on touch, so tooltips and menus that
                   only appear on <code>:hover</code> are unreachable. Make them
                   open on tap/focus and stay dismissible, per{" "}
                   <Link href="/wcag/1-4-13" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -916,19 +994,17 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                   the same Name/Role/Value discipline carries over.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Screen readers on mobile */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Screen readers on mobile */}
+            <GuideSection id="screen-readers-on-mobile">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 7. Screen Readers on Mobile: VoiceOver &amp; TalkBack
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Mobile screen readers work differently from desktop ones. There
-                  is no mouse and no separate keyboard focus &mdash; the user{" "}
+                  is usually no mouse or keyboard. The user{" "}
                   <strong className="text-slate-900 dark:text-white">
                     explores by touch
                   </strong>{" "}
@@ -942,8 +1018,8 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                   </strong>{" "}
                   to activate whatever is focused. Because the screen reader owns
                   single-finger swipes, any swipe gesture your UI needs must have
-                  a button alternative &mdash; this is the concrete reason 2.5.1
-                  exists.
+                  a button alternative. That is one more reason to meet 2.5.1, which
+                  exists first for people who cannot make precise gestures.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Both screen readers offer a rotor-style control for jumping by
@@ -959,7 +1035,8 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                     </h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       Enable with Settings &rarr; Accessibility &rarr; VoiceOver,
-                      or triple-click the side button. Swipe to move, double-tap
+                      or triple-click the side button once VoiceOver is set as the
+                      Accessibility Shortcut. Swipe to move, double-tap
                       to activate, use the Rotor (two-finger rotate) to change
                       navigation mode. Our{" "}
                       <Link href="/guides/voiceover-screen-reader-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -974,7 +1051,7 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                     </h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       Enable with Settings &rarr; Accessibility &rarr; TalkBack,
-                      or hold both volume keys. Swipe to move, double-tap to
+                      or hold both volume keys if that shortcut is on. Swipe to move, double-tap to
                       activate, swipe up-then-down (or a three-finger swipe) to
                       change reading controls. Our{" "}
                       <Link href="/guides/talkback-screen-reader-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -985,16 +1062,14 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                   </div>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 8. Testing Mobile Accessibility
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Use a two-layer workflow: automated tools to catch the
                   mechanical failures fast, then a manual pass on a real device
@@ -1065,12 +1140,10 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                   hardware.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Mobile Mistakes &amp; How to Fix Them
               </h2>
@@ -1100,12 +1173,10 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Mobile Accessibility Checklist
@@ -1131,12 +1202,12 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Gestures.</strong>{" "}
-                  No path-based or multipoint gesture is the only way to do
-                  something; each has a single-tap alternative.
+                  No path-based gesture, multipoint gesture or drag is the only way to
+                  do something; each has a single-tap alternative (2.5.1, 2.5.7).
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Cancellation &amp; motion.</strong>{" "}
-                  Actions fire on the up-event with undo; shake/tilt features have
+                  Actions fire on the up-event, with a way to abort or undo; shake/tilt features have
                   a UI control and an off switch.
                 </li>
                 <li>
@@ -1158,9 +1229,8 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Announcements.</strong>{" "}
                   Async changes announce via{" "}
-                  <code>UIAccessibility.post</code> /{" "}
-                  <code>announceForAccessibility</code> / live region /{" "}
-                  <code>aria-live</code>.
+                  <code>UIAccessibility.post</code> on iOS, a live region on Android,
+                  and <code>aria-live</code> on the web.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Real-device pass.</strong>{" "}
@@ -1179,22 +1249,20 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Mobile Experience in Seconds
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Run any live page through our free mobile accessibility checker
                   to flag touch-target, viewport, and responsive-layout problems
                   &mdash; then work through the native and manual checks above.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/mobile-accessibility-checker">
                       Check a Page Now
@@ -1208,16 +1276,14 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1232,21 +1298,18 @@ Text("Order summary", fontSize = 16.sp)`}</code></pre>
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="mobile accessibility ios android mobile web native app touch target size 44pt 48dp pointer gestures 2.5.1 pointer cancellation 2.5.2 motion actuation 2.5.4 orientation 1.3.4 reflow 1.4.10 resize text 1.4.4 dynamic type font scale voiceover talkback swiftui uikit accessibilitylabel jetpack compose semantics contentdescription wcag2ict screen reader keyboard focus name role value 4.1.2 wcag 2.2 aa"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/mobile-accessibility"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="mobile accessibility ios android mobile web native app touch target size 44pt 48dp pointer gestures 2.5.1 pointer cancellation 2.5.2 motion actuation 2.5.4 orientation 1.3.4 reflow 1.4.10 resize text 1.4.4 dynamic type font scale voiceover talkback swiftui uikit accessibilitylabel jetpack compose semantics contentdescription wcag2ict screen reader keyboard focus name role value 4.1.2 wcag 2.2 aa"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/mobile-accessibility"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

@@ -114,7 +114,7 @@ export default function AccessibilityRfpClausesPage() {
 <h2 id="why-the-brief-matters-more-than-the-build">Why the brief matters more than the build</h2>
 <p>A line such as &quot;the site must be accessible&quot; gives you nothing to enforce. Agencies read it, price it and test it differently. And you keep the legal responsibility when you outsource: UK guidance says you are still responsible &quot;even if you&rsquo;ve outsourced your website to a supplier&quot; (<a href="https://www.gov.uk/guidance/accessibility-requirements-for-public-sector-websites-and-apps" rel="noopener">GOV.UK</a>). The contract is how you pass the work, and the cost of mistakes, to the agency.</p>
 <h2 id="which-standard-and-law-to-name">Which standard and law to name</h2>
-<GuideTable caption="Table">
+<GuideTable caption="What applies and what to require, by organisation">
 <thead><tr>
 <th scope="col">Where you are</th>
 <th scope="col">Who you are</th>

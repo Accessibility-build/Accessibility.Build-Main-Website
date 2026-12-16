@@ -22,6 +22,7 @@ import {
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { TextSpacingDemo } from "@/components/guides/demos/text-spacing-demo"
 
 export const metadata: Metadata = {
   title: "Accessible Typography Guide: WCAG 2.2 & Type Scale",
@@ -76,7 +77,7 @@ const workflow = [
   },
   {
     name: "Choose a modular ratio",
-    text: "1.125 for subtle SaaS dashboards, 1.2 for general product UI, 1.25 as a versatile default, 1.333 for confident hierarchy, 1.5 for editorial, 1.618 for display-heavy marketing. Stick to one ratio across the whole system.",
+    text: "1.125 for calm product UI, 1.2 as a versatile default, 1.25 for confident hierarchy, 1.333 for marketing pages, 1.5 for editorial, 1.618 for display-driven sites. Stick to one ratio across the whole system.",
   },
   {
     name: "Wrap each stop in clamp() for fluid sizing",
@@ -88,11 +89,11 @@ const workflow = [
   },
   {
     name: "Pin line length between 45 and 80 characters",
-    text: "Set body max-width to roughly 65ch. Anything narrower forces too many returns; anything wider makes the eye lose track of the next line. WCAG 1.4.8 requires no more than 80 characters wide for body text.",
+    text: "Set body max-width to roughly 65ch. Anything narrower forces too many returns; anything wider makes the eye lose track of the next line. WCAG 1.4.8, a Level AAA criterion, asks for a way to keep blocks of text to 80 characters or fewer.",
   },
   {
     name: "Verify under the WCAG 1.4.12 override",
-    text: "Apply line-height ≥ 1.5×, letter-spacing ≥ 0.12em, word-spacing ≥ 0.16em, paragraph-spacing ≥ 2× the font size. The page must still work — nothing clipped, nothing overlapped, nothing inaccessible. This is the most-failed WCAG 2.1 criterion.",
+    text: "Apply line-height ≥ 1.5×, letter-spacing ≥ 0.12em, word-spacing ≥ 0.16em, paragraph-spacing ≥ 2× the font size. The page must still work, with nothing clipped, overlapped or out of reach. Problems here are easy to miss, because the page looks fine until someone changes the spacing.",
   },
   {
     name: "Grade contrast per role against the palette",
@@ -112,42 +113,42 @@ const faqItems = [
   {
     question: "What's the minimum body font size for accessibility?",
     answer:
-      "16px is the practical minimum for body text on desktop. Below 14px, even good typefaces start failing for users with mild low vision. The Studio passes anything at or above 16px (after fluid clamp at the smallest viewport), warns between 14–16px, and fails below 14px. Compact data dashboards sometimes ship at 14px — that's defensible if the contrast and zoom support are otherwise excellent, but it's a stretch.",
+      "WCAG sets no minimum font size. It asks that text can be resized to 200% (1.4.4). 16px, the default in browsers, is a practical minimum for body text, and smaller text is harder to read for people with low vision. The Studio passes anything at or above 16px (after fluid clamp at the smallest viewport), warns between 14–16px, and fails below 14px. Compact data dashboards sometimes ship at 14px. That's defensible if the contrast and zoom support are otherwise excellent, but it's a stretch.",
   },
   {
     question: "What is the WCAG 1.4.12 text-spacing override test?",
     answer:
-      "WCAG Success Criterion 1.4.12 (Text Spacing, level AA) requires that pages still function correctly when users apply text-spacing overrides via their browser or assistive tech. The required minimums: line-height ≥ 1.5× font size, letter-spacing ≥ 0.12em, word-spacing ≥ 0.16em, paragraph-spacing ≥ 2× font size. The Studio's override toggle simulates these forced values so you can spot clipped text, overlapping elements, and cramped components before users complain.",
+      "WCAG Success Criterion 1.4.12 (Text Spacing, level AA) requires that no content or functionality is lost when users apply text-spacing overrides, for example with a browser extension or bookmarklet. The required minimums: line-height ≥ 1.5× font size, letter-spacing ≥ 0.12em, word-spacing ≥ 0.16em, paragraph-spacing ≥ 2× font size. The Studio's override toggle simulates these forced values so you can spot clipped text, overlapping elements, and cramped components before users complain.",
   },
   {
     question: "Why does a modular scale matter for accessibility?",
     answer:
-      "A modular scale produces a hierarchy where each size step is mathematically related to the next — base × ratio^n. The result feels coherent to users with cognitive disabilities (predictability), large-print needs (consistent stepping), and screen readers (heading levels match visual hierarchy). An arbitrary mix of 18px, 22px, 28px, 31px, 38px breaks the implicit promise of visual rhythm.",
+      "WCAG does not ask for one. A modular scale makes each size step mathematically related to the next (base × ratio^n), so sighted readers get heading sizes that are consistent and easy to tell apart, where an arbitrary mix such as 28px and 31px is hard to rank by eye. It does nothing for screen reader users, who rely on heading levels in the markup (1.3.1), so make sure the sizes and the h1 to h6 levels agree.",
   },
   {
     question: "Which fonts are most accessible?",
     answer:
-      "Atkinson Hyperlegible (Braille Institute, 2020) and Lexend (Bonnie Shaver-Troup, 2020) are designed specifically for accessibility — Atkinson maximizes letterform distinction for low-vision readers, Lexend reduces visual stress and improves reading proficiency in research trials. For general accessibility, modern sans-serifs like Inter, Geist, and IBM Plex Sans hold up well. OpenDyslexic specifically targets dyslexic readers with weighted letterforms; it works for some readers and not others.",
+      "No font is proven best for everyone. Atkinson Hyperlegible (Braille Institute, 2019) is designed to make similar letters easy to tell apart for low-vision readers. Lexend (Bonnie Shaver-Troup) uses wider shapes and spacing to support reading fluency; the trial its makers publish covers 20 third-grade students. Any clear typeface can work: check that I, l, 1, O and 0 are easy to tell apart. OpenDyslexic targets dyslexic readers with weighted letterforms, but studies have not found a consistent gain in reading speed or accuracy.",
   },
   {
     question: "What is fluid typography with clamp() and why use it?",
     answer:
-      "Fluid typography wraps each size in CSS clamp(min, preferred, max) so the size interpolates linearly between a small and large viewport with no media queries. At 360px viewport you get the min size; at 1280px you get the max; everywhere in between is a smooth ramp. The math: clamp(min, intercept + slope × 100vw, max) where slope = (max−min)/(maxVw−minVw) × 100. Headings benefit most — shrinking h1 on small screens avoids ugly line breaks while keeping body text constant.",
+      "Fluid typography wraps each size in CSS clamp(min, preferred, max) so the size interpolates linearly between a small and large viewport with no media queries. At 360px viewport you get the min size; at 1280px you get the max; everywhere in between is a smooth ramp. The math: clamp(min, intercept + slope × 100vw, max) where slope = (max−min)/(maxVw−minVw). Headings benefit most: shrinking h1 on small screens avoids ugly line breaks while keeping body text constant. Test with browser zoom, because the vw part does not grow when someone zooms, and text must still reach 200% (1.4.4).",
   },
   {
     question: "What is Flesch Reading Ease and how do I use it?",
     answer:
-      "Flesch Reading Ease (Rudolf Flesch, 1948) scores text on a 0-100 scale based on average sentence length and average syllables per word. Higher is easier. 60-69 is &ldquo;standard&rdquo; (8th-9th grade). Marketing and product copy should aim for ≥ 60. Long-form content can go lower if the audience is technical. The Studio's analyzer pairs the score with Flesch-Kincaid Grade Level (US school grade equivalent) and flags long-sentence patterns.",
+      "Flesch Reading Ease (Rudolf Flesch, 1948) scores text from average sentence length and average syllables per word. Most text lands between 0 and 100, and higher is easier. 60-70 is plain English (8th-9th grade). Marketing and product copy should aim for ≥ 60. Long-form content can go lower if the audience is technical. The Studio's analyzer pairs the score with Flesch-Kincaid Grade Level (US school grade equivalent) and flags long-sentence patterns.",
   },
   {
     question: "How do I handle typography accessibility for users with dyslexia?",
     answer:
-      "The British Dyslexia Association recommends: 18px+ body, generous line-height (≥ 1.5), looser letter-spacing (+0.03em or more), tighter line length (≤ 60ch), sans-serif typefaces with distinctive letterforms (Atkinson Hyperlegible, Lexend, or Open Sans). Avoid italics for long passages. Avoid all-caps. The Studio's &ldquo;Dyslexia-friendly&rdquo; preset applies all of this in one click.",
+      "The British Dyslexia Association's style guide recommends sans-serif type at 16 to 19px (some readers will want it larger), letter spacing of around 35% of the average letter width, line spacing of about 1.5, and left-aligned text. It names fonts such as Arial, Verdana and Open Sans, and advises against italics, underlining and continuous capitals. The Studio's “Dyslexia-friendly” preset is our own starting point along those lines: 18px type, looser spacing, lines of up to 60ch and Atkinson Hyperlegible.",
   },
   {
     question: "Can I pair this with a color palette?",
     answer:
-      "Yes — paste a palette's primary hex into the Studio (or share a URL between the Typography Studio and the Palette Studio) and the typography report grades each text role's contrast against the palette's derived background and surface tokens using both WCAG 2.2 ratios and APCA Lc. The two studios together produce a complete design-system-in-a-box.",
+      "Yes. Paste a palette's primary hex into the Studio (or share a URL between the Typography Studio and the Palette Studio) and the typography report grades each text role's contrast against the palette's derived background and surface tokens using both WCAG 2.2 ratios and APCA Lc. The two studios together produce a complete design-system-in-a-box.",
   },
   {
     question: "How do I export typography tokens?",
@@ -240,6 +241,11 @@ export default function AccessibleTypographyGuidePage() {
           </div>
         </section>
 
+        {/* Live demo */}
+        <section id="live-demo" className="container-wide pt-14 md:pt-20">
+          <TextSpacingDemo />
+        </section>
+
         <section className="container-wide py-14 md:py-20">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.85fr_1.15fr]">
             <div className="space-y-4 lg:sticky lg:top-24 lg:self-start">
@@ -249,7 +255,7 @@ export default function AccessibleTypographyGuidePage() {
                 <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
                   {[
                     "Body 16px+, line-height ≥ 1.5",
-                    "Line length 45–80ch",
+                    "Line length 45–80 characters",
                     "Modular scale (one ratio)",
                     "Fluid clamp() sizing",
                     "Pass WCAG 1.4.12 override",
@@ -286,7 +292,7 @@ export default function AccessibleTypographyGuidePage() {
                   >
                     Accessible Typography Studio
                   </Link>{" "}
-                  implements every workflow step in this guide and ships
+                  follows the workflow in this guide and ships
                   ready-to-paste tokens for Tailwind, Figma, CSS, iOS, and
                   Android.
                 </p>
@@ -305,20 +311,21 @@ export default function AccessibleTypographyGuidePage() {
                   Color contrast gets the most attention because contrast
                   checkers are everywhere. Typography accessibility is the
                   harder problem precisely because no single tool covers it.
-                  WCAG splits it across five separate Success Criteria — 1.4.4
-                  (resize), 1.4.8 (visual presentation), 1.4.12 (text spacing),
-                  1.4.3 (contrast), 1.3.1 (info and relationships) — and most
-                  teams audit one or two of them and ship.
+                  WCAG spreads it across several Success Criteria, including
+                  1.3.1 (info and relationships, Level A), 1.4.3 (contrast, AA),
+                  1.4.4 (resize, AA), 1.4.12 (text spacing, AA) and 1.4.8
+                  (visual presentation, AAA). It is easy to audit one or two of
+                  them and ship.
                 </p>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
                   Real typography accessibility is the sum of body size,
                   line-height, line length, letter-spacing, paragraph spacing,
                   font choice, heading hierarchy, and the contrast of every
-                  text role against every background it can land on — graded
-                  under both WCAG 2.2 and the APCA draft, evaluated against
-                  the text-spacing overrides that 1.4.12 mandates, and
-                  delivered as design tokens so the choices survive past the
-                  PR that introduced them.
+                  text role against every background it can land on. Grade it
+                  against WCAG 2.2, with APCA as a second check, test it with
+                  the text-spacing values in 1.4.12, and deliver it as design
+                  tokens so the choices survive past the PR that introduced
+                  them.
                 </p>
               </section>
 
@@ -333,9 +340,10 @@ export default function AccessibleTypographyGuidePage() {
                   A modular scale is just <code>base × ratio^step</code>. Pick
                   a base (typically 16px for the body), pick a ratio (1.125 to
                   1.618), and every size in the system falls out of that one
-                  equation. The Studio supports eight ratios derived from
-                  musical intervals — minor second (1.067) at the subtle end
-                  through golden ratio (1.618) at the dramatic end.
+                  equation. The Studio supports eight ratios: seven named after
+                  musical intervals, from the minor second (1.067) to the
+                  perfect fifth (1.5), plus the golden ratio (1.618) at the
+                  dramatic end.
                 </p>
                 <div className="mt-6 overflow-hidden rounded-lg border">
                   <table className="w-full text-sm">
@@ -393,10 +401,25 @@ export default function AccessibleTypographyGuidePage() {
                   ; <code>intercept = minPx − slope × minVw</code>; the
                   resulting CSS is <code>clamp(minPx, intercept + slope × 100vw, maxPx)</code>.
                   No media queries, no breakpoint logic, just a smooth ramp
-                  from 360px screens to 1280px screens.
+                  from 360px screens to 1280px screens. Write the minimum, the
+                  intercept and the maximum in <code>rem</code>, so the sizes
+                  follow the reader&rsquo;s browser font setting.
                 </p>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
-                  Body text usually stays constant — the readable size is the
+                  Zoom is the trap. The <code>vw</code> part does not grow when
+                  someone zooms in, so a wide gap between minimum and maximum can
+                  stop text from reaching the 200% that 1.4.4 asks for. Keeping
+                  the maximum within{" "}
+                  <a
+                    href="https://oddbird.net/2025/08/26/type-visual"
+                    className="font-medium text-primary underline underline-offset-4"
+                  >
+                    2.5 times the minimum
+                  </a>{" "}
+                  avoids it in browsers that zoom to 500%.
+                </p>
+                <p className="mt-4 leading-relaxed text-muted-foreground">
+                  Body text usually stays constant: the readable size is the
                   readable size whether the viewport is small or large. Headings
                   benefit most from fluid sizing: an h1 that's 56px on desktop
                   can comfortably shrink to 32px on a 360px phone without
@@ -408,14 +431,14 @@ export default function AccessibleTypographyGuidePage() {
                 <div className="flex items-center gap-3">
                   <Eye className="h-6 w-6 text-primary" aria-hidden="true" />
                   <h2 className="text-3xl font-bold tracking-tight">
-                    WCAG 1.4.12 — the override test almost no one runs
+                    WCAG 1.4.12: the override test that is easy to skip
                   </h2>
                 </div>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
                   WCAG 2.1 introduced Success Criterion 1.4.12 (Text Spacing,
                   level AA) and WCAG 2.2 carried it forward. The requirement:
                   users must be able to apply text-spacing overrides without
-                  losing functionality. Specifically:
+                  losing content or functionality. Specifically:
                 </p>
                 <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
                   <li className="flex gap-3 rounded-lg border p-3">
@@ -444,12 +467,12 @@ export default function AccessibleTypographyGuidePage() {
                   </li>
                 </ul>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
-                  This is one of the most-failed criteria in WCAG 2.1 audits.
-                  Most production sites have <em>some</em> component — a fixed
-                  card height, a hardcoded button padding, a header bar with a
-                  baked-in font-size — that breaks when these overrides apply.
-                  The Studio's override toggle simulates the worst case so you
-                  catch it before users do.
+                  Problems here are easy to miss, because nothing looks wrong
+                  until someone changes the spacing. The usual cause is a fixed
+                  size: a card with a set height, a button or label with a set
+                  width, a header bar that cannot grow. The Studio's override
+                  toggle applies these values so you catch it before users do.
+                  They are a minimum, and some readers go further.
                 </p>
               </section>
 
@@ -461,11 +484,19 @@ export default function AccessibleTypographyGuidePage() {
                   </h2>
                 </div>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
-                  The British Dyslexia Association style guide and the W3C
-                  Cognitive Accessibility Task Force converge on similar
-                  recommendations: larger body text (18px+), looser line-height
-                  (1.5+), generous letter and word spacing, shorter line length
-                  (≤ 60ch), sans-serif typefaces with distinctive letterforms.
+                  The British Dyslexia Association style guide recommends
+                  sans-serif type at 16 to 19px, line spacing of about 1.5,
+                  letter spacing of around 35% of the average letter width, and
+                  left-aligned text. W3C&rsquo;s{" "}
+                  <a
+                    href="https://www.w3.org/TR/coga-usable/"
+                    className="font-medium text-primary underline underline-offset-4"
+                  >
+                    Making Content Usable for People with Cognitive and Learning
+                    Disabilities
+                  </a>{" "}
+                  also asks for clear spacing between letters, words, lines and
+                  paragraphs, and for letting people adjust it.
                   Typography is one lever; for the wider picture of plain
                   language, memory load, and the WCAG 2.2 cognitive criteria, see
                   the{" "}
@@ -479,21 +510,33 @@ export default function AccessibleTypographyGuidePage() {
                 </p>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
                   Two typefaces deserve specific mention. Atkinson Hyperlegible,
-                  released by the Braille Institute in 2020, is specifically
-                  designed to maximize letterform distinction for low-vision
-                  readers — the <code>b</code> and <code>d</code> are
-                  unmistakable, the zero is dotted, the lowercase <code>l</code>{" "}
-                  carries an unmistakable curl. Lexend, designed by Bonnie
-                  Shaver-Troup with cognitive scientists, demonstrably improves
-                  reading speed in research trials, particularly for readers
-                  with dyslexia.
+                  designed for the Braille Institute in 2019, makes letterforms
+                  as distinct as possible for low-vision readers: the zero has a
+                  slash, the capital <code>I</code> has serifs, and the lowercase{" "}
+                  <code>l</code> has a curved tail. Lexend, developed by
+                  educational therapist Bonnie Shaver-Troup, uses wider shapes
+                  and spacing to support reading fluency. The evidence is thin:{" "}
+                  <a
+                    href="https://www.lexend.com/"
+                    className="font-medium text-primary underline underline-offset-4"
+                  >
+                    the trial its makers publish
+                  </a>{" "}
+                  compared it with Times New Roman in 20 third-grade students.
                 </p>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
                   OpenDyslexic targets dyslexic readers specifically with
                   weighted letterforms that anchor characters to the baseline.
-                  Research on its effectiveness is mixed — some readers benefit
-                  significantly, others see no improvement or prefer Atkinson.
-                  Offer it as an option rather than mandating it.
+                  The evidence for it is weak:{" "}
+                  <a
+                    href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5629233/"
+                    className="font-medium text-primary underline underline-offset-4"
+                  >
+                    a study of students with dyslexia
+                  </a>{" "}
+                  found no improvement in reading rate or accuracy over Arial or
+                  Times New Roman. If you use it, offer it as an option rather
+                  than mandating it.
                 </p>
               </section>
 
@@ -516,7 +559,8 @@ export default function AccessibleTypographyGuidePage() {
                       206.835 − 1.015(words/sentences) − 84.6(syllables/words)
                     </code>
                     . Scores ≥ 60 are recommended for general audiences. 70+ is
-                    &ldquo;fairly easy.&rdquo; Below 50 most readers struggle.
+                    &ldquo;fairly easy.&rdquo; Below 50 is rated difficult, at college
+                    level.
                   </li>
                   <li>
                     <strong>Flesch-Kincaid Grade Level</strong> (1975):{" "}

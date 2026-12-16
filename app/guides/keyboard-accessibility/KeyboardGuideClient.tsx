@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback } from "react"
+import { useState, useEffect, useId, useRef } from "react"
+import { flushSync } from "react-dom"
 import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -42,14 +43,18 @@ function CodeBlock({
 }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
-    await navigator.clipboard.writeText(code).catch(() => {})
+    try {
+      await navigator.clipboard.writeText(code)
+    } catch {
+      return // Nothing was copied, so do not say it was.
+    }
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
   return (
     <div
       className={cn(
-        "rounded-lg overflow-hidden border my-4",
+        "relative rounded-lg overflow-hidden border my-4",
         variant === "good"
           ? "border-green-300 dark:border-green-700"
           : variant === "bad"
@@ -57,8 +62,8 @@ function CodeBlock({
             : "border-slate-200 dark:border-slate-700"
       )}
     >
-      <div className="flex items-center justify-between px-4 py-2 bg-slate-800">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 px-4 py-2 bg-slate-800">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {variant === "good" && (
             <Badge className="bg-green-700 text-white text-xs hover:bg-green-700">
               &#10003; Accessible
@@ -69,21 +74,27 @@ function CodeBlock({
               &#10007; Inaccessible
             </Badge>
           )}
-          <span className="text-sm text-slate-300">{title || language}</span>
+          <span className="min-w-0 text-sm text-slate-300 [overflow-wrap:anywhere]">{title || language}</span>
         </div>
         <Button
           variant="ghost"
           size="sm"
           onClick={copy}
-          className="text-slate-300 hover:text-white h-7"
+          className="shrink-0 text-slate-300 hover:text-white h-7"
         >
           {copied ? (
             <Check className="h-3 w-3" />
           ) : (
             <Copy className="h-3 w-3" />
           )}
-          <span className="ml-1 text-xs">{copied ? "Copied" : "Copy"}</span>
+          <span className="ml-1 text-xs">
+            {copied ? "Copied" : "Copy"}
+            <span className="sr-only"> {title || language}</span>
+          </span>
         </Button>
+        <span role="status" className="sr-only">
+          {copied ? `Copied ${title || language}` : ""}
+        </span>
       </div>
       <pre tabIndex={0} className="p-4 bg-slate-900 text-slate-100 overflow-x-auto text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
         <code>{code}</code>
@@ -101,7 +112,7 @@ function DemoContainer({
   children,
 }: {
   title: string
-  instructions?: string
+  instructions?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
@@ -116,7 +127,8 @@ function DemoContainer({
       </div>
       {instructions && (
         <p className="text-sm text-blue-700 dark:text-blue-300 mb-4 flex items-center gap-2">
-          <Info className="h-4 w-4 flex-shrink-0" /> {instructions}
+          <Info className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+          <span>{instructions}</span>
         </p>
       )}
       <div className="bg-white dark:bg-slate-900 rounded-lg p-4 border border-blue-100 dark:border-blue-900">
@@ -222,9 +234,9 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
     "Can you Tab to all interactive elements?",
     "Is the tab order logical and follows visual layout?",
     "Are focus indicators clearly visible?",
-    "Can you activate all controls with Enter/Space?",
+    "Can you activate buttons with Enter or Space, and links with Enter?",
     "Can you navigate custom widgets with arrow keys?",
-    "Are there any keyboard traps?",
+    "Is the page free of keyboard traps?",
     "Do modals trap and return focus correctly?",
     "Do skip navigation links work?",
     "Can you access all content without a mouse?",
@@ -319,118 +331,111 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
   // ===========================================================================
   const [fmItems, setFmItems] = useState(["Item 1", "Item 2", "Item 3"])
   const [fmLoading, setFmLoading] = useState(false)
-  const [fmJustAdded, setFmJustAdded] = useState(false)
+  const [fmFirstNew, setFmFirstNew] = useState<number | null>(null)
   const fmNewItemRef = useRef<HTMLLIElement>(null)
+  const fmButtonRef = useRef<HTMLButtonElement>(null)
 
+  // Once new items are on the page, focus the first of them.
   useEffect(() => {
-    if (fmJustAdded && fmNewItemRef.current) {
-      fmNewItemRef.current.focus()
-      setFmJustAdded(false)
-    }
-  }, [fmJustAdded, fmItems])
+    if (fmFirstNew !== null) fmNewItemRef.current?.focus()
+  }, [fmFirstNew])
 
-  const loadMoreItems = useCallback(() => {
+  const loadMoreItems = () => {
+    // Not the disabled attribute: that would drop focus while the items load.
+    if (fmLoading) return
     setFmLoading(true)
     setTimeout(() => {
-      const nextIndex = fmItems.length + 1
-      setFmItems((prev) => [
-        ...prev,
-        `Item ${nextIndex}`,
-        `Item ${nextIndex + 1}`,
-        `Item ${nextIndex + 2}`,
-      ])
+      const count = fmItems.length
+      setFmItems([...fmItems, `Item ${count + 1}`, `Item ${count + 2}`, `Item ${count + 3}`])
       setFmLoading(false)
-      setFmJustAdded(true)
+      // Somebody who has moved on while waiting is left where they are.
+      const at = document.activeElement
+      if (at === fmButtonRef.current || at === document.body) setFmFirstNew(count)
     }, 500)
-  }, [fmItems.length])
+  }
 
   // ===========================================================================
   // Roving Tabindex Demo
   // ===========================================================================
   const [rovingActive, setRovingActive] = useState(0)
+  const [rovingPressed, setRovingPressed] = useState<string[]>([])
   const rovingRefs = useRef<(HTMLButtonElement | null)[]>([])
-  const rovingItems = [
-    { label: "Bold", char: "B" },
-    { label: "Italic", char: "I" },
-    { label: "Underline", char: "U" },
-    { label: "Link", char: "L" },
-  ]
-
-  useEffect(() => {
-    rovingRefs.current[rovingActive]?.focus()
-  }, [rovingActive])
+  const rovingItems = ["Bold", "Italic", "Underline", "Strikethrough"]
 
   const handleRovingKeyDown = (e: React.KeyboardEvent, index: number) => {
-    if (e.key === "ArrowRight") {
-      e.preventDefault()
-      setRovingActive((index + 1) % rovingItems.length)
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault()
-      setRovingActive(
-        (index - 1 + rovingItems.length) % rovingItems.length
-      )
-    } else if (e.key === "Home") {
-      e.preventDefault()
-      setRovingActive(0)
-    } else if (e.key === "End") {
-      e.preventDefault()
-      setRovingActive(rovingItems.length - 1)
+    if (e.altKey || e.ctrlKey || e.metaKey) return
+    const last = rovingItems.length - 1
+    const moves: Record<string, number> = {
+      ArrowRight: index === last ? 0 : index + 1,
+      ArrowLeft: index === 0 ? last : index - 1,
+      Home: 0,
+      End: last,
     }
+    const to = moves[e.key]
+    if (to === undefined) return
+    e.preventDefault()
+    rovingRefs.current[to]?.focus()
   }
+
+  const toggleRoving = (item: string) =>
+    setRovingPressed((on) =>
+      on.includes(item) ? on.filter((x) => x !== item) : [...on, item]
+    )
 
   // ===========================================================================
   // Keyboard Trap Demo
   // ===========================================================================
   const [trapActive, setTrapActive] = useState(false)
+  const trapInputRef = useRef<HTMLInputElement>(null)
+  const trapButtonRef = useRef<HTMLButtonElement>(null)
+  const trapInputId = useId()
+  const noTrapInputId = useId()
+
+  // Both swaps remove the control you just used, so each one places focus.
+  const activateTrap = () => {
+    flushSync(() => setTrapActive(true))
+    trapInputRef.current?.focus()
+  }
+  const releaseTrap = () => {
+    flushSync(() => setTrapActive(false))
+    trapButtonRef.current?.focus()
+  }
 
   const handleTrapKeyDown = (e: React.KeyboardEvent) => {
-    if (trapActive && e.key === "Tab") {
+    if (!trapActive) return
+    if (e.key === "Tab" && !e.ctrlKey && !e.metaKey) {
       e.preventDefault() // This IS the trap
-    }
-    if (e.key === "Escape") {
-      setTrapActive(false)
+    } else if (e.key === "Escape") {
+      releaseTrap()
     }
   }
 
   // ===========================================================================
   // Modal Focus Trapping Demo
   // ===========================================================================
-  const [modalOpen, setModalOpen] = useState(false)
-  const modalRef = useRef<HTMLDivElement>(null)
+  const modalRef = useRef<HTMLDialogElement>(null)
   const modalTriggerRef = useRef<HTMLButtonElement>(null)
-  const previousFocusRef = useRef<Element | null>(null)
+  const modalTitleId = useId()
+  const modalInputId = useId()
+  const closeModal = () => modalRef.current?.close()
 
-  useEffect(() => {
-    if (modalOpen) {
-      previousFocusRef.current = document.activeElement
-      setTimeout(() => {
-        modalRef.current?.focus()
-      }, 50)
-    } else if (previousFocusRef.current) {
-      ;(previousFocusRef.current as HTMLElement)?.focus()
-      previousFocusRef.current = null
-    }
-  }, [modalOpen])
-
+  // Escape, the inert page and the move into the dialog come from showModal().
+  // This only wraps Tab, so it does not visit the browser's toolbar on the way.
   const handleModalKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      setModalOpen(false)
-      return
-    }
-    if (e.key === "Tab") {
-      const focusable = modalRef.current?.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      )
-      if (!focusable?.length) return
-      const first = focusable[0] as HTMLElement
-      const last = focusable[focusable.length - 1] as HTMLElement
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault()
-        first.focus()
-      }
+    if (e.key !== "Tab" || e.ctrlKey || e.metaKey) return
+    const controls = modalRef.current?.querySelectorAll<HTMLElement>(
+      "button:not([disabled]), input:not([disabled])"
+    )
+    if (!controls?.length) return
+    const first = controls[0]
+    const last = controls[controls.length - 1]
+    const at = document.activeElement
+    if (e.shiftKey && (at === first || at === modalRef.current)) {
+      e.preventDefault()
+      last.focus()
+    } else if (!e.shiftKey && at === last) {
+      e.preventDefault()
+      first.focus()
     }
   }
 
@@ -456,12 +461,7 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
                     <li key={section.id}>
                       <a
                         href={`#${section.id}`}
-                        onClick={(e) => {
-                          e.preventDefault()
-                          document
-                            .getElementById(section.id)
-                            ?.scrollIntoView({ behavior: "smooth" })
-                        }}
+                        aria-current={activeSection === section.id ? "true" : undefined}
                         className={cn(
                           "flex items-center gap-2 px-3 py-2 text-sm rounded-md transition-all",
                           activeSection === section.id
@@ -517,12 +517,11 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
                 <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
                   The reach of keyboard accessibility extends far beyond users
                   with permanent disabilities. Power users prefer keyboard
-                  shortcuts for speed and efficiency. Screen reader users rely
-                  on the keyboard as their primary navigation interface since
-                  screen readers are inherently keyboard-driven tools. People
-                  with temporary injuries -- a broken arm, recovering from
-                  surgery, or dealing with repetitive strain injury -- also
-                  depend on keyboard access. By building keyboard-accessible
+                  shortcuts for speed and efficiency. On a computer, most screen
+                  reader users navigate from the keyboard (on a phone they mostly
+                  use touch gestures). People with temporary injuries, such as a
+                  broken arm, or with repetitive strain injury also depend on
+                  keyboard access. By building keyboard-accessible
                   interfaces, you serve all of these groups simultaneously.
                 </p>
 
@@ -536,9 +535,9 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
                   moved away from any component),{" "}
                   <strong>2.4.3 Focus Order</strong> (navigation sequence must
                   be logical and meaningful), and{" "}
-                  <strong>2.4.7 Focus Visible</strong> (the keyboard focus
-                  indicator must always be clearly visible). This guide covers
-                  all four in depth, with interactive demos and production-ready
+                  <strong>2.4.7 Focus Visible</strong> (people using a keyboard
+                  must be able to see which element has focus). This guide covers
+                  all four in depth, with interactive demos and copy-ready
                   code examples.
                 </p>
               </div>
@@ -620,8 +619,11 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
                   </h3>
                   <p className="text-slate-700 dark:text-slate-300 leading-relaxed mb-3">
                     When a user presses the Tab key, the browser moves focus to
-                    the next focusable element in the <strong>DOM order</strong>{" "}
-                    -- the order elements appear in your HTML source. This is
+                    the next focusable element in the <strong>DOM order</strong>,
+                    the order elements appear in your HTML source. (Safari on a
+                    Mac skips links and buttons unless &ldquo;Press Tab to
+                    highlight each item on a webpage&rdquo; is turned on in its
+                    Advanced settings; until then, use Option+Tab.) This is
                     why your source order should match your visual layout. Using
                     CSS to visually rearrange elements (via{" "}
                     <code className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-sm">
@@ -648,7 +650,7 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
                     <code className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-sm">
                       tabindex=&quot;0&quot;
                     </code>{" "}
-                    to add a non-interactive element to the natural tab order.
+                    to add a custom control to the natural tab order.
                     Use{" "}
                     <code className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-sm">
                       tabindex=&quot;-1&quot;
@@ -657,9 +659,9 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
                     Never use positive values like{" "}
                     <code className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-sm">
                       tabindex=&quot;5&quot;
-                    </code>{" "}
-                    -- they override the natural DOM order and create an
-                    unpredictable, maintenance-nightmare tab sequence.
+                    </code>
+                    , because they override the natural DOM order and create an
+                    unpredictable tab sequence that is hard to maintain.
                   </p>
                   <InfoBox variant="warning">
                     <div className="flex items-start gap-2">
@@ -731,22 +733,22 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
                     Focus Indicators
                   </h3>
                   <p className="text-slate-700 dark:text-slate-300 leading-relaxed mb-3">
-                    WCAG 2.4.7 requires that the keyboard focus indicator is
-                    visible at all times. The modern approach is to use{" "}
+                    WCAG 2.4.7 requires a visible focus indicator whenever
+                    somebody is using the keyboard. The modern approach is to use{" "}
                     <code className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-sm">
                       :focus-visible
                     </code>{" "}
-                    which only shows the focus ring for keyboard navigation (not
-                    mouse clicks), giving you the best of both worlds. Never
+                    which shows the focus ring for keyboard navigation but not
+                    when a button is clicked with a mouse. (Text fields show it
+                    either way, because typing comes next.) Never
                     remove the browser default outline without providing a
                     high-contrast replacement.
                   </p>
 
                   <CodeBlock
                     code={`:focus-visible {
-  outline: 3px solid #3b82f6;
+  outline: 3px solid #2563eb;
   outline-offset: 2px;
-  border-radius: 4px;
 }`}
                     language="css"
                     title="focus-indicators.css"
@@ -805,14 +807,14 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
 
               <DemoContainer
                 title="Skip Link Demo"
-                instructions="Press Tab to focus into this demo. The skip link will appear at the top-left. Press Enter to jump past the nav links directly to the main content area."
+                instructions="Press Tab (Option+Tab in Safari, unless you have changed its settings) to move into this demo. The skip link appears at the top left. Press Enter to jump past the nav links directly to the main content area."
               >
                 <div className="relative bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
                   {/* Skip link */}
                   <a
                     href="#demo-main-content"
                     className={cn(
-                      "absolute left-2 z-50 bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-400",
+                      "absolute left-2 z-50 bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium motion-safe:transition-all motion-safe:duration-200 focus:outline-none focus:ring-2 focus:ring-blue-400",
                       skipLinkVisible ? "top-2" : "-top-12"
                     )}
                     onFocus={() => setSkipLinkVisible(true)}
@@ -890,8 +892,9 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
               <CodeBlock
                 code={`.skip-link {
   position: absolute;
-  top: -40px;
+  top: 0;
   left: 0;
+  transform: translateY(-110%); /* hidden at any text size */
   background: #1d4ed8;
   color: white;
   padding: 8px 16px;
@@ -899,11 +902,16 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
   font-size: 14px;
   font-weight: 500;
   border-radius: 0 0 4px 0;
-  transition: top 0.2s ease;
 }
 
 .skip-link:focus {
-  top: 0;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skip-link {
+    transition: transform 0.2s ease;
+  }
 }`}
                 language="css"
                 title="skip-link.css"
@@ -926,7 +934,7 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
 
               <div className="space-y-4 mb-6">
                 <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
-                  In static HTML pages, focus management happens naturally -- the
+                  In static HTML pages, focus management happens naturally: the
                   user tabs through elements in sequence. But modern web
                   applications are dynamic: content loads asynchronously, pages
                   change without full reloads, and elements appear and disappear
@@ -952,16 +960,17 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
                     element.
                   </li>
                   <li>
-                    <strong>After form submission:</strong> Move focus to a
-                    success or error message so screen readers announce it
-                    immediately.
+                    <strong>After a failed form submission:</strong> Move focus
+                    to the error summary or the first invalid field. A short
+                    success message can go in a live region instead, which is
+                    announced without moving focus.
                   </li>
                 </ul>
               </div>
 
               <DemoContainer
                 title="Focus Management Demo"
-                instructions='Click "Load 3 More Items" and notice that focus automatically moves to the first new item. This is focus management in action.'
+                instructions='Press "Load 3 More Items" and notice that focus moves to the first new item once the items arrive. This is focus management in action.'
               >
                 <div className="space-y-3">
                   <ul
@@ -972,16 +981,8 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
                     {fmItems.map((item, i) => (
                       <li
                         key={item}
-                        ref={
-                          i === fmItems.length - 3 && fmJustAdded
-                            ? fmNewItemRef
-                            : null
-                        }
-                        tabIndex={
-                          i === fmItems.length - 3 && fmJustAdded
-                            ? -1
-                            : undefined
-                        }
+                        ref={i === fmFirstNew ? fmNewItemRef : undefined}
+                        tabIndex={-1}
                         className="px-3 py-2 bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                       >
                         {item}
@@ -989,8 +990,9 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
                     ))}
                   </ul>
                   <Button
+                    ref={fmButtonRef}
                     onClick={loadMoreItems}
-                    disabled={fmLoading}
+                    aria-disabled={fmLoading}
                     size="sm"
                     className="bg-blue-600 hover:bg-blue-700 text-white"
                   >
@@ -999,7 +1001,9 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     After loading, focus moves to the first new item via a{" "}
                     <code className="font-mono">useRef</code> +{" "}
-                    <code className="font-mono">.focus()</code> pattern.
+                    <code className="font-mono">.focus()</code> pattern. Every
+                    item has <code className="font-mono">tabindex=&quot;-1&quot;</code>,
+                    so a script can focus it and Tab skips it.
                   </p>
                 </div>
               </DemoContainer>
@@ -1009,26 +1013,24 @@ export default function KeyboardGuideClient({ disability }: KeyboardGuideClientP
 
 function DynamicList() {
   const [items, setItems] = useState(['Item 1', 'Item 2', 'Item 3']);
-  const [justAdded, setJustAdded] = useState(false);
+  const [firstNew, setFirstNew] = useState<number | null>(null);
   const newItemRef = useRef<HTMLLIElement>(null);
 
-  // Move focus to the first new item after loading
+  // Once new items are on the page, focus the first of them.
+  // firstNew starts as null, so nothing takes focus when the page loads.
   useEffect(() => {
-    if (justAdded && newItemRef.current) {
-      newItemRef.current.focus();
-      setJustAdded(false);
-    }
-  }, [justAdded, items]);
+    if (firstNew !== null) newItemRef.current?.focus();
+  }, [firstNew]);
 
   const loadMore = () => {
-    const nextIndex = items.length + 1;
-    setItems(prev => [
-      ...prev,
-      \`Item \${nextIndex}\`,
-      \`Item \${nextIndex + 1}\`,
-      \`Item \${nextIndex + 2}\`,
+    const count = items.length;
+    setItems([
+      ...items,
+      \`Item \${count + 1}\`,
+      \`Item \${count + 2}\`,
+      \`Item \${count + 3}\`,
     ]);
-    setJustAdded(true);
+    setFirstNew(count);
   };
 
   return (
@@ -1037,14 +1039,14 @@ function DynamicList() {
         {items.map((item, i) => (
           <li
             key={item}
-            ref={i === items.length - 3 && justAdded ? newItemRef : null}
-            tabIndex={i === items.length - 3 && justAdded ? -1 : undefined}
+            ref={i === firstNew ? newItemRef : undefined}
+            tabIndex={-1} // leave it on: removing it would drop focus
           >
             {item}
           </li>
         ))}
       </ul>
-      <button onClick={loadMore}>Load more items</button>
+      <button type="button" onClick={loadMore}>Load more items</button>
     </div>
   );
 }`}
@@ -1096,41 +1098,45 @@ function DynamicList() {
                   </Link>
                   , and radio groups. The user Tabs into the widget, uses
                   Arrow keys to navigate within it, and Tabs out to the next
-                  component. Home jumps to the first item, End jumps to the
-                  last. This drastically reduces the number of keystrokes
-                  required to navigate past composite widgets.
+                  component. In most of these widgets, Home jumps to the first
+                  item and End to the last. This greatly reduces the number of
+                  keystrokes required to navigate past composite widgets.
                 </p>
               </div>
 
               <DemoContainer
                 title="Roving Tabindex Toolbar"
-                instructions="Tab into the toolbar. Use Left/Right Arrow keys to move between buttons. Tab again to exit. Home/End jump to first/last button."
+                instructions="Tab into the toolbar. Use the Left and Right Arrow keys to move between buttons, and Home or End to jump to the first or last. Press Enter or Space to turn a format on or off. Tab again to leave, then Shift+Tab to come back to the button you left."
               >
                 <div className="space-y-4">
                   <div
                     role="toolbar"
                     aria-label="Text formatting"
-                    className="flex gap-1 bg-white dark:bg-slate-800 p-2 rounded-lg border border-slate-200 dark:border-slate-700 w-fit"
+                    className="flex flex-wrap gap-1 bg-white dark:bg-slate-800 p-2 rounded-lg border border-slate-200 dark:border-slate-700 w-fit"
                   >
                     {rovingItems.map((item, i) => (
                       <button
-                        key={item.label}
+                        key={item}
+                        type="button"
                         ref={(el) => {
                           rovingRefs.current[i] = el
                         }}
                         tabIndex={i === rovingActive ? 0 : -1}
+                        onFocus={() => setRovingActive(i)}
                         onKeyDown={(e) => handleRovingKeyDown(e, i)}
-                        onClick={() => setRovingActive(i)}
-                        aria-label={item.label}
-                        aria-pressed={i === rovingActive}
+                        onClick={() => {
+                          setRovingActive(i)
+                          toggleRoving(item)
+                        }}
+                        aria-pressed={rovingPressed.includes(item)}
                         className={cn(
-                          "px-3 py-2 rounded-md text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-blue-500",
-                          i === rovingActive
-                            ? "bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300"
-                            : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
+                          "px-3 py-2 rounded-md text-sm font-medium border focus:outline-none focus:ring-2 focus:ring-blue-500",
+                          rovingPressed.includes(item)
+                            ? "border-blue-700 dark:border-blue-300 bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:[forced-color-adjust:none]"
+                            : "border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
                         )}
                       >
-                        {item.char} - {item.label}
+                        {item}
                       </button>
                     ))}
                   </div>
@@ -1149,59 +1155,63 @@ function DynamicList() {
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Active:{" "}
+                    Tab stop:{" "}
                     <strong className="text-slate-700 dark:text-slate-200">
-                      {rovingItems[rovingActive].label}
+                      {rovingItems[rovingActive]}
                     </strong>{" "}
                     (tabindex=&quot;0&quot;). All others have tabindex=&quot;-1&quot;.
+                    Turned on:{" "}
+                    <strong className="text-slate-700 dark:text-slate-200">
+                      {rovingPressed.join(", ") || "none"}
+                    </strong>
+                    . Moving focus does not press anything.
                   </p>
                 </div>
               </DemoContainer>
 
               <CodeBlock
-                code={`import { useState, useRef, useEffect } from 'react';
+                code={`import { useState, useRef } from 'react';
+
+const items = ['Bold', 'Italic', 'Underline', 'Strikethrough'];
 
 function Toolbar() {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const items = ['Bold', 'Italic', 'Underline', 'Link'];
+  const [tabStop, setTabStop] = useState(0);            // the button Tab reaches
+  const [pressed, setPressed] = useState<string[]>([]); // the formats that are on
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  // Move DOM focus whenever activeIndex changes
-  useEffect(() => {
-    buttonRefs.current[activeIndex]?.focus();
-  }, [activeIndex]);
-
   const handleKeyDown = (e: React.KeyboardEvent, index: number) => {
-    switch (e.key) {
-      case 'ArrowRight':
-        e.preventDefault();
-        setActiveIndex((index + 1) % items.length);
-        break;
-      case 'ArrowLeft':
-        e.preventDefault();
-        setActiveIndex((index - 1 + items.length) % items.length);
-        break;
-      case 'Home':
-        e.preventDefault();
-        setActiveIndex(0);
-        break;
-      case 'End':
-        e.preventDefault();
-        setActiveIndex(items.length - 1);
-        break;
-    }
+    if (e.altKey || e.ctrlKey || e.metaKey) return; // browser shortcuts
+    const last = items.length - 1;
+    const moves: Record<string, number> = {
+      ArrowRight: index === last ? 0 : index + 1,
+      ArrowLeft: index === 0 ? last : index - 1,
+      Home: 0,
+      End: last,
+    };
+    const to = moves[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    // Focus here, not in an effect: an effect would also run when the page
+    // loads and pull focus into the toolbar. onFocus moves the Tab stop.
+    buttonRefs.current[to]?.focus();
   };
+
+  const toggle = (item: string) =>
+    setPressed(on => on.includes(item) ? on.filter(x => x !== item) : [...on, item]);
 
   return (
     <div role="toolbar" aria-label="Formatting options">
       {items.map((item, i) => (
         <button
           key={item}
+          type="button"
           ref={(el) => { buttonRefs.current[i] = el; }}
-          tabIndex={i === activeIndex ? 0 : -1}
+          tabIndex={i === tabStop ? 0 : -1}
+          onFocus={() => setTabStop(i)}
           onKeyDown={(e) => handleKeyDown(e, i)}
-          onClick={() => setActiveIndex(i)}
-          aria-pressed={i === activeIndex}
+          // Safari does not focus a button you click, so set the stop here too
+          onClick={() => { setTabStop(i); toggle(item); }}
+          aria-pressed={pressed.includes(item)}
         >
           {item}
         </button>
@@ -1251,9 +1261,9 @@ function Toolbar() {
                       <strong>WCAG 2.1.2 (No Keyboard Trap):</strong> If
                       keyboard focus can be moved to a component using a
                       keyboard interface, then focus must be movable away from
-                      that component using only a keyboard. If it requires more
-                      than standard keys (Tab, Shift+Tab, Arrow keys), the user
-                      must be advised of the method.
+                      that component using only a keyboard. If leaving takes
+                      more than unmodified Tab or arrow keys or another standard
+                      exit method, the user must be told how.
                     </span>
                   </div>
                 </InfoBox>
@@ -1261,10 +1271,10 @@ function Toolbar() {
 
               <DemoContainer
                 title="Keyboard Trap Demo"
-                instructions='Switch between the "Bad" and "Good" tabs to compare. In the Bad tab, activating the trap prevents Tab from working. Press Escape to exit the trap.'
+                instructions='Switch between the "Bad" and "Good" tabs to compare. In the Bad tab, activating the trap puts you in a field where Tab and Shift+Tab do nothing. Press Escape to get out: we added that exit for this demo, and a real trap has none.'
               >
-                <Tabs defaultValue="bad">
-                  <TabsList className="mb-4">
+                <Tabs defaultValue="bad" onValueChange={() => setTrapActive(false)}>
+                  <TabsList className="mb-4 h-auto flex-wrap">
                     <TabsTrigger value="bad">Bad: Keyboard Trap</TabsTrigger>
                     <TabsTrigger value="good">Good: No Trap</TabsTrigger>
                   </TabsList>
@@ -1284,38 +1294,43 @@ function Toolbar() {
                           Custom Widget (Trap Demo)
                         </h3>
                         {trapActive && (
-                          <Badge className="bg-red-600 text-white text-xs animate-pulse">
+                          <Badge className="bg-red-600 text-white text-xs hover:bg-red-600">
                             Trapped!
                           </Badge>
                         )}
                       </div>
                       <p className="text-xs text-slate-600 dark:text-slate-400 mb-3">
                         {trapActive
-                          ? "You are now trapped! Tab does nothing. Press Escape to exit."
-                          : 'Click "Activate Trap" to simulate a keyboard trap.'}
+                          ? "You are now trapped! Tab and Shift+Tab do nothing. Press Escape to exit."
+                          : 'Press "Activate Trap" to simulate a keyboard trap.'}
                       </p>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {!trapActive ? (
                           <Button
+                            ref={trapButtonRef}
                             size="sm"
                             variant="destructive"
-                            onClick={() => setTrapActive(true)}
+                            onClick={activateTrap}
                           >
                             Activate Trap
                           </Button>
                         ) : (
                           <>
+                            <label htmlFor={trapInputId} className="text-sm font-medium text-slate-900 dark:text-white">
+                              Try to Tab out
+                            </label>
                             <input
+                              ref={trapInputRef}
+                              id={trapInputId}
                               type="text"
-                              placeholder="Try Tabbing out..."
-                              className="px-3 py-1 text-sm border border-red-300 dark:border-red-700 rounded bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                              className="w-52 max-w-full px-3 py-1 text-sm border border-red-600 dark:border-red-400 rounded bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-500"
                             />
                             <Button
                               size="sm"
-                              onClick={() => setTrapActive(false)}
+                              onClick={releaseTrap}
                               className="bg-green-700 hover:bg-green-800 text-white"
                             >
-                              Press Escape to Exit
+                              Release the Trap
                             </Button>
                           </>
                         )}
@@ -1332,11 +1347,14 @@ function Toolbar() {
                         This widget correctly allows keyboard navigation in and
                         out. Tab moves through elements normally.
                       </p>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label htmlFor={noTrapInputId} className="text-sm font-medium text-slate-900 dark:text-white">
+                          Tab through here
+                        </label>
                         <input
+                          id={noTrapInputId}
                           type="text"
-                          placeholder="Focus here..."
-                          className="px-3 py-1 text-sm border border-green-300 dark:border-green-700 rounded bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500"
+                          className="w-52 max-w-full px-3 py-1 text-sm border border-green-700 dark:border-green-400 rounded bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500"
                         />
                         <Button size="sm" variant="outline">
                           Action
@@ -1344,7 +1362,7 @@ function Toolbar() {
                       </div>
                       <p className="text-xs text-green-700 dark:text-green-400 mt-2 flex items-center gap-1">
                         <CheckCircle className="h-3 w-3" />
-                        Tab works normally -- no keyboard trap.
+                        Tab and Shift+Tab work normally, so there is no keyboard trap.
                       </p>
                     </div>
                   </TabsContent>
@@ -1355,14 +1373,14 @@ function Toolbar() {
                 <div className="flex items-start gap-2">
                   <Info className="h-4 w-4 flex-shrink-0 mt-0.5" />
                   <span>
-                    Review the keyboard-trap examples and detection guidance in
-                    the{" "}
-                    <a
-                      href="#keyboard-traps"
+                    For more examples and how to find traps, see{" "}
+                    <Link
+                      href="/wcag/2-1-2"
                       className="underline hover:no-underline font-medium"
                     >
-                      keyboard traps section
-                    </a>.
+                      2.1.2 No Keyboard Trap
+                    </Link>
+                    .
                   </span>
                 </div>
               </InfoBox>
@@ -1418,13 +1436,13 @@ input.addEventListener('blur', () => {
 
               <div className="space-y-4 mb-6">
                 <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
-                  Modal dialogs are the single exception to the &quot;no keyboard
-                  trap&quot; rule. When a modal is open, focus{" "}
-                  <em>should</em> be trapped inside it because the background
-                  content is inert and not visible to the user. Without focus
-                  trapping, a keyboard user could Tab behind the modal into
-                  content they cannot see, which is even more disorienting than
-                  the trap itself.
+                  A modal dialog is the one place where holding focus is
+                  right. When a modal is open, focus{" "}
+                  <em>should</em> stay inside it, because the content behind is
+                  inert and usually dimmed or covered. Without that, a keyboard
+                  user could Tab behind the modal into content they cannot see or
+                  use. It is not an exception to 2.1.2: a modal passes because
+                  Escape or its own buttons always let people leave.
                 </p>
 
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
@@ -1432,13 +1450,16 @@ input.addEventListener('blur', () => {
                 </h3>
                 <ol className="space-y-2 text-slate-700 dark:text-slate-300 list-decimal list-inside">
                   <li>
-                    <strong>Focus moves into the modal</strong> when it opens
-                    (to the modal container or first focusable element).
+                    <strong>Focus moves into the modal</strong> when it opens,
+                    usually to the first control, or to the heading when there is
+                    a lot to read first.
                   </li>
                   <li>
                     <strong>Tab cycles within the modal only.</strong> From the
                     last element, Tab wraps to the first. From the first,
-                    Shift+Tab wraps to the last.
+                    Shift+Tab wraps to the last. (A native dialog may also visit
+                    the browser&apos;s own toolbar on the way round, which is
+                    fine.)
                   </li>
                   <li>
                     <strong>Escape closes the modal.</strong> This is the
@@ -1449,27 +1470,44 @@ input.addEventListener('blur', () => {
                     closes, so the user resumes where they left off.
                   </li>
                   <li>
-                    <strong>Background content is inert.</strong> Use{" "}
+                    <strong>Background content is inert.</strong> A native{" "}
                     <code className="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-xs">
-                      aria-modal=&quot;true&quot;
+                      &lt;dialog&gt;
+                    </code>{" "}
+                    opened with{" "}
+                    <code className="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-xs">
+                      showModal()
+                    </code>{" "}
+                    does this for you. A hand-built one needs{" "}
+                    <code className="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-xs">
+                      role=&quot;dialog&quot;
                     </code>{" "}
                     and{" "}
                     <code className="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-xs">
-                      role=&quot;dialog&quot;
+                      aria-modal=&quot;true&quot;
                     </code>
-                    .
+                    , plus the{" "}
+                    <code className="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-xs">
+                      inert
+                    </code>{" "}
+                    attribute on everything outside it:{" "}
+                    <code className="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-xs">
+                      aria-modal
+                    </code>{" "}
+                    only tells assistive technology, it does not stop focus or
+                    clicks.
                   </li>
                 </ol>
               </div>
 
               <DemoContainer
                 title="Modal Focus Trapping Demo"
-                instructions="Click 'Open Dialog' to open the modal. Try Tab (cycles within), Shift+Tab (wraps backward), and Escape (closes and returns focus to the button)."
+                instructions="Press 'Open Dialog' to open the modal. Try Tab (cycles within), Shift+Tab (wraps backward), and Escape (closes and returns focus to the button)."
               >
                 <div className="relative">
                   <Button
                     ref={modalTriggerRef}
-                    onClick={() => setModalOpen(true)}
+                    onClick={() => modalRef.current?.showModal()}
                     className="bg-blue-600 hover:bg-blue-700 text-white"
                     size="sm"
                   >
@@ -1480,135 +1518,121 @@ input.addEventListener('blur', () => {
                     returns to this button on close.
                   </p>
 
-                  {modalOpen && (
-                    <>
-                      {/* Backdrop */}
-                      <div
-                        className="fixed inset-0 bg-black/50 z-40"
-                        aria-hidden="true"
-                        onClick={() => setModalOpen(false)}
-                      />
-                      {/* Modal */}
-                      <div
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label="Example accessible dialog"
-                        ref={modalRef}
-                        tabIndex={-1}
-                        onKeyDown={handleModalKeyDown}
-                        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 p-6"
-                      >
-                        <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-3">
-                          Accessible Dialog
-                        </h3>
-                        <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
-                          Focus is trapped within this dialog. Tab cycles between
-                          the input, Close, and Confirm buttons. Press Escape to
-                          close, and focus will return to the trigger button.
-                        </p>
-                        <div className="space-y-3">
+                  {/* The padding is on the inner box, so a click on the dialog itself is a click on its backdrop. */}
+                  <dialog
+                    ref={modalRef}
+                    aria-labelledby={modalTitleId}
+                    onKeyDown={handleModalKeyDown}
+                    onClick={(e) => {
+                      if (e.target === e.currentTarget) closeModal()
+                    }}
+                    // The browser returns focus by itself, except after a click in Safari, which never focused the button.
+                    onClose={() => modalTriggerRef.current?.focus()}
+                    className="m-auto w-[min(28rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-0 text-left text-slate-900 shadow-2xl backdrop:bg-black/50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  >
+                    <div className="p-6">
+                      <h3 id={modalTitleId} className="text-lg font-semibold text-slate-900 dark:text-white mb-3">
+                        Accessible Dialog
+                      </h3>
+                      <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
+                        Focus is held within this dialog. Tab cycles between
+                        the input, Close, and Confirm buttons. Press Escape to
+                        close, and focus will return to the trigger button.
+                      </p>
+                      <div className="space-y-3">
+                        <div>
+                          <label htmlFor={modalInputId} className="block text-sm font-medium">
+                            Type something
+                          </label>
                           <input
+                            id={modalInputId}
                             type="text"
-                            placeholder="Type something..."
-                            className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-md bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="mt-1 w-full px-3 py-2 text-sm border border-slate-500 dark:border-slate-500 rounded-md bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                           />
-                          <div className="flex gap-2 justify-end">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setModalOpen(false)}
-                            >
-                              Close
-                            </Button>
-                            <Button
-                              size="sm"
-                              className="bg-blue-600 hover:bg-blue-700 text-white"
-                              onClick={() => setModalOpen(false)}
-                            >
-                              Confirm
-                            </Button>
-                          </div>
                         </div>
-                        <div className="mt-3 p-2 bg-blue-50 dark:bg-blue-950/30 rounded text-xs text-blue-700 dark:text-blue-300 flex items-center gap-1">
-                          <Info className="h-3 w-3 flex-shrink-0" />
-                          Focus cycles: Input, Close, Confirm -- then wraps back
-                          to Input.
+                        <div className="flex gap-2 justify-end">
+                          <Button variant="outline" size="sm" onClick={closeModal}>
+                            Close
+                          </Button>
+                          <Button
+                            size="sm"
+                            className="bg-blue-600 hover:bg-blue-700 text-white"
+                            onClick={closeModal}
+                          >
+                            Confirm
+                          </Button>
                         </div>
                       </div>
-                    </>
-                  )}
+                      <div className="mt-3 p-2 bg-blue-50 dark:bg-blue-950/30 rounded text-xs text-blue-700 dark:text-blue-300 flex items-center gap-1">
+                        <Info className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
+                        Focus cycles: Input, Close, Confirm, then wraps back
+                        to Input.
+                      </div>
+                    </div>
+                  </dialog>
                 </div>
               </DemoContainer>
 
               <CodeBlock
-                code={`import { useRef, useEffect } from 'react';
+                code={`import { useEffect, useId, useRef } from 'react';
 
 interface ModalProps {
   isOpen: boolean;
-  onClose: () => void;
+  onClose: () => void; // set isOpen to false here
+  title: string;
   children: React.ReactNode;
 }
 
-function Modal({ isOpen, onClose, children }: ModalProps) {
-  const modalRef = useRef<HTMLDivElement>(null);
-  const previousFocusRef = useRef<Element | null>(null);
+const CONTROLS = [
+  'button:not([disabled])', '[href]', 'input:not([disabled])',
+  'select:not([disabled])', 'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+function Modal({ isOpen, onClose, title, children }: ModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
-    if (isOpen) {
-      // 1. Store the currently focused element
-      previousFocusRef.current = document.activeElement;
-      // 2. Move focus into the modal
-      modalRef.current?.focus();
-    } else if (previousFocusRef.current) {
-      // 4. Return focus to the trigger on close
-      (previousFocusRef.current as HTMLElement)?.focus();
-      previousFocusRef.current = null;
-    }
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    // 1 and 5. Moves focus in and makes the rest of the page inert
+    if (isOpen && !dialog.open) dialog.showModal();
+    // 4. Puts focus back where it was before the dialog opened
+    if (!isOpen && dialog.open) dialog.close();
   }, [isOpen]);
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    // 3. Escape closes the modal
-    if (e.key === 'Escape') {
-      onClose();
-      return;
-    }
+  // 2. Wrap Tab. Optional here: without it, Tab also visits
+  //    the browser's toolbar before it comes back round.
+  const wrapTab = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab') return;
+    const controls = dialogRef.current?.querySelectorAll<HTMLElement>(CONTROLS);
+    if (!controls?.length) return;
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    const at = document.activeElement;
 
-    // 2. Trap Tab within the modal
-    if (e.key === 'Tab') {
-      const focusable = modalRef.current?.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
-      if (!focusable?.length) return;
-
-      const first = focusable[0] as HTMLElement;
-      const last = focusable[focusable.length - 1] as HTMLElement;
-
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus(); // Wrap backward
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus(); // Wrap forward
-      }
+    if (e.shiftKey && (at === first || at === dialogRef.current)) {
+      e.preventDefault();
+      last.focus(); // Wrap backward
+    } else if (!e.shiftKey && at === last) {
+      e.preventDefault();
+      first.focus(); // Wrap forward
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <>
-      <div className="backdrop" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Modal title"
-        ref={modalRef}
-        tabIndex={-1}
-        onKeyDown={handleKeyDown}
-      >
-        {children}
-      </div>
-    </>
+    // 3. Escape closes a modal <dialog> by itself, and onClose reports it
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onKeyDown={wrapTab}
+    >
+      <h2 id={titleId}>{title}</h2>
+      {children}
+      <button type="button" onClick={onClose}>Close</button>
+    </dialog>
   );
 }`}
                 language="typescript"
@@ -1632,13 +1656,13 @@ function Modal({ isOpen, onClose, children }: ModalProps) {
 
               <div className="space-y-4 mb-6">
                 <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
-                  When building custom interactive widgets -- dropdown menus, tab
-                  panels, tree views, sliders, comboboxes -- you must implement
-                  the keyboard patterns that users expect based on the WAI-ARIA
+                  When building custom interactive widgets (dropdown menus, tabs,
+                  tree views, sliders, comboboxes), implement the keyboard
+                  patterns that users expect from the WAI-ARIA
                   Authoring Practices Guide. These conventions are what
                   assistive technology users learn and rely on. Deviating from
-                  them means your widget will be unpredictable and unusable for
-                  keyboard-only users.
+                  them makes your widget unpredictable, and can make it unusable,
+                  for keyboard-only users.
                 </p>
                 <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
                   The table below summarizes the expected keyboard interactions
@@ -1652,7 +1676,8 @@ function Modal({ isOpen, onClose, children }: ModalProps) {
                   >
                     WAI-ARIA Authoring Practices Guide
                   </a>{" "}
-                  for the full specification.
+                  for the full pattern. It is guidance rather than a standard,
+                  but it is what most people expect.
                 </p>
               </div>
 
@@ -1733,12 +1758,12 @@ function Modal({ isOpen, onClose, children }: ModalProps) {
                         </kbd>
                       </td>
                       <td className="px-4 py-3 border border-slate-200 dark:border-slate-700">
-                        Select option
+                        Move and select
                       </td>
                     </tr>
                     <tr>
                       <td className="px-4 py-3 border border-slate-200 dark:border-slate-700 font-medium">
-                        Tab Panel
+                        Tabs
                       </td>
                       <td className="px-4 py-3 border border-slate-200 dark:border-slate-700">
                         <kbd className="px-1.5 py-0.5 bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-100 rounded text-xs font-mono">
@@ -1746,7 +1771,7 @@ function Modal({ isOpen, onClose, children }: ModalProps) {
                         </kbd>
                       </td>
                       <td className="px-4 py-3 border border-slate-200 dark:border-slate-700">
-                        Switch tabs
+                        Move between tabs
                       </td>
                     </tr>
                     <tr className="bg-slate-50 dark:bg-slate-900/50">
@@ -1846,42 +1871,34 @@ function Modal({ isOpen, onClose, children }: ModalProps) {
                 <CardContent className="pt-6">
                   <ol className="space-y-3">
                     {checklistItems.map((item, index) => (
-                      <li key={index} className="flex items-start gap-3">
-                        <button
-                          onClick={() => toggleChecklist(index)}
-                          className={cn(
-                            "mt-0.5 shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2",
-                            checklistState[index]
-                              ? "bg-green-600 border-green-600 text-white"
-                              : "border-slate-300 dark:border-slate-600 hover:border-blue-400"
-                          )}
-                          aria-label={`${checklistState[index] ? "Unmark" : "Mark"}: ${item}`}
-                          role="checkbox"
-                          aria-checked={checklistState[index] || false}
-                        >
-                          {checklistState[index] && (
-                            <Check className="h-4 w-4" />
-                          )}
-                        </button>
-                        <span
-                          className={cn(
-                            "text-sm leading-relaxed",
-                            checklistState[index]
-                              ? "text-slate-400 dark:text-slate-500 line-through"
-                              : "text-slate-700 dark:text-slate-300"
-                          )}
-                        >
-                          <strong className="font-medium">
-                            {index + 1}.
-                          </strong>{" "}
-                          {item}
-                        </span>
+                      <li key={index}>
+                        <label className="flex cursor-pointer items-start gap-3">
+                          <input
+                            type="checkbox"
+                            checked={checklistState[index] || false}
+                            onChange={() => toggleChecklist(index)}
+                            className="mt-0.5 h-6 w-6 shrink-0 accent-green-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:accent-green-400 dark:focus-visible:outline-blue-400"
+                          />
+                          <span
+                            className={cn(
+                              "text-sm leading-relaxed",
+                              checklistState[index]
+                                ? "text-slate-600 dark:text-slate-400 line-through"
+                                : "text-slate-700 dark:text-slate-300"
+                            )}
+                          >
+                            <strong className="font-medium">
+                              {index + 1}.
+                            </strong>{" "}
+                            {item}
+                          </span>
+                        </label>
                       </li>
                     ))}
                   </ol>
 
                   <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-4">
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                    <p role="status" className="text-sm text-slate-500 dark:text-slate-400">
                       {Object.values(checklistState).filter(Boolean).length} of{" "}
                       {checklistItems.length} items completed
                     </p>

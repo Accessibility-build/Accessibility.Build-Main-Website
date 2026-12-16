@@ -4,12 +4,13 @@ import Link from "next/link"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { FaqSection } from "@/components/seo/faq-section"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, Check, ListChecks, ScanSearch, ShieldCheck, X } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { AltTextDemo } from "@/components/guides/demos/alt-text-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const ROUTE = "/guides/how-to-write-alt-text"
 const pageTitle = "How to Write Alt Text: Examples and Best Practices"
@@ -234,7 +235,7 @@ const mistakes = [
   },
   {
     bad: "A title attribute instead of alt",
-    why: "The title is only a fallback for the accessible name and only appears as a mouse tooltip, so keyboard and touch users never see it.",
+    why: "The title is only a fallback for the accessible name and mostly appears as a mouse tooltip, so touch users and most keyboard users never see it.",
     fix: "Put the text in alt. Drop the title, or keep it only if it adds something the alt does not.",
   },
   {
@@ -282,6 +283,44 @@ function ToolCallout({ heading, children }: { heading: string; children: ReactNo
   )
 }
 
+const tocEntries: GuideTocEntry[] = [
+  { id: "what-alt-text-is-for", label: "What alt text is for" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "decision-process", label: "Decide what the image is for" },
+  { id: "examples", label: "Good and bad examples" },
+  { id: "length", label: "How long should it be?" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "markup", label: "The markup" },
+  { id: "social-media", label: "Alt text on social media" },
+  { id: "testing", label: "How to test" },
+  { id: "checklist", label: "Checklist" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What good alt text does",
+      items: [
+        "Says what the image is doing on that page",
+        "Names the destination or action when the image is a link or a button",
+        <>Stays silent, with <code>alt=&quot;&quot;</code>, when the image adds nothing</>,
+        "Stands in for the picture when it does not load",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "What only you can decide",
+      items: [
+        "Whether an image informs or decorates on this page",
+        "What matters most, so it can come first",
+        "Where the detail of a chart or diagram goes",
+        "Whether an automatic or AI draft is right",
+      ],
+    },
+  ],
+}
+
 export default function HowToWriteAltTextGuidePage() {
   return (
     <>
@@ -291,7 +330,7 @@ export default function HowToWriteAltTextGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -319,47 +358,40 @@ export default function HowToWriteAltTextGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                How to Write Alt Text, with Examples for Every Kind of Image
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Alt text is what a screen reader says in place of an image, and what a browser shows when the image
-                fails to load. Good alt text is not a description of pixels. It says what the image is doing on that
-                page, in as few words as that takes. This guide gives you a decision process for every kind of image,
-                worked examples of good and bad alt text, the markup, and how to add alt text on social media.
-              </p>
-              <PageByline
-                route={ROUTE}
-                variant="hero"
-                align="center"
-                source={{ label: "W3C Images Tutorial", href: "https://www.w3.org/WAI/tutorials/images/" }}
-              />
-            </div>
-          </section>
+          <GuideHero
+            route={ROUTE}
+            badge="Implementation Guide"
+            title="How to Write Alt Text, with Examples for Every Kind of Image"
+            byline={{
+              source: { label: "W3C Images Tutorial", href: "https://www.w3.org/WAI/tutorials/images/" },
+            }}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            Alt text is what a screen reader says in place of an image, and what a browser shows when the image
+            fails to load. Good alt text is not a description of pixels. It says what the image is doing on that
+            page, in as few words as that takes. This guide gives you a decision process for every kind of image,
+            worked examples of good and bad alt text, the markup, and how to add alt text on social media.
+          </GuideHero>
 
-          {/* What alt text is for */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What alt text is for */}
+            <GuideSection id="what-alt-text-is-for">
               <ToolCallout heading="Free tool: Alt Text Checker">
                 Enter a page address and every image a visitor can see is checked for missing alt, image links with no
-                name, file names, placeholders and alt that repeats the caption. An optional AI review looks at up to
-                eight images in context and suggests better text.
+                name, file names, placeholders and alt that repeats the caption. An optional AI review looks at the images
+                in context, up to eight without an account, and suggests better text.
               </ToolCallout>
 
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 mt-10">
                 What Alt Text Is For
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The alt attribute gives an image a text alternative. Screen readers speak it, braille displays show
                   it, and browsers display it when the image does not load because of a slow connection, a blocked
-                  request or a broken link. Search engines read it too: Google&apos;s{" "}
+                  request or a broken link (Safari only if it fits on one line in the image&apos;s space). Search engines read it too: Google&apos;s{" "}
                   <a href="https://developers.google.com/search/docs/appearance/google-images" className={linkClass}>
                     image SEO guidance
                   </a>{" "}
@@ -431,17 +463,20 @@ export default function HowToWriteAltTextGuidePage() {
                 <strong className="text-slate-900 dark:text-white">alt attribute</strong>. Whether that attribute
                 holds words or is left empty depends on what the image is for, which is the next decision.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Decision process */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <AltTextDemo />
+            </GuideSection>
+
+            {/* Decision process */}
+            <GuideSection id="decision-process">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck aria-hidden="true" className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Decide What the Image Is For First
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The same photo can need a full sentence on one page and nothing at all on another. A picture of a red
                   bicycle on a product page is the product, so it needs a description. The same picture inside a link
@@ -526,13 +561,11 @@ export default function HowToWriteAltTextGuidePage() {
                 else can make it for you, which is why automated tools can find missing alt but cannot tell you whether
                 the alt you wrote is right.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
           {/* Examples */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-5xl">
-              <div className="max-w-4xl mx-auto">
+            <GuideSection id="examples" wide>
+              <div className="max-w-3xl">
                 <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-4">
                   Alt Text Examples: Good and Bad
                 </h2>
@@ -595,16 +628,14 @@ export default function HowToWriteAltTextGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Length */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Length */}
+            <GuideSection id="length">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 How Long Should Alt Text Be?
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   You will see &ldquo;keep alt text under 125 characters&rdquo; repeated as a rule. It is not one.
                   WCAG sets no limit, and neither does the W3C Images Tutorial.
@@ -660,12 +691,10 @@ export default function HowToWriteAltTextGuidePage() {
                   their own caps: X allows up to 1,000 characters per image description.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Mistakes */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Mistakes */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Alt Text Mistakes and How to Fix Them
               </h2>
@@ -702,16 +731,14 @@ export default function HowToWriteAltTextGuidePage() {
                 descriptions from object recognition, and AI tools write fluent drafts, but neither knows why the image
                 is on your page. Treat them as a first draft to correct, never as the finished text.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Markup */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Markup */}
+            <GuideSection id="markup">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 The Markup: alt, Empty alt, SVG, Figures and Long Descriptions
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   The alt attribute and alt=&quot;&quot;
                 </h3>
@@ -813,9 +840,9 @@ export default function HowToWriteAltTextGuidePage() {
                   label="HTML example: long descriptions"
                   code={`<!-- Preferred: the detail is visible to everyone -->
 <figure>
-  <img src="visits-2025.png"
-       alt="Line chart of 2025 visits. Figures in the table below.">
   <figcaption>Website visits by quarter, 2025</figcaption>
+  <img src="visits-2025.png"
+       alt="Line chart: visits grew every quarter. Figures in the table below.">
   <table>
     <tr><th scope="col">Quarter</th><th scope="col">Visits</th></tr>
     <tr><th scope="row">Q1</th><td>40,000</td></tr>
@@ -850,12 +877,10 @@ export default function HowToWriteAltTextGuidePage() {
 </span>`}
                 />
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Social media */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Social media */}
+            <GuideSection id="social-media">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-4">
                 How to Add Alt Text on Instagram, X, LinkedIn and Facebook
               </h2>
@@ -944,20 +969,18 @@ export default function HowToWriteAltTextGuidePage() {
                     </li>
                   </ul>
                   <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-                    The apps only let you change alt text after posting; the automatic text starts with &ldquo;Image
-                    may contain&rdquo;.{" "}
+                    The apps only let you change alt text after posting. Facebook&apos;s automatic text starts with
+                    &ldquo;May be&rdquo;, as in &ldquo;May be an image of 5 people&rdquo;.{" "}
                     <a href="https://www.facebook.com/help/214124458607871" className={linkClass}>
                       Facebook help: alternative text
                     </a>
                   </p>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 How to Test Your Alt Text
               </h2>
@@ -969,8 +992,8 @@ export default function HowToWriteAltTextGuidePage() {
               <ToolCallout heading="Step 1: run the Alt Text Checker">
                 Check one page of each template: home, article, product, listing. Fix the Failures first (missing alt,
                 image links and buttons with no name, file names, placeholders), then work through Needs review. The
-                optional AI review judges every image, says whether it needs alt at all and writes a fix for each; check
-                its suggestions before you use them.
+                optional AI review judges each image it covers (up to 64 when you are signed in), says whether it needs
+                alt at all and writes a fix for each; check its suggestions before you use them.
               </ToolCallout>
               <ol className="mt-6 space-y-4 text-muted-foreground leading-relaxed list-decimal pl-6" start={2}>
                 <li>
@@ -1021,12 +1044,10 @@ export default function HowToWriteAltTextGuidePage() {
                 </Link>{" "}
                 walkthrough.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks aria-hidden="true" className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Alt Text Checklist
@@ -1080,20 +1101,18 @@ export default function HowToWriteAltTextGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Find Every Image That Needs Better Alt Text
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Audit a whole page in one pass, then draft the alt text that is missing and review it in context.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/alt-text-checker">
                       Open the Alt Text Checker
@@ -1105,8 +1124,7 @@ export default function HowToWriteAltTextGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
           {/* FAQ */}
           <div className="py-12 px-4 sm:px-6">
@@ -1114,18 +1132,16 @@ export default function HowToWriteAltTextGuidePage() {
               <FaqSection faqs={faqs} />
             </div>
           </div>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/how-to-write-alt-text"
-                content="alt text alternative text image accessibility alt attribute decorative images empty alt functional images logo alt text icon button svg role img figure figcaption long description complex images charts graphs data tables images of text screen reader wcag 1.1.1 non-text content link purpose 2.4.4 4.1.2 1.4.5 social media alt text instagram"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/how-to-write-alt-text"
+              content="alt text alternative text image accessibility alt attribute decorative images empty alt functional images logo alt text icon button svg role img figure figcaption long description complex images charts graphs data tables images of text screen reader wcag 1.1.1 non-text content link purpose 2.4.4 4.1.2 1.4.5 social media alt text instagram"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

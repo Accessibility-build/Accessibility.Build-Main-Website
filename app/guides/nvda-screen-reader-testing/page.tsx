@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -22,10 +21,11 @@ import {
   Volume2,
   FileText,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "NVDA Screen Reader Testing: The Complete Guide"
 const pageDescription =
@@ -181,6 +181,43 @@ const antiPatterns = [
   },
 ]
 
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What you need",
+      items: [
+        "A Windows computer",
+        "NVDA, which is free",
+        "Firefox and Chrome, with Speech Viewer open",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "What to listen for",
+      items: [
+        "A name and a role on every control",
+        "Headings and landmarks in a sensible order",
+        "Focus mode switching on in inputs and widgets",
+        "Errors and updates, spoken as they happen",
+      ],
+    },
+  ],
+}
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Why test with NVDA" },
+  { id: "install-setup", label: "1. Install and set up" },
+  { id: "browse-vs-focus-mode", label: "2. Browse and focus mode" },
+  { id: "command-cheat-sheet", label: "3. Essential commands" },
+  { id: "elements-list", label: "4. The Elements List" },
+  { id: "testing", label: "How to test" },
+  { id: "common-findings-anti-patterns", label: "Common findings and fixes" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
 export default function NvdaScreenReaderTestingGuidePage() {
   return (
     <>
@@ -191,7 +228,7 @@ export default function NvdaScreenReaderTestingGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -227,34 +264,28 @@ export default function NvdaScreenReaderTestingGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Testing Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                NVDA Screen Reader Testing: The Complete Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                NVDA is the free Windows screen reader you should test with
-                first. This guide takes you from install to a repeatable testing
-                workflow — <strong>browse vs focus mode</strong>, the NVDA
-                modifier key, the Elements List, and a full keyboard command
-                cheat sheet — with every finding mapped to WCAG 2.2 AA.
-              </p>
-              <PageByline route="/guides/nvda-screen-reader-testing" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/nvda-screen-reader-testing"
+            badge="Testing Guide"
+            title="NVDA Screen Reader Testing: The Complete Guide"
+            checklistId="checklist"
+            glance={glance}
+          >
+            NVDA is the free Windows screen reader you should test with
+            first. This guide takes you from install to a repeatable testing
+            workflow — <strong>browse vs focus mode</strong>, the NVDA
+            modifier key, the Elements List, and a full keyboard command
+            cheat sheet — with every finding mapped to WCAG 2.2 AA.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Ear className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Why Test with NVDA
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A screen reader turns the visual interface into speech and
                   braille. It reads out headings, links, buttons, form labels,
@@ -306,12 +337,10 @@ export default function NvdaScreenReaderTestingGuidePage() {
                   , which also covers TalkBack.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Install & setup */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Install & setup */}
+            <GuideSection id="install-setup">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Download className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Install &amp; Configure NVDA
@@ -366,12 +395,10 @@ export default function NvdaScreenReaderTestingGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Browse vs focus mode */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Browse vs focus mode */}
+            <GuideSection id="browse-vs-focus-mode">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ToggleLeft className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Browse Mode vs Focus Mode — the One Thing to Understand
@@ -438,12 +465,10 @@ export default function NvdaScreenReaderTestingGuidePage() {
                 </Link>{" "}
                 so the mode switch just works.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Command cheat sheet */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Command cheat sheet */}
+            <GuideSection id="command-cheat-sheet">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Command className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. Essential NVDA Keyboard Commands (Cheat Sheet)
@@ -485,12 +510,10 @@ export default function NvdaScreenReaderTestingGuidePage() {
                 <code>NVDA+1</code> and press keys freely; press{" "}
                 <code>NVDA+1</code> again to turn it off.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Elements List */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Elements List */}
+            <GuideSection id="elements-list">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <FileText className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. Audit Structure with the Elements List
@@ -538,12 +561,10 @@ export default function NvdaScreenReaderTestingGuidePage() {
                   .
                 </li>
               </ul>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing workflow */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing workflow */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Play className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. A Repeatable NVDA Testing Workflow
@@ -600,12 +621,10 @@ export default function NvdaScreenReaderTestingGuidePage() {
                   .
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Common findings / anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Common findings / anti-patterns */}
+            <GuideSection id="common-findings-anti-patterns">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Bug className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Common NVDA Findings &amp; How to Fix Them
@@ -653,12 +672,10 @@ export default function NvdaScreenReaderTestingGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 What NVDA Testing Verifies in WCAG 2.2
@@ -735,12 +752,10 @@ export default function NvdaScreenReaderTestingGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* NVDA vs JAWS card */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* NVDA vs JAWS card */}
+            <GuideSection>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card>
                   <CardHeader className="flex flex-row items-start gap-3 pb-3">
@@ -788,12 +803,10 @@ export default function NvdaScreenReaderTestingGuidePage() {
                   </CardContent>
                 </Card>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 NVDA Testing Checklist
@@ -835,22 +848,20 @@ export default function NvdaScreenReaderTestingGuidePage() {
                   on close.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Scan Before You Listen
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Automated scanning clears the obvious issues so your NVDA time
                   is spent on the problems only a human can hear. Run a free
                   axe-core scan first, then work through the NVDA pass above.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -864,16 +875,14 @@ export default function NvdaScreenReaderTestingGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -888,20 +897,17 @@ export default function NvdaScreenReaderTestingGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/nvda-screen-reader-testing"
-                content="nvda screen reader testing browse mode focus mode nvda modifier key elements list keyboard commands cheat sheet accessible name role value status messages aria live region wcag 4.1.2 4.1.3 1.1.1 keyboard accessibility screen reader"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/nvda-screen-reader-testing"
+              content="nvda screen reader testing browse mode focus mode nvda modifier key elements list keyboard commands cheat sheet accessible name role value status messages aria live region wcag 4.1.2 4.1.3 1.1.1 keyboard accessibility screen reader"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

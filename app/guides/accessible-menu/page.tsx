@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -21,9 +20,11 @@ import {
   GitBranch,
   AlertTriangle,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { MenuDemo } from "@/components/guides/demos/menu-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Menu & Menu Button: ARIA Pattern + Code"
 const pageDescription =
@@ -105,7 +106,7 @@ const faqs = [
   {
     question: "What is the difference between a menu button and a disclosure?",
     answer:
-      "Both are a button that reveals a hidden container, and from the outside they look identical. The difference is what is inside and how the keyboard behaves. A disclosure button carries aria-expanded and reveals arbitrary content — a list of links, a panel of text, a form — and the keyboard just keeps Tabbing through whatever is inside. A menu button carries aria-haspopup=\"menu\" plus aria-expanded and reveals a role=\"menu\" that contains only menu items; opening it moves focus into the menu, arrow keys move between items, the menu is a single Tab stop, and Escape closes it and returns focus to the button. If your dropdown holds navigation links, you want the disclosure. If it holds commands, you want the menu button.",
+      "Both are a button that reveals a hidden container, and from the outside they look identical. The difference is what is inside and how the keyboard behaves. A disclosure button carries aria-expanded and reveals arbitrary content — a list of links, a panel of text, a form — and the keyboard just keeps Tabbing through whatever is inside. A menu button carries aria-haspopup=\"menu\" plus aria-expanded and reveals a role=\"menu\" that contains only menu items; opening it moves focus into the menu, arrow keys move between items, Tab leaves the menu, and Escape closes it and returns focus to the button. If your dropdown holds navigation links, you want the disclosure. If it holds commands, you want the menu button.",
   },
   {
     question: "Can menu items be links with href?",
@@ -115,22 +116,22 @@ const faqs = [
   {
     question: "How does focus work inside an ARIA menu?",
     answer:
-      "A menu is a composite widget: the whole menu is one stop in the page tab sequence, and the arrow keys move between items inside it. The standard technique is roving tabindex. Exactly one item has tabindex=\"0\" and every other item has tabindex=\"-1\"; when the user presses Down, you set the current item to tabindex=\"-1\", set the next item to tabindex=\"0\", and call focus() on it. Real DOM focus genuinely moves, which is the opposite of a combobox, where focus stays in the input and aria-activedescendant marks the active option. Opening the menu should move focus to the first item, and closing it with Escape must return focus to the button that opened it.",
+      "A menu is a composite widget: Tab never moves between its items, and the arrow keys do. The usual technique is roving tabindex. One item has tabindex=\"0\" and every other item has tabindex=\"-1\"; when the user presses Down, you set the current item to tabindex=\"-1\", set the next item to tabindex=\"0\", and call focus() on it. In a menu opened from a button you can also leave every item at tabindex=\"-1\", as the APG does, because your script puts focus in the menu and Tab closes it. Either way real DOM focus moves, which is the opposite of a combobox, where focus stays in the input and aria-activedescendant marks the active option. Opening the menu should move focus to the first item, and closing it with Escape must return focus to the button that opened it.",
   },
   {
     question: "Why does Tab close the menu instead of moving to the next item?",
     answer:
-      "Because a menu is designed to be a single tab stop. Inside the menu, the arrow keys are the navigation mechanism, so Tab is free to mean what it means everywhere else on the page: leave this widget. In a menu opened from a menu button, pressing Tab closes the menu and moves focus onward through the normal tab sequence. This is also what keeps you clear of WCAG 2.1.2 No Keyboard Trap — a keyboard user always has two ways out, Escape to dismiss and return to the button, or Tab to move past. If Tab moved item to item, a ten-item menu would put ten stops in the tab order of every page it appears on.",
+      "Because a menu is a composite widget. Inside the menu, the arrow keys are the navigation mechanism, so Tab is free to mean what it means everywhere else on the page: leave this widget. In a menu opened from a menu button, pressing Tab closes the menu and moves focus onward through the normal tab sequence. This is also what keeps you clear of WCAG 2.1.2 No Keyboard Trap — a keyboard user always has two ways out, Escape to dismiss and return to the button, or Tab to move past. If Tab moved item to item, an open ten-item menu would put ten stops between the button and the rest of the page.",
   },
   {
     question: "How do I add checkable options, like a sort order or a set of toggles?",
     answer:
-      "Use role=\"menuitemcheckbox\" for independent toggles and role=\"menuitemradio\" for a set where exactly one option applies, and put aria-checked=\"true\" or \"false\" on each. Wrap a radio set in an element with role=\"group\" and give the group an accessible name with aria-label or aria-labelledby, so a screen reader announces the group's purpose before reading the options. Both roles behave like menu items for keyboard purposes — arrow keys move between them and Enter or Space activates — but activating a checkbox item toggles aria-checked rather than closing the menu, while a radio item sets itself to true and clears its siblings.",
+      "Use role=\"menuitemcheckbox\" for independent toggles and role=\"menuitemradio\" for a set where exactly one option applies, and put aria-checked=\"true\" or \"false\" on each. Wrap a radio set in an element with role=\"group\" and give the group an accessible name with aria-label or aria-labelledby, so a screen reader announces the group's purpose before reading the options. Arrow keys move between them like any other menu item. Enter changes aria-checked and closes the menu. The APG also allows Space to change it and leave the menu open, so people can set several options in a row. A checkbox item toggles its own value, while a radio item sets itself to true and its siblings to false.",
   },
   {
     question: "Should I build a menu from scratch or use a library?",
     answer:
-      "Build one by hand to understand the mechanics, then ship a library. The menu pattern has more moving parts than it first appears: roving tabindex, focus return on close, Escape and Tab handling, click-outside dismissal, first-character typeahead, checkable items, positioning that stays on screen, and submenu timing if you have submenus. Radix UI's DropdownMenu, React Aria's useMenu, and Headless UI's Menu all implement the pattern correctly, handle the positioning edge cases, and track changes in ARIA guidance. Note what they give you before you choose: if your dropdown is really navigation, most of these libraries also ship a disclosure or popover primitive that is the better fit.",
+      "Build one by hand to understand the mechanics, then ship a library. The menu pattern has more moving parts than it first appears: roving tabindex, focus return on close, Escape and Tab handling, click-outside dismissal, first-character typeahead, checkable items, positioning that stays on screen, and submenu timing if you have submenus. Radix UI's DropdownMenu, React Aria's Menu, and Headless UI's Menu all implement the core pattern and can position the menu for you. Check what each one covers before you choose: Headless UI's Menu, for example, has no checkable items or submenus. And if your dropdown is really navigation, all three libraries also ship a disclosure or popover that is the better fit.",
   },
 ]
 
@@ -143,16 +144,17 @@ const keyboardRows = [
   {
     key: "Down Arrow (on the button)",
     action:
-      "Opens the menu and moves focus to the first item. Up Arrow opens it and moves focus to the last item.",
+      "Optional in the APG: opens the menu and moves focus to the first item. Up Arrow opens it and moves focus to the last item.",
   },
   {
     key: "Down / Up Arrow (in the menu)",
     action:
-      "Moves focus to the next / previous menu item. Wrapping from last to first is optional but recommended.",
+      "Moves focus to the next / previous menu item. Wrapping from last to first and back is optional.",
   },
   {
     key: "Home / End",
-    action: "Moves focus to the first / last menu item.",
+    action:
+      "Moves focus to the first / last menu item. The APG asks for these when the arrow keys do not wrap, and they help in any long menu.",
   },
   {
     key: "Escape",
@@ -162,12 +164,12 @@ const keyboardRows = [
   {
     key: "Enter / Space (on an item)",
     action:
-      "Activates the item. A plain menu item runs its action and closes the menu; a checkbox item toggles aria-checked.",
+      "Enter activates the item and closes the menu. Space is optional in the APG: on a plain item it does the same, and on a checkable item it can change aria-checked and leave the menu open.",
   },
   {
     key: "Tab",
     action:
-      "Closes the menu and moves focus to the next element in the page tab sequence. The menu is a single tab stop.",
+      "Closes the menu and moves focus to the next element in the page tab sequence. It never moves between menu items.",
   },
   {
     key: "Printable characters",
@@ -177,7 +179,7 @@ const keyboardRows = [
   {
     key: "Left / Right Arrow",
     action:
-      "In a horizontal menubar, moves between top-level menus. In a vertical menu with submenus, opens and closes them.",
+      "In a horizontal menubar, moves between top-level items. In a vertical menu with submenus, opens and closes them.",
   },
 ]
 
@@ -198,13 +200,13 @@ const attributeRows = [
     element: "A command item",
     role: 'role="menuitem"',
     attrs:
-      'tabindex="0" on the one active item, tabindex="-1" on the rest (roving tabindex). Contains the visible item label.',
+      'tabindex="0" on the one active item, tabindex="-1" on the rest (roving tabindex), or tabindex="-1" on all of them in a menu opened from a button. Contains the visible item label.',
   },
   {
     element: "A toggle item",
     role: 'role="menuitemcheckbox"',
     attrs:
-      'aria-checked="true|false", toggled on activation. Use for independent on/off options that do not close the menu.',
+      'aria-checked="true|false", toggled on activation. Use for independent on/off options.',
   },
   {
     element: "A one-of-many item",
@@ -233,8 +235,8 @@ const antiPatterns = [
   },
   {
     bad: "Every menu item is in the tab sequence.",
-    why: "A ten-item menu adds ten tab stops to the page, and the composite-widget keyboard model is lost (2.4.3).",
-    fix: 'Use roving tabindex: one item at tabindex="0", the rest at tabindex="-1", arrow keys move focus.',
+    why: "An open ten-item menu adds ten tab stops, and the arrow-key model that role=\"menu\" promises is lost. This breaks the pattern, though it is not a WCAG failure in itself.",
+    fix: 'Use roving tabindex: one item at tabindex="0", the rest at tabindex="-1" (or all of them, in a menu opened from a button), and arrow keys move focus.',
   },
   {
     bad: "Escape does not close the menu, or focus is left stranded when it does.",
@@ -258,6 +260,51 @@ const antiPatterns = [
   },
 ]
 
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "An over-applied role" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "decision", label: "1. Menu, disclosure or list" },
+  { id: "anatomy", label: "2. Roles and properties" },
+  { id: "roving-tabindex", label: "3. Roving tabindex" },
+  { id: "full-html-markup", label: "4. The complete HTML" },
+  { id: "keyboard", label: "5. The keyboard model" },
+  { id: "javascript", label: "6. The JavaScript" },
+  { id: "checkable-items", label: "7. Checkable items" },
+  { id: "navigation-disclosure", label: "8. Navigation dropdowns" },
+  { id: "react", label: "9. Menus in React" },
+  { id: "submenus", label: "10. Submenus" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a real menu gives people",
+      items: [
+        "One Tab stop, with arrow keys to move between the items",
+        "Focus on the first item as soon as it opens",
+        "Escape to close it, with focus back on the button",
+        "A button that says it opens a menu, and whether it is open",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Decide before you build",
+      items: [
+        "Are the items commands? Links belong in a disclosure",
+        "Can it hold only menu items, groups and separators?",
+        "Will it open on click and Enter, never on hover alone?",
+        "Will you write every key yourself, or use a tested library?",
+      ],
+    },
+  ],
+}
+
 export default function AccessibleMenuGuidePage() {
   return (
     <>
@@ -268,7 +315,7 @@ export default function AccessibleMenuGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -304,45 +351,41 @@ export default function AccessibleMenuGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Component Pattern Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Menu &amp; Menu Button Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Most dropdowns on the web should not use{" "}
-                <code>role=&quot;menu&quot;</code> at all. This guide covers when
-                the WAI-ARIA Menu pattern actually applies, the menu button
-                built from <code>aria-haspopup</code> and{" "}
-                <code>aria-expanded</code>, the roving-tabindex focus model, and
-                the disclosure pattern your navigation dropdown should use
-                instead — with copy-ready HTML, JavaScript, and React mapped to
-                WCAG 2.2.
-              </p>
-              <PageByline route="/guides/accessible-menu" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-menu"
+            badge="Component Pattern Guide"
+            title={<>Accessible Menu &amp; Menu Button Guide</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            Most dropdowns on the web should not use{" "}
+            <code>role=&quot;menu&quot;</code> at all. This guide covers when
+            the WAI-ARIA Menu pattern actually applies, the menu button
+            built from <code>aria-haspopup</code> and{" "}
+            <code>aria-expanded</code>, the roving-tabindex focus model, and
+            the disclosure pattern your navigation dropdown should use
+            instead — with copy-ready HTML, JavaScript, and React mapped to
+            WCAG 2.2.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
-                The Most Over-Applied Role in ARIA
+                One of the Most Over-Applied Roles in ARIA
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Search for &ldquo;accessible dropdown menu&rdquo; and most of
-                  what you find will tell you to add{" "}
+                  Search for &ldquo;accessible dropdown menu&rdquo; and some of what
+                  you find will still tell you to add{" "}
                   <code>role=&quot;menu&quot;</code> and{" "}
-                  <code>role=&quot;menuitem&quot;</code> to your navigation. That
-                  advice is a decade old, it came from CSS framework
-                  documentation rather than the specification, and following it
-                  makes your navigation measurably worse for screen reader users
-                  than plain, unstyled HTML would have been.
+                  <code>role=&quot;menuitem&quot;</code> to your navigation. Early
+                  Bootstrap 3 documentation put both roles on its dropdown examples;
+                  today&apos;s Bootstrap docs say <code>role=&quot;menu&quot;</code>{" "}
+                  is specific to application-like menus. Following the old advice makes your
+                  navigation harder to use with a screen reader than plain,
+                  unstyled HTML would have been.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The ARIA menu roles model an{" "}
@@ -351,9 +394,9 @@ export default function AccessibleMenuGuidePage() {
                   </strong>
                   : the File, Edit, and View menus at the top of a desktop
                   program, where each item runs a command inside the app you are
-                  already in. They come with a specific contract — the menu is a
-                  single stop in the tab order, arrow keys move between items,
-                  and items are commands, not destinations. A site navigation bar
+                  already in. They come with a specific contract: focus moves into
+                  the menu when it opens, arrow keys move between items, Tab
+                  leaves, and items are commands, not destinations. A site navigation bar
                   breaks every part of that contract. Its items are links to
                   other pages, and &ldquo;link&rdquo; is precisely the
                   information a screen reader user needs to hear.
@@ -398,12 +441,15 @@ export default function AccessibleMenuGuidePage() {
                   </p>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <MenuDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria a Menu Must Satisfy
@@ -480,7 +526,7 @@ export default function AccessibleMenuGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Menu items are at least 24 by 24 CSS pixels, or spaced so their targets do not overlap.</td>
+                      <td className="px-4 py-3">Menu items are at least 24 by 24 CSS pixels, or spaced so that a 24-pixel circle centered on each one touches no other target.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -494,20 +540,18 @@ export default function AccessibleMenuGuidePage() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Decision */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Decision */}
+            <GuideSection id="decision">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <GitBranch className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. First, Decide: Menu, Disclosure, or Plain List?
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                Three different patterns produce a button that reveals a
-                dropdown. Picking the wrong one is the root cause of nearly every
-                broken menu, so make this decision before you write a line of
+                There are three ways to go, and only one of them uses{" "}
+                <code>role=&quot;menu&quot;</code>. Picking the wrong one is how many
+                broken menus start, so make this decision before you write a line of
                 markup.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-6">
@@ -522,7 +566,7 @@ export default function AccessibleMenuGuidePage() {
                         commands
                       </strong>{" "}
                       acting on the current view — Duplicate, Export, Delete, Sort
-                      by name. Single tab stop, arrow-key navigation,{" "}
+                      by name. Arrow keys move inside it, Tab leaves it,{" "}
                       <code>role=&quot;menu&quot;</code>. This is the pattern the
                       rest of this guide builds.
                     </p>
@@ -572,12 +616,10 @@ export default function AccessibleMenuGuidePage() {
                 behave. Choose the one whose promise matches what your component
                 actually is, then keep that promise exactly.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anatomy */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anatomy */}
+            <GuideSection id="anatomy">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Layers className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Anatomy: The Roles, States, and Properties
@@ -622,35 +664,32 @@ export default function AccessibleMenuGuidePage() {
                 <code>aria-haspopup=&quot;true&quot;</code> is treated as
                 identical to <code>aria-haspopup=&quot;menu&quot;</code>, so both
                 are correct, but writing <code>menu</code> explicitly is clearer.
-                And <code>role=&quot;menubar&quot;</code> is not a different
-                widget — it is a menu laid out horizontally as a persistently
-                visible bar of menu buttons, and it swaps the arrow-key axis so
-                Left and Right move between top-level items. For how each role
+                And <code>role=&quot;menubar&quot;</code> is not a separate kind of
+                widget. It is a menu that stays visible, usually as a horizontal bar
+                whose items open submenus, so Left and Right move between the
+                top-level items. For how each role
                 and state is exposed to assistive technology, see the{" "}
                 <Link href="/reference/aria" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   ARIA roles &amp; attributes reference
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Roving tabindex */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Roving tabindex */}
+            <GuideSection id="roving-tabindex">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <MousePointerClick className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. Roving Tabindex: How Focus Moves Inside a Menu
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                A menu is a composite widget, which means the entire menu
-                occupies{" "}
+                A menu is a composite widget, which means it takes up at most{" "}
                 <strong className="text-slate-900 dark:text-white">
                   one stop
                 </strong>{" "}
                 in the page tab sequence and the arrow keys move within it. The
-                technique that delivers this is roving tabindex, and the menu is
-                its canonical example.
+                usual way to deliver this is roving tabindex, the same technique tabs
+                and toolbars use.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
                 <Card>
@@ -660,8 +699,8 @@ export default function AccessibleMenuGuidePage() {
                   <CardContent>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       Real DOM focus moves. Exactly one item has{" "}
-                      <code>tabindex=&#123;0&#125;</code>; the rest have{" "}
-                      <code>tabindex=&#123;-1&#125;</code>. On Down, you flip the
+                      <code>tabindex=&quot;0&quot;</code>; the rest have{" "}
+                      <code>tabindex=&quot;-1&quot;</code>. On Down, you flip the
                       old item to <code>-1</code>, the new item to{" "}
                       <code>0</code>, and call <code>focus()</code> on it.
                     </p>
@@ -689,7 +728,11 @@ export default function AccessibleMenuGuidePage() {
                 <code>document.activeElement</code> always tells you the truth
                 about where the user is. The consequence to remember is that{" "}
                 <code>tabindex=&quot;-1&quot;</code> makes an element focusable
-                by script but skipped by Tab — that is the whole trick.{" "}
+                by script but skipped by Tab, and that is the whole trick. For a menu
+                opened from a button, the APG keeps every item at{" "}
+                <code>-1</code>, because script puts focus in the menu and Tab closes
+                it. Both versions behave the same for the user. A menubar stays on
+                the page, so it does need one item at <code>0</code>.{" "}
                 <Link href="/guides/focus-management" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   The focus management guide
                 </Link>{" "}
@@ -701,12 +744,10 @@ export default function AccessibleMenuGuidePage() {
                 shows how the native <code>&lt;dialog&gt;</code> element does
                 that restoration for you.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Full HTML markup */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Full HTML markup */}
+            <GuideSection id="full-html-markup">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. The Menu Button: Complete Conformant HTML
@@ -715,10 +756,11 @@ export default function AccessibleMenuGuidePage() {
                 Here is a full menu button in its open state, with the first item
                 holding the roving <code>tabindex</code>. Note that the menu is
                 named by the button through <code>aria-labelledby</code>, so a
-                screen reader announces &ldquo;Actions menu&rdquo; rather than an
-                anonymous list.
+                screen reader can announce &ldquo;Actions, menu&rdquo; rather than an
+                unnamed one.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<button
+  type="button"
   id="actions-button"
   aria-haspopup="menu"
   aria-expanded="true"
@@ -738,7 +780,7 @@ export default function AccessibleMenuGuidePage() {
   <li role="menuitem" tabindex="-1">Delete</li>
 </ul>`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4 mb-4">
-                When the menu is closed, set{" "}
+                When the menu is closed, which is how the page should load, set{" "}
                 <code>aria-expanded=&quot;false&quot;</code> on the button and
                 hide the list with the <code>hidden</code> attribute or{" "}
                 <code>display: none</code>. Do not hide it with{" "}
@@ -752,27 +794,23 @@ export default function AccessibleMenuGuidePage() {
                   <code>&lt;button&gt;</code>?
                 </p>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  Both work, and the APG uses both. The reason to prefer a
-                  non-interactive element carrying the role is that{" "}
-                  <code>role=&quot;menuitem&quot;</code> on a{" "}
-                  <code>&lt;button&gt;</code>{" "}replaces the button role anyway, so
-                  you gain nothing but keep the browser&apos;s default button
-                  behaviors to fight. What you must not lose is the keyboard
-                  handling: with a plain <code>&lt;li&gt;</code> you own Enter and
-                  Space activation yourself. If you would rather inherit that for
-                  free, use <code>&lt;button role=&quot;menuitem&quot;&gt;</code>{" "}
-                  and strip its styling. Also note the{" "}
+                  Both work. The APG&apos;s action menu examples put the role on an{" "}
+                  <code>&lt;li&gt;</code>. On a <code>&lt;button&gt;</code>,{" "}
+                  <code>role=&quot;menuitem&quot;</code> replaces the button role, so
+                  both are announced the same way. What differs is the keyboard:
+                  with a plain <code>&lt;li&gt;</code> you handle Enter and Space
+                  yourself, while a <code>&lt;button&gt;</code> still fires a click
+                  for both. If you use buttons, remove the Enter and Space case
+                  from the script in section 6 so the browser does that work. Also note the{" "}
                   <code>&lt;ul&gt;</code> loses its list semantics once it
                   carries <code>role=&quot;menu&quot;</code>, which is expected —
                   a menu is not announced as a list.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Keyboard */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Keyboard */}
+            <GuideSection id="keyboard">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. The Keyboard Model You Must Implement
@@ -780,14 +818,13 @@ export default function AccessibleMenuGuidePage() {
               <p className="text-muted-foreground leading-relaxed mb-6">
                 Choosing <code>role=&quot;menu&quot;</code> is a promise that
                 these keys work. Users of screen readers and keyboard-only users
-                recognise the pattern from operating-system menus and will expect
-                every row of this table.
+                recognise the pattern from operating-system menus and will expect them.
+                Where the APG treats a key as optional, the table says so.
               </p>
-              <div tabIndex={0} role="region" aria-label="Keyboard commands a conformant menu button and menu must support" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              <div tabIndex={0} role="region" aria-label="Keyboard commands for a menu button and its menu" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
-                    Keyboard commands a conformant menu button and menu must
-                    support
+                    Keyboard commands for a menu button and its menu
                   </caption>
                   <thead className="bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white">
                     <tr>
@@ -808,8 +845,8 @@ export default function AccessibleMenuGuidePage() {
                 </table>
               </div>
               <p className="text-muted-foreground leading-relaxed mt-6">
-                The two rows people skip are Escape and Tab, and they are the two
-                that keep you clear of{" "}
+                Escape and Tab are easy to skip, and they are the two rows that keep
+                you clear of{" "}
                 <Link href="/wcag/2-1-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.1.2 No Keyboard Trap
                 </Link>
@@ -821,25 +858,23 @@ export default function AccessibleMenuGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* JavaScript */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* JavaScript */}
+            <GuideSection id="javascript">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. The JavaScript: Open, Move, Activate, Close
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                The whole implementation comes down to four functions. Keep one
+                The whole implementation comes down to four jobs. Keep one
                 source of truth for the open state so{" "}
                 <code>aria-expanded</code>, the <code>hidden</code> attribute,
                 and focus can never disagree.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`const button = document.querySelector("#actions-button")
 const menu = document.querySelector("#actions-menu")
-const items = Array.from(menu.querySelectorAll('[role="menuitem"]'))
+const items = Array.from(menu.querySelectorAll('[role^="menuitem"]'))
 
 function openMenu(focusLast = false) {
   menu.hidden = false
@@ -867,12 +902,20 @@ button.addEventListener("click", () => {
   isOpen ? closeMenu() : openMenu()
 })
 
+// Alt, Ctrl and Command combinations belong to the browser.
+const isShortcut = (event) => event.ctrlKey || event.altKey || event.metaKey
+
 button.addEventListener("keydown", (event) => {
+  if (isShortcut(event)) return
   if (event.key === "ArrowDown") { event.preventDefault(); openMenu() }
   if (event.key === "ArrowUp") { event.preventDefault(); openMenu(true) }
 })
 
 menu.addEventListener("keydown", (event) => {
+  // Let Tab do its normal thing, but do not restore focus to the button.
+  // Checked first, because Safari users may be pressing Option+Tab.
+  if (event.key === "Tab") return closeMenu(false)
+  if (isShortcut(event)) return
   const current = items.indexOf(document.activeElement)
 
   switch (event.key) {
@@ -895,22 +938,26 @@ menu.addEventListener("keydown", (event) => {
     case "Escape":
       closeMenu()
       break
-    case "Tab":
-      // Let Tab do its normal thing, but do not restore focus to the button.
-      closeMenu(false)
-      break
     case "Enter":
     case " ":
       event.preventDefault()
-      document.activeElement.click()
-      closeMenu()
+      // event.repeat: the Enter that opened the menu may still be held down.
+      if (!event.repeat) document.activeElement.click()
       break
   }
 })
 
+// One place runs the command, whether the click came from a key or a pointer.
+menu.addEventListener("click", (event) => {
+  const item = event.target.closest('[role^="menuitem"]')
+  if (!item) return
+  // ...run the command for this item...
+  closeMenu()
+})
+
 // Clicking outside closes the menu without stealing focus back.
 document.addEventListener("pointerdown", (event) => {
-  if (!menu.contains(event.target) && event.target !== button) {
+  if (!menu.contains(event.target) && !button.contains(event.target)) {
     closeMenu(false)
   }
 })`}</code></pre>
@@ -925,12 +972,10 @@ document.addEventListener("pointerdown", (event) => {
                 <code>focus()</code>, so the menu always exposes exactly one tab
                 stop no matter where the user left it.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checkable items */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checkable items */}
+            <GuideSection id="checkable-items">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. Checkable Items: Toggles and One-of-Many Choices
@@ -953,8 +998,8 @@ document.addEventListener("pointerdown", (event) => {
   <li role="separator"></li>
 
   <!-- One-of-many: the group needs its own accessible name. -->
-  <li role="group" aria-label="Sort by">
-    <ul role="none">
+  <li role="none">
+    <ul role="group" aria-label="Sort by">
       <li role="menuitemradio" aria-checked="true" tabindex="-1">Date</li>
       <li role="menuitemradio" aria-checked="false" tabindex="-1">Name</li>
       <li role="menuitemradio" aria-checked="false" tabindex="-1">Size</li>
@@ -963,22 +1008,21 @@ document.addEventListener("pointerdown", (event) => {
 </ul>`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 Activating a <code>menuitemcheckbox</code> flips its{" "}
-                <code>aria-checked</code> and, by convention, leaves the menu
-                open so the user can set several options at once. Activating a{" "}
-                <code>menuitemradio</code> sets it to <code>true</code>, sets its
-                siblings to <code>false</code>, and usually closes the menu since
-                the choice is complete. Never convey the checked state with a tick
+                <code>aria-checked</code>. Activating a{" "}
+                <code>menuitemradio</code> sets it to <code>true</code> and its
+                siblings to <code>false</code>. In the APG, Enter then closes the
+                menu, while Space can leave it open so the user can set several
+                options at once. Never convey the checked state with a tick
                 icon alone — the icon is invisible to a screen reader, and{" "}
                 <code>aria-checked</code> is what actually gets announced. The{" "}
-                <code>role=&quot;none&quot;</code> on the inner list removes its
-                list semantics so it does not interrupt the menu structure.
+                <code>role=&quot;none&quot;</code> on the wrapping{" "}
+                <code>&lt;li&gt;</code> removes its list item semantics, so the group
+                sits directly inside the menu.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Navigation disclosure */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Navigation disclosure */}
+            <GuideSection id="navigation-disclosure">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Navigation className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 8. The Right Way to Build a Navigation Dropdown
@@ -993,7 +1037,7 @@ document.addEventListener("pointerdown", (event) => {
   <ul>
     <li><a href="/pricing">Pricing</a></li>
     <li>
-      <button aria-expanded="false" aria-controls="resources-submenu">
+      <button type="button" aria-expanded="false" aria-controls="resources-submenu">
         Resources
       </button>
       <ul id="resources-submenu" hidden>
@@ -1010,11 +1054,11 @@ document.addEventListener("pointerdown", (event) => {
                 link and still appears in the screen reader&apos;s links list. The
                 surrounding <code>&lt;ul&gt;</code> still reports its item count.
                 Tab moves through the revealed links in the obvious way, with no
-                roving tabindex to maintain. There is no focus to move on open and
-                none to restore on close. The entire JavaScript requirement is
-                toggling <code>aria-expanded</code> and the{" "}
-                <code>hidden</code> attribute, plus closing on Escape as a
-                courtesy.
+                roving tabindex to maintain. There is no focus to move on open.
+                The entire JavaScript requirement is toggling{" "}
+                <code>aria-expanded</code> and the <code>hidden</code> attribute,
+                plus closing on Escape as a courtesy, with focus back on the button
+                if it was inside.
               </p>
               <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-5 my-6">
                 <p className="text-sm font-semibold text-slate-900 dark:text-white mb-2">
@@ -1036,12 +1080,10 @@ document.addEventListener("pointerdown", (event) => {
                 — one button, one <code>aria-expanded</code>, one hidden region.
                 Navigation is simply its most common application.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* React */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 9. Menus in React
@@ -1058,7 +1100,7 @@ document.addEventListener("pointerdown", (event) => {
   const [activeIndex, setActiveIndex] = useState(0)
   const buttonRef = useRef(null)
   const itemRefs = useRef([])
-  const menuId = useId()
+  const id = useId()
 
   // Move real DOM focus whenever the active item changes.
   useEffect(() => {
@@ -1070,47 +1112,66 @@ document.addEventListener("pointerdown", (event) => {
     if (returnFocus) buttonRef.current?.focus()
   }
 
+  function choose(item) {
+    item.onSelect()
+    close()
+  }
+
   function onMenuKeyDown(event) {
-    if (event.key === "ArrowDown") {
-      event.preventDefault()
-      setActiveIndex((i) => (i + 1) % items.length)
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault()
-      setActiveIndex((i) => (i - 1 + items.length) % items.length)
-    } else if (event.key === "Escape") {
-      close()
-    } else if (event.key === "Tab") {
-      close({ returnFocus: false })
+    // Tab first: Safari users may be pressing Option+Tab. Let it move on.
+    if (event.key === "Tab") return close({ returnFocus: false })
+    if (event.ctrlKey || event.altKey || event.metaKey) return
+    const last = items.length - 1
+    switch (event.key) {
+      case "ArrowDown": setActiveIndex((i) => (i === last ? 0 : i + 1)); break
+      case "ArrowUp": setActiveIndex((i) => (i === 0 ? last : i - 1)); break
+      case "Home": setActiveIndex(0); break
+      case "End": setActiveIndex(last); break
+      case "Escape": close(); break
+      case "Enter":
+      case " ":
+        // An <li> has no click of its own, so both keys are yours to handle.
+        if (!event.repeat) choose(items[activeIndex])
+        break
+      default: return
     }
+    event.preventDefault()
   }
 
   return (
     <>
       <button
+        type="button"
         ref={buttonRef}
+        id={\`\${id}-button\`}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-controls={menuId}
+        aria-controls={\`\${id}-menu\`}
         onClick={() => { setActiveIndex(0); setOpen((o) => !o) }}
       >
         Actions
       </button>
 
-      {open && (
-        <ul id={menuId} role="menu" onKeyDown={onMenuKeyDown}>
-          {items.map((item, i) => (
-            <li
-              key={item.id}
-              role="menuitem"
-              ref={(el) => { itemRefs.current[i] = el }}
-              tabIndex={i === activeIndex ? 0 : -1}
-              onClick={() => { item.onSelect(); close() }}
-            >
-              {item.label}
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Hidden, not unmounted: Tab and Shift+Tab carry on from the item that had focus. */}
+      <ul
+        id={\`\${id}-menu\`}
+        role="menu"
+        aria-labelledby={\`\${id}-button\`}
+        hidden={!open}
+        onKeyDown={onMenuKeyDown}
+      >
+        {items.map((item, i) => (
+          <li
+            key={item.id}
+            role="menuitem"
+            ref={(el) => { itemRefs.current[i] = el }}
+            tabIndex={i === activeIndex ? 0 : -1}
+            onClick={() => choose(item)}
+          >
+            {item.label}
+          </li>
+        ))}
+      </ul>
     </>
   )
 }`}</code></pre>
@@ -1127,9 +1188,8 @@ document.addEventListener("pointerdown", (event) => {
                 >
                   Radix DropdownMenu
                 </a>
-                , React Aria&apos;s <code>useMenu</code>, and Headless UI&apos;s{" "}
-                <code>Menu</code> all implement the full pattern and keep pace
-                with ARIA guidance. See the{" "}
+                , React Aria&apos;s <code>Menu</code>, and Headless UI&apos;s{" "}
+                <code>Menu</code> all implement the core pattern. See the{" "}
                 <Link href="/guides/react-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   React accessibility guide
                 </Link>{" "}
@@ -1141,28 +1201,27 @@ document.addEventListener("pointerdown", (event) => {
                 <Link href="/guides/angular-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   Angular
                 </Link>{" "}
-                guides for their equivalents — Angular&apos;s{" "}
-                <code>FocusKeyManager</code> in particular exists to implement
-                exactly this roving-tabindex behavior.
+                guides for their equivalents. In Angular, the CDK&apos;s{" "}
+                <code>FocusKeyManager</code> moves focus between items with the arrow
+                keys, and its <code>CdkMenu</code> directives implement the whole
+                menu pattern.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Submenus */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Submenus */}
+            <GuideSection id="submenus">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 10. Submenus, and Why to Think Twice
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 A submenu is a menu item that opens another menu. The markup is
-                predictable — the parent item takes{" "}
+                predictable: the parent item takes{" "}
                 <code>aria-haspopup=&quot;menu&quot;</code> and{" "}
-                <code>aria-expanded</code>, exactly like the trigger button, and
-                owns a nested <code>role=&quot;menu&quot;</code>. Right Arrow
-                opens the submenu and focuses its first item; Left Arrow closes it
-                and returns focus to the parent item; Escape closes the whole
-                chain.
+                <code>aria-expanded</code>, exactly like the trigger button, and the
+                nested <code>role=&quot;menu&quot;</code> comes right after it, inside
+                the parent menu. Right Arrow opens the submenu and focuses its first
+                item; Left Arrow and Escape close it and return focus to the parent
+                item.
               </p>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 The reason to hesitate is not the ARIA — it is everything around
@@ -1170,12 +1229,12 @@ document.addEventListener("pointerdown", (event) => {
                 pointer can travel diagonally without the menu snapping shut,
                 which is difficult to tune and hostile to users with motor
                 impairments. On touch screens there is no hover at all, so the
-                interaction has to be redesigned. And nested menus quickly exceed
-                the viewport, colliding with{" "}
-                <Link href="/wcag/2-5-8" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                  2.5.8 Target Size
-                </Link>{" "}
-                and reflow requirements on small screens.
+                interaction has to be redesigned. And nested menus quickly run out of room on a
+                small screen or at high zoom, where they can fail{" "}
+                <Link href="/wcag/1-4-10" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                  1.4.10 Reflow
+                </Link>
+                .
               </p>
               <p className="text-muted-foreground leading-relaxed">
                 Before adding a level, ask whether a flat menu with{" "}
@@ -1186,21 +1245,20 @@ document.addEventListener("pointerdown", (event) => {
                 — this is the part of the pattern that is genuinely hard to get
                 right by hand.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How to Test an Accessible Menu
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                Automated tools catch a missing <code>aria-expanded</code> or an{" "}
-                <code>aria-controls</code> that points at nothing. Everything that
-                actually matters about a menu — where focus goes, whether you can
-                escape — needs six minutes of manual testing.
+                Automated tools catch a heading or a form field inside a menu, or an
+                open button whose <code>aria-controls</code> points at nothing. They
+                do not notice a missing <code>aria-expanded</code>, and they cannot
+                tell where focus goes or whether you can get out. That takes a few
+                minutes by hand.
               </p>
               <ol className="space-y-4 text-muted-foreground leading-relaxed list-decimal pl-6">
                 <li>
@@ -1257,12 +1315,10 @@ document.addEventListener("pointerdown", (event) => {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Menu Mistakes &amp; How to Fix Them
               </h2>
@@ -1292,12 +1348,10 @@ document.addEventListener("pointerdown", (event) => {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Accessible Menu Checklist
@@ -1360,24 +1414,21 @@ document.addEventListener("pointerdown", (event) => {
                 </Link>{" "}
                 to see the menu in the context of every other requirement.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Menus on a Live Page
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Scan any page with our free axe-core-powered auditor to catch a
-                  missing <code>aria-expanded</code>, a broken{" "}
-                  <code>aria-controls</code> target, or a{" "}
+                  broken <code>aria-controls</code> target or a{" "}
                   <code>role=&quot;menu&quot;</code> full of content that does not
-                  belong in one — then run the seven-step keyboard pass above.
+                  belong in one, then run the seven-step manual pass above.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1391,16 +1442,14 @@ document.addEventListener("pointerdown", (event) => {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1415,21 +1464,18 @@ document.addEventListener("pointerdown", (event) => {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="accessible menu menu button dropdown role menu menuitem menubar aria-haspopup aria-expanded roving tabindex menuitemcheckbox menuitemradio navigation disclosure keyboard accessibility focus management escape key react menu screen reader wcag 4.1.2 2.1.1 2.1.2 aria pattern tabs accordion combobox"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/accessible-menu"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="accessible menu menu button dropdown role menu menuitem menubar aria-haspopup aria-expanded roving tabindex menuitemcheckbox menuitemradio navigation disclosure keyboard accessibility focus management escape key react menu screen reader wcag 4.1.2 2.1.1 2.1.2 aria pattern tabs accordion combobox"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/accessible-menu"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

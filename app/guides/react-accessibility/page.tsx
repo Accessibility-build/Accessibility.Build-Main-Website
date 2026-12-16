@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -22,10 +21,11 @@ import {
   Bug,
   Component,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "React Accessibility Guide"
 const pageDescription =
@@ -116,7 +116,7 @@ const faqs = [
   {
     question: "Do I need ARIA if I use a component library?",
     answer:
-      "It depends on the library. Headless libraries built for accessibility — React Aria, Radix UI, Headless UI, Reach UI — implement the ARIA Authoring Practices patterns, keyboard interaction, and focus management for you, so you mostly supply labels and content. Purely visual libraries may render inaccessible markup that you still have to fix. Either way, never assume: test the real rendered output with a keyboard and a screen reader, because even good libraries can be misconfigured (an unlabeled icon button, a dialog without an accessible name).",
+      "It depends on the library. Headless libraries built for accessibility (React Aria, Radix UI and Headless UI) implement the ARIA Authoring Practices patterns, keyboard interaction, and focus management for you, so you mostly supply labels and content. Purely visual libraries may render inaccessible markup that you still have to fix. Either way, never assume: test the real rendered output with a keyboard and a screen reader, because even good libraries can be misconfigured (an unlabeled icon button, a dialog without an accessible name).",
   },
   {
     question: "How do I test a React app for accessibility?",
@@ -158,6 +158,46 @@ const antiPatterns = [
   },
 ]
 
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What you will be able to do",
+      items: [
+        "Move focus when the route changes",
+        "Open and close modals without losing focus",
+        <>Tie labels and errors together with <code>useId</code></>,
+        "Announce results, toasts and errors",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Try the patterns live",
+      items: [
+        <Link key="dialog" href="/guides/accessible-dialog#try-it">Modal dialog demo</Link>,
+        <Link key="combobox" href="/guides/accessible-combobox#try-it">Combobox demo</Link>,
+        <Link key="validation" href="/guides/accessible-form-validation#try-it">Form error demo</Link>,
+        <Link key="focus" href="/guides/focus-management#try-it">Focus management demo</Link>,
+      ],
+    },
+  ],
+}
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why-react-is-different", label: "Why React is different" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "semantic-jsx", label: "1. Semantic JSX" },
+  { id: "focus-on-route-change", label: "2. Focus on route change" },
+  { id: "accessible-modals-focus-trap", label: "3. Modals and focus" },
+  { id: "live-regions", label: "4. Live regions" },
+  { id: "accessible-forms-with-useid", label: "5. Forms with useId" },
+  { id: "aria-in-jsx-keyboard", label: "6. ARIA in JSX" },
+  { id: "testing-tooling", label: "7. Testing and tooling" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
 export default function ReactAccessibilityGuidePage() {
   return (
     <>
@@ -168,7 +208,7 @@ export default function ReactAccessibilityGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -204,34 +244,28 @@ export default function ReactAccessibilityGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                React Accessibility: The Complete WCAG 2.2 Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                React is accessible when you build it that way. This guide covers
-                the patterns that actually trip React apps up — semantic JSX,
-                focus on route changes, accessible modals, ARIA in JSX, live
-                announcements, and forms with <code>useId</code> — with
-                copy-ready components and a testing workflow that keeps them
-                accessible.
-              </p>
-              <PageByline route="/guides/react-accessibility" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/react-accessibility"
+            badge="Implementation Guide"
+            title="React Accessibility: The Complete WCAG 2.2 Guide"
+            checklistId="checklist"
+            glance={glance}
+          >
+            React is accessible when you build it that way. This guide covers
+            the patterns that actually trip React apps up — semantic JSX,
+            focus on route changes, accessible modals, ARIA in JSX, live
+            announcements, and forms with <code>useId</code> — with
+            copy-ready components and a testing workflow that keeps them
+            accessible.
+          </GuideHero>
 
-          {/* Why React is different */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* Why React is different */}
+            <GuideSection id="why-react-is-different">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why React Accessibility Is Different
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   React does not make a page inaccessible on its own — it renders
                   whatever elements you write. If you reach for a real{" "}
@@ -287,12 +321,10 @@ export default function ReactAccessibilityGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria React Apps Break Most
@@ -409,12 +441,10 @@ export default function ReactAccessibilityGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Semantic JSX */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Semantic JSX */}
+            <GuideSection id="semantic-jsx">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Component className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Write Semantic JSX First
@@ -450,12 +480,10 @@ export default function ReactAccessibilityGuidePage() {
                 the difference matters to assistive tech even when they look
                 identical.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Focus on route change */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Focus on route change */}
+            <GuideSection id="focus-on-route-change">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Route className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Manage Focus on Route Changes
@@ -501,12 +529,10 @@ export function PageHeading({ children }) {
                 </Link>{" "}
                 to <code>#main</code> as well.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. Accessible modals / focus trap */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. Accessible modals / focus trap */}
+            <GuideSection id="accessible-modals-focus-trap">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Focus className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. Accessible Modals &amp; Focus Trapping
@@ -557,12 +583,10 @@ export function ConfirmDialog({ open, onClose, children }) {
                 </Link>{" "}
                 for the full interaction spec.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Live regions */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Live regions */}
+            <GuideSection id="live-regions">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Ear className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. Announce Dynamic Content with Live Regions
@@ -603,12 +627,10 @@ export function ConfirmDialog({ open, onClose, children }) {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Accessible forms with useId */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Accessible forms with useId */}
+            <GuideSection id="accessible-forms-with-useid">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <AlertCircle className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Accessible Forms with useId
@@ -659,12 +681,10 @@ export function TextField({ label, error, ...props }) {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. ARIA in JSX + keyboard */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. ARIA in JSX + keyboard */}
+            <GuideSection id="aria-in-jsx-keyboard">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Wand2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. ARIA in JSX &amp; Custom Widgets
@@ -715,12 +735,10 @@ export function TextField({ label, error, ...props }) {
                 </Link>{" "}
                 lists the exact roles and states for each pattern.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Keyboard & SR cards */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Keyboard & SR cards */}
+            <GuideSection>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card>
                   <CardHeader className="flex flex-row items-start gap-3 pb-3">
@@ -771,12 +789,10 @@ export function TextField({ label, error, ...props }) {
                   </CardContent>
                 </Card>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. Testing & tooling */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. Testing & tooling */}
+            <GuideSection id="testing-tooling">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Bug className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. Testing &amp; Tooling
@@ -824,12 +840,10 @@ test("home page is accessible", async ({ page }) => {
                 </Link>{" "}
                 to see where each fits.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common React Mistakes &amp; How to Fix Them
               </h2>
@@ -859,12 +873,10 @@ test("home page is accessible", async ({ page }) => {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 React Accessibility Checklist
@@ -916,23 +928,21 @@ test("home page is accessible", async ({ page }) => {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Audit Your React App in Seconds
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Run any deployed React or Next.js page through our free
                   axe-core-powered auditor to catch missing names, unlabeled
                   controls, and contrast failures — then work through the manual
                   checks above.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -944,16 +954,14 @@ test("home page is accessible", async ({ page }) => {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -968,20 +976,17 @@ test("home page is accessible", async ({ page }) => {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/react-accessibility"
-                content="react accessibility jsx aria focus management route change modal live region useId accessible forms keyboard screen reader wcag 4.1.2 2.4.3 eslint-plugin-jsx-a11y jest-axe"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/react-accessibility"
+              content="react accessibility jsx aria focus management route change modal live region useId accessible forms keyboard screen reader wcag 4.1.2 2.4.3 eslint-plugin-jsx-a11y jest-axe"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

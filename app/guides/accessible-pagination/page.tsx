@@ -5,12 +5,13 @@ import {
   FAQStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ShieldCheck, ListChecks } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { PaginationDemo } from "@/components/guides/demos/pagination-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Pagination: A Complete Guide"
 const pageDescription =
@@ -94,7 +95,7 @@ const faqs = [
   {
     question: "How should disabled Previous and Next controls behave?",
     answer:
-      "On the first page Previous has nowhere to go, and on the last page Next does not either, so those controls need an unavailable state. You cannot truly disable an anchor element, so the accessible options are to render Previous and Next as buttons and use the native disabled attribute, which removes them from the tab order and announces them as unavailable, or to keep them perceivable with aria-disabled=\"true\" and then prevent the action in your own handler, because aria-disabled communicates the state but does not stop activation on its own. Whichever you choose, keep the control in a stable position so the row does not jump between pages; rendering Previous and Next as buttons that disable at the ends is the simplest reliable choice.",
+      "On the first page Previous has nowhere to go, and on the last page Next does not either, so those controls need an unavailable state. You cannot disable an anchor element, so where each page has its own URL, leave the link out at the ends, or keep the <a> without its href and give it role=\"link\" and aria-disabled=\"true\". For buttons, the native disabled attribute removes them from the tab order and announces them as unavailable, which is fine when the button is already unavailable as the page loads. In a pager that updates in place it causes a problem: pressing Next to reach the last page disables the button you are on, and focus is lost. There, use aria-disabled=\"true\" and make your click handler ignore the press, because aria-disabled communicates the state but does not stop activation on its own. Whichever you choose, keep the control in a stable position so the row does not jump between pages.",
   },
   {
     question: "Is the ellipsis in \"1 2 3 ... 10\" an accessibility problem?",
@@ -104,7 +105,7 @@ const faqs = [
   {
     question: "How do I announce a page change in a single-page app?",
     answer:
-      "In a single-page app the results can change while the browser performs no full page load, so a screen reader has nothing to announce and the user may not realize the page turned. Fix this by announcing the change yourself through an always-present polite live region that updates to read \"Page 3 of 10\", or by moving focus to the results heading, or by updating the document title. Choose one of these; doing two at once tends to double-announce. It also helps everyone to expose a short status such as \"Showing 21 to 40 of 200\" so users know where they are within the whole set, not just which page number is active.",
+      "In a single-page app the results can change while the browser performs no full page load, so a screen reader has nothing to announce and the user may not realize the page turned. Fix this by announcing the change yourself through an always-present polite live region that updates to read \"Page 3 of 10\", or by moving focus to the results heading. Choose one of these; doing two at once tends to double-announce. Updating the document title as well is good practice, but do not count on it being read out, because a title that changes without a page load is not reliably announced. It also helps everyone to show a short status such as \"Showing 21 to 40 of 200\", so users know where they are within the whole set, not just which page number is active; if you use a live region, make that line the live region rather than adding a second one.",
   },
   {
     question: "Is pagination better than infinite scroll for accessibility?",
@@ -126,17 +127,17 @@ const antiPatterns = [
   },
   {
     bad: "The pagination has no landmark or accessible name.",
-    why: "There is no navigation region to find, so a screen reader user cannot jump to the pager or tell it apart from other navigation (weakens 1.3.1 and 4.1.2).",
+    why: "There is no navigation region to find, so a screen reader user cannot jump to the pager or tell it apart from other navigation (weakens 1.3.1).",
     fix: "Wrap the controls in <nav aria-label=\"Pagination\">, giving the landmark a distinct name without the word navigation in it.",
   },
   {
     bad: "Page controls are labelled with only the bare number, like \"3\".",
-    why: "A screen reader announces \"3, link\" with no indication that it changes the page, so the purpose is unclear out of context (fails 2.4.4).",
+    why: "A screen reader announces \"3, link\" with no indication that it changes the page, so the purpose is unclear out of context. That can fail 2.4.4 when nothing around the link supplies the context, and it fails the stricter 2.4.9 (AAA).",
     fix: "Give each control a name that states the action, such as \"Go to page 3\", via aria-label or visually hidden text.",
   },
   {
     bad: "Previous and Next are icon-only with no accessible name.",
-    why: "The control announces as just \"button\" or \"link\", so its purpose is lost to anyone who cannot see the arrow (fails 2.4.4 and 4.1.2).",
+    why: "The control announces as just \"button\" or \"link\", so its purpose is lost to anyone who cannot see the arrow (fails 4.1.2, and 2.4.4 if it is a link).",
     fix: "Give the icon control the accessible name \"Previous page\" or \"Next page\", and hide the decorative glyph with aria-hidden.",
   },
   {
@@ -146,15 +147,58 @@ const antiPatterns = [
   },
   {
     bad: "In a single-page app the results swap with no announcement.",
-    why: "Without a full page load a screen reader user is not told the content changed, so they do not know the page turned (fails 4.1.3).",
-    fix: "Announce \"Page 3 of 10\" through a polite live region, or move focus to the results heading, or update the document title.",
+    why: "Without a full page load a screen reader user is not told the content changed, so they do not know the page turned. If a line such as \"Showing 21 to 40 of 200\" updates on screen and is not exposed as a status message, that fails 4.1.3.",
+    fix: "Announce \"Page 3 of 10\" through a polite live region, or move focus to the results heading.",
   },
   {
     bad: "Tiny number and arrow targets sit a few pixels apart.",
-    why: "Controls smaller than 24 by 24 CSS pixels are hard to hit for people with motor differences and on touch screens, and crowded targets get mis-tapped (fails 2.5.8).",
+    why: "Controls smaller than 24 by 24 CSS pixels are hard to hit for people with motor differences and on touch screens, and crowded targets get mis-tapped (fails 2.5.8 when they are also too close together for its spacing exception).",
     fix: "Give each control at least a 24 by 24 pixel target, 44 is better, with enough spacing that adjacent pages are not mistaken for one another.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "the-core-idea", label: "Navigation, not a widget" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "minimum-viable-pagination", label: "1. The minimum accessible pager" },
+  { id: "descriptive-names", label: "2. Naming every control" },
+  { id: "aria-current", label: "3. Marking the current page" },
+  { id: "links-or-buttons", label: "4. Links, buttons and disabled" },
+  { id: "truncation-ellipsis", label: "5. Long ranges and the ellipsis" },
+  { id: "spa-announcements", label: "6. Announcing the change" },
+  { id: "load-more-infinite-scroll", label: "7. Load More and infinite scroll" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a well-built pager gives people",
+      items: [
+        "A named landmark they can jump to",
+        <>Controls that say what they do: &ldquo;Go to page 3&rdquo;</>,
+        "The current page, announced as well as shown",
+        "A spoken update when results change in place",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Links or buttons: does each page have its own address?",
+        "Handling Previous and Next at each end of the range",
+        "Keeping every page reachable around the ellipsis",
+        "Announcing each change once, not twice",
+        "Targets of at least 24 by 24 pixels",
+      ],
+    },
+  ],
+}
 
 export default function AccessiblePaginationGuidePage() {
   return (
@@ -166,7 +210,7 @@ export default function AccessiblePaginationGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -205,37 +249,32 @@ export default function AccessiblePaginationGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Pagination
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Pagination is one of the most common ways to break a long list of
-                results across pages, and almost every version gets the visual part
-                right while missing the parts a screen reader and a keyboard depend
-                on. This guide covers the semantic markup, giving each control a name
-                that says what it does instead of a bare number, marking the current
-                page with <code>aria-current</code>, choosing links or buttons on
-                purpose, handling the Previous and Next disabled states, and
-                announcing the change in single-page apps. Copy-ready HTML mapped to
-                WCAG 2.2.
-              </p>
-              <PageByline route="/guides/accessible-pagination" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-pagination"
+            badge="Implementation Guide"
+            title="Accessible Pagination"
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            Pagination is one of the most common ways to break a long list of
+            results across pages, and almost every version gets the visual part
+            right while missing the parts a screen reader and a keyboard depend
+            on. This guide covers the semantic markup, giving each control a name
+            that says what it does instead of a bare number, marking the current
+            page with <code>aria-current</code>, choosing links or buttons on
+            purpose, handling the Previous and Next disabled states, and
+            announcing the change in single-page apps. Copy-ready HTML mapped to
+            WCAG 2.2.
+          </GuideHero>
 
-          {/* The core idea */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* The core idea */}
+            <GuideSection id="the-core-idea">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Pagination Is Navigation, Not a Widget
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   It is easy to think of a pager as a small interactive component,
                   something like a slider or a menu that needs a special set of ARIA
@@ -291,12 +330,15 @@ export default function AccessiblePaginationGuidePage() {
                   and inaccessible versions.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <PaginationDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How Pagination Maps to WCAG 2.2
@@ -308,8 +350,9 @@ export default function AccessiblePaginationGuidePage() {
                 <Link href="/wcag/2-4-4" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.4.4 Link Purpose
                 </Link>
-                , is the one pagination most characteristically fails, because a
-                control labelled with only a number does not say where it goes. The
+                , is the one pagination most characteristically puts at risk,
+                because a control labelled with only a number does not say where it
+                goes. The
                 rest of the table covers the structure, the keyboard, the current
                 state, and, for single-page apps, the announcement.
               </p>
@@ -358,7 +401,7 @@ export default function AccessiblePaginationGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">The navigation landmark carries an accessible name, each control has a real role as a link or button, and the current page is conveyed as a state with aria-current.</td>
+                      <td className="px-4 py-3">Each control has a real role as a link or button and an accessible name, and the current page is conveyed as a state with aria-current.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -394,7 +437,7 @@ export default function AccessiblePaginationGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Page numbers and arrows are notoriously small; each control needs at least a 24 by 24 pixel target so it can be hit reliably.</td>
+                      <td className="px-4 py-3">Page numbers and arrows are notoriously small; each control needs a target of at least 24 by 24 CSS pixels, or enough clear space around a smaller one, so it can be hit reliably.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -403,7 +446,7 @@ export default function AccessiblePaginationGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">In a single-page app the page change and the &ldquo;showing X to Y of Z&rdquo; status must be announced through a live region without moving focus.</td>
+                      <td className="px-4 py-3">When results change in place and a status such as &ldquo;Showing 21 to 40 of 200&rdquo; updates, that message must be exposed with a role such as status, so it is announced without moving focus.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -419,16 +462,14 @@ export default function AccessiblePaginationGuidePage() {
                 </Link>{" "}
                 are one click away.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Minimum viable pagination */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Minimum viable pagination */}
+            <GuideSection id="minimum-viable-pagination">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 1. The Minimum Viable Accessible Pager
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Start with the server-rendered case, where each page has its own
                   URL, because it needs no JavaScript and shows the whole structure
@@ -443,20 +484,18 @@ export default function AccessiblePaginationGuidePage() {
                   <pre className="p-4 text-sm text-slate-100"><code>{`<nav aria-label="Pagination">
   <ul>
     <li>
-      <a href="?page=1" aria-label="Go to previous page" rel="prev">
+      <a href="?page=1" rel="prev">
         <span aria-hidden="true">&lsaquo;</span>
         <span class="sr-only">Previous page</span>
       </a>
     </li>
     <li><a href="?page=1" aria-label="Go to page 1">1</a></li>
     <li>
-      <a href="?page=2" aria-current="page" aria-label="Page 2, current page">
-        2
-      </a>
+      <a href="?page=2" aria-current="page" aria-label="Page 2">2</a>
     </li>
     <li><a href="?page=3" aria-label="Go to page 3">3</a></li>
     <li>
-      <a href="?page=3" aria-label="Go to next page" rel="next">
+      <a href="?page=3" rel="next">
         <span class="sr-only">Next page</span>
         <span aria-hidden="true">&rsaquo;</span>
       </a>
@@ -489,22 +528,21 @@ export default function AccessiblePaginationGuidePage() {
                   That is a complete, accessible pager before a single line of script.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Descriptive names */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Descriptive names */}
+            <GuideSection id="descriptive-names">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 2. &ldquo;3&rdquo; Is Not a Label: Naming Every Control
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The signature pagination bug is the bare number. A control whose only
                   text is <code>3</code>{" "}is announced as &ldquo;3, link&rdquo; or
                   &ldquo;3, button,&rdquo; which tells a screen reader user nothing
                   about what it does. Out of the visual context of a row of page
-                  numbers, a lone digit has no meaning, and that is exactly the case{" "}
+                  numbers, in a list of links for example, a lone digit has little
+                  meaning, and that is the problem{" "}
                   <Link href="/wcag/2-4-4" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.4.4 Link Purpose
                   </Link>{" "}
@@ -527,7 +565,7 @@ export default function AccessiblePaginationGuidePage() {
                   One caution: an <code>aria-label</code>{" "}completely overrides the
                   visible text for the accessible name, so make sure the label still
                   contains the visible word or number. Because a sighted speech-input
-                  user says what they see, an accessible name that starts with the
+                  user says what they see, an accessible name that contains the
                   visible text keeps them able to say &ldquo;click 3&rdquo; and hit the
                   control, which is the point of{" "}
                   <Link href="/wcag/2-5-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -578,20 +616,18 @@ export default function AccessiblePaginationGuidePage() {
                   a name that says where it goes.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. aria-current */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. aria-current */}
+            <GuideSection id="aria-current">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 3. Marking the Current Page with aria-current
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A pager without a current-page marker leaves a screen reader user
-                  unable to tell which page they are on, and it is the single most
-                  common thing missing after descriptive names.{" "}
+                  unable to tell which page they are on, and nothing on screen shows
+                  that it is missing.{" "}
                   <code>aria-current</code>{" "}is the state that fixes it: it marks the one
                   control in the set that represents the user&rsquo;s current position.
                   In a pager it belongs on exactly one control, the number of the page
@@ -628,11 +664,21 @@ export default function AccessiblePaginationGuidePage() {
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`<!-- As a link -->
-<li><a href="?page=2" aria-current="page" aria-label="Page 2, current page">2</a></li>
+<li><a href="?page=2" aria-current="page" aria-label="Page 2">2</a></li>
 
 <!-- As plain text (also correct) -->
-<li><span aria-current="page" aria-label="Page 2, current page">2</span></li>`}</code></pre>
+<li>
+  <span aria-current="page"><span class="sr-only">Page </span>2</span>
+</li>`}</code></pre>
                 </div>
+                <p className="text-muted-foreground leading-relaxed mb-4">
+                  Two details in that markup are easy to get wrong. Leave the words
+                  &ldquo;current page&rdquo; out of the name, because{" "}
+                  <code>aria-current</code> already adds them and the user would hear
+                  them twice. And use hidden text, not <code>aria-label</code>, on the
+                  plain <code>&lt;span&gt;</code>: ARIA does not allow a name on an
+                  element with no role of its own, and some screen readers ignore it.
+                </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Do not let a background color be the only signal that a page is
                   current, which would fail{" "}
@@ -654,16 +700,14 @@ export default function AccessiblePaginationGuidePage() {
 }`}</code></pre>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Links or buttons */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Links or buttons */}
+            <GuideSection id="links-or-buttons">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 4. Links or Buttons, and the Disabled-State Trap
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The choice between a link and a button is not a style preference; it
                   reflects what the control actually does.{" "}
@@ -690,13 +734,13 @@ export default function AccessiblePaginationGuidePage() {
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   On the first page, Previous has nowhere to go; on the last page,
                   Next does not either. Conveying that unavailable state is where pagers
-                  most often go wrong, and the reason is a real HTML limitation:{" "}
+                  often go wrong, and the reason is a real HTML limitation:{" "}
                   <strong className="text-slate-900 dark:text-white">
                     you cannot disable an anchor.
                   </strong>{" "}
                   There is no <code>disabled</code> attribute for <code>&lt;a&gt;</code>{" "}
                   that removes it from the tab order and marks it unavailable the way it
-                  does for a button. That leaves two correct patterns.
+                  does for a button. So buttons and links need different answers.
                 </p>
                 <div className="not-prose rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 p-5 my-6">
                   <p className="text-sm font-semibold text-amber-900 dark:text-amber-200 mb-2">
@@ -714,15 +758,25 @@ export default function AccessiblePaginationGuidePage() {
                   </p>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The simplest reliable pattern is to render Previous and Next as{" "}
-                  <em>buttons</em> and use the native <code>disabled</code> attribute
-                  at the ends of the range. A disabled button is removed from the tab
-                  order and announced as dimmed, with no extra code:
+                  If Previous and Next are <em>buttons</em>, the native{" "}
+                  <code>disabled</code> attribute takes them out of the tab order and
+                  has them announced as unavailable or dimmed, with no extra code. It
+                  suits a button that is already unavailable when the page loads. In a
+                  pager that updates in place it has a catch: pressing Next to reach
+                  the last page disables the very button the user is on, and focus
+                  drops to the page itself. There, use <code>aria-disabled</code> and
+                  have the click handler ignore the press, so focus stays where it is:
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                  <pre className="p-4 text-sm text-slate-100"><code>{`<!-- On page 1: Previous is a disabled button, cleanly unavailable -->
+                  <pre className="p-4 text-sm text-slate-100"><code>{`<!-- Already unavailable when the page loads: native disabled is enough -->
 <button type="button" disabled aria-label="Previous page">
   <span aria-hidden="true">&lsaquo;</span>
+</button>
+
+<!-- Becomes unavailable while the user is on it: stays focusable,
+     and the click handler must ignore it (section 6 has the code) -->
+<button type="button" aria-disabled="true" aria-label="Next page">
+  <span aria-hidden="true">&rsaquo;</span>
 </button>`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
@@ -730,17 +784,22 @@ export default function AccessiblePaginationGuidePage() {
                   URL, the cleanest option is to simply not render a link when there is
                   nowhere to go, replacing it with a non-focusable{" "}
                   <code>&lt;span&gt;</code> that keeps the layout stable. If you would
-                  rather keep the control present and perceivable, mark it{" "}
-                  <code>aria-disabled=&quot;true&quot;</code> and prevent the
-                  navigation, remembering the rule in the callout above:
+                  rather have screen readers still find it and say that it is
+                  unavailable, keep the <code>&lt;a&gt;</code>, remove its{" "}
+                  <code>href</code>, and give it <code>role=&quot;link&quot;</code>{" "}
+                  and <code>aria-disabled=&quot;true&quot;</code>. With no{" "}
+                  <code>href</code> there is nothing to focus or follow, so it needs
+                  no handler. Leaving the <code>href</code> in place is what the{" "}
+                  <a href="https://www.w3.org/TR/html-aria/#el-a" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    ARIA in HTML
+                  </a>{" "}
+                  standard advises against: the link says it is unavailable and still
+                  works.
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                  <pre className="p-4 text-sm text-slate-100"><code>{`<!-- Present but unavailable. The handler must block activation,
-     because aria-disabled alone does not. -->
-<a href="?page=1"
-   aria-disabled="true"
-   aria-label="Previous page"
-   onclick="if (this.getAttribute('aria-disabled') === 'true') return false;">
+                  <pre className="p-4 text-sm text-slate-100"><code>{`<!-- No href, so it cannot be focused or followed. The role and
+     aria-disabled say what it is and that it is unavailable. -->
+<a role="link" aria-disabled="true" aria-label="Previous page">
   <span aria-hidden="true">&lsaquo;</span>
 </a>`}</code></pre>
                 </div>
@@ -751,16 +810,14 @@ export default function AccessiblePaginationGuidePage() {
                   or navigating by touch.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Truncation / ellipsis */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Truncation / ellipsis */}
+            <GuideSection id="truncation-ellipsis">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 5. Long Ranges: Truncation and the Ellipsis
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A hundred pages will not fit in a row, so a pager shows a window of
                   numbers with the middle collapsed to an ellipsis, reading as{" "}
@@ -784,7 +841,7 @@ export default function AccessiblePaginationGuidePage() {
     <!-- Decoration only: not a control, hidden from screen readers -->
     <li aria-hidden="true">&hellip;</li>
 
-    <li><a href="?page=42" aria-current="page" aria-label="Page 42, current page">42</a></li>
+    <li><a href="?page=42" aria-current="page" aria-label="Page 42">42</a></li>
     <li><a href="?page=43" aria-label="Go to page 43">43</a></li>
 
     <li aria-hidden="true">&hellip;</li>
@@ -817,27 +874,25 @@ export default function AccessiblePaginationGuidePage() {
                   inside the viewport.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. SPA announcements */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. SPA announcements */}
+            <GuideSection id="spa-announcements">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 6. Announcing the Change in Single-Page Apps
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   When pagination is buttons that swap the results in place, a new
                   problem appears that the server-rendered version never has: nothing
                   reloads, so a screen reader has no event to announce, and the user
                   may press Next and have no idea whether anything happened. This is the
-                  case{" "}
+                  kind of change{" "}
                   <Link href="/wcag/4-1-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     4.1.3 Status Messages
                   </Link>{" "}
                   exists for, and the fix is to announce the change yourself. There are
-                  three accepted ways, and you should pick one rather than combine them,
+                  two reliable ways, and you should pick one rather than combine them,
                   because two announcements at once talk over each other.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
@@ -850,6 +905,9 @@ export default function AccessiblePaginationGuidePage() {
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`// React: an always-present polite live region announces each page.
 function Pager({ page, totalPages, onGoTo }) {
+  const isFirst = page === 1
+  const isLast = page === totalPages
+
   return (
     <>
       {/* Announced politely on every page change. Always mounted. */}
@@ -860,11 +918,12 @@ function Pager({ page, totalPages, onGoTo }) {
       <nav aria-label="Pagination">
         <ul>
           <li>
+            {/* aria-disabled, not disabled, so focus is not lost at the ends */}
             <button
               type="button"
-              disabled={page === 1}
+              aria-disabled={isFirst}
               aria-label="Previous page"
-              onClick={() => onGoTo(page - 1)}
+              onClick={() => { if (!isFirst) onGoTo(page - 1) }}
             >
               <span aria-hidden="true">&lsaquo;</span>
             </button>
@@ -873,9 +932,9 @@ function Pager({ page, totalPages, onGoTo }) {
           <li>
             <button
               type="button"
-              disabled={page === totalPages}
+              aria-disabled={isLast}
               aria-label="Next page"
-              onClick={() => onGoTo(page + 1)}
+              onClick={() => { if (!isLast) onGoTo(page + 1) }}
             >
               <span aria-hidden="true">&rsaquo;</span>
             </button>
@@ -887,40 +946,44 @@ function Pager({ page, totalPages, onGoTo }) {
 }`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The two alternatives are to move focus to the results heading after
-                  the page changes, which announces the heading and lands the user at
-                  the top of the new results (give the heading{" "}
-                  <code>tabindex=&quot;-1&quot;</code> so it can receive focus), or to
-                  update the document <code>&lt;title&gt;</code>, which some screen
-                  readers announce on change. Moving focus is the strongest for
-                  keyboard users because it also repositions them, but it is more
-                  intrusive; the{" "}
+                  The alternative is to move focus to the results heading after the
+                  page changes, which announces the heading and lands the user at the
+                  top of the new results (give the heading{" "}
+                  <code>tabindex=&quot;-1&quot;</code> so it can receive focus). It
+                  repositions keyboard users as well, but it takes them away from the
+                  pager, so it is more intrusive; the{" "}
                   <Link href="/guides/focus-management" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     focus management guide
                   </Link>{" "}
-                  covers the mechanics of moving focus without losing the user.
+                  covers the mechanics of moving focus without losing the user. Update
+                  the document <code>&lt;title&gt;</code>{" "}too if it names the page
+                  number, but do not count on it as the announcement: a title that
+                  changes without a page load is not reliably read out.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Whichever you choose, add a plain status that tells everyone where
-                  they are in the whole set, not just the page number. A short{" "}
-                  <code>role=&quot;status&quot;</code>{" "}region reading &ldquo;Showing 21
-                  to 40 of 200 results&rdquo; is useful to sighted users as ordinary
-                  text and is announced to screen reader users as a status message, so
-                  the same element serves both. Place it near the results, update it
-                  when the page changes, and you have given the set a sense of scale
-                  that a row of numbers alone does not convey.
+                  Whichever you choose, show everyone where they are in the whole set,
+                  not just the page number. A short line reading &ldquo;Showing 21 to
+                  40 of 200 results, page 2 of 10&rdquo; is useful to sighted users as
+                  ordinary text. If you announce through a live region, let this line
+                  be that region by giving it <code>role=&quot;status&quot;</code>, as
+                  the{" "}
+                  <a href="#try-it" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    demo above
+                  </a>{" "}
+                  does, instead of adding a second hidden one. If you move focus to the
+                  heading, leave it as plain text so the two do not talk over each
+                  other. Either way it gives the set a sense of scale that a row of
+                  numbers alone does not convey.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Load more / infinite scroll */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Load more / infinite scroll */}
+            <GuideSection id="load-more-infinite-scroll">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 7. The Alternatives: Load More and Infinite Scroll
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Numbered pages are not the only way to break up a long list. Two
                   common alternatives, a Load More button and infinite scroll, append
@@ -944,28 +1007,37 @@ function Pager({ page, totalPages, onGoTo }) {
                   focus:
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                  <pre className="p-4 text-sm text-slate-100"><code>{`// After appending, move focus to the first new item.
+                  <pre className="p-4 text-sm text-slate-100"><code>{`import { flushSync } from "react-dom"
+
+// After appending, move focus to the first new item.
 async function handleLoadMore() {
+  if (loading) return // ignore a second press
+  setLoading(true)
   const firstNewIndex = items.length
   const more = await fetchMore()
-  setItems(items.concat(more))
-  setStatus("Loaded " + more.length + " more, " +
-            (items.length + more.length) + " of " + total)
 
-  // After the new items render, focus the first one.
-  requestAnimationFrame(() => {
-    itemRefs.current[firstNewIndex]?.focus()
+  // Render the new items now, so the first one exists to be focused.
+  flushSync(() => {
+    setLoading(false)
+    setItems(items.concat(more))
+    setStatus("Loaded " + more.length + " more, " +
+              (items.length + more.length) + " of " + total)
   })
+  itemRefs.current[firstNewIndex]?.focus()
 }
 
 // The first new item is programmatically focusable:
 // <li tabIndex={-1} ref={el => (itemRefs.current[i] = el)}> ... </li>`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  While the fetch is in flight, disable the button and change its text
-                  to &ldquo;Loading&hellip;&rdquo; so it cannot be pressed twice and so
-                  the state is announced. This is the same discipline as the page-change
-                  live region above, and the{" "}
+                  While the fetch is in flight, mark the button{" "}
+                  <code>aria-disabled=&quot;true&quot;</code> and ignore further
+                  presses, so it cannot be pressed twice. The native{" "}
+                  <code>disabled</code> attribute would drop focus here too. Say
+                  &ldquo;Loading&hellip;&rdquo; on the button for people who can see it
+                  and in the live region for people who cannot, because a change to a
+                  button&rsquo;s text is not reliably announced. This is the same
+                  discipline as the page-change live region above, and the{" "}
                   <Link href="/learn/pagination" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     interactive demo
                   </Link>{" "}
@@ -1000,25 +1072,24 @@ async function handleLoadMore() {
                   reference.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 8. Testing a Pager
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   Keyboard
                 </h3>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Tab through the pager. Every control, the numbers and the Previous and
                   Next arrows, should take focus in order, show a clearly visible focus
-                  indicator, and activate with Enter, plus Space if it is a button. A
-                  disabled Previous or Next should be skipped by Tab, not focusable and
-                  dead. If any control is unreachable by keyboard, it is almost
+                  indicator, and activate with Enter, plus Space if it is a button. In
+                  a pager that updates in place, press Next until you reach the last
+                  page and check that focus is still on the button when you arrive. If
+                  any control is unreachable by keyboard, it is almost
                   certainly a <code>&lt;div&gt;</code> or <code>&lt;span&gt;</code> with
                   a click handler rather than a real link or button.
                 </p>
@@ -1033,7 +1104,7 @@ async function handleLoadMore() {
                   &ldquo;Next page&rdquo;), not a bare number or a lone &ldquo;button,&rdquo;
                   and the current page should announce as &ldquo;current page.&rdquo; In
                   a single-page app, activate Next and confirm you hear &ldquo;Page 3 of
-                  10&rdquo; or land on the results heading. If you hear a number with no
+                  10&rdquo; once, or land on the results heading. If you hear a number with no
                   context, your names are missing; if you never hear &ldquo;current
                   page,&rdquo; the <code>aria-current</code> is not there. Verify with
                   more than one reader if you can, using the{" "}
@@ -1064,8 +1135,10 @@ async function handleLoadMore() {
                   <Link href="/guides/axe-vs-wave" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     axe and WAVE
                   </Link>{" "}
-                  will flag a navigation landmark with no accessible name, a control
-                  with no name at all, and a target that is too small. What they cannot
+                  will flag a control with no name at all, and axe will flag two
+                  navigation landmarks that cannot be told apart. It also has a rule
+                  for targets that are too small, but <code>target-size</code> is
+                  switched off by default in axe-core. What tools cannot
                   judge is whether the trail of names is <em>right</em>: whether the
                   current page is the one actually marked, whether the announcement
                   fires when the page changes, or whether a truncated page is still
@@ -1081,12 +1154,10 @@ async function handleLoadMore() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Pagination Mistakes &amp; How to Fix Them
               </h2>
@@ -1121,12 +1192,10 @@ async function handleLoadMore() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The Accessible Pagination Checklist
@@ -1161,9 +1230,9 @@ async function handleLoadMore() {
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Previous and Next handle their ends.</strong>{" "}
-                  At the first and last page they are a disabled button, or an
-                  aria-disabled control whose action is prevented, held in a stable
-                  position.
+                  At the first and last page they are unavailable without taking focus
+                  away: an aria-disabled button whose action is prevented, or no link at
+                  all, held in a stable position.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">The ellipsis is hidden, pages stay reachable.</strong>{" "}
@@ -1178,7 +1247,8 @@ async function handleLoadMore() {
                 <li>
                   <strong className="text-slate-900 dark:text-white">Single-page changes are announced.</strong>{" "}
                   A live region says &ldquo;Page 3 of 10,&rdquo; or focus moves to the
-                  results heading, plus a &ldquo;showing X to Y of Z&rdquo; status.
+                  results heading, not both, and a visible line says &ldquo;showing X to
+                  Y of Z.&rdquo;
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Verified with a screen reader.</strong>{" "}
@@ -1186,23 +1256,21 @@ async function handleLoadMore() {
                   its action, and the current page announces as current.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Pagination Is One of a Family of Navigation Patterns
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   A pager is a named navigation landmark built on <code>aria-current</code>,
                   the same foundation as a breadcrumb trail. See its sibling pattern,
                   and try the live version of every pagination pattern in the
                   interactive demo.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/guides/accessible-breadcrumbs">
                       Accessible Breadcrumbs Guide
@@ -1216,16 +1284,14 @@ async function handleLoadMore() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1240,17 +1306,14 @@ async function handleLoadMore() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/accessible-pagination"
-                content="accessible pagination pagination accessibility aria pagination accessible pagination html pagination aria-current nav aria-label pagination pagination screen reader pagination previous next accessibility aria-disabled pagination accessible page numbers pagination link vs button accessible load more infinite scroll accessibility pagination wcag pagination link purpose pagination current page accessible pagination react pagination live region pagination keyboard accessibility pagination ellipsis accessibility navigation landmark aria-current page link purpose 2.4.4 1.3.1 4.1.2 2.1.1 1.4.1 2.4.7 2.5.8 4.1.3 status messages breadcrumbs focus management load more button"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/accessible-pagination"
+              content="accessible pagination pagination accessibility aria pagination accessible pagination html pagination aria-current nav aria-label pagination pagination screen reader pagination previous next accessibility aria-disabled pagination accessible page numbers pagination link vs button accessible load more infinite scroll accessibility pagination wcag pagination link purpose pagination current page accessible pagination react pagination live region pagination keyboard accessibility pagination ellipsis accessibility navigation landmark aria-current page link purpose 2.4.4 1.3.1 4.1.2 2.1.1 1.4.1 2.4.7 2.5.8 4.1.3 status messages breadcrumbs focus management load more button"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

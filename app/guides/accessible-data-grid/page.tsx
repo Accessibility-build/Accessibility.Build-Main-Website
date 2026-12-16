@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -25,9 +24,11 @@ import {
   Pencil,
   Rows3,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { DataGridDemo } from "@/components/guides/demos/data-grid-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Data Grid Guide: role=grid & Keyboard Nav"
 const pageDescription =
@@ -110,12 +111,12 @@ const faqs = [
   {
     question: "What keyboard interactions does an accessible data grid need?",
     answer:
-      "The grid is one Tab stop. Once focus is inside, Right and Left Arrow move focus to the next and previous cell in the same row; Up and Down Arrow move to the cell above and below in the same column. Home moves to the first cell in the row and End to the last cell in the row; Ctrl+Home jumps to the first cell of the first row and Ctrl+End to the last cell of the last row. Page Down and Page Up may move by a screenful of rows. When a cell contains an interactive widget, Enter or F2 enters the cell (actionable mode) so Tab can move between the controls inside it, and Escape returns to navigation mode with focus back on the cell. In an editable grid, Enter or F2 opens the editor and Escape cancels it. Every one of these must work with no pointer, or the grid fails 2.1.1 Keyboard — and if there is no Escape out of actionable mode, it also fails 2.1.2 No Keyboard Trap.",
+      "The grid is one Tab stop. Once focus is inside, Right and Left Arrow move focus to the next and previous cell in the same row; Up and Down Arrow move to the cell above and below in the same column. Home moves to the first cell in the row and End to the last cell in the row; Ctrl+Home jumps to the first cell of the first row and Ctrl+End to the last cell of the last row. Page Down and Page Up move by a set number of rows, usually about a screenful. When a cell contains an interactive widget, Enter or F2 enters the cell (actionable mode) so Tab can move between the controls inside it, and Escape returns to navigation mode with focus back on the cell. In an editable grid, Enter or F2 opens the editor and Escape cancels it. If moving between cells, or using what is inside them, needs a pointer, the grid fails 2.1.1 Keyboard. If Tab also wraps inside a cell and nothing lets the user back out, it fails 2.1.2 No Keyboard Trap.",
   },
   {
     question: "What are the two focus modes in a grid — navigation and actionable?",
     answer:
-      "A grid manages focus in two modes because the arrow keys can only mean one thing at a time. In navigation mode, the arrow keys move focus from cell to cell across the grid, and each cell is a single stop. That is enough when a cell holds nothing interactive, or holds exactly one widget you can focus directly. The problem comes when a cell holds several focusable controls, or a widget that itself needs the arrow keys — a second grid, a slider, a listbox. You cannot let the same Right Arrow both move to the next cell and operate the widget. The answer is actionable mode: the user presses Enter or F2 on the cell to step inside it, at which point Tab and Shift+Tab move between the controls in that cell and the widget's own keys work normally; Escape steps back out to navigation mode with focus restored to the cell. Providing that Escape route is not optional — without it the user is trapped inside the cell and the grid fails 2.1.2 No Keyboard Trap.",
+      "A grid manages focus in two modes because the arrow keys can only mean one thing at a time. In navigation mode, the arrow keys move focus from cell to cell across the grid, and each cell is a single stop. That is enough when a cell holds nothing interactive, or holds exactly one widget you can focus directly. The problem comes when a cell holds several focusable controls, or a widget that itself needs the arrow keys — a second grid, a slider, a listbox. You cannot let the same Right Arrow both move to the next cell and operate the widget. The answer is actionable mode: the user presses Enter or F2 on the cell to step inside it, at which point Tab and Shift+Tab move between the controls in that cell and the widget's own keys work normally; Escape steps back out to navigation mode with focus restored to the cell. Providing that Escape route is not optional: without it the arrow keys never get back to the grid, and if Tab wraps inside the cell the user is trapped, which fails 2.1.2 No Keyboard Trap.",
   },
   {
     question: "What is roving tabindex and why does a grid need it?",
@@ -130,12 +131,12 @@ const faqs = [
   {
     question: "How do I handle selection in a data grid?",
     answer:
-      "Use aria-selected, the same property a listbox and a tree use, placed on whatever unit the user selects — the gridcell for cell selection, or the row for whole-row selection. For multiple selection, put aria-multiselectable=\"true\" on the role=\"grid\" container and give every selectable unit an explicit aria-selected of \"true\" or \"false\" so a screen reader can announce the state of each. Space typically toggles selection of the focused cell or row, Shift+Arrow extends a selection, and Ctrl+A selects all, mirroring the conventions of a spreadsheet. Whatever the model, never signal selection with a background colour alone: a screen reader user needs aria-selected, and a colour-blind user needs a non-colour cue such as a checkmark, a filled checkbox in a selection column, or a bold outline. If your grid is read-only and nothing is selectable, do not add aria-selected at all — an attribute that never changes only adds noise.",
+      "Use aria-selected, the same property a listbox and a tree use, placed on whatever unit the user selects — the gridcell for cell selection, or the row for whole-row selection. For multiple selection, put aria-multiselectable=\"true\" on the role=\"grid\" container and give every selectable unit an explicit aria-selected of \"true\" or \"false\" so a screen reader can announce the state of each. Shift+Space commonly selects the row that has focus and Ctrl+Space the column, Shift+Arrow extends a selection, and Ctrl+A selects all, mirroring the conventions of a spreadsheet. Whatever the model, never signal selection with a background colour alone: a screen reader user needs aria-selected, and a colour-blind user needs a non-colour cue such as a checkmark, a filled checkbox in a selection column, or a bold outline. If your grid is read-only and nothing is selectable, do not add aria-selected at all — an attribute that never changes only adds noise.",
   },
   {
     question: "How do I test a data grid for accessibility?",
     answer:
-      "Start with the keyboard and no mouse. Tab once — focus should land on a single cell, and one more Tab should leave the grid entirely; if Tab steps cell by cell, you have the every-cell-tabindex-0 bug. Use the arrow keys to move in all four directions, Home and End along a row, and Ctrl+Home and Ctrl+End to the corners, confirming the page never scrolls out from under you. Where a cell has interactive content, press Enter to step in, Tab between the controls, and Escape to step back out — and make sure Escape always works, or you have a keyboard trap. Then listen with a screen reader: each cell should announce its content, its column header, and its position, and the grid should announce the correct row and column counts even when virtualised. Check that selection is exposed through aria-selected and shown by more than colour, that the focus indicator is clearly visible and reaches 3:1 contrast, and that any clickable target inside a cell is at least 24 by 24 CSS pixels. Layer axe-core on top for the mechanical checks, but the keyboard and screen reader passes are what decide whether the grid actually works.",
+      "Start with the keyboard and no mouse. Tab once — focus should land on a single cell, and one more Tab should leave the grid entirely; if Tab steps cell by cell, you have the every-cell-tabindex-0 bug. Use the arrow keys to move in all four directions, Home and End along a row, and Ctrl+Home and Ctrl+End to the corners, confirming the page never scrolls out from under you. Where a cell has interactive content, press Enter to step in, Tab between the controls, and Escape to step back out, and make sure Escape always works, because without it the user can be trapped. Then listen with a screen reader: each cell should announce its content, its column header, and its position, and the grid should announce the correct row and column counts even when virtualised. Check that selection is exposed through aria-selected and shown by more than colour, that the focus indicator is clearly visible and reaches 3:1 contrast, and that any clickable target inside a cell is at least 24 by 24 CSS pixels. Layer axe-core on top for the mechanical checks, but the keyboard and screen reader passes are what decide whether the grid actually works.",
   },
 ]
 
@@ -176,12 +177,12 @@ const keyboardRows = [
   {
     key: "Page Down / Page Up",
     action:
-      "Optional: moves focus down or up by a set number of rows (an author-defined page), for moving quickly through a tall grid.",
+      "Moves focus down or up by a number of rows you choose, usually about a screenful. Matters most in a tall grid.",
   },
   {
     key: "Enter or F2",
     action:
-      "On a cell with interactive content: enters actionable mode so Tab can move between the controls inside the cell. In an editable grid: opens the cell's editor.",
+      "On a cell with interactive content: enters actionable mode so Tab can move between the controls inside the cell. In an editable grid: opens the cell's editor, and pressing F2 again closes it.",
   },
   {
     key: "Escape",
@@ -189,9 +190,9 @@ const keyboardRows = [
       "Returns from actionable or edit mode to navigation mode, focus back on the cell. Cancels an in-progress edit. This is what keeps the grid from trapping focus.",
   },
   {
-    key: "Space",
+    key: "Shift / Ctrl + Space",
     action:
-      "In a selectable grid, toggles selection of the focused cell or row (aria-selected). Shift+Arrow extends a selection; Ctrl+A selects all.",
+      "In a selectable grid, commonly selects the row (Shift) or the column (Ctrl) that contains focus. Shift+Arrow extends a selection; Ctrl+A selects all. Space on its own toggles a checkbox that has focus.",
   },
   {
     key: "Tab / Shift + Tab",
@@ -205,7 +206,7 @@ const attributeRows = [
     element: "The grid container",
     role: 'role="grid" + aria-label / aria-labelledby',
     attrs:
-      "Best applied to a real <table> element. A single Tab stop that needs an accessible name. Add aria-multiselectable=\"true\" when more than one cell or row can be selected, and aria-readonly=\"true\" when no cell is editable.",
+      "Best applied to a real <table> element. A single Tab stop that needs an accessible name. Add aria-multiselectable=\"true\" when more than one cell or row can be selected.",
   },
   {
     element: "Each row",
@@ -235,7 +236,7 @@ const attributeRows = [
     element: "Data cell",
     role: 'role="gridcell"',
     attrs:
-      "Every operable data cell (a <td> in a role=\"grid\" table takes this role). Holds the roving tabindex, aria-selected, aria-readonly, and — when virtualized — aria-colindex.",
+      "Every operable data cell (a <td> in a role=\"grid\" table takes this role). Holds the roving tabindex, aria-selected and, when virtualized, aria-colindex. In a grid that supports editing, aria-readonly=\"true\" marks the cells that cannot be changed.",
   },
   {
     element: "Roving focus",
@@ -260,22 +261,22 @@ const attributeRows = [
 const antiPatterns = [
   {
     bad: "role=\"grid\" slapped onto a plain data table the user only reads.",
-    why: "It switches the widget from a readable table into an interactive one that demands an arrow-key model — and if that model is not implemented, the cells become far harder to reach than in the native table it replaced (2.1.1, 4.1.2 misuse).",
+    why: "It tells assistive technology to expect an arrow-key widget instead of a table to read. If that model is not implemented, the cells become far harder to reach than in the native table it replaced.",
     fix: "Use a plain semantic <table> with <th scope> headers for tabular data. Reserve role=\"grid\" for when the user actually navigates or edits cells.",
   },
   {
     bad: "Every cell (or every control in the grid) has tabindex=\"0\".",
-    why: "The grid stops being a single Tab stop, so a keyboard user must Tab through every cell to get past it and the arrow-key model never engages — a 1,000-cell grid is 1,000 Tab stops (2.1.1, 2.4.3).",
+    why: "The grid stops being a single Tab stop, so a keyboard user must Tab through every cell to get past it: a 1,000-cell grid is 1,000 Tab stops. WCAG does not forbid that on its own, but it breaks the keyboard model that role=\"grid\" promises.",
     fix: "Use roving tabindex: one cell at tabindex=\"0\", every other at tabindex=\"-1\", and the arrow keys move the 0.",
   },
   {
     bad: "A cell holds several controls, entered with Enter, but there is no Escape back to navigation mode.",
-    why: "Once focus is inside the cell, Tab cycles its controls and the arrows do nothing at grid level, so the user cannot get back out to the rest of the grid — a keyboard trap (2.1.2).",
+    why: "Once focus is inside the cell, the arrows do nothing at grid level, so the rest of the grid is out of reach. If Tab also wraps inside the cell, it is a keyboard trap (2.1.2).",
     fix: "Wire Escape (and Enter/F2 to enter) so actionable mode always has a way back to navigation mode.",
   },
   {
     bad: "Arrow keys move between cells but also scroll the page.",
-    why: "The default scroll behaviour fires alongside the cell move, so the viewport jumps every time the user navigates, making the grid unusable by keyboard (2.1.1).",
+    why: "The default scroll happens alongside the cell move, so the view jumps every time the user navigates and the focused cell is hard to follow.",
     fix: "Call e.preventDefault() on every arrow branch you handle so the browser does not also scroll.",
   },
   {
@@ -290,6 +291,52 @@ const antiPatterns = [
   },
 ]
 
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Navigation in two dimensions" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "decision", label: "1. Grid, table or treegrid" },
+  { id: "anatomy", label: "2. Roles and properties" },
+  { id: "structure", label: "3. Build on a real table" },
+  { id: "keyboard", label: "4. The keyboard model" },
+  { id: "roving-tabindex", label: "5. Roving tabindex" },
+  { id: "two-focus-modes", label: "6. The two focus modes" },
+  { id: "editable-cells", label: "7. Editable cells" },
+  { id: "selection", label: "8. Cell, row and range selection" },
+  { id: "virtualized-grids", label: "9. Count and index" },
+  { id: "treegrid", label: "10. Treegrid" },
+  { id: "react", label: "11. Data grids in React" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a correct grid gives people",
+      items: [
+        "One Tab stop, whether it has sixteen cells or a thousand",
+        "Arrow keys that move in two dimensions and stop at the edges",
+        "Enter or F2 to work inside a cell, Escape to get back out",
+        "Row and column headers announced from a real table",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Using a plain table when people only read the data",
+        "Moving the one tabbable cell as the arrow keys move focus",
+        "Naming each editor after its column and its row",
+        <>Setting <code>aria-rowcount</code> and <code>aria-rowindex</code> when rows are virtualized</>,
+      ],
+    },
+  ],
+}
+
 export default function AccessibleDataGridGuidePage() {
   return (
     <>
@@ -300,7 +347,7 @@ export default function AccessibleDataGridGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -336,40 +383,35 @@ export default function AccessibleDataGridGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Component Pattern Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Data Grid Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A data grid lets a user navigate and operate a matrix of cells —
-                a spreadsheet, an editable table, a dense grid of interactive
-                controls. This guide covers the{" "}
-                <code>role=&quot;grid&quot;</code> / <code>row</code> /{" "}
-                <code>gridcell</code> structure built on a real{" "}
-                <code>&lt;table&gt;</code>, two-dimensional arrow-key navigation,
-                roving tabindex, the two focus modes (navigation vs actionable),
-                editable cells, selection,{" "}
-                <code>aria-rowcount</code> / <code>aria-colcount</code> /{" "}
-                <code>aria-rowindex</code> / <code>aria-colindex</code> for
-                virtualized grids, and React — with copy-ready code mapped to
-                WCAG 2.2, and the one question to ask before you build one at all.
-              </p>
-              <PageByline route="/guides/accessible-data-grid" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-data-grid"
+            badge="Component Pattern Guide"
+            title="Accessible Data Grid Guide"
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            A data grid lets a user navigate and operate a matrix of cells —
+            a spreadsheet, an editable table, a dense grid of interactive
+            controls. This guide covers the{" "}
+            <code>role=&quot;grid&quot;</code> / <code>row</code> /{" "}
+            <code>gridcell</code> structure built on a real{" "}
+            <code>&lt;table&gt;</code>, two-dimensional arrow-key navigation,
+            roving tabindex, the two focus modes (navigation vs actionable),
+            editable cells, selection,{" "}
+            <code>aria-rowcount</code> / <code>aria-colcount</code> /{" "}
+            <code>aria-rowindex</code> / <code>aria-colindex</code> for
+            virtualized grids, and React — with copy-ready code mapped to
+            WCAG 2.2, and the one question to ask before you build one at all.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 The Widget Defined by Two-Dimensional Navigation
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A data grid is the control you reach for when a table stops
                   being something the user reads and becomes something the user{" "}
@@ -400,7 +442,8 @@ export default function AccessibleDataGridGuidePage() {
                     <code>columnheader</code> / <code>rowheader</code> roles
                   </strong>
                   , with <code>aria-selected</code> for what is chosen,{" "}
-                  <code>aria-readonly</code> where cells cannot be edited, and{" "}
+                  <code>aria-readonly</code> for cells of an editable grid that
+                  cannot be changed, and{" "}
                   <code>aria-rowcount</code>, <code>aria-colcount</code>,{" "}
                   <code>aria-rowindex</code> and <code>aria-colindex</code> to say
                   where each cell sits in the full data set. Unlike a{" "}
@@ -450,12 +493,15 @@ export default function AccessibleDataGridGuidePage() {
                   variant, a React approach, and how to test the result.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo: the accessible version runs on the page, the broken one in a sandboxed frame. */}
+            <GuideSection id="live-demo" wide>
+              <DataGridDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria a Data Grid Must Satisfy
@@ -496,7 +542,7 @@ export default function AccessibleDataGridGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Every action — move in all four directions, jump to row and grid ends, enter and edit cells, select — works from the keyboard alone.</td>
+                      <td className="px-4 py-3">Moving between cells, entering and editing them, and selecting all work from the keyboard alone.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -523,7 +569,7 @@ export default function AccessibleDataGridGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Which cell or row is selected is shown by more than colour — aria-selected plus a checkbox, checkmark, or outline, not a background tint alone.</td>
+                      <td className="px-4 py-3">Which cell or row is selected is shown by more than colour: a checkbox, a checkmark or an outline, not a background tint alone.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -565,25 +611,23 @@ export default function AccessibleDataGridGuidePage() {
                 </table>
               </div>
               <p className="text-muted-foreground leading-relaxed mt-6">
-                The two criteria grids fail most often are{" "}
+                The two criteria to check first are{" "}
                 <Link href="/wcag/2-1-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.1.1 Keyboard
-                </Link>{" "}
-                — because the full two-dimensional model, with row and grid ends
+                </Link>
+                , because the full two-dimensional model, with row and grid ends
                 and the two focus modes, is a lot to wire and easy to leave
-                half-built — and{" "}
+                half-built, and{" "}
                 <Link href="/wcag/2-1-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.1.2 No Keyboard Trap
                 </Link>
-                , when a user steps into a cell full of controls and finds there
-                is no Escape back out.
+                , for a cell full of controls that Tab circles with no Escape
+                back out.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Decision */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Decision */}
+            <GuideSection id="decision">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <GitBranch className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Grid, Table, or Treegrid?
@@ -661,12 +705,10 @@ export default function AccessibleDataGridGuidePage() {
                 calendar of selectable days. When in doubt, start with the table
                 and upgrade only if the interaction truly demands it.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anatomy */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anatomy */}
+            <GuideSection id="anatomy">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Layers className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Anatomy: Roles, States, and Properties
@@ -709,11 +751,10 @@ export default function AccessibleDataGridGuidePage() {
                 </table>
               </div>
               <p className="text-muted-foreground leading-relaxed mt-6">
-                One important constraint: a grid row&apos;s cells must be direct
-                children of the row, and a grid must not contain content that is
-                not part of a row and cell — everything inside{" "}
-                <code>role=&quot;grid&quot;</code> lives in a{" "}
-                <code>row</code>, and every operable thing lives in a{" "}
+                One important constraint: every cell must belong to a{" "}
+                <code>row</code>, and every row to the grid, either directly or
+                through a <code>rowgroup</code>. Apart from a caption, nothing
+                inside <code>role=&quot;grid&quot;</code> should sit outside a{" "}
                 <code>gridcell</code> or a header cell. For how each role and
                 property surfaces to assistive technology, see the{" "}
                 <Link href="/reference/aria" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -721,12 +762,10 @@ export default function AccessibleDataGridGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Structure */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Structure */}
+            <GuideSection id="structure">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. The HTML Structure — Build on a Real Table
@@ -742,7 +781,7 @@ export default function AccessibleDataGridGuidePage() {
                 <code>tabindex=&quot;0&quot;</code>; every other operable cell is{" "}
                 <code>tabindex=&quot;-1&quot;</code>.
               </p>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<table role="grid" aria-label="Team members" aria-readonly="true">
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<table role="grid" aria-label="Team members">
   <thead>
     <tr>
       <th scope="col">Name</th>
@@ -785,19 +824,20 @@ export default function AccessibleDataGridGuidePage() {
               </div>
               <p className="text-muted-foreground leading-relaxed">
                 Put the roving <code>tabindex</code> on the cell itself when the
-                cell holds plain text or a single widget. When a cell holds one
-                interactive control — a link or a button — you can put the{" "}
+                cell holds plain text. When a cell holds exactly one control that
+                does not need the arrow keys, such as a link, a button or a
+                checkbox, put the{" "}
                 <code>tabindex=&quot;0&quot;</code>/<code>&quot;-1&quot;</code> on
-                that control instead of the cell, so activating it needs no extra
-                step. The next sections cover what happens when a cell holds{" "}
+                that control instead of the cell. Activating it then needs no
+                extra step, and a screen reader says that it is a button, which it
+                typically does not when only the cell has focus. The next sections
+                cover what happens when a cell holds{" "}
                 <em>more</em> than one control.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Keyboard */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Keyboard */}
+            <GuideSection id="keyboard">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. The Two-Dimensional Keyboard Model
@@ -808,10 +848,10 @@ export default function AccessibleDataGridGuidePage() {
                 yours to wire up. A grid that responds only to Tab is not a grid;
                 it is a table with the reading commands switched off.
               </p>
-              <div tabIndex={0} role="region" aria-label="Keyboard commands a conformant data grid must support" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              <div tabIndex={0} role="region" aria-label="Keyboard commands an accessible data grid should support" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
-                    Keyboard commands a conformant data grid must support
+                    Keyboard commands an accessible data grid should support
                   </caption>
                   <thead className="bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white">
                     <tr>
@@ -845,12 +885,10 @@ export default function AccessibleDataGridGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Roving tabindex */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Roving tabindex */}
+            <GuideSection id="roving-tabindex">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <MousePointer2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Roving Tabindex in Two Dimensions
@@ -868,34 +906,52 @@ export default function AccessibleDataGridGuidePage() {
                 row and a column, not a single index.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`const grid = document.querySelector('[role="grid"]')
-const rows = [...grid.querySelectorAll('tr')]
 
-// The current cell, as [rowIndex, colIndex].
-let active = [1, 0]   // skip the header row
+// Body rows only: these column headers do nothing, so they need no focus.
+const rows = [...grid.querySelectorAll("tbody tr")]
 
-function cellAt([r, c]) {
-  return rows[r]?.querySelectorAll('th, td')[c]
+const CONTROLS = "a[href], button, input, select, textarea"
+const SIMPLE = 'a[href], button, input[type="checkbox"]'   // no arrow keys needed
+
+// What takes focus in a cell: its control, if it holds one simple control and
+// nothing else, otherwise the cell itself.
+function stopIn(cell) {
+  const controls = cell.querySelectorAll(CONTROLS)
+  return controls.length === 1 && controls[0].matches(SIMPLE) ? controls[0] : cell
 }
 
-// Move the roving tabindex="0" from the old cell to the new one.
-function focusCell(next) {
-  const target = cellAt(next)
-  if (!target) return                              // off the edge: ignore
-  cellAt(active)?.setAttribute("tabindex", "-1")   // old cell out of Tab order
-  target.setAttribute("tabindex", "0")             // new cell into it
-  target.focus()
-  active = next
+function focusCell(r, c) {
+  const cell = rows[r]?.cells[c]
+  if (cell) stopIn(cell).focus()                   // off the edge: ignore
 }
+
+// Whatever takes focus gets the tabindex="0", by key press or by click.
+grid.addEventListener("focusin", (e) => {
+  if (e.target !== stopIn(e.target.closest("th, td"))) return
+  grid.querySelectorAll('[tabindex="0"]').forEach((el) => { el.tabIndex = -1 })
+  e.target.tabIndex = 0
+})
 
 grid.addEventListener("keydown", (e) => {
-  const [r, c] = active
+  const cell = e.target.closest("th, td")
+  // Deeper inside the cell, the keys belong to its controls: see section 6.
+  if (e.target !== stopIn(cell) || e.altKey || e.metaKey) return
+  const r = rows.indexOf(cell.parentElement)
+  const c = cell.cellIndex
+  const last = rows.length - 1
   switch (e.key) {
-    case "ArrowRight": focusCell([r, c + 1]); break
-    case "ArrowLeft":  focusCell([r, c - 1]); break
-    case "ArrowDown":  focusCell([r + 1, c]); break
-    case "ArrowUp":    focusCell([r - 1, c]); break
-    case "Home":       focusCell([r, 0]); break
-    case "End":        focusCell([r, rows[r].cells.length - 1]); break
+    case "ArrowRight": focusCell(r, c + 1); break
+    case "ArrowLeft":  focusCell(r, c - 1); break
+    case "ArrowDown":  focusCell(r + 1, c); break
+    case "ArrowUp":    focusCell(r - 1, c); break
+    case "Home":                                   // Ctrl+Home: first row too
+      focusCell(e.ctrlKey ? 0 : r, 0)
+      break
+    case "End": {                                  // Ctrl+End: last row too
+      const row = e.ctrlKey ? last : r
+      focusCell(row, rows[row].cells.length - 1)
+      break
+    }
     default: return                                // let other keys through
   }
   e.preventDefault()   // <- stop the arrows scrolling the page
@@ -905,7 +961,7 @@ grid.addEventListener("keydown", (e) => {
                   <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                   <span>
                     <strong>
-                      The number-one grid bug is giving every cell{" "}
+                      The first grid bug to look for is every cell with{" "}
                       <code>tabindex=&quot;0&quot;</code>.
                     </strong>{" "}
                     It looks like it works with a mouse, but now a keyboard user
@@ -935,12 +991,10 @@ grid.addEventListener("keydown", (e) => {
                 </Link>{" "}
                 for both models side by side.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Two focus modes */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Two focus modes */}
+            <GuideSection id="two-focus-modes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Move className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. The Two Focus Modes — Navigation vs Actionable
@@ -964,7 +1018,7 @@ grid.addEventListener("keydown", (e) => {
                     <ul className="text-sm text-muted-foreground leading-relaxed space-y-2 list-disc pl-5">
                       <li>The default. Arrow keys move focus from cell to cell.</li>
                       <li>Each cell is a single stop, even if it contains controls.</li>
-                      <li>Enough on its own when a cell is empty or holds exactly one focusable widget.</li>
+                      <li>Enough on its own when a cell is empty or holds exactly one widget that does not need the arrow keys.</li>
                     </ul>
                   </CardContent>
                 </Card>
@@ -994,43 +1048,39 @@ grid.addEventListener("keydown", (e) => {
                 mode so the user can reach each control without the arrows being
                 hijacked.
               </p>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`let mode = "navigation"
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`// Adds actionable mode to the code in section 5.
+const setControls = (cell, value) =>
+  cell.querySelectorAll(CONTROLS).forEach((el) => { el.tabIndex = value })
+
+// In navigation mode, controls inside a cell are not Tab stops of their own.
+rows.forEach((row) => [...row.cells].forEach((cell) => {
+  if (stopIn(cell) === cell) setControls(cell, -1)
+}))
 
 grid.addEventListener("keydown", (e) => {
   const cell = e.target.closest("th, td")
-  if (!cell) return
+  if (stopIn(cell) !== cell) return        // one simple control: it handles its own keys
 
-  // --- Actionable mode: Tab moves between controls, Escape leaves. ---
-  if (mode === "actionable") {
-    if (e.key === "Escape") {
-      mode = "navigation"
-      cell.setAttribute("tabindex", "0")
-      cell.focus()               // return focus to the cell itself
-      e.preventDefault()
-    }
-    return                       // let Tab and the widget's own keys through
+  // --- Navigation mode: Enter or F2 steps into a cell that has controls. ---
+  if (e.target === cell) {
+    const first = cell.querySelector(CONTROLS)
+    if (!first || (e.key !== "Enter" && e.key !== "F2")) return
+    setControls(cell, 0)                   // Tab now moves between them
+    first.focus()
+    e.preventDefault()
+
+  // --- Actionable mode: Escape leaves, every other key is the control's. ---
+  } else if (e.key === "Escape") {
+    cell.focus()                           // return focus to the cell itself
+    e.preventDefault()
   }
+})
 
-  // --- Navigation mode ---
-  switch (e.key) {
-    case "ArrowRight": case "ArrowLeft":
-    case "ArrowUp":    case "ArrowDown":
-    case "Home":       case "End":
-      moveFocus(e.key, cell)     // roving tabindex from section 5
-      e.preventDefault()
-      break
-
-    case "Enter": case "F2": {
-      // Step into a cell that has focusable content.
-      const widget = cell.querySelector("a, button, input, select, textarea")
-      if (widget) {
-        mode = "actionable"
-        widget.focus()
-        e.preventDefault()
-      }
-      break
-    }
-  }
+// Focus has left the controls, by Escape, Tab or a click: navigation mode again.
+grid.addEventListener("focusout", (e) => {
+  const cell = e.target.closest("th, td")
+  const stillInside = e.relatedTarget !== cell && cell.contains(e.relatedTarget)
+  if (stopIn(cell) === cell && !stillInside) setControls(cell, -1)
 })`}</code></pre>
               <div className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-5 my-6">
                 <p className="text-sm text-slate-800 dark:text-amber-100 leading-relaxed flex gap-3">
@@ -1038,10 +1088,10 @@ grid.addEventListener("keydown", (e) => {
                   <span>
                     <strong>Escape is not optional.</strong> The moment you let a
                     user step <em>into</em> a cell, you must give them a way back
-                    <em> out</em>. If Enter enters actionable mode but nothing
-                    returns to navigation mode, Tab just cycles the cell&apos;s
-                    controls forever and the user is stuck — a keyboard trap that
-                    fails{" "}
+                    <em> out</em>. If nothing returns to navigation mode, the arrow
+                    keys stay with the cell&apos;s controls and the rest of the grid
+                    is out of reach. If you also make Tab wrap inside the cell, the
+                    user is stuck altogether, which is a keyboard trap that fails{" "}
                     <Link href="/wcag/2-1-2" className="underline">
                       2.1.2 No Keyboard Trap
                     </Link>
@@ -1056,31 +1106,29 @@ grid.addEventListener("keydown", (e) => {
                 it as normal. The two-mode model is the price you pay only for
                 cells that pack in more than one thing.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Editable cells */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Editable cells */}
+            <GuideSection id="editable-cells">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Pencil className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. Editable Cells
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                An editable grid is a special, common case of actionable mode. A
-                read-only grid should say so with{" "}
-                <code>aria-readonly=&quot;true&quot;</code> on the grid (or on the
-                individual cells that cannot change). Where a cell{" "}
+                An editable grid is a special, common case of actionable mode.
+                When only some cells can be edited, mark the rest with{" "}
+                <code>aria-readonly=&quot;true&quot;</code>. A grid that offers no
+                editing at all does not need the attribute. Where a cell{" "}
                 <em>is</em> editable, the same keys apply: Enter or F2 opens the
                 editor, Escape cancels and restores the original value, and
                 committing the edit (often Enter again) returns to navigation mode
                 and moves focus on.
               </p>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`// An editable cell in navigation mode.
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- An editable cell in navigation mode. -->
 <td tabindex="0" aria-readonly="false">$95,000</td>
 
-// Enter / F2 swaps the text for an input, focus moves into it.
-<td tabindex="-1">
+<!-- Enter / F2 swaps the text for an input, focus moves into it. -->
+<td tabindex="-1" aria-readonly="false">
   <input
     type="text"
     aria-label="Salary, Alice Johnson"
@@ -1088,8 +1136,8 @@ grid.addEventListener("keydown", (e) => {
   />
 </td>
 
-// Escape restores "$95,000" and returns focus to the cell (navigation mode).
-// Enter commits the new value, returns to navigation mode, moves focus down.`}</code></pre>
+<!-- Escape restores "$95,000" and returns focus to the cell (navigation mode).
+     Enter commits the new value, returns to navigation mode, moves focus down. -->`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-6">
                 Two details matter for a screen reader user. First, the editor
                 needs its own accessible name — the column header alone is not
@@ -1105,12 +1153,10 @@ grid.addEventListener("keydown", (e) => {
                 — an editable grid cell is a form control that happens to live in a
                 grid.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Selection */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Selection */}
+            <GuideSection id="selection">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <CheckSquare className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 8. Selection: Cell, Row, and Range
@@ -1134,19 +1180,23 @@ grid.addEventListener("keydown", (e) => {
                 selection, or on the <code>row</code> for whole-row selection.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- Multi-select rows: aria-multiselectable on the grid, an explicit
-     aria-selected on every row, and a real checkbox as the non-colour cue. -->
+     aria-selected on every row, and a real checkbox as the non-colour cue.
+     Each checkbox is the only thing in its cell, so it takes the tabindex. -->
 <table role="grid" aria-label="Invoices" aria-multiselectable="true">
+  <thead>
+    <tr><th scope="col">Select</th><th scope="col">Invoice</th><th scope="col">Amount</th></tr>
+  </thead>
   <tbody>
     <tr aria-selected="true">
-      <td tabindex="0">
-        <input type="checkbox" checked aria-label="Select invoice 1024" />
+      <td>
+        <input type="checkbox" tabindex="0" checked aria-label="Select invoice 1024" />
       </td>
       <td tabindex="-1">#1024</td>
       <td tabindex="-1">$420.00</td>
     </tr>
     <tr aria-selected="false">
-      <td tabindex="-1">
-        <input type="checkbox" aria-label="Select invoice 1025" />
+      <td>
+        <input type="checkbox" tabindex="-1" aria-label="Select invoice 1025" />
       </td>
       <td tabindex="-1">#1025</td>
       <td tabindex="-1">$180.00</td>
@@ -1160,9 +1210,12 @@ grid.addEventListener("keydown", (e) => {
                 selected, and give <em>every</em> selectable unit an explicit{" "}
                 <code>aria-selected</code> of <code>true</code> or{" "}
                 <code>false</code> so a screen reader can announce the state of
-                each. Space toggles the focused unit, Shift+Arrow extends a
-                selection, and Ctrl+A selects all — the conventions a spreadsheet
-                user already expects. If your grid is purely read-only and nothing
+                each. Update the checkbox and <code>aria-selected</code> together,
+                because they show the same state. The usual keys are Shift+Space
+                for the row, Ctrl+Space for the column, Shift+Arrow to extend a
+                selection and Ctrl+A to select everything, which a spreadsheet user
+                already expects; Space on its own toggles the checkbox that has
+                focus. If your grid is purely read-only and nothing
                 is selectable, add no <code>aria-selected</code> at all; an
                 attribute that never changes is only noise.
               </p>
@@ -1186,12 +1239,10 @@ grid.addEventListener("keydown", (e) => {
                   </span>
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Virtualized grids */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Virtualized grids */}
+            <GuideSection id="virtualized-grids">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Rows3 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 9. Telling the User Where They Are: Count and Index
@@ -1230,9 +1281,18 @@ grid.addEventListener("keydown", (e) => {
                   columns.
                 </li>
               </ul>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- A virtualized grid: 10,000 rows total, only a window rendered. -->
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- A virtualized grid: 10,000 rows total, only a window rendered.
+     The header is row 1, so it counts towards the total. -->
 <table role="grid" aria-label="Transactions"
        aria-rowcount="10000" aria-colcount="4">
+  <thead>
+    <tr aria-rowindex="1">
+      <th scope="col" aria-colindex="1">Date</th>
+      <th scope="col" aria-colindex="2">Customer</th>
+      <th scope="col" aria-colindex="3">Amount</th>
+      <th scope="col" aria-colindex="4">Status</th>
+    </tr>
+  </thead>
   <tbody>
     <tr aria-rowindex="4500">
       <td aria-colindex="1" tabindex="0">2026-07-28</td>
@@ -1257,12 +1317,10 @@ grid.addEventListener("keydown", (e) => {
                 position the layout shows a sighted user. Treat them as part of
                 building a virtualized grid, not as polish.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Treegrid */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Treegrid */}
+            <GuideSection id="treegrid">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <GitBranch className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 10. Treegrid: When Rows Expand and Collapse
@@ -1277,19 +1335,25 @@ grid.addEventListener("keydown", (e) => {
                   tree view
                 </Link>
                 : rows carry <code>aria-expanded</code> (on the parent rows only)
-                and <code>aria-level</code>, and when focus is on the first column
-                of a collapsible row, Right Arrow expands it and Left Arrow
-                collapses it — the same context-sensitive arrow behaviour the tree
-                guide covers in depth.
+                and <code>aria-level</code>, and the rows can take focus as well as
+                the cells. When focus is on a collapsed row, Right Arrow expands
+                it; on an open row, Left Arrow collapses it and Right Arrow moves
+                to the first cell. If you only let cells take focus, put{" "}
+                <code>aria-expanded</code> on the first cell of a parent row and
+                let Enter open and close it.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<table role="treegrid" aria-label="Threaded messages">
+  <thead>
+    <tr><th scope="col">Subject</th><th scope="col">From</th><th scope="col">Date</th></tr>
+  </thead>
   <tbody>
-    <tr aria-level="1" aria-expanded="true" aria-posinset="1" aria-setsize="2">
-      <td tabindex="0">Re: Launch plan</td>
+    <!-- The rows take focus here, so the Tab stop starts on a row. -->
+    <tr tabindex="0" aria-level="1" aria-expanded="true" aria-posinset="1" aria-setsize="1">
+      <td tabindex="-1">Re: Launch plan</td>
       <td tabindex="-1">Priya Shah</td>
       <td tabindex="-1">Jul 28</td>
     </tr>
-    <tr aria-level="2" aria-posinset="1" aria-setsize="1">
+    <tr tabindex="-1" aria-level="2" aria-posinset="1" aria-setsize="1">
       <td tabindex="-1">Re: Launch plan</td>
       <td tabindex="-1">Marco Diaz</td>
       <td tabindex="-1">Jul 28</td>
@@ -1307,12 +1371,10 @@ grid.addEventListener("keydown", (e) => {
                 for the expand/collapse and focus-restoration details, then layer
                 the grid&apos;s two-dimensional navigation on top.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* React */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 11. Data Grids in React
@@ -1325,32 +1387,45 @@ grid.addEventListener("keydown", (e) => {
                 two focus modes, and the count and index properties are all still
                 yours to get right.
               </p>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`function DataGrid({ columns, rows }) {
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`import { useRef, useState } from "react"
+
+function DataGrid({ label, columns, rows }) {
   // Track the active cell as [rowIndex, colIndex] for roving tabindex.
   const [active, setActive] = useState([0, 0])
+  const bodyRef = useRef(null)
 
   function onKeyDown(e) {
+    if (e.altKey || e.metaKey) return
     const [r, c] = active
+    const lastRow = rows.length - 1
+    const lastCol = columns.length - 1
     const next = {
       ArrowRight: [r, c + 1], ArrowLeft: [r, c - 1],
       ArrowDown:  [r + 1, c], ArrowUp:   [r - 1, c],
+      Home: [e.ctrlKey ? 0 : r, 0],
+      End:  [e.ctrlKey ? lastRow : r, lastCol],
     }[e.key]
     if (!next) return
-    const [nr, nc] = next
-    if (nr < 0 || nr >= rows.length || nc < 0 || nc >= columns.length) return
-    setActive(next)          // re-render puts tabIndex=0 on the new cell...
-    e.preventDefault()       // ...and the cell ref's effect calls .focus()
+    e.preventDefault()       // no page scroll, even at an edge
+    // tabIndex={-1} cells can still take focus; onFocus then moves the 0.
+    bodyRef.current.rows[next[0]]?.cells[next[1]]?.focus()
   }
 
   return (
-    <table role="grid" aria-label="Report" onKeyDown={onKeyDown}>
-      <tbody>
+    <table role="grid" aria-label={label} onKeyDown={onKeyDown}>
+      <thead>
+        <tr>
+          {columns.map((col) => <th key={col.key} scope="col">{col.label}</th>)}
+        </tr>
+      </thead>
+      <tbody ref={bodyRef}>
         {rows.map((row, r) => (
           <tr key={row.id}>
             {columns.map((col, c) => (
               <td
                 key={col.key}
                 tabIndex={active[0] === r && active[1] === c ? 0 : -1}
+                onFocus={() => setActive([r, c])}
               >
                 {row[col.key]}
               </td>
@@ -1368,12 +1443,14 @@ grid.addEventListener("keydown", (e) => {
                 <strong className="text-slate-900 dark:text-white">
                   React Aria&apos;s <code>useTable</code> / <code>Table</code>
                 </strong>{" "}
-                gives you a fully interactive grid with the roving focus, the two
-                focus modes, selection, and keyboard model already handled;{" "}
+                gives you a fully interactive grid with focus management, arrow
+                keys that reach the cells and the controls inside them, and
+                selection already handled;{" "}
                 <strong className="text-slate-900 dark:text-white">TanStack Table</strong>{" "}
                 is a headless data layer you pair with the ARIA and keyboard code
-                above; and grid libraries such as AG Grid ship an accessibility
-                mode you should still verify. The same principles carry to other
+                above; and grid libraries such as AG Grid document accessibility
+                settings, some of them off by default, that you should turn on and
+                then verify. The same principles carry to other
                 frameworks — see the{" "}
                 <Link href="/guides/react-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   React
@@ -1389,21 +1466,20 @@ grid.addEventListener("keydown", (e) => {
                 guides. Whatever you ship, verify it against the workflow below
                 rather than trusting the README.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How to Test an Accessible Data Grid
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                Automated tools catch a missing role or a cell with no accessible
-                name, but almost everything that decides whether a grid is usable —
-                the two-dimensional navigation, the two focus modes, the escape
-                from a cell — is a hands-on check that takes a few minutes.
+                Automated tools catch a broken role structure, an empty column
+                header or an unlabelled control inside a cell. What decides whether
+                a grid is usable (the two-dimensional navigation, the two focus
+                modes, the escape from a cell) is a hands-on check that takes a few
+                minutes.
               </p>
               <ol className="space-y-4 text-muted-foreground leading-relaxed list-decimal pl-6">
                 <li>
@@ -1422,7 +1498,8 @@ grid.addEventListener("keydown", (e) => {
                   <strong className="text-slate-900 dark:text-white">Enter and escape a busy cell.</strong>{" "}
                   On a cell with controls, press Enter to step in, Tab between the
                   controls, then Escape to step back out to navigation mode. If
-                  Escape does nothing, you have a keyboard trap (
+                  Escape does nothing and Tab keeps circling inside the cell, you
+                  have a keyboard trap (
                   <Link href="/wcag/2-1-2" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.1.2
                   </Link>
@@ -1472,14 +1549,13 @@ grid.addEventListener("keydown", (e) => {
                 <Link href="/tools/url-accessibility-auditor" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   URL accessibility auditor
                 </Link>{" "}
-                to catch a missing name, role, or state before it ships.
+                to catch an unlabelled control or a broken role structure before
+                it ships.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Data Grid Mistakes &amp; How to Fix Them
               </h2>
@@ -1509,12 +1585,10 @@ grid.addEventListener("keydown", (e) => {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Accessible Data Grid Checklist
@@ -1600,23 +1674,21 @@ grid.addEventListener("keydown", (e) => {
                 </Link>{" "}
                 to see the grid in the context of every other requirement.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Data Grid on a Live Page
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Scan any page with our free axe-core-powered auditor to catch a
-                  grid with a missing role, cells with no accessible name, or a
-                  wrong count — then run the Tab, arrow-key, and Enter/Escape
-                  passes above for the failures no scanner can see.
+                  broken role structure, an empty column header, or an unlabelled
+                  control inside a cell. Then run the Tab, arrow-key, and
+                  Enter/Escape passes above for the failures no scanner can see.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1630,16 +1702,14 @@ grid.addEventListener("keydown", (e) => {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1654,21 +1724,18 @@ grid.addEventListener("keydown", (e) => {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="accessible data grid role grid gridcell row rowgroup columnheader rowheader aria-selected aria-readonly aria-multiselectable aria-rowcount aria-colcount aria-rowindex aria-colindex roving tabindex two dimensional keyboard navigation arrow keys navigation actionable mode editable cell treegrid virtualized grid table focus management tree view react accessible data grid wcag 1.3.1 2.1.1 2.1.2 2.4.3 2.4.7 1.4.11 2.5.8 4.1.2"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/accessible-data-grid"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="accessible data grid role grid gridcell row rowgroup columnheader rowheader aria-selected aria-readonly aria-multiselectable aria-rowcount aria-colcount aria-rowindex aria-colindex roving tabindex two dimensional keyboard navigation arrow keys navigation actionable mode editable cell treegrid virtualized grid table focus management tree view react accessible data grid wcag 1.3.1 2.1.1 2.1.2 2.4.3 2.4.7 1.4.11 2.5.8 4.1.2"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/accessible-data-grid"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

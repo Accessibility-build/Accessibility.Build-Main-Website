@@ -23,6 +23,7 @@ import {
 import { getRouteDate } from "@/lib/site-routes"
 import { PageByline } from "@/components/seo/page-byline"
 import { clampDescription } from "@/lib/metadata"
+import { OklchRampDemo } from "@/components/guides/demos/oklch-ramp-demo"
 import { getWcagVersionRows, WCAG_VERSION_SUMMARY_SENTENCE } from "@/lib/data/wcag-version-by-law"
 
 // Ontario's AODA, read from the shared table of which WCAG version each law names.
@@ -76,11 +77,11 @@ export const metadata: Metadata = {
 const workflow = [
   {
     name: "Pick a base color in OKLCH, not HSL",
-    text: "Convert your brand hex to OKLCH. Note the L (lightness), C (chroma), and H (hue). OKLCH lightness is perceptually uniform — two colors at L=0.6 look equally bright to the human eye regardless of hue.",
+    text: "Convert your brand hex to OKLCH. Note the L (lightness), C (chroma), and H (hue). OKLCH lightness is designed to track how light a color looks, so two colors at L=0.6 look about equally light whatever their hue.",
   },
   {
     name: "Generate 11 stops with a curved lightness ramp",
-    text: "Target L values that step evenly through the perceptual range — roughly 0.985, 0.965, 0.925, 0.870, 0.780, 0.680, 0.585, 0.500, 0.420, 0.340, 0.230 for stops 50 through 950. Chroma peaks around the middle stops and tapers at extremes.",
+    text: "Target L values along a curve, with small steps at the light end and larger ones after that: roughly 0.985, 0.965, 0.925, 0.870, 0.780, 0.680, 0.585, 0.500, 0.420, 0.340, 0.230 for stops 50 through 950. Chroma peaks around the middle stops and tapers at extremes.",
   },
   {
     name: "Gamut-map each stop to displayable sRGB",
@@ -88,19 +89,19 @@ const workflow = [
   },
   {
     name: "Derive semantic tokens from scales",
-    text: "Map primary-600 to the rest-state of buttons, primary-700 to hover, primary-100 to soft surfaces. Define background, foreground, border, focus, success, warning, danger, and info as token references — never raw hex.",
+    text: "Map primary-700 to the rest state of buttons with white labels, primary-800 to hover, primary-100 to soft surfaces. White on primary-600 misses 4.5:1 at most hues, so use 600 as a fill only when you have checked its label. Define background, foreground, border, focus, success, warning, danger, and info as token references, never raw hex.",
   },
   {
     name: "Grade every pairing with both WCAG and APCA",
-    text: "Body text on background, button text on button, focus ring on adjacent surface, disabled state, alert filled, alert tinted. Pass WCAG 2.2 contractually and check APCA Lc as forward-compatibility insurance.",
+    text: "Body text on background, button text on button, focus ring on adjacent surface, disabled state, alert filled, alert tinted. Pass WCAG 2.2 first, and check APCA Lc as a second opinion.",
   },
   {
     name: "Verify under color-vision deficiency",
-    text: "Run the palette through protanopia, deuteranopia, tritanopia, and grayscale simulations. Watch especially for success/danger collapse — that's the classic red-green failure.",
+    text: "Run the palette through protanopia, deuteranopia, tritanopia, and grayscale simulations. Watch especially for success/danger collapse, the classic red-green failure.",
   },
   {
     name: "Export tokens to every consumer",
-    text: "Ship the same source of truth as Tailwind theme, CSS variables, W3C DTCG JSON, Tokens Studio JSON for Figma, Swift UIColor, and Compose Color. Token references — not hex strings — keep all platforms in sync.",
+    text: "Ship the same source of truth as Tailwind theme, CSS variables, W3C DTCG JSON, Tokens Studio JSON for Figma, Swift UIColor, and Compose Color. Token references, not copied hex strings, keep all platforms in sync.",
   },
 ]
 
@@ -108,7 +109,7 @@ const faqItems = [
   {
     question: "Why OKLCH instead of HSL?",
     answer:
-      "HSL is mathematically convenient but not perceptually uniform — two HSL colors with the same L value can look dramatically different in actual brightness. OKLCH (Björn Ottosson, 2020) is a perceptual color space derived from OKLab. An 11-stop scale generated in OKLCH steps evenly to the human eye across all hues; the same scale in HSL produces obvious bright spots and dark spots.",
+      "HSL is mathematically convenient but not perceptually uniform: two HSL colors with the same L value can look dramatically different in lightness. OKLCH (Björn Ottosson, 2020) is a perceptual color space derived from OKLab. The same step of an OKLCH scale looks about equally light at every hue; the same step in HSL is bright in yellow and dark in blue.",
   },
   {
     question: "What is APCA and how does it differ from WCAG 2.2?",
@@ -118,32 +119,32 @@ const faqItems = [
   {
     question: "Should I ship APCA today?",
     answer:
-      `Use APCA as a secondary check, not a primary contractual baseline. No law names APCA. ${WCAG_VERSION_SUMMARY_SENTENCE} Ontario's AODA names ${aodaVersion}. The text contrast ratio in success criterion 1.4.3 has been the same since WCAG 2.0, so a palette that meets it meets the text contrast floor under each of those versions. APCA Bronze Simple thresholds (Lc ≥ 75 body, Lc ≥ 60 large, Lc ≥ 45 non-text) are a useful second check, especially for dark mode, but they are not part of any standard.`,
+      `Use APCA as a secondary check, not a primary contractual baseline. We know of no law that names APCA. ${WCAG_VERSION_SUMMARY_SENTENCE} Ontario's AODA names ${aodaVersion}. The text contrast ratio in success criterion 1.4.3 has been the same since WCAG 2.0, so a palette that meets it meets the text contrast floor under each of those versions. APCA's Bronze Simple levels (Lc 75 for body text, Lc 60 for other content text, Lc 45 for large headlines) are a useful second check, especially for dark mode, but they are not part of any standard.`,
   },
   {
     question: "Why 11 stops? Why not 10 or 12?",
     answer:
-      "Eleven stops (50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950) align with Tailwind, Radix, and shadcn conventions, so the output drops into existing ecosystems without renaming. The extra 50 and 950 stops give you a near-white tint and an inky deep stop without forcing you to choose between them.",
+      "Eleven stops (50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950) match the names Tailwind and shadcn/ui use, so the output drops into those ecosystems without renaming. Radix Colors is different: it has 12 steps, numbered 1 to 12. The extra 50 and 950 stops give you a near-white tint and an inky deep stop without forcing you to choose between them.",
   },
   {
     question: "How do I handle dark mode without inverting?",
     answer:
-      "Don't invert. Use lighter stops (400–500) for primary surfaces in dark mode, darker stops (50–100) for the corresponding foregrounds. Each role — primary, secondary, accent, success, warning, danger, info — needs its own light-mode and dark-mode pair. Both should pass WCAG and APCA independently. Inverting a light palette produces dark mode that looks correct in marketing screenshots but fails real reading sessions.",
+      "Don't invert. Use lighter stops (400–500) for primary surfaces in dark mode, with the darkest stop (950) for the text on them. White or stop 50 on a 400 or 500 fill is too faint for normal text. Each role (primary, secondary, accent, success, warning, danger, info) needs its own light-mode and dark-mode pair. Both should pass WCAG independently, with APCA as a second check. Inverting a light palette gives you pairs nobody has tested.",
   },
   {
     question: "What about color-vision deficiency?",
     answer:
-      "Around 8% of men and 0.5% of women have some form of color-vision deficiency. The most common is deuteranopia (no green cones). Test your palette under all three dichromacies using Machado et al. (2009) matrices: protanopia, deuteranopia, and tritanopia. The classic failure is success (green) collapsing into danger (red) under deutan or protan. Pair color with iconography, text, or shape to satisfy WCAG 1.4.1 (Use of Color).",
+      "Around 8% of men and 0.5% of women have some form of color-vision deficiency. The most common is deuteranomaly (green cones that respond differently); deuteranopia, where they are missing, is its full-strength form. Test your palette under all three dichromacies using Machado et al. (2009) matrices: protanopia, deuteranopia, and tritanopia. The classic failure is success (green) collapsing into danger (red) under deutan or protan. Pair color with iconography, text, or shape to satisfy WCAG 1.4.1 (Use of Color).",
   },
   {
     question: "How do I export tokens once and use them everywhere?",
     answer:
-      "Start with W3C Design Tokens Community Group JSON (DTCG) as your source of truth. From there, transform into platform-specific formats: Tailwind config (or v4 @theme block), CSS variables, Tokens Studio JSON for Figma, Swift UIColor extension, Kotlin Color object for Compose. Build the transform into your design-system release pipeline so every consumer gets the same hex value from a single edit.",
+      "Start with W3C Design Tokens Community Group JSON (DTCG) as your source of truth. From there, transform into platform-specific formats: Tailwind config (or v4 @theme block), CSS variables, Tokens Studio JSON for Figma, Swift UIColor extension, Kotlin Color object for Compose. Build the transform into your design-system release pipeline so every consumer gets the same color from a single edit.",
   },
   {
     question: "Where does this end up under WCAG 3?",
     answer:
-      "Still undecided, and the September 2026 Working Draft is unusually blunt about it. Its two text contrast requirements carry a literal placeholder, \"contrast measure to be determined\", and an editor's note stating that the contrast algorithm used in WCAG 3 is yet to be determined. The draft does not name APCA. It does assume the eventual algorithm will include a size or weight factor, which is the main way it differs from the flat 4.5:1 ratio in WCAG 2.2. The safe strategy: pass WCAG 2.2 today, design with OKLCH so you can re-grade cheaply, and version your design tokens so a future threshold change is an edit rather than a rebuild.",
+      "Still undecided, and the September 2026 Working Draft is unusually blunt about it. Its two text contrast requirements carry a literal placeholder, \"contrast measure to be determined\", and an editor's note stating that the contrast algorithm used in WCAG 3 is yet to be determined. The draft does not name APCA. It does assume the eventual algorithm will include a size or weight factor, where WCAG 2.2 has a single split between normal and large text. The safe strategy: pass WCAG 2.2 today, design with OKLCH so you can re-grade cheaply, and version your design tokens so a future threshold change is an edit rather than a rebuild.",
   },
 ]
 
@@ -200,9 +201,9 @@ export default function OklchApcaColorSystemsGuidePage() {
               </h1>
               <p className="mt-6 max-w-3xl text-lg leading-relaxed text-slate-700 dark:text-slate-300 md:text-xl">
                 The complete blueprint for shipping a color system that's
-                perceptually consistent, accessible under both WCAG 2.2 and the
-                APCA draft, survives color-vision deficiency, and exports to
-                every platform you ship to.
+                perceptually consistent, meets WCAG 2.2, is checked against APCA,
+                survives color-vision deficiency, and exports to every platform
+                you ship to.
               </p>
               <PageByline route="/guides/oklch-apca-color-systems" variant="hero" />
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -223,6 +224,11 @@ export default function OklchApcaColorSystemsGuidePage() {
               </p>
             </div>
           </div>
+        </section>
+
+        {/* Live demo */}
+        <section id="live-demo" className="container-wide pt-14 md:pt-20">
+          <OklchRampDemo />
         </section>
 
         <section className="container-wide py-14 md:py-20">
@@ -270,8 +276,10 @@ export default function OklchApcaColorSystemsGuidePage() {
                   >
                     Accessible Palette Studio
                   </Link>{" "}
-                  implements every workflow step in this guide and ships the
-                  resulting tokens to your stack of choice.
+                  follows this workflow, grades the pairings, and exports the
+                  resulting tokens to your stack of choice. It starts light-mode
+                  buttons at stop 600 and picks a dark or white label, so check
+                  the button rows in its report.
                 </p>
               </div>
             </div>
@@ -285,28 +293,29 @@ export default function OklchApcaColorSystemsGuidePage() {
                   </h2>
                 </div>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
-                  HSL has been the workhorse of color manipulation on the web
-                  since the late 1990s. It's mathematically simple — a hue angle,
-                  a saturation percentage, a lightness percentage — and it powers
-                  virtually every &ldquo;lighten 10%&rdquo; preprocessor function
-                  ever shipped. It has one flaw that everyone ignores: HSL
-                  lightness is not perceptually uniform.
+                  HSL has long been the workhorse of color manipulation on the
+                  web. It's mathematically simple (a hue angle, a saturation
+                  percentage, a lightness percentage), and it powers the{" "}
+                  <code>lighten()</code> functions in Sass and Less. It has one
+                  flaw that is easy to miss: HSL lightness is not perceptually
+                  uniform.
                 </p>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
                   Plot HSL <code>hsl(60, 80%, 50%)</code> (yellow) next to{" "}
                   <code>hsl(240, 80%, 50%)</code> (blue) at the same lightness
-                  value. They look nothing alike in brightness — the yellow burns
-                  your retinas while the blue retreats into the page. This is the
-                  same reason a Tailwind v3 palette generated naïvely in HSL
-                  produced inconsistent middle stops across hues, which is
-                  exactly why Tailwind v4 moved to OKLCH.
+                  value. They look nothing alike in brightness: the yellow glares while
+                  the blue retreats into the page. A palette generated by
+                  stepping HSL lightness inherits that problem in its middle
+                  stops. Tailwind v4 publishes its default palette in OKLCH,
+                  though the reason it gives is the wider gamut, which allows
+                  more vivid colors than sRGB.
                 </p>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
                   OKLCH (Björn Ottosson, 2020) is a transform of OKLab into
                   cylindrical lightness-chroma-hue coordinates. Crucially, its
-                  lightness channel maps to perceived brightness — two OKLCH
-                  colors with the same L value <em>look</em> equally bright
-                  regardless of hue. The 500 stops across primary, secondary,
+                  lightness channel is built to predict perceived lightness: two
+                  OKLCH colors with the same L value <em>look</em> about equally
+                  light whatever their hue. The 500 stops across primary, secondary,
                   accent, success, warning, danger, and info all feel like they
                   belong on the same step of the same staircase.
                 </p>
@@ -321,10 +330,11 @@ export default function OklchApcaColorSystemsGuidePage() {
                 </div>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
                   Eleven stops (50, 100, 200, 300, 400, 500, 600, 700, 800, 900,
-                  950) is the de-facto modern standard. It aligns with Tailwind,
-                  Radix Colors, shadcn/ui, and most design-system token
-                  libraries. Each stop targets a specific OKLCH L value drawn
-                  from a perceptually-curved ramp:
+                  950) is a common convention. It matches Tailwind and shadcn/ui
+                  (Radix Colors uses 12 steps, numbered 1 to 12). Each stop
+                  targets a specific OKLCH L value drawn from a
+                  perceptually-curved ramp. The contrast notes hold for every
+                  hue at the demo&rsquo;s starting chroma:
                 </p>
                 <div className="mt-6 overflow-hidden rounded-lg border">
                   <table className="w-full text-sm">
@@ -340,14 +350,14 @@ export default function OklchApcaColorSystemsGuidePage() {
                         ["50", "0.985", "Subtle tint backgrounds, hover wash"],
                         ["100", "0.965", "Soft surfaces, tag fills"],
                         ["200", "0.925", "Disabled fills, divider tints"],
-                        ["300", "0.870", "Borders, faint outlines"],
-                        ["400", "0.780", "Muted iconography, large display"],
-                        ["500", "0.680", "Mid-tone — brand anchor"],
-                        ["600", "0.585", "Default primary button (light mode)"],
-                        ["700", "0.500", "Hover state for primary buttons"],
-                        ["800", "0.420", "Active / pressed states"],
-                        ["900", "0.340", "Dark foreground text"],
-                        ["950", "0.230", "Inky deep mode background"],
+                        ["300", "0.870", "Decorative borders (under 3:1 on white, so not input borders)"],
+                        ["400", "0.780", "Icons, text and button fills in dark mode (too light for text on white)"],
+                        ["500", "0.680", "Mid-tone brand anchor, fills with dark text"],
+                        ["600", "0.585", "Large text, icons and input borders on white (3:1); white labels miss 4.5:1 at most hues"],
+                        ["700", "0.500", "Default primary button with a white label, links (light mode)"],
+                        ["800", "0.420", "Hover state for primary buttons"],
+                        ["900", "0.340", "Active / pressed states, dark foreground text"],
+                        ["950", "0.230", "Dark mode background, text on 400 and 500 fills"],
                       ].map(([stop, l, role], i) => (
                         <tr key={stop} className={i % 2 === 0 ? "bg-background" : "bg-muted/30"}>
                           <td className="px-3 py-2 font-mono">{stop}</td>
@@ -359,7 +369,7 @@ export default function OklchApcaColorSystemsGuidePage() {
                   </table>
                 </div>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
-                  Chroma follows a separate curve — it peaks around the middle
+                  Chroma follows a separate curve. It peaks around the middle
                   stops (400–500) where saturation reads strongest, and tapers
                   toward the extremes so 50 doesn't blow out and 950 doesn't
                   feel muddy. Every generated stop is then gamut-mapped into
@@ -385,17 +395,22 @@ export default function OklchApcaColorSystemsGuidePage() {
                   ). Body text needs 4.5:1 and large text needs 3:1. Non-text
                   UI components need 3:1 under 1.4.11, which arrived in WCAG
                   2.1. The model is the same for dark text on
-                  light backgrounds as it is for light text on dark — a single
+                  light backgrounds as it is for light text on dark: a single
                   symmetric luminance ratio.
                 </p>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
-                  That symmetry is APCA's biggest objection. Light text on dark
-                  backgrounds is perceived differently from dark on light
-                  (Stevens' power law, irradiance asymmetry, decades of human
-                  factors research). APCA computes Lc — a signed value
-                  approximately between −108 and +106 — that respects polarity.
+                  That symmetry is one of APCA's main objections: light text on
+                  dark and dark text on light can be perceived differently at
+                  the same ratio. APCA computes Lc, a signed value
+                  approximately between −108 and +106, that respects polarity.
                   Negative Lc means light text on dark; positive means dark on
-                  light. The absolute value gets checked against thresholds:
+                  light. The absolute value gets checked against thresholds. The
+                  last column is what WCAG 2.2 asks for in the same use. It is
+                  not a conversion:{" "}
+                  <Link href="/guides/apca-vs-wcag-contrast" className="underline underline-offset-2 hover:decoration-2">
+                    there is no fixed one
+                  </Link>
+                  .
                 </p>
                 <div className="mt-6 overflow-hidden rounded-lg border">
                   <table className="w-full text-sm">
@@ -403,17 +418,18 @@ export default function OklchApcaColorSystemsGuidePage() {
                       <tr>
                         <th className="px-3 py-2 text-left">Use case</th>
                         <th className="px-3 py-2 text-right">APCA Lc minimum</th>
-                        <th className="px-3 py-2 text-right">Equivalent WCAG</th>
+                        <th className="px-3 py-2 text-right">WCAG 2.2 minimum</th>
                       </tr>
                     </thead>
                     <tbody>
                       {[
-                        ["Body text (fluent reading)", "75", "4.5 : 1"],
-                        ["Body text (preferred)", "90", "7 : 1"],
-                        ["Large text (24px+ or 18.66px bold)", "60", "3 : 1"],
-                        ["UI components (buttons, fields)", "60", "3 : 1"],
-                        ["Focus rings, dividers, icons", "45", "3 : 1"],
-                        ["Spot text / decorative", "30", "no minimum"],
+                        ["Body text", "75", "4.5 : 1"],
+                        ["Body text (preferred)", "90", "7 : 1 (AAA)"],
+                        ["Other content text, such as labels (24px+ or 16px bold)", "60", "4.5\u00a0:\u00a01, or 3\u00a0:\u00a01 if large"],
+                        ["Large headlines (36px+ or 24px bold)", "45", "3 : 1"],
+                        ["Outline or detailed icons", "45", "3 : 1"],
+                        ["Placeholder text", "30", "4.5 : 1"],
+                        ["Disabled text", "30", "no minimum"],
                       ].map(([role, apca, wcag], i) => (
                         <tr key={role} className={i % 2 === 0 ? "bg-background" : "bg-muted/30"}>
                           <td className="px-3 py-2">{role}</td>
@@ -425,8 +441,12 @@ export default function OklchApcaColorSystemsGuidePage() {
                   </table>
                 </div>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
-                  Our recommendation: pass WCAG 2.2 contractually, target APCA
-                  Bronze Simple as a forward-compatible bonus. The Studio
+                  Source for the Lc values:{" "}
+                  <a href="https://git.apcacontrast.com/documentation/APCA_in_a_Nutshell" className="underline underline-offset-2 hover:decoration-2">
+                    APCA in a Nutshell
+                  </a>
+                  . Our recommendation: pass WCAG 2.2 first, and use APCA as a
+                  second check. The Studio
                   displays both side-by-side so any pairing that's marginal in
                   one model gets flagged.
                 </p>
@@ -441,16 +461,16 @@ export default function OklchApcaColorSystemsGuidePage() {
                 </div>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
                   Approximately 8% of men and 0.5% of women have some form of
-                  color-vision deficiency. The three dichromacies — protanopia
+                  color-vision deficiency. The three dichromacies, protanopia
                   (no red cones), deuteranopia (no green cones), and tritanopia
-                  (no blue cones) — collapse hue differences that look obvious
+                  (no blue cones), collapse hue differences that look obvious
                   to typical vision. Success-green and danger-red are the
                   textbook example: in deuteranopia, both reduce to muddy
                   brown-yellow tones that are nearly indistinguishable.
                 </p>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
                   The fix is twofold. First, never rely on color alone to convey
-                  information (WCAG 1.4.1) — pair the color with an icon, text
+                  information (WCAG 1.4.1). Pair the color with an icon, text
                   label, or shape. Second, run your semantic colors through the
                   Machado, Oliveira &amp; Fernandes (2009) transforms and check
                   that the pairs that need to be distinguishable still are,
@@ -468,10 +488,11 @@ export default function OklchApcaColorSystemsGuidePage() {
                   </h2>
                 </div>
                 <p className="mt-4 leading-relaxed text-muted-foreground">
-                  Design tokens exist to keep the same hex value flowing through
+                  Design tokens exist to keep the same color flowing through
                   Figma, Tailwind, vanilla CSS, iOS, and Android. The W3C Design
-                  Tokens Community Group (DTCG) format is the emerging standard
-                  for that source of truth. From DTCG JSON you can transform to:
+                  Tokens Community Group (DTCG) format, which reached its first
+                  stable version in October 2025, is built for that source of
+                  truth. From DTCG JSON you can transform to:
                 </p>
                 <ul className="mt-4 space-y-2 text-muted-foreground">
                   {[
@@ -540,7 +561,7 @@ export default function OklchApcaColorSystemsGuidePage() {
                   Build your color system in the Studio
                 </h2>
                 <p className="mt-3 text-muted-foreground">
-                  Apply every step of this guide in one click: OKLCH 11-stop
+                  Put this workflow into practice: OKLCH 11-stop
                   scales, WCAG + APCA grading, color-blindness simulation,
                   state-aware report, and token exports to every platform.
                 </p>

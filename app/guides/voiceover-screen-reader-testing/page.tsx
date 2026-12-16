@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -23,10 +22,11 @@ import {
   Laptop,
   FileText,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "VoiceOver Screen Reader Testing Guide (macOS & iOS)"
 const pageDescription =
@@ -193,6 +193,44 @@ const antiPatterns = [
   },
 ]
 
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What you need",
+      items: [
+        "A Mac, an iPhone or an iPad: VoiceOver is built in",
+        "Safari",
+        <>The on and off shortcut: <kbd>Cmd</kbd>+<kbd>F5</kbd>, or a triple-click</>,
+      ],
+    },
+    {
+      kind: "todo",
+      title: "What to listen for",
+      items: [
+        "A name and a role on every control",
+        "A reading order that matches the layout",
+        "States such as expanded, selected and checked",
+        "The same result on macOS and iOS",
+      ],
+    },
+  ],
+}
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Why test with VoiceOver" },
+  { id: "turn-on-setup", label: "1. Turn it on and set it up" },
+  { id: "vo-keys-rotor", label: "2. The VO keys and the Rotor" },
+  { id: "macos-command-cheat-sheet", label: "3. Commands on macOS" },
+  { id: "ios-gestures-cheat-sheet", label: "4. Gestures on iPhone and iPad" },
+  { id: "structure-audit-with-rotor", label: "5. Audit with the Rotor" },
+  { id: "testing", label: "How to test" },
+  { id: "common-findings-anti-patterns", label: "Common findings and fixes" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
 export default function VoiceOverScreenReaderTestingGuidePage() {
   return (
     <>
@@ -203,7 +241,7 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -239,36 +277,30 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Testing Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                VoiceOver Screen Reader Testing: The Complete Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                VoiceOver is built into every Mac and iPhone, so it is the screen
-                reader your Apple users already have. This guide takes you from
-                turning it on to a repeatable testing workflow — the{" "}
-                <strong>VO keys</strong>, the <strong>Rotor</strong>, iOS
-                gestures, and full command cheat sheets for{" "}
-                <strong>macOS and iOS</strong> — with every finding mapped to
-                WCAG 2.2 AA.
-              </p>
-              <PageByline route="/guides/voiceover-screen-reader-testing" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/voiceover-screen-reader-testing"
+            badge="Testing Guide"
+            title="VoiceOver Screen Reader Testing: The Complete Guide"
+            checklistId="checklist"
+            glance={glance}
+          >
+            VoiceOver is built into every Mac and iPhone, so it is the screen
+            reader your Apple users already have. This guide takes you from
+            turning it on to a repeatable testing workflow — the{" "}
+            <strong>VO keys</strong>, the <strong>Rotor</strong>, iOS
+            gestures, and full command cheat sheets for{" "}
+            <strong>macOS and iOS</strong> — with every finding mapped to
+            WCAG 2.2 AA.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Ear className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Why Test with VoiceOver
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A screen reader turns the visual interface into speech and
                   braille. It reads out headings, links, buttons, form labels,
@@ -324,12 +356,10 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Turn on & setup */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Turn on & setup */}
+            <GuideSection id="turn-on-setup">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Power className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Turn On &amp; Configure VoiceOver
@@ -403,12 +433,10 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                 keyboard interaction differ — a custom widget that works with the
                 VO keys may not respond to a double-tap gesture.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* VO keys & Rotor */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* VO keys & Rotor */}
+            <GuideSection id="vo-keys-rotor">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <RotateCw className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. The VO Keys and the Rotor — the Two Things to Understand
@@ -480,12 +508,10 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* macOS command cheat sheet */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* macOS command cheat sheet */}
+            <GuideSection id="macos-command-cheat-sheet">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Command className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. Essential VoiceOver Commands on macOS (Cheat Sheet)
@@ -526,12 +552,10 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                 freely; press <code>Escape</code> to leave help. The full command
                 set lives in the built-in VoiceOver Help menu (<code>VO+H</code>).
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* iOS gestures cheat sheet */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* iOS gestures cheat sheet */}
+            <GuideSection id="ios-gestures-cheat-sheet">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Smartphone className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. Essential VoiceOver Gestures on iPhone &amp; iPad
@@ -573,12 +597,10 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                 Then use the Rotor (rotate two fingers) to jump by headings and
                 links.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Structure audit with Rotor */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Structure audit with Rotor */}
+            <GuideSection id="structure-audit-with-rotor">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <FileText className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Audit Structure with the Rotor
@@ -625,12 +647,10 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                   .
                 </li>
               </ul>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing workflow */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing workflow */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Play className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. A Repeatable VoiceOver Testing Workflow
@@ -689,12 +709,10 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                   .
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Common findings / anti-patterns */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Common findings / anti-patterns */}
+            <GuideSection id="common-findings-anti-patterns">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Bug className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Common VoiceOver Findings &amp; How to Fix Them
@@ -742,12 +760,10 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 What VoiceOver Testing Verifies in WCAG 2.2
@@ -834,12 +850,10 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* VoiceOver vs NVDA card */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* VoiceOver vs NVDA card */}
+            <GuideSection>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card>
                   <CardHeader className="flex flex-row items-start gap-3 pb-3">
@@ -887,12 +901,10 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                   </CardContent>
                 </Card>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 VoiceOver Testing Checklist
@@ -939,22 +951,20 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                   behavior can differ.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Scan Before You Listen
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Automated scanning clears the obvious issues so your VoiceOver
                   time is spent on the problems only a human can hear. Run a free
                   axe-core scan first, then work through the VoiceOver pass above.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -968,16 +978,14 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -992,20 +1000,17 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/voiceover-screen-reader-testing"
-                content="voiceover screen reader testing macos ios iphone vo keys control option rotor gestures swipe double tap accessible name role value status messages aria live region wcag 4.1.2 4.1.3 1.1.1 keyboard accessibility screen reader nvda"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/voiceover-screen-reader-testing"
+              content="voiceover screen reader testing macos ios iphone vo keys control option rotor gestures swipe double tap accessible name role value status messages aria live region wcag 4.1.2 4.1.3 1.1.1 keyboard accessibility screen reader nvda"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

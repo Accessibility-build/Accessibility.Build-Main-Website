@@ -5,13 +5,13 @@ import {
   FAQStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ShieldCheck, ListChecks } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 import { WCAG_VERSION_SUMMARY_SENTENCE } from "@/lib/data/wcag-version-by-law"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Email HTML: Build Emails That Everyone Can Read"
 const pageDescription =
@@ -156,6 +156,48 @@ const antiPatterns = [
   },
 ]
 
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What an accessible email does",
+      items: [
+        "Reads as one clean, linear document",
+        "Still makes sense when images are blocked",
+        "Works in light mode and forced dark mode",
+        "Has links that make sense on their own",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Your job",
+      items: [
+        <>Marking layout tables with <code>role="presentation"</code></>,
+        <>Setting <code>lang</code>, headings and real lists</>,
+        "Writing alt text for images that carry meaning",
+        "Including a real preheader and plain-text part",
+      ],
+    },
+  ],
+}
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "the-core-idea", label: "Why email is different" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "layout-tables-and-role-presentation", label: "1. Layout tables" },
+  { id: "semantic-content", label: "2. Real semantic content" },
+  { id: "lang-document-basics", label: "3. Language and document basics" },
+  { id: "images-and-alt-text", label: "4. Images and alt text" },
+  { id: "buttons-and-links", label: "5. Buttons and links" },
+  { id: "reading-order-and-reflow", label: "6. Reading order and reflow" },
+  { id: "color-contrast-dark-mode", label: "7. Contrast and dark mode" },
+  { id: "preheader-plain-text", label: "8. Preheader and plain text" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
 export default function AccessibleEmailGuidePage() {
   return (
     <>
@@ -166,7 +208,7 @@ export default function AccessibleEmailGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -202,36 +244,30 @@ export default function AccessibleEmailGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Email HTML
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Email clients force you into the nested-table, inline-CSS layouts
-                the web spent twenty years escaping. So the real work of email
-                accessibility is making that table soup read as a clean linear
-                document: layout tables marked so assistive technology ignores
-                them, real semantic content inside them, a language the email
-                forgets to declare, and alt text that survives the many clients
-                that block images. This guide covers all of it end to end, mapped
-                to WCAG 2.2, with copy-ready HTML.
-              </p>
-              <PageByline route="/guides/accessible-email" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-email"
+            badge="Implementation Guide"
+            title="Accessible Email HTML"
+            checklistId="checklist"
+            glance={glance}
+          >
+            Email clients force you into the nested-table, inline-CSS layouts
+            the web spent twenty years escaping. So the real work of email
+            accessibility is making that table soup read as a clean linear
+            document: layout tables marked so assistive technology ignores
+            them, real semantic content inside them, a language the email
+            forgets to declare, and alt text that survives the many clients
+            that block images. This guide covers all of it end to end, mapped
+            to WCAG 2.2, with copy-ready HTML.
+          </GuideHero>
 
-          {/* The core idea */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* The core idea */}
+            <GuideSection id="the-core-idea">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why Email Is Its Own Accessibility Problem
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Everything you know about building an accessible web page still
                   matters in email, but the ground rules change underneath it.
@@ -293,12 +329,10 @@ export default function AccessibleEmailGuidePage() {
                   accessibility tree.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How Email Accessibility Maps to WCAG 2.2
@@ -430,16 +464,14 @@ export default function AccessibleEmailGuidePage() {
                 </Link>{" "}
                 are one click away.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Layout tables and role=presentation */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Layout tables and role=presentation */}
+            <GuideSection id="layout-tables-and-role-presentation">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 1. Layout Tables and role=&quot;presentation&quot;
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   This is the single most important technique in the guide, and it
                   is one line per table. Every <code>&lt;table&gt;</code> you use
@@ -526,16 +558,14 @@ export default function AccessibleEmailGuidePage() {
                   </p>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Semantic content */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Semantic content */}
+            <GuideSection id="semantic-content">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 2. Real Semantic Content Inside the Tables
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Making the tables presentational solves the container. The
                   content inside those cells still has to be real, meaningful HTML,
@@ -615,16 +645,14 @@ export default function AccessibleEmailGuidePage() {
                   to a screen reader, no matter how it is styled.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. lang + document basics */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. lang + document basics */}
+            <GuideSection id="lang-document-basics">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 3. The lang Attribute and Email Document Basics
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   On the web you rarely forget the language, because your framework
                   or CMS sets <code>&lt;html lang&gt;</code> for you. Email
@@ -683,16 +711,14 @@ export default function AccessibleEmailGuidePage() {
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Images and alt text */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Images and alt text */}
+            <GuideSection id="images-and-alt-text">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 4. Images, Alt Text, and Blocked Images
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Images are the area email fails most, and the reason is unique to
                   the medium: a large share of clients block images by default.
@@ -778,16 +804,14 @@ export default function AccessibleEmailGuidePage() {
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Buttons and links */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Buttons and links */}
+            <GuideSection id="buttons-and-links">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 5. Bulletproof Buttons and Descriptive Links
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The call to action is the whole point of most marketing and
                   transactional email, and it is easy to build in a way that
@@ -872,16 +896,14 @@ export default function AccessibleEmailGuidePage() {
                   they are not identical out of context.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Reading order and reflow */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Reading order and reflow */}
+            <GuideSection id="reading-order-and-reflow">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 6. Reading Order and Single-Column Reflow
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Because tables control the layout, the order the content appears
                   in the markup is the order a screen reader reads it, and the
@@ -942,16 +964,14 @@ export default function AccessibleEmailGuidePage() {
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Color, contrast, dark mode */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Color, contrast, dark mode */}
+            <GuideSection id="color-contrast-dark-mode">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 7. Color, Contrast, and Dark Mode
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Email leans heavily on colored backgrounds, tinted bands, and
                   filled buttons, so contrast needs deliberate attention.{" "}
@@ -1017,16 +1037,14 @@ export default function AccessibleEmailGuidePage() {
                   and nothing has disappeared.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. Preheader + plain text */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. Preheader + plain text */}
+            <GuideSection id="preheader-plain-text">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 8. The Preheader and the Plain-Text Alternative
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Two small pieces of an email do quiet accessibility work that is
                   easy to skip. The first is the{" "}
@@ -1079,16 +1097,14 @@ export default function AccessibleEmailGuidePage() {
                   message.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 9. Testing */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 9. Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 9. Testing an Accessible Email
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   You cannot fully test an email the way you test a web page,
                   because the same source renders differently in every client and
@@ -1161,12 +1177,10 @@ export default function AccessibleEmailGuidePage() {
                   matters here.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Email Accessibility Mistakes &amp; How to Fix Them
               </h2>
@@ -1201,12 +1215,10 @@ export default function AccessibleEmailGuidePage() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The Accessible Email Checklist
@@ -1265,22 +1277,20 @@ export default function AccessibleEmailGuidePage() {
                   <code>text/plain</code> alternative mirrors the content.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Get the Foundations Right
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Email accessibility rests on two techniques the rest of the web
                   uses too: correct alt text, and knowing when a table is data
                   versus layout. Start there.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/wcag/1-1-1">
                       WCAG 1.1.1 Non-text Content
@@ -1294,16 +1304,14 @@ export default function AccessibleEmailGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1318,20 +1326,17 @@ export default function AccessibleEmailGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/accessible-email"
-                content="accessible email html email accessibility role presentation layout table alt text blocked images bulletproof button descriptive link text lang attribute language of page preheader plain text alternative dark mode contrast reflow single column semantic headings meaningful sequence non-text content 1.1.1 1.3.1 1.3.2 3.1.1 2.4.4 1.4.3 1.4.10 4.1.2 data table screen reader testing pdf accessibility document accessibility"
-                title="Related Guides & References"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/accessible-email"
+              content="accessible email html email accessibility role presentation layout table alt text blocked images bulletproof button descriptive link text lang attribute language of page preheader plain text alternative dark mode contrast reflow single column semantic headings meaningful sequence non-text content 1.1.1 1.3.1 1.3.2 3.1.1 2.4.4 1.4.3 1.4.10 4.1.2 data table screen reader testing pdf accessibility document accessibility"
+              title="Related Guides & References"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

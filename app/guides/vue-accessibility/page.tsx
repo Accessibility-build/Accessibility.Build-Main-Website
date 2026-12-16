@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -24,10 +23,11 @@ import {
   Braces,
   PanelTop,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 import { AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Vue Accessibility Guide"
 const pageDescription =
@@ -163,6 +163,47 @@ const antiPatterns = [
   },
 ]
 
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What you will be able to do",
+      items: [
+        <>Bind <code>:aria-*</code> and clear it with null</>,
+        "Pass attributes to the real control, not the wrapper",
+        "Move focus after Vue Router navigates",
+        "Keep live regions mounted so they announce",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Try the patterns live",
+      items: [
+        <Link key="dialog" href="/guides/accessible-dialog#try-it">Modal dialog demo</Link>,
+        <Link key="combobox" href="/guides/accessible-combobox#try-it">Combobox demo</Link>,
+        <Link key="validation" href="/guides/accessible-form-validation#try-it">Form error demo</Link>,
+        <Link key="focus" href="/guides/focus-management#try-it">Focus management demo</Link>,
+      ],
+    },
+  ],
+}
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why-vue-is-different", label: "Why Vue is different" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "semantic-templates", label: "1. Semantic templates" },
+  { id: "reactive-aria-binding", label: "2. Reactive :aria-* binding" },
+  { id: "fix-attribute-fallthrough-on-wrapper", label: "3. Attribute fallthrough" },
+  { id: "focus-on-route-change", label: "4. Focus on route change" },
+  { id: "dialogs-teleport-focus-trap", label: "5. Dialogs with Teleport" },
+  { id: "live-regions-v-if-vs", label: "6. Live regions and v-if" },
+  { id: "accessible-forms", label: "7. Forms with v-model" },
+  { id: "testing-tooling", label: "8. Testing and tooling" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
 export default function VueAccessibilityGuidePage() {
   return (
     <>
@@ -173,7 +214,7 @@ export default function VueAccessibilityGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -209,36 +250,30 @@ export default function VueAccessibilityGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Vue Accessibility: The Complete WCAG 2.2 Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Vue is accessible when you build it that way. This guide covers
-                the patterns that actually trip Vue 3 apps up: semantic
-                templates, reactive <code>:aria-*</code> binding, focus on Vue
-                Router navigation, dialogs with <code>&lt;Teleport&gt;</code>,
-                live regions that actually announce, and the Vue-only pitfall of{" "}
-                <code>$attrs</code> fallthrough — with copy-ready{" "}
-                <code>&lt;script setup&gt;</code> code and a testing workflow
-                that keeps it accessible.
-              </p>
-              <PageByline route="/guides/vue-accessibility" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/vue-accessibility"
+            badge="Implementation Guide"
+            title="Vue Accessibility: The Complete WCAG 2.2 Guide"
+            checklistId="checklist"
+            glance={glance}
+          >
+            Vue is accessible when you build it that way. This guide covers
+            the patterns that actually trip Vue 3 apps up: semantic
+            templates, reactive <code>:aria-*</code> binding, focus on Vue
+            Router navigation, dialogs with <code>&lt;Teleport&gt;</code>,
+            live regions that actually announce, and the Vue-only pitfall of{" "}
+            <code>$attrs</code> fallthrough — with copy-ready{" "}
+            <code>&lt;script setup&gt;</code> code and a testing workflow
+            that keeps it accessible.
+          </GuideHero>
 
-          {/* Why Vue is different */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* Why Vue is different */}
+            <GuideSection id="why-vue-is-different">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why Vue Accessibility Is Different
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Vue does not make a page inaccessible on its own — it renders
                   whatever elements you put in the template. Reach for a real{" "}
@@ -309,12 +344,10 @@ export default function VueAccessibilityGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria Vue Apps Break Most
@@ -431,12 +464,10 @@ export default function VueAccessibilityGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Semantic templates */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Semantic templates */}
+            <GuideSection id="semantic-templates">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Component className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Write Semantic Templates First
@@ -474,12 +505,10 @@ export default function VueAccessibilityGuidePage() {
                 <code>vuejs-accessibility/click-events-have-key-events</code>{" "}
                 rule catches most of these as you type.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. reactive aria binding */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. reactive aria binding */}
+            <GuideSection id="reactive-aria-binding">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Braces className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Bind ARIA Reactively with <code>:aria-*</code>
@@ -522,12 +551,10 @@ export default function VueAccessibilityGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. attribute fallthrough — the marquee Vue gotcha */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. attribute fallthrough — the marquee Vue gotcha */}
+            <GuideSection id="fix-attribute-fallthrough-on-wrapper">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <PanelTop className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. Fix Attribute Fallthrough on Wrapper Components
@@ -573,12 +600,10 @@ const model = defineModel<string>()
                 </Link>
                 ).
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Focus on route change */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Focus on route change */}
+            <GuideSection id="focus-on-route-change">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Route className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. Manage Focus on Vue Router Navigation
@@ -636,12 +661,10 @@ export default router`}</code></pre>
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Dialogs / Teleport + focus trap */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Dialogs / Teleport + focus trap */}
+            <GuideSection id="dialogs-teleport-focus-trap">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Focus className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Accessible Dialogs with <code>&lt;Teleport&gt;</code>{" "}&amp; Focus Trapping
@@ -717,12 +740,10 @@ watch(open, async (isOpen) => {
                 </Link>{" "}
                 for the full interaction spec.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Live regions: v-if vs v-show */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Live regions: v-if vs v-show */}
+            <GuideSection id="live-regions-v-if-vs">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Radio className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. Announce Dynamic Content (and the <code>v-if</code> Trap)
@@ -769,12 +790,10 @@ export function useAnnouncer() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Vue a11y toolkit callout */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Vue a11y toolkit callout */}
+            <GuideSection>
               <Card className="border-blue-200 dark:border-blue-800">
                 <CardHeader className="flex flex-row items-start gap-3 pb-3">
                   <div className="rounded-lg bg-blue-100 dark:bg-blue-900/30 p-2">
@@ -818,12 +837,10 @@ export function useAnnouncer() {
                   </ul>
                 </CardContent>
               </Card>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Accessible forms */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Accessible forms */}
+            <GuideSection id="accessible-forms">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <AlertCircle className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. Accessible Forms with <code>v-model</code>
@@ -884,12 +901,10 @@ const emailInvalid = computed(
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Keyboard & SR cards */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Keyboard & SR cards */}
+            <GuideSection>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card>
                   <CardHeader className="flex flex-row items-start gap-3 pb-3">
@@ -940,12 +955,10 @@ const emailInvalid = computed(
                   </CardContent>
                 </Card>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. Testing & tooling */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. Testing & tooling */}
+            <GuideSection id="testing-tooling">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Bug className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 8. Testing &amp; Tooling
@@ -1001,12 +1014,10 @@ test("home page is accessible", async ({ page }) => {
                 </Link>{" "}
                 to see where each fits.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Vue Mistakes &amp; How to Fix Them
               </h2>
@@ -1036,12 +1047,10 @@ test("home page is accessible", async ({ page }) => {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Vue Accessibility Checklist
@@ -1098,23 +1107,21 @@ test("home page is accessible", async ({ page }) => {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Audit Your Vue App in Seconds
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Run any deployed Vue or Nuxt page through our free
                   axe-core-powered auditor to catch missing names, unlabeled
                   controls, and contrast failures — then work through the manual
                   checks above.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1126,16 +1133,14 @@ test("home page is accessible", async ({ page }) => {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1150,21 +1155,18 @@ test("home page is accessible", async ({ page }) => {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="vue accessibility template aria :aria-* reactive binding attribute fallthrough inheritattrs $attrs focus management router navigation teleport dialog live region v-if v-show accessible forms v-model keyboard screen reader wcag 4.1.2 2.4.3 4.1.3 eslint-plugin-vuejs-accessibility vitest-axe react angular accessibility"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/vue-accessibility"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="vue accessibility template aria :aria-* reactive binding attribute fallthrough inheritattrs $attrs focus management router navigation teleport dialog live region v-if v-show accessible forms v-model keyboard screen reader wcag 4.1.2 2.4.3 4.1.3 eslint-plugin-vuejs-accessibility vitest-axe react angular accessibility"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/vue-accessibility"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

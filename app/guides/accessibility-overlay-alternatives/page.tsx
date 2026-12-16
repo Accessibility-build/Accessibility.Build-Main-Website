@@ -20,7 +20,6 @@ import {
   ShieldCheck,
   Wrench,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 import { SourcesList } from "@/components/compliance/sources-list"
@@ -28,6 +27,8 @@ import { AUDIT_MARKET_PRICE, AUTOMATED_COVERAGE } from "@/lib/data/site-facts"
 import { keyRulings } from "@/lib/data/lawsuit-statistics"
 import { rulingSource, siteSource, SHARED_SOURCES, type PageSource } from "@/lib/data/sources"
 import { serviceStartingPrices } from "@/lib/service-pricing"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 // Where the figures on this page come from:
 // - FTC order: the "FTC final order against accessiBe" row of keyRulings in
@@ -170,6 +171,38 @@ const faqs = [
   },
 ]
 
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What works instead",
+      items: [
+        "Fixing code, guided by a professional audit",
+        "Semantic HTML and design-system fixes",
+        "Automated tests in CI",
+        "An audit with a VPAT or ACR",
+        "Training the team",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Before you remove the overlay",
+      items: [
+        "Compare cost, effort and legal risk for each option",
+        "Plan the move in stages, starting with key journeys",
+      ],
+    },
+  ],
+}
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why-teams-look-for-alternatives", label: "Why teams are moving away" },
+  { id: "the-real-alternatives", label: "The five alternatives" },
+  { id: "cost-benefit-comparison-table", label: "Cost and benefit compared" },
+  { id: "migration-path", label: "Moving off an overlay" },
+  { id: "faq", label: "FAQ" },
+]
+
 export default function OverlayAlternativesGuidePage() {
   return (
     <>
@@ -180,7 +213,7 @@ export default function OverlayAlternativesGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -216,28 +249,21 @@ export default function OverlayAlternativesGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Comparison Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessibility Overlay Alternatives That Pass an Audit
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                If you are questioning your overlay subscription, you are in
-                good company. This guide compares the proven alternatives —
-                audits, code remediation, CI testing, and training — by cost,
-                effort, and how much legal risk each one actually removes.
-              </p>
-              <PageByline route="/guides/accessibility-overlay-alternatives" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessibility-overlay-alternatives"
+            badge="Comparison Guide"
+            title="Accessibility Overlay Alternatives That Pass an Audit"
+            glance={glance}
+          >
+            If you are questioning your overlay subscription, you are in
+            good company. This guide compares the proven alternatives —
+            audits, code remediation, CI testing, and training — by cost,
+            effort, and how much legal risk each one actually removes.
+          </GuideHero>
 
-          {/* Why teams look for alternatives */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* Why teams look for alternatives */}
+            <GuideSection id="why-teams-look-for-alternatives">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why Teams Are Moving Away From Overlays
               </h2>
@@ -341,12 +367,10 @@ export default function OverlayAlternativesGuidePage() {
                 </Link>{" "}
                 identifies installed widgets and the vendor behind them.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* The real alternatives */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* The real alternatives */}
+            <GuideSection id="the-real-alternatives">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-4">
                 The 5 Real Alternatives, Ranked by Effort and Impact
               </h2>
@@ -500,12 +524,10 @@ export default function OverlayAlternativesGuidePage() {
                   </div>
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Cost/benefit comparison table */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Cost/benefit comparison table */}
+            <GuideSection id="cost-benefit-comparison-table">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-4">
                 Cost and Benefit: Overlay vs Remediation vs Audit +
                 Remediation
@@ -651,17 +673,15 @@ export default function OverlayAlternativesGuidePage() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Migration path */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Migration path */}
+            <GuideSection id="migration-path">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-3">
                 <Wrench className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 A Practical Migration Path Off an Overlay
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   You do not need to do everything at once. A realistic
                   sequence for most teams looks like this:
@@ -713,22 +733,20 @@ export default function OverlayAlternativesGuidePage() {
                   statement, and schedule periodic re-audits.
                 </li>
               </ul>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Find Out What Your Overlay Is Hiding
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Scan any URL with our free overlay detector to identify the
                   installed widget and surface the WCAG violations that remain
                   underneath it.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/overlay-detector">
                       Run the Overlay Detector
@@ -742,16 +760,14 @@ export default function OverlayAlternativesGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details
                     key={i}
@@ -769,8 +785,7 @@ export default function OverlayAlternativesGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
           {/* Sources */}
           <div className="pb-12 px-4 sm:px-6">
@@ -778,18 +793,16 @@ export default function OverlayAlternativesGuidePage() {
               <SourcesList sources={pageSources} />
             </div>
           </div>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/accessibility-overlay-alternatives"
-                content="accessibility overlay alternative audit remediation wcag compliance testing"
-                title="Related Tools & Resources"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/accessibility-overlay-alternatives"
+              content="accessibility overlay alternative audit remediation wcag compliance testing"
+              title="Related Tools & Resources"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

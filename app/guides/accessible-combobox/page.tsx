@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -22,9 +21,11 @@ import {
   MousePointer,
   AlertTriangle,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { ComboboxDemo } from "@/components/guides/demos/combobox-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Combobox & Autocomplete: ARIA + Code"
 const pageDescription =
@@ -101,12 +102,12 @@ const faqs = [
   {
     question: "What is a combobox, and how is it different from a select or a search box?",
     answer:
-      "A combobox is an input that is paired with a popup — almost always a listbox of options — so the user can either type to filter or pick from the list. It is the pattern behind autocomplete, typeahead, and autosuggest fields. It differs from a native select in that a select only lets you choose from a fixed list with no typing-to-filter and no custom option markup, and it differs from a plain search box in that a combobox exposes a structured set of suggestions the keyboard can move through, with the active suggestion announced. If your control is just a text field that submits a query, it is a search box, not a combobox — do not add combobox roles to it. Add them only when there is a real popup of options the user navigates.",
+      "A combobox is an input that is paired with a popup — almost always a listbox of options — so the user can either type to filter or pick from the list. It is the pattern behind autocomplete, typeahead, and autosuggest fields. It differs from a native select in that a select only lets you choose from a fixed list, with no text field to type and filter in, and it differs from a plain search box in that a combobox exposes a structured set of suggestions the keyboard can move through, with the active suggestion announced. If your control is just a text field that submits a query, it is a search box, not a combobox — do not add combobox roles to it. Add them only when there is a real popup of options the user navigates.",
   },
   {
     question: "Where does role=\"combobox\" go — on the input or a wrapper div?",
     answer:
-      "On the input itself. This is the single most important change between old and current ARIA. In ARIA 1.0 the combobox role went on a wrapper element that contained the input; that pattern is obsolete and has poor screen-reader support today. Since ARIA 1.1 and refined in 1.2, role=\"combobox\" belongs on the focusable text input (or on a button for a select-only combobox). The input then carries aria-expanded, aria-controls pointing at the popup, and aria-autocomplete. If you are copying a snippet that wraps an input in <div role=\"combobox\">, it is outdated — move the role onto the input.",
+      "On the input itself. The confusion is historical: ARIA 1.0 put the role on the input, ARIA 1.1 moved it to a wrapper element around the input, and ARIA 1.2 moved it back, because assistive technologies never broadly supported the 1.1 pattern. So role=\"combobox\" belongs on the focusable text input (or on a button for a select-only combobox). The input then carries aria-expanded, aria-controls pointing at the popup, and aria-autocomplete. If you are copying a snippet that wraps an input in <div role=\"combobox\">, it follows the outdated 1.1 pattern, so move the role onto the input.",
   },
   {
     question: "What does aria-activedescendant do, and why not just move focus into the list?",
@@ -116,7 +117,7 @@ const faqs = [
   {
     question: "Can I use the native <datalist> element instead of building an ARIA combobox?",
     answer:
-      "Sometimes, and you should consider it first. An <input> with a linked <datalist> gives you a browser-native autocomplete with zero JavaScript and reasonable keyboard and screen-reader support. It is a good fit for simple \"suggest from a list of plain strings\" cases like a country field. Its limits are real, though: you cannot style the dropdown or its options, options can only be plain text (no two-line results, icons, or grouping), the filtering and announcement behavior is inconsistent across browsers and screen readers, and you cannot control when the list opens. When you need styled results, rich option content, async suggestions, or predictable behavior across assistive technology, build the ARIA combobox — but reach for <datalist> when its constraints are acceptable.",
+      "Sometimes, and you should consider it first. An <input> with a linked <datalist> gives you a browser-native autocomplete with zero JavaScript and built-in keyboard support. It is a good fit for simple \"suggest from a list of plain strings\" cases like a country field. Its limits are real, though: you cannot style the dropdown or its options, options can only be plain text (no icons or grouping), the list may not grow when the page is zoomed, filtering differs between browsers, some browser and screen reader pairings do not announce the suggestions at all, and you have little control over when the list opens. When you need styled results, rich option content, async suggestions, or predictable behavior across assistive technology, build the ARIA combobox — but reach for <datalist> when its constraints are acceptable.",
   },
   {
     question: "How do I announce how many suggestions are available?",
@@ -126,7 +127,7 @@ const faqs = [
   {
     question: "Should I really build a combobox from scratch, or use a library?",
     answer:
-      "For production, use a well-tested headless library. The combobox is the most error-prone ARIA pattern — the interplay of aria-expanded, aria-activedescendant, focus management, filtering, and announcements has many edge cases, and browser and screen-reader quirks are significant. Downshift, React Aria's useComboBox, Headless UI Combobox, and Radix Combobox all implement the pattern correctly and stay updated as ARIA guidance evolves. Build one by hand to understand the mechanics — this guide shows you how — but ship a library so you inherit years of bug fixes for the cases that are hard to test yourself.",
+      "For production, use a well-tested headless library. The combobox is one of the most error-prone ARIA patterns: the interplay of aria-expanded, aria-activedescendant, focus management, filtering, and announcements has many edge cases, and browser and screen-reader quirks are significant. Downshift, React Aria's useComboBox, Headless UI Combobox, and Base UI Combobox all implement the pattern and are actively maintained. Radix Primitives does not include a combobox. Build one by hand to understand the mechanics — this guide shows you how — but ship a library so you inherit years of bug fixes for the cases that are hard to test yourself.",
   },
 ]
 
@@ -159,7 +160,7 @@ const keyboardRows = [
   {
     key: "Home / End",
     action:
-      "Moves the text caret to the start / end of the input value (an editable combobox is a real text field first).",
+      "Moves the text caret to the start / end of the input value (an editable combobox is a real text field first). Windows browsers do this for you; on a Mac these keys may scroll the page instead, unless you move the caret yourself.",
   },
   {
     key: "Printable characters",
@@ -184,13 +185,13 @@ const attributeRows = [
     element: "The popup",
     role: 'role="listbox"',
     attrs:
-      'A unique id matching the input’s aria-controls. Given an accessible name (aria-label or aria-labelledby). Removed or hidden when collapsed.',
+      'A unique id matching the input’s aria-controls. Given an accessible name (aria-label or aria-labelledby). Removed or hidden when collapsed. Add tabindex="-1" if it scrolls, because browsers can make a scrolling box a Tab stop.',
   },
   {
     element: "Each suggestion",
     role: 'role="option"',
     attrs:
-      'A unique id (referenced by aria-activedescendant). aria-selected="true" on the chosen option. Contains the visible option text.',
+      'A unique id (referenced by aria-activedescendant). aria-selected="true" on the highlighted option and "false" on the others, because selection follows the highlight in a combobox popup. Contains the visible option text.',
   },
   {
     element: "Result announcer",
@@ -203,12 +204,12 @@ const attributeRows = [
 const antiPatterns = [
   {
     bad: 'role="combobox" placed on a wrapping <div> around the input.',
-    why: "This is the obsolete ARIA 1.0 markup; modern screen readers do not announce it as an editable combobox (4.1.2).",
+    why: "This is the ARIA 1.1 markup, which assistive technologies never broadly supported and ARIA 1.2 replaced. It no longer conforms, and the field may not be announced as a combobox (4.1.2).",
     fix: 'Put role="combobox" directly on the focusable <input> element, per ARIA 1.2.',
   },
   {
     bad: "Moving real DOM focus into the listbox on Arrow Down.",
-    why: "The user can no longer type to filter, and the editable-combobox interaction breaks entirely (2.1.1).",
+    why: "The user can no longer type to filter without first going back to the field, which defeats the point of an editable combobox.",
     fix: "Keep focus on the input; move a virtual highlight with aria-activedescendant instead.",
   },
   {
@@ -228,10 +229,53 @@ const antiPatterns = [
   },
   {
     bad: "The input has only a placeholder, no real label.",
-    why: "The placeholder disappears on focus and is not a reliable accessible name (1.3.1, 4.1.2).",
+    why: "The placeholder disappears as soon as the user types, so nothing on screen says what the field is for (3.3.2).",
     fix: "Associate a persistent <label> (or aria-labelledby) with the combobox input.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Why comboboxes are hard" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "native-datalist-first", label: "1. Try <datalist> first" },
+  { id: "anatomy-roles", label: "2. Roles and properties" },
+  { id: "the-activedescendant-focus-model", label: "3. aria-activedescendant" },
+  { id: "full-html-markup", label: "4. The HTML markup" },
+  { id: "keyboard-model", label: "5. The keyboard model" },
+  { id: "vanilla-js", label: "6. Vanilla JavaScript" },
+  { id: "react", label: "7. Comboboxes in React" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a correct combobox gives people",
+      items: [
+        "Focus and the caret stay in the field while they browse",
+        "Arrow keys, Enter and Escape work without a mouse",
+        "Screen readers announce each option as it becomes active",
+        "The number of results is announced without moving focus",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        <>Checking whether a native <code>&lt;datalist&gt;</code> would do</>,
+        <>Putting <code>role=&quot;combobox&quot;</code> on the input, not a wrapper</>,
+        <>Keeping <code>aria-expanded</code> in step with the popup</>,
+        "Debouncing the result count for fast typists",
+        "A persistent label, not just a placeholder",
+      ],
+    },
+  ],
+}
 
 export default function AccessibleComboboxGuidePage() {
   return (
@@ -243,7 +287,7 @@ export default function AccessibleComboboxGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -279,34 +323,29 @@ export default function AccessibleComboboxGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Component Pattern Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Combobox &amp; Autocomplete Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Autocomplete is the most misused pattern in ARIA. This guide
-                covers <code>role=&quot;combobox&quot;</code> on the input,{" "}
-                <code>aria-expanded</code>, <code>aria-autocomplete</code>, and
-                the <code>aria-activedescendant</code> focus model that keeps
-                focus in the field while the arrow keys move a virtual highlight
-                — with copy-ready HTML, JavaScript, and React mapped to WCAG 2.2.
-              </p>
-              <PageByline route="/guides/accessible-combobox" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-combobox"
+            badge="Component Pattern Guide"
+            title={<>Accessible Combobox &amp; Autocomplete Guide</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            Autocomplete is one of the easiest ARIA patterns to get wrong.
+            This guide covers <code>role=&quot;combobox&quot;</code> on the input,{" "}
+            <code>aria-expanded</code>, <code>aria-autocomplete</code>, and
+            the <code>aria-activedescendant</code> focus model that keeps
+            focus in the field while the arrow keys move a virtual highlight
+            — with copy-ready HTML, JavaScript, and React mapped to WCAG 2.2.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why the Combobox Is the Hardest ARIA Pattern to Get Right
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A combobox is a text input joined to a popup list of
                   suggestions — the pattern behind every search autocomplete,
@@ -323,16 +362,16 @@ export default function AccessibleComboboxGuidePage() {
                   Unlike{" "}
                   <Link href="/guides/accessible-tabs" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     tabs
-                  </Link>{" "}
-                  a{" "}
+                  </Link>
+                  , a{" "}
                   <Link href="/guides/accessible-menu" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     menu
                   </Link>
-                  , or a standalone{" "}
+                  , or most standalone{" "}
                   <Link href="/guides/accessible-listbox" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                    listbox
-                  </Link>{" "}
-                  — where focus moves onto the options themselves — a combobox&apos;s
+                    listboxes
+                  </Link>
+                  , where focus moves onto the items themselves, a combobox&apos;s
                   focus must never leave the input, because the user has to keep
                   typing while moving through options. The pattern solves
                   this with <code>aria-activedescendant</code>: a virtual focus
@@ -368,12 +407,15 @@ export default function AccessibleComboboxGuidePage() {
                   </p>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo: the accessible version runs on the page, the broken one in a sandboxed frame. */}
+            <GuideSection id="live-demo" wide>
+              <ComboboxDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria a Combobox Must Satisfy
@@ -466,12 +508,10 @@ export default function AccessibleComboboxGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Native datalist first */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Native datalist first */}
+            <GuideSection id="native-datalist-first">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListFilter className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Consider the Native &lt;datalist&gt; First
@@ -480,8 +520,9 @@ export default function AccessibleComboboxGuidePage() {
                 There is no fully native combobox, but there is a native
                 autocomplete: an <code>&lt;input&gt;</code> with a linked{" "}
                 <code>&lt;datalist&gt;</code>. The browser renders and manages
-                the suggestion list, handles the keyboard, and exposes it to
-                assistive technology — with no JavaScript and no ARIA. For
+                the suggestion list and handles the keyboard, with no JavaScript
+                and no ARIA. How well the suggestions are announced depends on
+                the browser and screen reader, so test it with yours. For
                 simple &ldquo;suggest from a list of plain strings&rdquo; cases,
                 start here.
               </p>
@@ -510,12 +551,10 @@ export default function AccessibleComboboxGuidePage() {
                   native behavior as closely as you can.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anatomy / roles */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anatomy / roles */}
+            <GuideSection id="anatomy-roles">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Layers className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Anatomy: The Roles, States, and Properties
@@ -569,24 +608,23 @@ export default function AccessibleComboboxGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* The activedescendant focus model */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* The activedescendant focus model */}
+            <GuideSection id="the-activedescendant-focus-model">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <MousePointer className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. The Heart of the Pattern: aria-activedescendant
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                Every other composite widget you have built moves focus. Tabs and
-                menus use{" "}
+                Most composite widgets move focus. Tabs and menus typically
+                use{" "}
                 <Link href="/guides/focus-management" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   roving tabindex
-                </Link>{" "}
-                — real focus hops from element to element. A combobox cannot do
-                that, because the user must keep typing while browsing options.
+                </Link>
+                : real focus hops from element to element. An editable combobox
+                cannot do that, because the user must keep typing while browsing
+                options.
                 So it uses the opposite technique.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
@@ -629,12 +667,10 @@ export default function AccessibleComboboxGuidePage() {
                 must be a real descendant of the listbox the input controls, and
                 it must have a stable, unique id.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Full HTML markup */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Full HTML markup */}
+            <GuideSection id="full-html-markup">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. The Conformant HTML Markup
@@ -643,8 +679,10 @@ export default function AccessibleComboboxGuidePage() {
                 Here is an editable combobox with list autocomplete in its open
                 state, with the first option active. Note the{" "}
                 <code>role=&quot;combobox&quot;</code> on the input, the paired{" "}
-                <code>aria-controls</code> / <code>id</code>, and the separate{" "}
-                <code>aria-live</code> region that is not inside the listbox.
+                <code>aria-controls</code> / <code>id</code>, the{" "}
+                <code>tabindex=&quot;-1&quot;</code> that keeps a scrolling list
+                out of the Tab order, and the separate <code>aria-live</code>{" "}
+                region that is not inside the listbox.
               </p>
               <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<label id="fruit-label" for="fruit">Choose a fruit</label>
 
@@ -660,28 +698,26 @@ export default function AccessibleComboboxGuidePage() {
   type="text"
 />
 
-<ul id="fruit-listbox" role="listbox" aria-label="Fruit">
+<ul id="fruit-listbox" role="listbox" aria-label="Fruit" tabindex="-1">
   <li id="fruit-opt-0" role="option" aria-selected="true">Apricot</li>
-  <li id="fruit-opt-1" role="option">Avocado</li>
-  <li id="fruit-opt-2" role="option">Banana</li>
+  <li id="fruit-opt-1" role="option" aria-selected="false">Avocado</li>
+  <li id="fruit-opt-2" role="option" aria-selected="false">Banana</li>
 </ul>
 
 <!-- Separate polite live region for the result count -->
-<div class="sr-only" aria-live="polite">3 results available</div>`}</code></pre>
+<div id="fruit-status" class="sr-only" aria-live="polite">3 results available</div>`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 When the popup is closed, set{" "}
                 <code>aria-expanded=&quot;false&quot;</code>, remove{" "}
                 <code>aria-activedescendant</code>, and hide (or remove) the
                 listbox. Setting <code>autocomplete=&quot;off&quot;</code>{" "}on the
-                input stops the browser&apos;s own autofill dropdown from
-                colliding with yours.
+                input asks the browser not to show its own autofill dropdown on
+                top of yours.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Keyboard model */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Keyboard model */}
+            <GuideSection id="keyboard-model">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. The Keyboard Interaction Model
@@ -717,18 +753,19 @@ export default function AccessibleComboboxGuidePage() {
               </div>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 A select-only combobox (no typing, like a styled{" "}
-                <code>&lt;select&gt;</code>) uses the same keys, but printable
-                characters do first-letter matching instead of filtering, and the
-                control is a <code>&lt;button&gt;</code> or a non-editable element
-                with <code>role=&quot;combobox&quot;</code> rather than a text
-                input.
+                <code>&lt;select&gt;</code>) shares the arrow keys and{" "}
+                <code>Escape</code>, but printable characters jump to a matching
+                option instead of filtering, <code>Home</code> and{" "}
+                <code>End</code> move to the first and last option, and{" "}
+                <code>Enter</code> or <code>Space</code> also opens the popup. The
+                control is a <code>&lt;button&gt;</code> or another focusable,
+                non-editable element with <code>role=&quot;combobox&quot;</code>{" "}
+                rather than a text input.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Vanilla JS */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Vanilla JS */}
+            <GuideSection id="vanilla-js">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. Wiring It Up in Vanilla JavaScript
@@ -737,20 +774,18 @@ export default function AccessibleComboboxGuidePage() {
                 This handler shows the core mechanics: filter on input, open and
                 close the popup, move the active option with{" "}
                 <code>aria-activedescendant</code>, select on{" "}
-                <code>Enter</code>, and announce the count. It is deliberately
-                minimal so the moving parts are visible.
+                <code>Enter</code>, and announce the count. It starts by closing
+                the popup, so it runs against the markup in section 4 as it
+                stands. It is deliberately minimal so the moving parts are
+                visible.
               </p>
               <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`const input = document.getElementById("fruit")
 const listbox = document.getElementById("fruit-listbox")
-const status = document.querySelector("[aria-live]")
+const status = document.getElementById("fruit-status")
 const ALL = ["Apricot", "Avocado", "Banana", "Cherry", "Date"]
 let activeIndex = -1
 let options = []
 
-function open() {
-  input.setAttribute("aria-expanded", "true")
-  listbox.hidden = false
-}
 function close() {
   input.setAttribute("aria-expanded", "false")
   input.removeAttribute("aria-activedescendant")
@@ -758,25 +793,33 @@ function close() {
   activeIndex = -1
 }
 
-function render(matches) {
-  listbox.innerHTML = ""
-  options = matches.map((label, i) => {
+// Filter, redraw and count. With no matches the popup stays closed.
+function open() {
+  close()                                  // no stale active option
+  const q = input.value.trim().toLowerCase()
+  options = ALL.filter((x) => x.toLowerCase().includes(q)).map((label, i) => {
     const li = document.createElement("li")
     li.id = "fruit-opt-" + i
-    li.role = "option"
+    li.setAttribute("role", "option")
+    li.setAttribute("aria-selected", "false")
     li.textContent = label
     li.addEventListener("click", () => select(i))
-    listbox.append(li)
     return li
   })
-  status.textContent = matches.length
-    ? matches.length + " results available"
-    : "No results found"
+  listbox.replaceChildren(...options)
+  const n = options.length
+  status.textContent = n ? n + (n === 1 ? " result" : " results") + " available" : "No results found"
+  if (!n) return
+  input.setAttribute("aria-expanded", "true")
+  listbox.hidden = false
 }
 
 function setActive(i) {
-  options.forEach((o) => o.classList.remove("is-active"))
-  activeIndex = (i + options.length) % options.length
+  if (!options.length) return
+  const old = options[activeIndex]
+  old?.classList.remove("is-active")
+  old?.setAttribute("aria-selected", "false")
+  activeIndex = i < 0 ? options.length - 1 : i % options.length  // wrap at both ends
   const el = options[activeIndex]
   el.classList.add("is-active")
   el.setAttribute("aria-selected", "true")
@@ -789,36 +832,48 @@ function select(i) {
   close()
 }
 
-input.addEventListener("input", () => {
-  const q = input.value.toLowerCase()
-  render(ALL.filter((x) => x.toLowerCase().includes(q)))
-  open()
-})
+input.addEventListener("input", open)
+input.addEventListener("blur", close)
+// Pressing an option must not take focus out of the input.
+listbox.addEventListener("mousedown", (e) => e.preventDefault())
 
 input.addEventListener("keydown", (e) => {
+  if (e.isComposing || e.ctrlKey || e.metaKey || e.shiftKey) return  // IME, text shortcuts
   const isOpen = input.getAttribute("aria-expanded") === "true"
-  if (e.key === "ArrowDown") { e.preventDefault(); isOpen ? setActive(activeIndex + 1) : open() }
-  else if (e.key === "ArrowUp") { e.preventDefault(); setActive(activeIndex - 1) }
-  else if (e.key === "Enter" && activeIndex > -1) { e.preventDefault(); select(activeIndex) }
-  else if (e.key === "Escape") { close() }
-})`}</code></pre>
+  if (e.key === "ArrowDown") {
+    e.preventDefault()
+    if (!isOpen) open()
+    if (!e.altKey) setActive(activeIndex + 1)  // Alt + Down only opens
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault()
+    if (!isOpen) open()
+    setActive(activeIndex - 1)
+  } else if (e.key === "Enter" && activeIndex > -1) {
+    e.preventDefault()
+    select(activeIndex)
+  } else if (e.key === "Escape" && isOpen) {
+    e.preventDefault()
+    close()
+  }
+})
+
+close()  // start collapsed`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 Two details matter most:{" "}
                 <code>setActive()</code> only ever changes{" "}
-                <code>aria-activedescendant</code> and a class — it never calls{" "}
-                <code>focus()</code> — and the result count is written into the
-                polite live region on every filter, satisfying{" "}
+                <code>aria-activedescendant</code>, <code>aria-selected</code>{" "}
+                and a class, and never calls <code>focus()</code>; and the result
+                count is written into the polite live region on every filter,
+                satisfying{" "}
                 <Link href="/wcag/4-1-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   4.1.3 Status Messages
                 </Link>
                 . Debounce that announcement for fast typists.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* React */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. In React: Reach for a Headless Library
@@ -831,27 +886,29 @@ input.addEventListener("keydown", (e) => {
                 Prefer a headless one so you keep full control of the markup and
                 styling while inheriting correct semantics and keyboard handling.
               </p>
-              <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`// React Aria (Adobe) — correct ARIA combobox, your own styling
-import { useComboBoxState } from "react-stately"
-import { useComboBox, useFilter } from "react-aria"
+              <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`// React Aria Components (Adobe): the ARIA and the keys are done, the styling is yours
+import {
+  ComboBox, Input, Label, ListBox, ListBoxItem, Popover,
+} from "react-aria-components"
 
-function FruitCombobox(props) {
-  const { contains } = useFilter({ sensitivity: "base" })
-  const state = useComboBoxState({ ...props, defaultFilter: contains })
-  const inputRef = React.useRef(null)
-  const listBoxRef = React.useRef(null)
-  const popoverRef = React.useRef(null)
-  const { inputProps, listBoxProps, labelProps } = useComboBox(
-    { ...props, inputRef, listBoxRef, popoverRef }, state,
-  )
-  // inputProps already includes role="combobox", aria-expanded,
-  // aria-controls, aria-activedescendant, and the keyboard handlers.
+const FRUIT = ["Apricot", "Avocado", "Banana", "Cherry", "Date"]
+
+export function FruitCombobox() {
+  // Input renders role="combobox" and manages aria-expanded, aria-controls,
+  // aria-activedescendant and the keyboard. Typing filters the list, and
+  // the result count is announced for you.
   return (
-    <div>
-      <label {...labelProps}>{props.label}</label>
-      <input {...inputProps} ref={inputRef} />
-      {state.isOpen && <ListBox {...listBoxProps} state={state} listBoxRef={listBoxRef} />}
-    </div>
+    <ComboBox>
+      <Label>Choose a fruit</Label>
+      <Input />
+      <Popover>
+        <ListBox>
+          {FRUIT.map((fruit) => (
+            <ListBoxItem key={fruit} id={fruit}>{fruit}</ListBoxItem>
+          ))}
+        </ListBox>
+      </Popover>
+    </ComboBox>
   )
 }`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
@@ -859,28 +916,26 @@ function FruitCombobox(props) {
                 <strong className="text-slate-900 dark:text-white">Downshift</strong>,{" "}
                 <strong className="text-slate-900 dark:text-white">React Aria&apos;s useComboBox</strong>,{" "}
                 <strong className="text-slate-900 dark:text-white">Headless UI Combobox</strong>, and{" "}
-                <strong className="text-slate-900 dark:text-white">Radix</strong>.
-                The{" "}
+                <strong className="text-slate-900 dark:text-white">Base UI Combobox</strong>.
+                Radix Primitives does not include one. The{" "}
                 <Link href="/guides/react-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   React accessibility guide
                 </Link>{" "}
-                covers <code>useId</code> and live regions; the same libraries
-                have equivalents for{" "}
+                covers <code>useId</code> and live regions. Elsewhere, Headless UI
+                and Reka UI have a combobox for{" "}
                 <Link href="/guides/vue-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   Vue
-                </Link>{" "}
-                and{" "}
+                </Link>
+                , and Angular Aria has one for{" "}
                 <Link href="/guides/angular-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   Angular
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Bug className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How to Test an Accessible Combobox
@@ -936,12 +991,10 @@ function FruitCombobox(props) {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Combobox Mistakes &amp; How to Fix Them
               </h2>
@@ -971,12 +1024,10 @@ function FruitCombobox(props) {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Accessible Combobox Checklist
@@ -1006,7 +1057,8 @@ function FruitCombobox(props) {
                   <strong className="text-slate-900 dark:text-white">Options are options.</strong>{" "}
                   <code>role=&quot;listbox&quot;</code> with{" "}
                   <code>role=&quot;option&quot;</code> children, each with a stable
-                  id and <code>aria-selected</code> on the chosen one.
+                  id and <code>aria-selected=&quot;true&quot;</code> only on the
+                  highlighted one.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Count announced.</strong>{" "}
@@ -1029,23 +1081,22 @@ function FruitCombobox(props) {
                 </Link>{" "}
                 to see the combobox in the context of every other requirement.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Combobox on a Live Page
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Scan any page with our free axe-core-powered auditor to catch a
                   missing <code>aria-expanded</code>, a broken{" "}
-                  <code>aria-controls</code> target, or an input that is not a real
-                  combobox — then run the manual keyboard pass above.
+                  <code>aria-controls</code> target, or an input with no label.
+                  Then run the manual keyboard pass above, because a scanner cannot
+                  tell that a plain input was meant to be a combobox.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1059,16 +1110,14 @@ function FruitCombobox(props) {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1083,21 +1132,18 @@ function FruitCombobox(props) {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="accessible combobox autocomplete aria-activedescendant role combobox aria-expanded aria-controls aria-autocomplete listbox option typeahead autosuggest datalist search suggestions keyboard navigation focus management react combobox screen reader status messages live region wcag 4.1.2 4.1.3 2.1.1 aria pattern tabs accordion forms"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/accessible-combobox"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="accessible combobox autocomplete aria-activedescendant role combobox aria-expanded aria-controls aria-autocomplete listbox option typeahead autosuggest datalist search suggestions keyboard navigation focus management react combobox screen reader status messages live region wcag 4.1.2 4.1.3 2.1.1 aria pattern tabs accordion forms"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/accessible-combobox"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

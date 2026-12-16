@@ -4,7 +4,6 @@ import Link from "next/link"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { FaqSection } from "@/components/seo/faq-section"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -16,10 +15,11 @@ import {
   ShieldCheck,
   XCircle,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
 import { cn } from "@/lib/utils"
+import { ColorVisionDemo } from "@/components/guides/demos/color-vision-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
 
 const ROUTE = "/guides/color-blind-friendly-design"
 const pageTitle = "Colour Blind Friendly Website Design: A Practical Guide"
@@ -109,7 +109,7 @@ const faqs = [
   {
     question: "Does WCAG require colour blind friendly design?",
     answer:
-      "Yes, in effect. WCAG 2.2 success criterion 1.4.1 Use of Color (Level A) says colour must not be the only visual means of conveying information, indicating an action, prompting a response or distinguishing an element. Two Level AA criteria support it: 1.4.3 Contrast (Minimum) sets 4.5:1 for normal text and 3:1 for large text, and 1.4.11 Non-text Contrast sets 3:1 for controls, focus indicators and graphics needed to understand the content. WCAG does not require any particular palette; it requires that meaning never depends on telling colours apart.",
+      "Yes, in effect. WCAG 2.2 success criterion 1.4.1 Use of Color (Level A) says colour must not be the only visual means of conveying information, indicating an action, prompting a response or distinguishing an element. Two Level AA criteria support it: 1.4.3 Contrast (Minimum) sets 4.5:1 for normal text and 3:1 for large text, and 1.4.11 Non-text Contrast sets 3:1 for whatever identifies a control and its state, focus indicators, and graphics needed to understand the content. WCAG does not require any particular palette; it requires that meaning never depends on telling colours apart.",
   },
   {
     question: "Do links have to be underlined for colour blind users?",
@@ -146,7 +146,7 @@ const checklist = [
   },
   {
     title: "Colours that must differ, differ in lightness.",
-    text: "Pairs such as red and green, blue and purple or green and brown are never the only distinction; aim for around 3:1 between colours that must be told apart.",
+    text: "Pairs such as red and green, blue and purple or green and brown are never the only distinction; aim for at least 3:1 between colours that must be told apart.",
   },
   {
     title: "The palette is checked, not assumed.",
@@ -154,7 +154,7 @@ const checklist = [
   },
   {
     title: "Contrast is measured.",
-    text: "Text meets 4.5:1 (3:1 when large) and meaningful graphics and control boundaries meet 3:1 (1.4.3, 1.4.11).",
+    text: "Text meets 4.5:1 (3:1 when large), and meaningful graphics and the borders that identify controls meet 3:1 (1.4.3, 1.4.11).",
   },
   {
     title: "The page passes the simulator and greyscale tests.",
@@ -171,7 +171,7 @@ function Swatch({ hex, label }: { hex: string; label?: string }) {
     <span className="inline-flex items-center gap-2 whitespace-nowrap">
       <span
         aria-hidden="true"
-        className="inline-block h-4 w-4 shrink-0 rounded-sm border border-slate-400 dark:border-slate-500"
+        className="inline-block h-4 w-4 shrink-0 rounded-sm border border-slate-400 dark:border-slate-500 forced-color-adjust-none"
         style={{ backgroundColor: hex }}
       />
       <span>
@@ -262,6 +262,48 @@ function SimulatorCallout({ id, text }: { id: string; text: string }) {
   )
 }
 
+const tocEntries: GuideTocEntry[] = [
+  { id: "who-is-affected", label: "Types and prevalence" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "rule-1", label: "1. Never use colour alone" },
+  { id: "rule-2-links", label: "2. Underline links in text" },
+  { id: "rule-3-forms", label: "3. Errors and required fields" },
+  { id: "rule-4-status", label: "4. Status, badges and selection" },
+  { id: "rule-5-charts-and-maps", label: "5. Charts, graphs and maps" },
+  { id: "rule-6-lightness", label: "6. Lightness matters more" },
+  { id: "rule-7-palettes", label: "7. Palettes that hold up" },
+  { id: "testing", label: "How to test" },
+  { id: "simulation-limits", label: "What simulations can show" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a second cue gives people",
+      items: [
+        "Links they can find in a paragraph, because they are underlined",
+        "Errors and statuses they can read, not guess from a red or a green",
+        "Chart lines told apart by label and dash pattern",
+        "A page that still makes sense in greyscale or bright sunlight",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Your job as the designer",
+      items: [
+        "Asking what each colour means, and adding a word, shape or pattern",
+        "Choosing pairs that differ in lightness, not only in hue",
+        "Measuring contrast, because a simulation cannot",
+        "Trying key pages with people who have a colour vision deficiency",
+      ],
+    },
+  ],
+}
+
 export default function ColorBlindFriendlyDesignGuidePage() {
   return (
     <>
@@ -276,7 +318,7 @@ export default function ColorBlindFriendlyDesignGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -312,54 +354,45 @@ export default function ColorBlindFriendlyDesignGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Design Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Colour Blind Friendly Design for Websites
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Most people with colour vision deficiency see plenty of colour.
-                What they lose is the ability to tell certain colours apart,
-                usually reds from greens. A website is colour blind friendly
-                when nothing on it depends on that ability: every link, error,
-                status, chart and selected state also has a word, a shape, a
-                pattern or a lightness difference. This guide covers who is
-                affected, what WCAG asks for, the practical rules with good and
-                bad examples, the palettes that hold up, and how to check your
-                own pages in a few minutes.
-              </p>
-              <PageByline
-                route={ROUTE}
-                variant="hero"
-                align="center"
-                source={{
-                  label: "W3C: Understanding 1.4.1 Use of Color",
-                  href: "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html",
-                }}
-              />
-            </div>
-          </section>
+          <GuideHero
+            route={ROUTE}
+            badge="Design Guide"
+            title="Colour Blind Friendly Design for Websites"
+            byline={{
+              source: {
+                label: "W3C: Understanding 1.4.1 Use of Color",
+                href: "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html",
+              },
+            }}
+            checklistId="checklist"
+            glance={glance}
+            demo
+          >
+            Most people with colour vision deficiency see plenty of colour.
+            What they lose is the ability to tell certain colours apart,
+            usually reds from greens. A website is colour blind friendly
+            when nothing on it depends on that ability: every link, error,
+            status, chart and selected state also has a word, a shape, a
+            pattern or a lightness difference. This guide covers who is
+            affected, what WCAG asks for, the practical rules with good and
+            bad examples, the palettes that hold up, and how to check your
+            own pages in a few minutes.
+          </GuideHero>
 
-          <section className="pb-4 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            <GuideSection>
               <SimulatorCallout
                 id="simulator-callout-top"
                 text="Enter a web address or upload a screenshot and see the page with protan, deutan or tritan colour vision deficiency, achromatopsia, blurred vision or low contrast sensitivity, next to the original. It is the fastest way to find links, errors and charts that only colour tells apart."
               />
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Who is affected */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Who is affected */}
+            <GuideSection id="who-is-affected">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Colour Vision Deficiency: Types and How Common It Is
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Colour blindness, more accurately called colour vision
                   deficiency (CVD), usually means that one of the three types of
@@ -459,7 +492,7 @@ export default function ColorBlindFriendlyDesignGuidePage() {
                 protanopes is noted by Okabe and Ito, who are both protanopes
                 themselves.
               </p>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   Be precise about the headline number
                 </h3>
@@ -497,12 +530,15 @@ export default function ColorBlindFriendlyDesignGuidePage() {
                   people than any prevalence table shows.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <ColorVisionDemo />
+            </GuideSection>
+
+            {/* WCAG */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 What WCAG Asks For: 1.4.1, 1.4.3 and 1.4.11
@@ -569,9 +605,9 @@ export default function ColorBlindFriendlyDesignGuidePage() {
                       </th>
                       <td className="px-4 py-3 align-top">AA</td>
                       <td className="px-4 py-3 align-top">
-                        Control boundaries, states, focus indicators and graphics
-                        needed to understand the content have at least 3:1
-                        against adjacent colours.
+                        The parts of a control that identify it and its state,
+                        focus indicators, and graphics needed to understand the
+                        content have at least 3:1 against adjacent colours.
                       </td>
                       <td className="px-4 py-3 align-top">
                         Icons, chart marks and input borders remain visible when
@@ -581,7 +617,7 @@ export default function ColorBlindFriendlyDesignGuidePage() {
                   </tbody>
                 </table>
               </div>
-              <div className="prose prose-slate dark:prose-invert max-w-none mt-6">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none mt-6">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The key idea is that{" "}
                   <strong className="text-slate-900 dark:text-white">
@@ -591,10 +627,13 @@ export default function ColorBlindFriendlyDesignGuidePage() {
                   differences mostly survive. That is why the W3C&rsquo;s
                   Understanding document for 1.4.1 accepts a lightness difference
                   of at least 3:1 as a cue that does not depend on seeing colour.
+                  There is one limit: if people have to know which colour it is,
+                  such as green for valid and red for invalid, they need another
+                  cue whatever the ratio.
                   It is also why passing 1.4.3 is not enough on its own. Red{" "}
                   <code>#D32F2F</code> and green <code>#2E7D32</code>{" "}each have
                   about 5:1 against white, so both are fine as text, yet the
-                  contrast between them is only about 1.03:1. Used as the only
+                  contrast between them is only about 1.02:1. Used as the only
                   difference between &ldquo;failed&rdquo; and
                   &ldquo;passed&rdquo;, they fail 1.4.1.
                 </p>
@@ -609,16 +648,14 @@ export default function ColorBlindFriendlyDesignGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Rule 1 */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Rule 1 */}
+            <GuideSection id="rule-1">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 1. The Core Rule: Never Use Colour Alone
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Every time colour carries meaning, add a second cue that works
                   without colour vision. You have plenty to choose from:
@@ -649,8 +686,9 @@ export default function ColorBlindFriendlyDesignGuidePage() {
                   </li>
                   <li>
                     <strong className="text-slate-900 dark:text-white">Lightness:</strong>{" "}
-                    a clear light-versus-dark difference of around 3:1 between the
-                    two colours.
+                    a clear light-versus-dark difference of at least 3:1 between the
+                    two colours. It shows that two things differ, not which is
+                    which.
                   </li>
                 </ul>
                 <p className="text-muted-foreground leading-relaxed mb-4">
@@ -671,16 +709,14 @@ export default function ColorBlindFriendlyDesignGuidePage() {
                   <p>&ldquo;Select Continue to go to payment.&rdquo;</p>
                 </Verdict>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Rule 2: links */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Rule 2: links */}
+            <GuideSection id="rule-2-links">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 2. Underline Links in Running Text
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A link inside a paragraph that differs from the words around it
                   only by colour is a classic 1.4.1 problem, and WCAG lists it as
@@ -698,7 +734,7 @@ export default function ColorBlindFriendlyDesignGuidePage() {
                   against the background. Do the arithmetic and the room is
                   tiny. With black body text on white, a link colour needs a
                   relative luminance between about 0.10 and 0.18: mid blues such
-                  as <code>#2563EB</code> work (5.17:1 on white, 4.06:1 against
+                  as <code>#2563EB</code> work (5.16:1 on white, 4.06:1 against
                   black). With the very common <code>#333333</code> body text, no
                   colour works at all, because anything 3:1 lighter than the text
                   drops below 4.5:1 on white. G183 itself notes that dark link
@@ -743,7 +779,7 @@ p a:focus-visible {
                   />
                 </Verdict>
               </div>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The rule matters most for links inside paragraphs, lists and
                   table cells. Links in a navigation bar, a card title or a button
@@ -753,16 +789,14 @@ p a:focus-visible {
                   differ by colour alone.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Rule 3: forms */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Rule 3: forms */}
+            <GuideSection id="rule-3-forms">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 3. Form Errors and Required Fields
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Turning a field&rsquo;s border red, or a label red, is the
                   classic way to mark an error, and on its own it is WCAG failure
@@ -801,21 +835,21 @@ p a:focus-visible {
               <CodeBlock
                 code={`/* The state shows in three ways, and colour is only one of them */
 input[aria-invalid="true"] {
-  border: 2px solid #b91c1c;   /* thicker than the 1px default */
+  border: 2px solid #b91c1c;   /* thicker than the 1px border on other fields */
 }
 .field-error {
-  color: #b91c1c;              /* 6.5:1 on white, so it also passes 1.4.3 */
+  color: #b91c1c;              /* 6.4:1 on white, so it also passes 1.4.3 */
   display: flex;
   gap: 0.5rem;
 }`}
               />
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   For required fields, put the word &ldquo;required&rdquo; in the
                   label, or use an asterisk and explain it once at the top of the
-                  form. The 1.4.1 Understanding document gives exactly this
-                  pattern as a passing example: required labels in red that also
-                  carry an icon. The error message itself, with{" "}
+                  form. The 1.4.1 Understanding document gives a close
+                  match as its example: instructions at the top of the form say
+                  that required fields have red labels and also an icon. The error message itself, with{" "}
                   <code>aria-invalid</code> and <code>aria-describedby</code>,
                   also serves screen reader users under{" "}
                   <Link href="/wcag/3-3-1" className={linkClass}>
@@ -828,16 +862,14 @@ input[aria-invalid="true"] {
                   covers timing, error summaries and focus.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Rule 4: status */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Rule 4: status */}
+            <GuideSection id="rule-4-status">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 4. Status Indicators, Badges and Selected States
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Dashboards are full of green, amber and red dots, and they are
                   exactly the colours that red-green colour vision deficiency
@@ -870,7 +902,7 @@ input[aria-invalid="true"] {
                   />
                 </Verdict>
               </div>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <ul className="text-muted-foreground leading-relaxed mb-4 list-disc pl-6 space-y-1">
                   <li>
                     <strong className="text-slate-900 dark:text-white">
@@ -916,17 +948,15 @@ input[aria-invalid="true"] {
                   shows how.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Rule 5: charts and maps */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Rule 5: charts and maps */}
+            <GuideSection id="rule-5-charts-and-maps">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <BarChart3 className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 5. Charts, Graphs and Maps
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Charts lean on colour harder than anything else on a page. Three
                   habits make them readable without it: label each series directly
@@ -959,7 +989,7 @@ input[aria-invalid="true"] {
                 </Verdict>
               </div>
               <CodeBlock
-                code={`<svg role="img" aria-labelledby="chart-title" viewBox="0 0 600 300">
+                code={`<svg role="img" aria-labelledby="chart-title" viewBox="0 0 640 300">
   <title id="chart-title">Visits by device, January to June</title>
   <path d="M40 220 L140 200 L240 170 L340 150 L440 120 L540 90"
         fill="none" stroke="#0072B2" stroke-width="3" />
@@ -971,7 +1001,7 @@ input[aria-invalid="true"] {
   <text x="548" y="194">Desktop</text>
 </svg>`}
               />
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
                   Maps and colour scales
                 </h3>
@@ -1033,20 +1063,19 @@ input[aria-invalid="true"] {
                   names on the chart solve 1.4.1, but they do not take the marks
                   out of 1.4.11. Only when the chart also shows the values as text,
                   so the bars or slices are no longer needed to read the data, do
-                  the marks stop needing 3:1. A labelled pie chart whose slices can
-                  only be told apart by faint edges still fails.
+                  the marks stop needing 3:1. A pie chart with slice names but no
+                  values, whose slices can only be told apart by faint edges,
+                  still fails.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Rule 6: lightness */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Rule 6: lightness */}
+            <GuideSection id="rule-6-lightness">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 6. Colour Pairs to Avoid, and Why Lightness Matters More Than Hue
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Red-green colour vision deficiency squeezes the red to green
                   difference between colours. What remains is lightness and the
@@ -1067,7 +1096,8 @@ input[aria-invalid="true"] {
                   of deuteranopia at full strength, the same model our simulator
                   and Chrome DevTools use. The contrast column
                   is the WCAG ratio between the two colours, which measures their
-                  lightness difference.
+                  lightness difference. Ratios in this guide are cut off, never
+                  rounded up.
                 </p>
               </div>
               <div tabIndex={0} role="region" aria-label="Colour pairs, the contrast ratio between them, and how they look with simulated deuteranopia" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 dark:focus-visible:ring-teal-300 my-6">
@@ -1092,7 +1122,7 @@ input[aria-invalid="true"] {
                           <Swatch hex="#388E3C" label="Green" />
                         </div>
                       </th>
-                      <td className="px-4 py-3 align-top">1.21:1</td>
+                      <td className="px-4 py-3 align-top">1.20:1</td>
                       <td className="px-4 py-3 align-top">
                         <div className="flex flex-col gap-1">
                           <Swatch hex="#8B7C28" />
@@ -1108,7 +1138,7 @@ input[aria-invalid="true"] {
                           <Swatch hex="#1565C0" label="Blue" />
                         </div>
                       </th>
-                      <td className="px-4 py-3 align-top">1.43:1</td>
+                      <td className="px-4 py-3 align-top">1.42:1</td>
                       <td className="px-4 py-3 align-top">
                         <div className="flex flex-col gap-1">
                           <Swatch hex="#07519F" />
@@ -1152,7 +1182,7 @@ input[aria-invalid="true"] {
                   </tbody>
                 </table>
               </div>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   Pairs that need a second cue
                 </h3>
@@ -1174,7 +1204,7 @@ input[aria-invalid="true"] {
                   <strong className="text-slate-900 dark:text-white">
                     vary lightness first and hue second
                   </strong>
-                  . Where two colours must be told apart, aim for around 3:1
+                  . Where two colours must be told apart, aim for at least 3:1
                   between them, the same figure WCAG uses for non-text contrast.
                   Where your brand colours cannot give you that, add a label, icon
                   or pattern instead. When you need two colours that read as
@@ -1182,17 +1212,15 @@ input[aria-invalid="true"] {
                   safest pairing.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Rule 7: palettes */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Rule 7: palettes */}
+            <GuideSection id="rule-7-palettes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Palette className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 7. Palettes That Stay Distinguishable
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   For charts and categories you need several colours that stay
                   apart for colour blind viewers. The best-known set comes from
@@ -1225,11 +1253,11 @@ input[aria-invalid="true"] {
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-muted-foreground">
                     {[
                       { name: "Black", hex: "#000000", ratio: "21:1", use: "Text, lines, any mark" },
-                      { name: "Blue", hex: "#0072B2", ratio: "5.19:1", use: "Text, lines, any mark" },
-                      { name: "Vermillion", hex: "#D55E00", ratio: "3.87:1", use: "Lines, bars and icons (3:1); large text only" },
+                      { name: "Blue", hex: "#0072B2", ratio: "5.18:1", use: "Text, lines, any mark" },
+                      { name: "Vermillion", hex: "#D55E00", ratio: "3.86:1", use: "Lines, bars and icons (3:1); large text only" },
                       { name: "Bluish green", hex: "#009E73", ratio: "3.42:1", use: "Lines, bars and icons (3:1); large text only" },
                       { name: "Reddish purple", hex: "#CC79A7", ratio: "3.06:1", use: "Lines, bars and icons (3:1); large text only" },
-                      { name: "Sky blue", hex: "#56B4E9", ratio: "2.31:1", use: "Filled areas with a border or a direct label" },
+                      { name: "Sky blue", hex: "#56B4E9", ratio: "2.30:1", use: "Filled areas with a border or a direct label" },
                       { name: "Orange", hex: "#E69F00", ratio: "2.25:1", use: "Filled areas with a border or a direct label" },
                       { name: "Yellow", hex: "#F0E442", ratio: "1.32:1", use: "Filled areas with a dark border, or dark backgrounds" },
                     ].map((row) => (
@@ -1244,7 +1272,7 @@ input[aria-invalid="true"] {
                   </tbody>
                 </table>
               </div>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   Colour blind safe is not the same as contrast safe
                 </h3>
@@ -1287,7 +1315,7 @@ input[aria-invalid="true"] {
   --cud-reddish-purple: #cc79a7;
 }`}
               />
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
                   Your interface palette, and the tools to build it
                 </h3>
@@ -1318,8 +1346,8 @@ input[aria-invalid="true"] {
                     </Link>{" "}
                     is the quick option: it generates a WCAG-aware palette and
                     previews it on buttons, forms, alerts, links and charts in
-                    light and dark mode. It has no colour blindness simulation, so
-                    screenshot the preview and run it through the vision simulator.
+                    light and dark mode. A menu shows that preview as each type of
+                    colour vision deficiency too.
                   </li>
                 </ul>
                 <p className="text-muted-foreground leading-relaxed mb-4">
@@ -1335,17 +1363,15 @@ input[aria-invalid="true"] {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Eye className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 Is My Website Colour Blind Friendly? How to Check
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   You can get a reliable first answer in about fifteen minutes.
                   Pick your home page, one form and one page with a chart or
@@ -1378,16 +1404,19 @@ input[aria-invalid="true"] {
               </div>
               <SimulatorCallout
                 id="simulator-callout-test"
-                text="Check a page now: compare the original with deuteranopia, the simulation that catches the most problems, then switch to achromatopsia for the strictest test."
+                text="Check a page now: compare the original with deuteranopia, the full-strength form of the most common type, then switch to achromatopsia to remove every hue."
               />
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
                   2. Do a greyscale test
                 </h3>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Greyscale removes every hue, so anything that still reads in
-                  greyscale is safe for every type of colour vision. Turn your
-                  whole screen grey and use your site for a few minutes:
+                  greyscale does not depend on telling hues apart. It misses one
+                  thing: reds look darker to people with protanopia, so check
+                  red on black or dark grey in the protanopia simulation as
+                  well. Turn your whole screen grey and use your site for a few
+                  minutes:
                 </p>
                 <ul className="text-muted-foreground leading-relaxed mb-4 list-disc pl-6 space-y-1">
                   <li>
@@ -1412,7 +1441,7 @@ input[aria-invalid="true"] {
                 code={`// Greyscale the current page (reload to undo)
 document.documentElement.style.filter = "grayscale(1)"`}
               />
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
                   3. Use the emulation in browser developer tools
                 </h3>
@@ -1427,15 +1456,22 @@ document.documentElement.style.filter = "grayscale(1)"`}
                   tritanopia and achromatopsia. In Firefox, the Accessibility panel
                   has a <strong className="text-slate-900 dark:text-white">Simulate</strong>{" "}
                   menu with the same colour vision types plus contrast loss. Both
-                  browsers base their colour simulations on the Machado, Oliveira
-                  and Fernandes model, as{" "}
+                  base their protanopia, deuteranopia and tritanopia simulations
+                  on the Machado, Oliveira and Fernandes model, as{" "}
                   <a
                     href="https://developer.chrome.com/docs/chromium/cvd"
                     className={linkClass}
                   >
-                    Chrome&rsquo;s write-up of its implementation
+                    Chrome&rsquo;s write-up
                   </a>{" "}
-                  explains.
+                  and{" "}
+                  <a
+                    href="https://firefox-source-docs.mozilla.org/devtools-user/accessibility_inspector/simulation/index.html"
+                    className={linkClass}
+                  >
+                    Firefox&rsquo;s documentation
+                  </a>{" "}
+                  explain.
                 </p>
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
                   4. Measure contrast
@@ -1482,12 +1518,10 @@ document.documentElement.style.filter = "grayscale(1)"`}
                   will tell you which of your fixes actually helped.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Simulation limits */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Simulation limits */}
+            <GuideSection id="simulation-limits">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 What Simulations Can and Cannot Tell You
               </h2>
@@ -1548,12 +1582,10 @@ document.documentElement.style.filter = "grayscale(1)"`}
                 Treat a simulation as a way to find problems, never as proof that
                 they are solved.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 Colour Blind Friendly Design Checklist
@@ -1573,22 +1605,20 @@ document.documentElement.style.filter = "grayscale(1)"`}
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   See Your Page Without Colour
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Run your most important page through the simulator, fix anything
                   that disappears, then confirm the numbers with a contrast check.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
-                  <Button asChild size="lg" className="gap-2">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
+                  <Button asChild size="lg" className="h-auto min-h-11 gap-2 whitespace-normal py-2.5">
                     <Link href="/tools/website-vision-simulator">
                       Try the Website Vision Simulator
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -1599,27 +1629,22 @@ document.documentElement.style.filter = "grayscale(1)"`}
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
               <FaqSection faqs={faqs} />
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/color-blind-friendly-design"
-                content="color blind colour blindness color vision deficiency deuteranopia protanopia tritanopia achromatopsia use of color 1.4.1 contrast 1.4.3 non-text contrast 1.4.11 vision simulator palette okabe ito accessible color palette charts maps link underline form errors status indicators"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/color-blind-friendly-design"
+              content="color blind colour blindness color vision deficiency deuteranopia protanopia tritanopia achromatopsia use of color 1.4.1 contrast 1.4.3 non-text contrast 1.4.11 vision simulator palette okabe ito accessible color palette charts maps link underline form errors status indicators"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

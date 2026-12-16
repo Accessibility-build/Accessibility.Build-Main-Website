@@ -4,12 +4,13 @@ import Link from "next/link"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { FaqSection } from "@/components/seo/faq-section"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ListChecks, ScanSearch, ShieldCheck } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { TextOverImageDemo } from "@/components/guides/demos/text-over-image-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const ROUTE = "/guides/text-over-images"
 const pageTitle = "Text Over Image Accessibility: Contrast and Overlays"
@@ -144,6 +145,42 @@ function ToolCallout({ heading, children }: { heading: string; children: ReactNo
   )
 }
 
+const tocEntries: GuideTocEntry[] = [
+  { id: "why-it-is-hard", label: "Why it is the hardest case" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "measure", label: "Measure the worst point" },
+  { id: "fixes", label: "Seven fixes, with CSS" },
+  { id: "responsive-pitfalls", label: "How the crop changes things" },
+  { id: "images-of-text-and-carousels", label: "Baked-in text, carousels, video" },
+  { id: "testing", label: "How to test" },
+  { id: "checklist", label: "Checklist" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a good overlay gives you",
+      items: [
+        "Text that passes at its worst point, not on average",
+        "A 54% black scrim under white text passes 4.5:1 over any photo",
+        "A solid panel gives you one flat colour to check, at every crop",
+        "A fallback colour keeps the text readable if the image never loads",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Measuring every pixel behind the text, at every breakpoint",
+        "Checking each carousel slide and each art-directed crop",
+        "Letting the hero grow with its text instead of clipping it",
+        "Testing forced colours and increased contrast",
+      ],
+    },
+  ],
+}
+
 export default function TextOverImagesGuidePage() {
   return (
     <>
@@ -153,7 +190,7 @@ export default function TextOverImagesGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -181,37 +218,30 @@ export default function TextOverImagesGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Text Over Images: How to Make It Readable and Pass WCAG
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A headline over a photo looks fine in the design file, where you chose the crop. On the live site the
-                photo shifts under the text at every screen width, bright clouds land behind letters, and sometimes
-                the image does not load at all. Text over images is the hardest contrast case to get right and one of
-                the easiest to miss in review. This guide covers what WCAG requires, how to measure it properly, and
-                seven fixes with CSS you can copy.
-              </p>
-              <PageByline
-                route={ROUTE}
-                variant="hero"
-                align="center"
-                source={{
-                  label: "Understanding WCAG 1.4.3",
-                  href: "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
-                }}
-              />
-            </div>
-          </section>
+          <GuideHero
+            route={ROUTE}
+            badge="Implementation Guide"
+            title="Text Over Images: How to Make It Readable and Pass WCAG"
+            byline={{
+              source: {
+                label: "Understanding WCAG 1.4.3",
+                href: "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
+              },
+            }}
+            checklistId="checklist"
+            glance={glance}
+            demo
+          >
+            A headline over a photo looks fine in the design file, where you chose the crop. On the live site the
+            photo shifts under the text at every screen width, bright clouds land behind letters, and sometimes
+            the image does not load at all. Text over images is the hardest contrast case to get right and one of
+            the easiest to miss in review. This guide covers what WCAG requires, how to measure it properly, and
+            seven fixes with CSS you can copy.
+          </GuideHero>
 
-          {/* Why it is hard */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* Why it is hard */}
+            <GuideSection id="why-it-is-hard">
               <ToolCallout heading="Free tool: Text Over Image Contrast Checker">
                 Load a screenshot, mark the text and see the worst contrast ratio against every background pixel, a
                 heatmap of where it fails, and the smallest overlay opacity that fixes it. The image is measured in
@@ -222,7 +252,7 @@ export default function TextOverImagesGuidePage() {
                 <ShieldCheck aria-hidden="true" className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Why Text Over Images Is the Hardest Contrast Case
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   <Link href="/wcag/1-4-3" className={linkClass}>
                     WCAG 1.4.3 Contrast (Minimum)
@@ -294,7 +324,7 @@ export default function TextOverImagesGuidePage() {
                   </tbody>
                 </table>
               </div>
-              <div className="prose prose-slate dark:prose-invert max-w-none mt-6">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none mt-6">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Large text means at least 18 point (24 CSS pixels), or 14 point bold (about 18.7 CSS pixels). For
                   icons on a gradient, the{" "}
@@ -310,16 +340,19 @@ export default function TextOverImagesGuidePage() {
                   is none of these. It is content, and it has to pass.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Measure */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <TextOverImageDemo />
+            </GuideSection>
+
+            {/* Measure */}
+            <GuideSection id="measure">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 How to Measure It: the Worst Point, Not the Average
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The usual way to check contrast is to pick two colours and put them into a contrast checker. With an
                   image behind the text, that method fails quietly, for several reasons:
@@ -381,16 +414,14 @@ export default function TextOverImagesGuidePage() {
                   not.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Fixes */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Fixes */}
+            <GuideSection id="fixes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Seven Fixes, with Copy-Ready CSS
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The examples build on one hero pattern: a real <code>img</code> positioned behind the text, so it can
                   be cropped, art-directed and lazy-loaded. The photo here is mood, so it has an empty alt; if your
@@ -501,7 +532,7 @@ export default function TextOverImagesGuidePage() {
                   </tbody>
                 </table>
               </div>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   So a 54% black overlay under white text passes 4.5:1 whatever photo an editor drops in later: pure
                   white becomes about <code>#757575</code>, which is 4.6:1. Add a few points of margin for rounding,
@@ -536,12 +567,13 @@ export default function TextOverImagesGuidePage() {
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A panel behind the text takes the image out of the equation. An opaque panel is a flat colour you can
                   check with any contrast checker, it survives every crop, and the rest of the photo stays untouched. A
-                  semi-opaque panel follows the same opacity ceilings as an overlay. For a headline that wraps, a
+                  semi-opaque black panel follows the same opacity ceilings as an overlay. For a headline that wraps, a
                   highlight that follows each line looks lighter than a box.
                 </p>
                 <CodeBlock
                   label="CSS: text panel and line highlight"
-                  code={`.hero__panel {
+                  code={`/* Put this class on a wrapper around the text, inside .hero__text */
+.hero__panel {
   max-width: 36rem;
   padding: 1.25rem 1.5rem;
   background-color: rgb(15 23 42 / 0.88);
@@ -549,7 +581,8 @@ export default function TextOverImagesGuidePage() {
   border-radius: 0.5rem;
 }
 
-/* A highlight that follows each line of a wrapped headline */
+/* A highlight that follows each line of a wrapped headline.
+   Wrap the title text in a span first. */
 .hero__title span {
   background-color: #0f172a;
   color: #fff;
@@ -570,7 +603,7 @@ export default function TextOverImagesGuidePage() {
                   treats a wide border or halo around the letters as their background, while a thin outline counts as
                   part of the letter. So a dark halo that fully surrounds every stroke can supply the contrast the
                   image cannot. The usual decorative drop shadow does not: it is offset to one side, so one edge of
-                  every letter still touches the photo, and its blur fades to almost nothing a pixel or two out.
+                  every letter still touches the photo, and its blur fades out within a few pixels.
                 </p>
                 <CodeBlock
                   label="CSS: drop shadow versus halo"
@@ -724,16 +757,14 @@ export default function TextOverImagesGuidePage() {
 }`}
                 />
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Responsive pitfalls */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Responsive pitfalls */}
+            <GuideSection id="responsive-pitfalls">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Responsive Pitfalls: the Crop Changes What Sits Behind the Text
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Text over an image often passes in the design file and fails in production, because the image and
                   the text move independently. A hero that passes at one width can fail at the next:
@@ -774,16 +805,14 @@ export default function TextOverImagesGuidePage() {
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Images of text and carousels */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Images of text and carousels */}
+            <GuideSection id="images-of-text-and-carousels">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Images of Text, Carousels and Video Backgrounds
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   <strong className="text-slate-900 dark:text-white">Text baked into the image file</strong>, such as
                   a promotional banner exported from a design tool, cannot be fixed with CSS: an overlay darkens the
@@ -815,12 +844,10 @@ export default function TextOverImagesGuidePage() {
                   five seconds.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 How to Test Text Over Images
               </h2>
@@ -877,12 +904,10 @@ export default function TextOverImagesGuidePage() {
                 </Link>{" "}
                 covers building a palette that passes by design.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks aria-hidden="true" className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Text Over Images Checklist
@@ -930,21 +955,19 @@ export default function TextOverImagesGuidePage() {
                   carousel slide checked; video backgrounds use a ceiling overlay or a panel and can be paused.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Hero Image Now
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Measure the text against every pixel behind it and get the overlay that fixes it, without the image
                   leaving your browser.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/text-over-image-contrast-checker">
                       Open the Text Over Image Checker
@@ -956,8 +979,7 @@ export default function TextOverImagesGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
           {/* FAQ */}
           <div className="py-12 px-4 sm:px-6">
@@ -965,18 +987,16 @@ export default function TextOverImagesGuidePage() {
               <FaqSection faqs={faqs} />
             </div>
           </div>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/text-over-images"
-                content="text over image contrast background image hero image overlay scrim gradient text shadow halo colour contrast color contrast wcag 1.4.3 contrast minimum 1.4.6 contrast enhanced 1.4.11 non-text contrast forced colors high contrast prefers-contrast images of text carousel responsive design reflow"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/text-over-images"
+              content="text over image contrast background image hero image overlay scrim gradient text shadow halo colour contrast color contrast wcag 1.4.3 contrast minimum 1.4.6 contrast enhanced 1.4.11 non-text contrast forced colors high contrast prefers-contrast images of text carousel responsive design reflow"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

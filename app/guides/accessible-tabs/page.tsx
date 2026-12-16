@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -22,9 +21,11 @@ import {
   Ear,
   AlertTriangle,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { TabsDemo } from "@/components/guides/demos/tabs-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Tabs: ARIA Tabs Pattern + Copy-Ready Code"
 const pageDescription =
@@ -107,17 +108,17 @@ const faqs = [
   {
     question: "How should keyboard navigation work in a tab set?",
     answer:
-      "The tab list is a single Tab stop. You press Tab once to move focus onto the active tab, then use the Arrow keys — Left/Right for horizontal tabs, Up/Down for vertical — to move between tabs. Home jumps to the first tab and End to the last. Pressing Tab again moves focus out of the tab list and into the active tab panel. This is the roving tabindex model: only one tab is in the Tab sequence at a time (tabindex=\"0\"), and the others are removed from it (tabindex=\"-1\") but reachable with the Arrow keys. The most common bug is making every tab tabbable, which forces keyboard users to press Tab through all of them and breaks the expected Arrow-key behavior.",
+      "The tab list is a single Tab stop. You press Tab once to move focus onto the active tab, then use the Arrow keys — Left/Right for horizontal tabs, Up/Down for vertical — to move between tabs. Home jumps to the first tab and End to the last; the APG lists both as optional. Pressing Tab again moves focus out of the tab list and onto the active panel, or onto the first control in it. This is the roving tabindex model: only one tab is in the Tab sequence at a time (tabindex=\"0\"), and the others are removed from it (tabindex=\"-1\") but reachable with the Arrow keys. A common bug is making every tab tabbable, which forces keyboard users to press Tab through all of them and breaks the expected Arrow-key behavior.",
   },
   {
     question: "What is the difference between automatic and manual tab activation?",
     answer:
-      "With automatic activation, a tab is selected the moment it receives focus — pressing the Arrow key both moves focus and shows the associated panel. With manual activation, the Arrow keys only move focus; the user then presses Enter or Space to actually select the tab and reveal its panel. The rule from the ARIA Authoring Practices Guide is about cost: use automatic activation when showing a panel is instant and has no side effects, because it is faster for everyone. Use manual activation when selecting a tab is expensive — it loads data over the network, moves focus, or would be disruptive to trigger on every arrow press. Both are conformant; the choice is a UX decision, not an accessibility one.",
+      "With automatic activation, a tab is selected the moment it receives focus — pressing the Arrow key both moves focus and shows the associated panel. With manual activation, the Arrow keys only move focus; the user then presses Enter or Space to actually select the tab and reveal its panel. The rule from the ARIA Authoring Practices Guide is about cost: use automatic activation when showing a panel is instant and has no side effects, because it is faster for everyone. Use manual activation when a panel takes time to appear, for example because it loads data over the network: a wait on every arrow press makes it hard for keyboard users to move along the list. Both can conform to WCAG, as long as focusing a tab never moves focus somewhere else or loads a new page (3.2.1 On Focus).",
   },
   {
     question: "Should the tab panel be focusable with tabindex=\"0\"?",
     answer:
-      "It depends on what the panel contains. If a panel holds its own focusable content — links, form fields, buttons — you do not need to make the panel itself focusable; the user simply Tabs from the tab list into that content. If a panel is static text with nothing focusable inside, add tabindex=\"0\" to the panel so keyboard users can move focus into it, read it, and scroll it. Without that, a keyboard user pressing Tab would skip straight past the panel to the next control on the page, and someone relying on a screen reader's Tab key could miss the panel content. When in doubt, adding tabindex=\"0\" to the panel is the safe default recommended by the APG.",
+      "Usually, yes. The APG says to add tabindex=\"0\" when the panel has nothing focusable inside, and also when the first thing in it with any content is not focusable, such as a heading or a paragraph above a form. That gives keyboard users a stop at the start of the panel, and it means a screen reader user who presses Tab lands on the panel instead of skipping its opening text. Leave it off only when the panel starts with a link, a button or a field, because Tab then goes straight there.",
   },
   {
     question: "Are tabs the same as in-page navigation links or an accordion?",
@@ -127,7 +128,7 @@ const faqs = [
   {
     question: "How do I make tabs accessible in React?",
     answer:
-      "The roles, states, and keyboard model are identical to plain HTML — React just manages them with state. Track the active index in state, render role=\"tablist\"/\"tab\"/\"tabpanel\", set aria-selected and tabindex from whether each tab is active, generate stable ids with the useId hook to wire aria-controls and aria-labelledby, and handle onKeyDown for the Arrow, Home, and End keys, calling .focus() on the newly active tab via refs. The most reliable path in production is to use a headless, WAI-ARIA-tested library — Radix UI Tabs, React Aria Tabs, Headless UI, or Reach — which implements the full keyboard model and roving tabindex for you. Our React accessibility guide covers the ref and useId patterns you need if you build it by hand.",
+      "The roles, states, and keyboard model are identical to plain HTML — React just manages them with state. Track the active index in state, render role=\"tablist\"/\"tab\"/\"tabpanel\", set aria-selected and tabindex from whether each tab is active, generate stable ids with the useId hook to wire aria-controls and aria-labelledby, and handle onKeyDown for the Arrow, Home, and End keys, calling .focus() on the newly active tab via refs. In production, the most reliable path is a maintained headless library that follows the ARIA pattern, such as Radix UI Tabs, React Aria Tabs or Headless UI Tabs. Each one supplies the keyboard model and the roving tabindex for you. Older articles also suggest Reach UI, but its last release was in 2022 and it does not list support for React 18 or later. Our React accessibility guide covers the ref and useId patterns you need if you build it by hand.",
   },
 ]
 
@@ -145,7 +146,7 @@ const attributeRows = [
   {
     element: "Each tab panel",
     role: "role=\"tabpanel\"",
-    attrs: "id, aria-labelledby=\"<tab-id>\", tabindex=\"0\" when it has no focusable content; hidden when inactive",
+    attrs: "id, aria-labelledby=\"<tab-id>\", tabindex=\"0\" unless its content starts with something focusable; hidden when inactive",
   },
 ]
 
@@ -153,7 +154,7 @@ const keyboardRows = [
   {
     key: "Tab",
     action:
-      "Moves focus into the tab list onto the active tab; pressing it again moves focus out of the list to the active panel or next control.",
+      "Moves focus into the tab list onto the active tab; pressing it again moves focus out of the list to the active panel, or to the first control in it.",
   },
   {
     key: "Right Arrow / Left Arrow",
@@ -167,11 +168,11 @@ const keyboardRows = [
   },
   {
     key: "Home",
-    action: "Moves focus to the first tab in the list.",
+    action: "Moves focus to the first tab in the list. Optional in the APG.",
   },
   {
     key: "End",
-    action: "Moves focus to the last tab in the list.",
+    action: "Moves focus to the last tab in the list. Optional in the APG.",
   },
   {
     key: "Enter or Space",
@@ -183,12 +184,12 @@ const keyboardRows = [
 const antiPatterns = [
   {
     bad: "Using <div>s with click handlers and no roles.",
-    why: "A screen reader announces nothing — no tab, no count, no selected state (4.1.2).",
-    fix: "Add role=\"tablist\"/\"tab\"/\"tabpanel\" with aria-selected and aria-controls.",
+    why: "A screen reader reads plain text: no tab, no count, no selected state. The keyboard cannot reach them at all (2.1.1, 4.1.2).",
+    fix: "Use <button> elements, and add role=\"tablist\"/\"tab\"/\"tabpanel\" with aria-selected and aria-controls.",
   },
   {
     bad: "Every tab is in the Tab order (all tabindex=\"0\").",
-    why: "Keyboard users must Tab through every tab; Arrow keys do nothing (2.1.1, 2.4.3).",
+    why: "Keyboard users must Tab through every tab to reach the panel, and the Arrow keys that role=\"tab\" promises do nothing. This breaks the pattern, though it is not a WCAG failure in itself.",
     fix: "Roving tabindex: only the selected tab is 0, the rest are -1; wire Arrow keys.",
   },
   {
@@ -198,20 +199,62 @@ const antiPatterns = [
   },
   {
     bad: "Inactive panels are hidden with CSS opacity or off-screen only.",
-    why: "They stay in the accessibility tree, so screen reader users hear all panels at once.",
+    why: "They stay in the accessibility tree, so screen reader users hear every panel, and Tab can land on a control nobody can see (2.4.7).",
     fix: "Add the hidden attribute (or display:none) to inactive panels so they leave the tree.",
   },
   {
-    bad: "Tabs that actually change the URL / navigate.",
-    why: "role=\"tab\" misrepresents links as tabs; breaks Back button and SR expectations.",
+    bad: "Tabs that actually take people to another page.",
+    why: "role=\"tab\" promises a panel on this page, so nobody expects a new page to load, and the links vanish from the screen reader's links list.",
     fix: "Use a <nav> with real <a href> links, not the tabs pattern.",
   },
   {
     bad: "No aria-controls / aria-labelledby linking tab and panel.",
-    why: "The relationship is lost; users can't tell which panel belongs to which tab (1.3.1).",
+    why: "The panel has no name, and nothing ties it to its tab (1.3.1).",
     fix: "Point each tab at its panel with aria-controls and each panel back with aria-labelledby.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Why tabs go wrong" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "the-three-roles", label: "1. The three roles" },
+  { id: "complete-markup", label: "2. The complete markup" },
+  { id: "keyboard-model", label: "3. The keyboard model" },
+  { id: "automatic-vs-manual-activation", label: "4. Automatic vs manual" },
+  { id: "vanilla-js", label: "5. Vanilla JavaScript" },
+  { id: "vertical-tabs", label: "6. Vertical tabs" },
+  { id: "react", label: "7. Tabs in React" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a correct tab set gives people",
+      items: [
+        "One Tab stop for the whole list, however many tabs it has",
+        "Arrow keys, Home and End to move between tabs",
+        "Each tab's name, position and selected state, announced",
+        "Only the open panel to read, because the others are hidden",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Checking that tabs fit, rather than links or an accordion",
+        <>Naming the set with <code>aria-label</code> or <code>aria-labelledby</code></>,
+        "Choosing automatic or manual activation",
+        <>Keeping <code>aria-selected</code>, <code>tabindex</code> and the panels in step</>,
+      ],
+    },
+  ],
+}
 
 export default function AccessibleTabsGuidePage() {
   return (
@@ -223,7 +266,7 @@ export default function AccessibleTabsGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -259,46 +302,41 @@ export default function AccessibleTabsGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Component Pattern Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Tabs: The WAI-ARIA Tabs Pattern Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Tabs are one of the most-copied and most-broken UI patterns on the
-                web. This guide walks through the <code>tablist</code>,{" "}
-                <code>tab</code>, and <code>tabpanel</code> roles, the roving{" "}
-                <code>tabindex</code> keyboard model, automatic vs manual
-                activation, and vertical tabs — with copy-ready HTML, JavaScript,
-                and React mapped to WCAG 2.2.
-              </p>
-              <PageByline route="/guides/accessible-tabs" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-tabs"
+            badge="Component Pattern Guide"
+            title={<>Accessible Tabs: The <span className="whitespace-nowrap">WAI-ARIA</span> Tabs Pattern Guide</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            Tabs are one of the most-copied and most-broken UI patterns on the
+            web. This guide walks through the <code>tablist</code>,{" "}
+            <code>tab</code>, and <code>tabpanel</code> roles, the roving{" "}
+            <code>tabindex</code> keyboard model, automatic vs manual
+            activation, and vertical tabs — with copy-ready HTML, JavaScript,
+            and React mapped to WCAG 2.2.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why the Tabs Pattern Is So Easy to Get Wrong
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A tab set looks trivial: a row of buttons, one panel visible at a
                   time. But native HTML has no <code>&lt;tabs&gt;</code> element, so
                   every tab component is a custom widget assembled from{" "}
                   <code>&lt;div&gt;</code>s, ARIA roles, and JavaScript. Miss any
                   one piece and the pattern silently degrades: a screen reader
-                  announces four unlabeled buttons instead of &ldquo;tab, 1 of
+                  announces four plain buttons instead of &ldquo;tab, 1 of
                   4, selected,&rdquo; or a keyboard user has to press Tab through
                   every tab because the Arrow keys do nothing.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The good news is that the pattern is fully specified. The{" "}
+                  The good news is that the pattern is written down. The{" "}
                   <a
                     href="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
                     target="_blank"
@@ -307,10 +345,10 @@ export default function AccessibleTabsGuidePage() {
                   >
                     WAI-ARIA Authoring Practices Tabs pattern
                   </a>{" "}
-                  defines exactly which roles, states, and key bindings a
-                  conformant tab set needs. This guide turns that specification into
-                  working code you can paste in, and ties every requirement back to
-                  the WCAG success criterion it satisfies.
+                  sets out the roles, states, and key bindings a tab set should have. It
+                  is guidance rather than a standard, so this guide turns it into
+                  working code you can paste in and shows which WCAG success
+                  criteria it helps you meet.
                 </p>
                 <div className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-5 my-6">
                   <p className="text-sm text-slate-800 dark:text-amber-100 leading-relaxed flex gap-3">
@@ -334,12 +372,15 @@ export default function AccessibleTabsGuidePage() {
                   </p>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <TabsDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria Accessible Tabs Satisfy
@@ -380,7 +421,7 @@ export default function AccessibleTabsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Every tab is reachable and operable with Arrow, Home, End, and Enter/Space.</td>
+                      <td className="px-4 py-3">Every tab can be reached and activated from the keyboard. In this pattern that means the Arrow keys, plus Enter or Space.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -389,7 +430,7 @@ export default function AccessibleTabsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">The tab list is a single Tab stop; focus flows logically to the panel.</td>
+                      <td className="px-4 py-3">Focus goes from the selected tab to the open panel, and never into a hidden one.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -407,7 +448,7 @@ export default function AccessibleTabsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">With manual activation, focusing a tab does not itself change context.</td>
+                      <td className="px-4 py-3">Focusing a tab may show its panel, but it must not move focus, open a window or load a new page.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -432,12 +473,10 @@ export default function AccessibleTabsGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. The three roles */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. The three roles */}
+            <GuideSection id="the-three-roles">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Layers className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. The Three Roles: tablist, tab &amp; tabpanel
@@ -478,21 +517,19 @@ export default function AccessibleTabsGuidePage() {
               </div>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 Prefer a real <code>&lt;button&gt;</code> for each tab rather than a{" "}
-                <code>&lt;div&gt;</code> with <code>role=&quot;tab&quot;</code>. A
-                button is already keyboard operable and announced as interactive, so
-                you inherit correct behavior and only layer the tab semantics on top.
+                <code>&lt;div&gt;</code> with <code>role=&quot;tab&quot;</code>. A button already takes focus and fires a click on <code>Enter</code> and{" "}
+                <code>Space</code>, so you keep that behavior and the role only changes
+                what is announced.
                 For the underlying meaning of each role and state, see the{" "}
                 <Link href="/reference/aria" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   ARIA roles &amp; attributes reference
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Complete markup */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Complete markup */}
+            <GuideSection id="complete-markup">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. The Complete Accessible Markup
@@ -506,24 +543,24 @@ export default function AccessibleTabsGuidePage() {
               <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- Name the whole set for screen readers -->
 <div class="tabs">
   <div role="tablist" aria-label="Account settings">
-    <button role="tab" id="tab-profile"
+    <button type="button" role="tab" id="tab-profile"
             aria-selected="true"  aria-controls="panel-profile"
             tabindex="0">
       Profile
     </button>
-    <button role="tab" id="tab-billing"
+    <button type="button" role="tab" id="tab-billing"
             aria-selected="false" aria-controls="panel-billing"
             tabindex="-1">
       Billing
     </button>
-    <button role="tab" id="tab-security"
+    <button type="button" role="tab" id="tab-security"
             aria-selected="false" aria-controls="panel-security"
             tabindex="-1">
       Security
     </button>
   </div>
 
-  <!-- Static-content panels get tabindex="0" so they are focusable -->
+  <!-- Each panel starts with plain content, so tabindex="0" makes it a Tab stop -->
   <div role="tabpanel" id="panel-profile"
        aria-labelledby="tab-profile" tabindex="0">
     <h3>Profile</h3>
@@ -543,7 +580,9 @@ export default function AccessibleTabsGuidePage() {
               <p className="text-muted-foreground leading-relaxed mt-4">
                 Two details do a lot of work here. First,{" "}
                 <code>aria-label</code> on the <code>tablist</code>{" "}names the set so
-                a screen reader can say &ldquo;Account settings, tab list.&rdquo;
+                a screen reader can say &ldquo;Account settings, tab list.&rdquo; If a
+                visible heading already says that, point{" "}
+                <code>aria-labelledby</code> at it instead.
                 Second, the <code>hidden</code> attribute — not just CSS opacity —
                 removes inactive panels from the accessibility tree so users never
                 hear all three panels stacked together. Hide inactive panels
@@ -553,18 +592,16 @@ export default function AccessibleTabsGuidePage() {
                 </Link>{" "}
                 for why visibility and the accessibility tree must stay in sync.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. Keyboard model */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. Keyboard model */}
+            <GuideSection id="keyboard-model">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. The Keyboard Interaction Model
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                This is where most tab components fail. A tab list must be a{" "}
+                This is where many tab components fail. A tab list should be a{" "}
                 <strong className="text-slate-900 dark:text-white">single Tab
                 stop</strong>: you Tab onto the active tab, then the Arrow keys move
                 between tabs, and Tab again leaves the list. That is the roving{" "}
@@ -596,10 +633,12 @@ export default function AccessibleTabsGuidePage() {
                 </table>
               </div>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                Wrapping is recommended but optional: Right Arrow on the last tab
-                may move to the first, and Left Arrow on the first may move to the
-                last. The single-Tab-stop rule is not optional — it is what makes a
-                tab set feel native and satisfies{" "}
+                Wrapping is part of the APG pattern: Right Arrow on the last tab moves
+                to the first, and Left Arrow on the first moves to the last. Home and
+                End are the optional extras. WCAG does not ask for a single Tab stop in
+                so many words, but it is what people expect once they hear
+                &ldquo;tab,&rdquo; and it keeps the route from the tabs to the panel
+                short. Where focus goes next is the part covered by{" "}
                 <Link href="/wcag/2-4-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.4.3 Focus Order
                 </Link>
@@ -610,21 +649,20 @@ export default function AccessibleTabsGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Automatic vs manual activation */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Automatic vs manual activation */}
+            <GuideSection id="automatic-vs-manual-activation">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ToggleRight className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. Automatic vs Manual Activation
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                There are two conformant ways a tab becomes selected, and choosing
-                between them is a UX decision, not an accessibility one. Both are
-                allowed by the APG; the deciding question is how expensive it is to
-                show a panel.
+                There are two ways a tab becomes selected, and the APG allows both. It
+                recommends automatic activation as long as panels appear without a
+                noticeable wait. When they do not, every Arrow press is held up, which
+                makes it hard for keyboard users to move along the list, and manual
+                activation is the better choice.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <Card>
@@ -661,51 +699,59 @@ export default function AccessibleTabsGuidePage() {
                     </p>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       <strong className="text-slate-900 dark:text-white">Use when</strong>{" "}
-                      selecting a tab is expensive — it fetches data, moves focus,
-                      or would be disruptive on every arrow press.
+                      selecting a tab is slow or disruptive, for example because it
+                      fetches data or restarts something in the panel.
                     </p>
                   </CardContent>
                 </Card>
               </div>
               <p className="text-muted-foreground leading-relaxed">
-                Manual activation also keeps you safely inside{" "}
+                Neither choice breaks{" "}
                 <Link href="/wcag/3-2-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   3.2.1 On Focus
                 </Link>
-                , because merely moving focus to a tab never triggers a change of
-                context. When in doubt for a data-heavy interface, prefer manual.
+                {" "}
+                by itself: WCAG gives a tab control as an example of content that can
+                change without changing the context. What does fail is a tab that moves
+                focus, opens a window or loads a new page as soon as it receives focus.
+                When in doubt for a data-heavy interface, prefer manual.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Vanilla JS */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Vanilla JS */}
+            <GuideSection id="vanilla-js">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Wiring It Up in Vanilla JavaScript
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 This handler implements the full keyboard model with roving{" "}
-                <code>tabindex</code> and automatic activation. Swap to manual by
-                only moving focus on Arrow keys and selecting on{" "}
-                <code>Enter</code>/<code>Space</code>.
+                <code>tabindex</code> and automatic activation. For manual activation,
+                remove the marked line: a button already fires a click on{" "}
+                <code>Enter</code> and <code>Space</code>, and the click handler does
+                the selecting.
               </p>
               <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`const tablist = document.querySelector('[role="tablist"]')
 const tabs = [...tablist.querySelectorAll('[role="tab"]')]
+
+// Roving tabindex: one tab in the Tab order, the rest out of it
+function setTabStop(stop) {
+  tabs.forEach((tab) => { tab.tabIndex = tab === stop ? 0 : -1 })
+}
 
 function selectTab(newTab) {
   tabs.forEach((tab) => {
     const selected = tab === newTab
     tab.setAttribute("aria-selected", String(selected))
-    tab.tabIndex = selected ? 0 : -1               // roving tabindex
     // Show the matching panel, hide the rest
     const panel = document.getElementById(tab.getAttribute("aria-controls"))
     panel.hidden = !selected
   })
+  setTabStop(newTab)
 }
 
 tablist.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return   // a browser shortcut, not ours
   const current = tabs.indexOf(document.activeElement)
   if (current === -1) return
   let next = null
@@ -718,8 +764,15 @@ tablist.addEventListener("keydown", (e) => {
     default: return
   }
   e.preventDefault()
+  setTabStop(tabs[next])
   tabs[next].focus()          // move DOM focus with the Arrow key
-  selectTab(tabs[next])       // automatic activation — remove for manual
+  selectTab(tabs[next])       // automatic activation: remove this line for manual
+})
+
+// Leaving the list makes the selected tab the way back in
+tablist.addEventListener("focusout", (e) => {
+  if (tablist.contains(e.relatedTarget)) return
+  setTabStop(tabs.find((tab) => tab.getAttribute("aria-selected") === "true"))
 })
 
 // Pointer users still click
@@ -728,27 +781,30 @@ tabs.forEach((tab) =>
 )`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 Notice that the same <code>selectTab()</code> function drives clicks,
-                Arrow keys, Home, and End — one source of truth for{" "}
+                Arrow keys, Home, and End. One source of truth for{" "}
                 <code>aria-selected</code>, <code>tabindex</code>, and panel
-                visibility keeps the three from drifting out of sync, which is the
-                usual cause of a screen reader announcing the wrong selected tab.
+                visibility keeps the three from drifting out of sync, so a screen
+                reader never announces the wrong selected tab. The{" "}
+                <code>focusout</code> handler only matters for manual activation,
+                where the focused tab and the selected tab can differ: without it,
+                Tab can stop on the selected tab again instead of leaving the list.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Vertical tabs */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Vertical tabs */}
+            <GuideSection id="vertical-tabs">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <MoveHorizontal className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. Vertical Tabs &amp; aria-orientation
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                When a tab list is stacked vertically, tell assistive technology so
-                it maps the Up/Down arrows to navigation instead of Left/Right. Add{" "}
+                When a tab list is stacked vertically, tell assistive technology, so it
+                can let people know to use the Up and Down arrows instead of Left and
+                Right. Add{" "}
                 <code>aria-orientation=&quot;vertical&quot;</code> to the{" "}
                 <code>tablist</code> and switch your key handler to{" "}
-                <code>ArrowUp</code> / <code>ArrowDown</code>.
+                <code>ArrowUp</code> / <code>ArrowDown</code>. The attribute only
+                describes the list; your script still has to handle the keys.
               </p>
               <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<div role="tablist"
      aria-label="Documentation sections"
@@ -768,12 +824,10 @@ case "ArrowUp":   next = (current - 1 + tabs.length) % tabs.length; break`}</cod
                 strip that still listens for Left/Right arrows will confuse anyone
                 using a screen reader that announces the orientation.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. React */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. Accessible Tabs in React
@@ -790,6 +844,7 @@ case "ArrowUp":   next = (current - 1 + tabs.length) % tabs.length; break`}</cod
   const refs = React.useRef([])
 
   function onKeyDown(e) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return // a browser shortcut, not ours
     const last = tabs.length - 1
     let next = null
     if (e.key === "ArrowRight") next = active === last ? 0 : active + 1
@@ -808,7 +863,8 @@ case "ArrowUp":   next = (current - 1 + tabs.length) % tabs.length; break`}</cod
         {tabs.map((tab, i) => (
           <button
             key={i}
-            ref={(el) => (refs.current[i] = el)}
+            type="button"
+            ref={(el) => { refs.current[i] = el }}
             role="tab"
             id={\`\${uid}-tab-\${i}\`}
             aria-selected={active === i}
@@ -836,10 +892,11 @@ case "ArrowUp":   next = (current - 1 + tabs.length) % tabs.length; break`}</cod
   )
 }`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                In production, reach for a headless, WAI-ARIA-tested library —{" "}
+                In production, reach for a maintained headless library that follows the
+                ARIA pattern:{" "}
                 <strong className="text-slate-900 dark:text-white">Radix UI Tabs</strong>,{" "}
                 <strong className="text-slate-900 dark:text-white">React Aria</strong>, or{" "}
-                Headless UI — which ships the full keyboard model, roving{" "}
+                Headless UI. Each ships the keyboard model, roving{" "}
                 <code>tabindex</code>, and orientation handling for you. The{" "}
                 <Link href="/guides/react-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   React accessibility guide
@@ -855,20 +912,18 @@ case "ArrowUp":   next = (current - 1 + tabs.length) % tabs.length; break`}</cod
                 </Link>{" "}
                 accessibility guides.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Bug className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How to Test Accessible Tabs
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                Automated scanners confirm the roles are present, but they cannot
-                verify that the keyboard model works. Run this manual pass on every
-                tab set:
+                Automated scanners check the tab roles you used, but they cannot tell
+                that a row of plain buttons should have been tabs, or that the
+                keyboard model works. Run this manual pass on every tab set:
               </p>
               <ol className="space-y-3 text-muted-foreground leading-relaxed list-decimal pl-6">
                 <li>
@@ -903,9 +958,9 @@ case "ArrowUp":   next = (current - 1 + tabs.length) % tabs.length; break`}</cod
                 </li>
               </ol>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                Layer automated checks on top: <code>axe-core</code> flags
-                missing or mismatched <code>aria-controls</code> targets and invalid
-                role nesting. See{" "}
+                Layer automated checks on top: <code>axe-core</code> flags a selected
+                tab whose <code>aria-controls</code> points at an id that does not
+                exist, and a tab that is not inside a <code>tablist</code>. See{" "}
                 <Link href="/guides/automated-vs-manual-accessibility-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   automated vs manual testing
                 </Link>{" "}
@@ -915,12 +970,10 @@ case "ArrowUp":   next = (current - 1 + tabs.length) % tabs.length; break`}</cod
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Tab Mistakes &amp; How to Fix Them
               </h2>
@@ -949,12 +1002,10 @@ case "ArrowUp":   next = (current - 1 + tabs.length) % tabs.length; break`}</cod
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Accessible Tabs Checklist
@@ -974,7 +1025,8 @@ case "ArrowUp":   next = (current - 1 + tabs.length) % tabs.length; break`}</cod
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Named &amp; linked.</strong>{" "}
-                  The list has <code>aria-label</code>; tabs use{" "}
+                  The list has <code>aria-label</code> or{" "}
+                  <code>aria-labelledby</code>; tabs use{" "}
                   <code>aria-controls</code> and panels use{" "}
                   <code>aria-labelledby</code>.
                 </li>
@@ -1009,22 +1061,20 @@ case "ArrowUp":   next = (current - 1 + tabs.length) % tabs.length; break`}</cod
                 </Link>{" "}
                 to see tabs in the context of every other requirement.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Tabs on a Live Page
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Scan any page with our free axe-core-powered auditor to catch
-                  missing roles, broken <code>aria-controls</code> targets, and
-                  unlabeled controls — then run the manual keyboard pass above.
+                  misplaced tab roles, broken <code>aria-controls</code> targets, and
+                  unlabeled controls, then run the manual keyboard pass above.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1038,16 +1088,14 @@ case "ArrowUp":   next = (current - 1 + tabs.length) % tabs.length; break`}</cod
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1062,21 +1110,18 @@ case "ArrowUp":   next = (current - 1 + tabs.length) % tabs.length; break`}</cod
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="accessible tabs aria tabs tablist tabpanel role tab aria-selected aria-controls roving tabindex keyboard navigation arrow keys automatic manual activation vertical tabs react tabs focus management keyboard accessibility screen reader wcag 4.1.2 2.1.1 2.4.3 aria pattern"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/accessible-tabs"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="accessible tabs aria tabs tablist tabpanel role tab aria-selected aria-controls roving tabindex keyboard navigation arrow keys automatic manual activation vertical tabs react tabs focus management keyboard accessibility screen reader wcag 4.1.2 2.1.1 2.4.3 aria pattern"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/accessible-tabs"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

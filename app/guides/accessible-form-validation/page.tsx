@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -23,9 +22,11 @@ import {
   AlertTriangle,
   Sparkles,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { FormValidationDemo } from "@/components/guides/demos/form-validation-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Form Validation & Error Handling (WCAG 3.3)"
 const pageDescription =
@@ -104,12 +105,12 @@ const faqs = [
   {
     question: "How do I tie an error message to the field it belongs to?",
     answer:
-      "Do three things to every field in error, and a red border is none of them. Set aria-invalid=\"true\" on the control so assistive technology reports it as invalid; render the error as real text (not an icon or colour alone) so it survives 1.4.1 Use of Color; and point the field's aria-describedby at that message's id so a screen reader reads the error whenever focus reaches the field. If the field also has a hint, list both ids in aria-describedby in reading order — hint first, then error. When the field is corrected, set aria-invalid to \"false\" (or remove it) and remove the error text so the two never drift out of sync. This wiring is what satisfies 3.3.1 Error Identification: the error is identified in text and programmatically associated with the field, not just shown as a visual style.",
+      "Do three things to every field in error, and a red border is none of them. Set aria-invalid=\"true\" on the control so assistive technology reports it as invalid; render the error as real text (not an icon or colour alone) so it survives 1.4.1 Use of Color; and point the field's aria-describedby at that message's id so a screen reader reads the error whenever focus reaches the field. If the field also has a hint, list both ids in aria-describedby in reading order — hint first, then error. When the field is corrected, set aria-invalid to \"false\" and remove the error text so the two never drift out of sync. The text is what satisfies 3.3.1 Error Identification: it names the field in error and describes the problem. Exposing the invalid state and tying the message to the field come under 4.1.2 and 1.3.1, and they are what get the message to a screen reader user at the moment it is needed.",
   },
   {
     question: "What is the error summary pattern, and why use it?",
     answer:
-      "An error summary is a block at the top of the form, rendered after a failed submit, that lists every error as a link pointing to the field that caused it. It solves a problem an inline-only approach does not: a keyboard or screen reader user who submits a long form and lands back at the top has no idea what went wrong or where. The summary gives them the full count and, because each item is a link to the field's id, a one-key jump to fix it. The load-bearing detail is focus: give the summary tabindex=\"-1\" and move focus to it on submit, so the user is taken to the list and a screen reader reads it. Move focus to the summary or use role=\"alert\" on it, but not both — doing both announces the summary twice. This is the on-submit half of 3.3.1; pair it with the per-field aria-describedby messages for when the user reaches each field.",
+      "An error summary is a block at the top of the form, rendered after a failed submit, that lists every error as a link pointing to the field that caused it. It solves a problem an inline-only approach does not: a keyboard or screen reader user who submits a long form and lands back at the top has no idea what went wrong or where. The summary gives them the full count and, because each item is a link to the field's id, a one-key jump to fix it. The load-bearing detail is focus: give the summary tabindex=\"-1\" and move focus to it on submit, so the user is taken to the list and a screen reader reads it. Move focus to the summary or use role=\"alert\" on it, but not both, because doing both can announce the summary twice. This is the on-submit half of 3.3.1; pair it with the per-field aria-describedby messages for when the user reaches each field.",
   },
   {
     question: "Why do my form errors get announced twice by a screen reader?",
@@ -119,7 +120,7 @@ const faqs = [
   {
     question: "What is WCAG 3.3.7 Redundant Entry?",
     answer:
-      "Redundant Entry (Level A, new in WCAG 2.2) says that within a single process — a checkout, a multi-step application — you must not ask the user to re-enter information they already provided in that same process, unless re-entering it is essential, the earlier information is no longer valid, or auto-populating it would undermine security (a password confirmation is the classic exception). It is a cognitive-accessibility requirement: re-typing an address you gave two steps ago is exactly the kind of memory-and-transcription burden that trips up users with cognitive disabilities, and it is a friction point for everyone. Satisfy it by carrying data forward between steps, offering a \"same as billing address\" control, auto-populating from earlier answers, and using autocomplete tokens so the browser can fill known values. The simplest test: complete your own multi-step flow and count how many times you type the same fact.",
+      "Redundant Entry (Level A, new in WCAG 2.2) says that within a single process, such as a checkout or a multi-step application, information the user already gave has to be filled in for them or offered for selection. The exceptions are when re-entering it is essential, when it is needed to keep the content secure (typing a new password twice is the usual example), and when the earlier information is no longer valid. It is a cognitive-accessibility requirement: re-typing an address you gave two steps ago is exactly the kind of memory-and-transcription burden that trips up users with cognitive disabilities, and it is a friction point for everyone. Satisfy it by carrying data forward between steps, offering a \"same as billing address\" control, and auto-populating from earlier answers. Autocomplete tokens are worth adding as well, but browser autofill does not meet the criterion on its own, because it asks the website to supply the earlier answer. The simplest test: complete your own multi-step flow and count how many times you type the same fact.",
   },
   {
     question: "What does WCAG 3.3.8 Accessible Authentication require?",
@@ -129,7 +130,7 @@ const faqs = [
   {
     question: "Should I turn off the browser's native form validation?",
     answer:
-      "Native constraint validation (required, type=\"email\", pattern, and the browser bubbles) is a real accessibility asset — it works with no JavaScript and is keyboard-operable — but the default error bubbles are inconsistent between browsers, vanish quickly, are hard to style, and are not reliably announced by every screen reader. The common approach is to keep the constraint attributes on your inputs (they document intent and act as a fallback) but add novalidate to the <form> so you can take over the messaging with the Constraint Validation API, rendering your own text errors, aria-invalid, describedby, and summary. That gives you a consistent, well-announced, styleable experience while the underlying validity state (checkValidity(), validity.valueMissing, and friends) still does the detection work for you. If you have no JavaScript at all, leave native validation on — imperfect built-in errors beat none.",
+      "Native constraint validation (required, type=\"email\", pattern, and the browser bubbles) is a real accessibility asset: it works with no JavaScript, moves focus to the first invalid field, and most screen readers announce the message. But the default error bubbles differ between browsers, may disappear after a moment, may not grow with page zoom, and are hard to style or word precisely. The common approach is to keep the constraint attributes on your inputs (they document intent and act as a fallback) and have your script turn on novalidate for the <form>, so you can take over the messaging with the Constraint Validation API, rendering your own text errors, aria-invalid, describedby, and summary. Setting it from the script matters: if the script never loads, the browser still checks the form. That gives you a consistent, styleable experience while the underlying validity state (checkValidity(), validity.valueMissing, and friends) still does the detection work for you. If you have no JavaScript at all, leave native validation on, because imperfect built-in errors beat none.",
   },
   {
     question: "How do I test whether my form errors are accessible?",
@@ -146,22 +147,22 @@ const antiPatterns = [
   },
   {
     bad: "Validation fires on every keystroke, flagging fields the user is still typing.",
-    why: "The user is told their half-typed email is invalid, and a screen reader user hears \"invalid\" repeatedly — noise that punishes people for making progress (3.3.1, 4.1.3).",
+    why: "The user is told their half-typed email is invalid, and a screen reader user may hear \"invalid\" repeatedly. No single criterion forbids it, but it punishes people for making progress.",
     fix: "Validate on submit; only re-check a field live after the first failed submit, and only to clear its error once it is fixed.",
   },
   {
     bad: "On submit the page reloads or updates but focus stays put and nothing is announced.",
-    why: "A keyboard or screen reader user has no idea the submit failed, what went wrong, or where to fix it — they are stranded (3.3.1, 4.1.3, 2.4.3).",
+    why: "A keyboard or screen reader user has no idea the submit failed, what went wrong, or where to fix it. They are stranded (3.3.1, 4.1.3).",
     fix: "Render an error summary, move focus to it (tabindex=\"-1\"), and link each item to its field. Announce it once, through the focus move or role=\"alert\", not both.",
   },
   {
     bad: "The error message just says \"Invalid\" or \"This field is required.\"",
-    why: "It identifies that something is wrong but not how to fix it, which fails 3.3.3 when a correct value is known and is a barrier for users who cannot guess the expected format.",
-    fix: "Describe the fix: \"Enter an email in the format name@example.com\" or \"Password must be at least 12 characters.\" Suggest a value whenever you can determine one.",
+    why: "\"Invalid\" does not say how to fix it, which fails 3.3.3 when a correction is known and is a barrier for users who cannot guess the expected format. \"This field is required\" says what is missing, but not which field, so it means little when it is heard away from the field.",
+    fix: "Name the field and describe the fix: \"Enter an email in the format name@example.com\" or \"Password must be at least 12 characters.\" Suggest a value whenever you can determine one.",
   },
   {
     bad: "The per-field error node is both an aria-describedby target and an aria-live region.",
-    why: "It is announced twice — once as a live change, once when focus reaches the field — so the user hears every error doubled (4.1.3).",
+    why: "It is typically announced twice, once as a live change and once when focus reaches the field, so the user hears every error doubled.",
     fix: "Use aria-describedby for on-focus reading and a single shared polite live region for on-change announcements. One element should not do both jobs.",
   },
   {
@@ -170,6 +171,50 @@ const antiPatterns = [
     fix: "Allow paste and autocomplete, support passkeys/WebAuthn or a magic link, and replace transcription CAPTCHAs with an allowed check or an accessible alternative.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Where forms fail their users" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "when-to-validate", label: "1. When to validate" },
+  { id: "tie-error-to-field", label: "2. Tie the error to its field" },
+  { id: "error-summary", label: "3. The error summary" },
+  { id: "live-regions", label: "4. Announce inline errors" },
+  { id: "suggest-prevent", label: "5. Suggest, then prevent" },
+  { id: "redundant-entry", label: "6. Redundant entry" },
+  { id: "accessible-authentication", label: "7. Accessible authentication" },
+  { id: "react", label: "8. Validation in React" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What good error handling gives people",
+      items: [
+        "They know the submit failed, and how many problems there are",
+        "A link from each problem to the field that caused it",
+        "The reason, read out whenever they reach that field",
+        "An error that clears as soon as it is fixed",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Checking on submit, not on every keystroke",
+        "Moving focus to the summary, once",
+        <>Keeping <code>aria-invalid</code> and the message in step</>,
+        "Writing messages that say how to fix it",
+        "A way back from costly mistakes",
+      ],
+    },
+  ],
+}
 
 export default function AccessibleFormValidationGuidePage() {
   return (
@@ -181,7 +226,7 @@ export default function AccessibleFormValidationGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -217,44 +262,39 @@ export default function AccessibleFormValidationGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Forms &amp; WCAG Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Form Validation &amp; Error Handling
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Error handling is where most forms fail their users. This guide
-                covers the part every checklist glosses over: <em>when</em> to
-                validate, how to tie an error to its field with{" "}
-                <code>aria-invalid</code> and <code>aria-describedby</code>, the
-                error-summary pattern and its focus move, announcing inline
-                errors through live regions without double-speaking, suggesting
-                the fix, preventing the costly mistake, and WCAG&nbsp;2.2&apos;s
-                Redundant Entry and Accessible Authentication — with copy-ready
-                code mapped to WCAG&nbsp;3.3.1 through 3.3.9.
-              </p>
-              <PageByline route="/guides/accessible-form-validation" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-form-validation"
+            badge={<>Forms &amp; WCAG Guide</>}
+            title={<>Accessible Form Validation &amp; Error Handling</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            Error handling is where many forms fail their users. This guide
+            covers the part every checklist glosses over: <em>when</em> to
+            validate, how to tie an error to its field with{" "}
+            <code>aria-invalid</code> and <code>aria-describedby</code>, the
+            error-summary pattern and its focus move, announcing inline
+            errors through live regions without double-speaking, suggesting
+            the fix, preventing the costly mistake, and WCAG&nbsp;2.2&apos;s
+            Redundant Entry and Accessible Authentication — with copy-ready
+            code mapped to WCAG&nbsp;3.3.1 through 3.3.9.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Where Forms Fail Their Users
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A form that everyone can fill in and no one can recover from is
                   still a broken form. The moment a submission fails, an
                   invisible contract is tested: does the interface tell the user{" "}
                   <em>that</em> something went wrong, <em>which</em> field, and{" "}
                   <em>how</em> to fix it — in a way a screen reader will read, a
-                  keyboard will reach, and a colour-blind user will see? Most
+                  keyboard will reach, and a colour-blind user will see? Too many
                   forms answer with a red border and nothing else, and that is a
                   red border away from useless.
                 </p>
@@ -266,17 +306,17 @@ export default function AccessibleFormValidationGuidePage() {
                     accessible forms guide
                   </Link>
                   , which covers the whole control. This guide zooms in on the
-                  single most-failed part of it: the validation and
+                  part that comes after: the validation and
                   error-handling lifecycle, from the moment you decide{" "}
                   <em>when</em> to check a field to the confirmation step that
                   keeps a user from an irreversible mistake.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Nearly all of it lives in one cluster of the standard — the{" "}
+                  Nearly all of it lives in one part of the standard:{" "}
                   <strong className="text-slate-900 dark:text-white">
-                    WCAG 3.3 &ldquo;Input Assistance&rdquo; guidelines
+                    WCAG guideline 3.3, &ldquo;Input Assistance&rdquo;
                   </strong>
-                  , success criteria 3.3.1 through 3.3.9 — plus{" "}
+                  , success criteria 3.3.1 through 3.3.9, plus{" "}
                   <Link href="/wcag/4-1-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     4.1.3 Status Messages
                   </Link>{" "}
@@ -288,12 +328,15 @@ export default function AccessibleFormValidationGuidePage() {
                   a real form meets them.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <FormValidationDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria Your Validation Must Satisfy
@@ -325,7 +368,7 @@ export default function AccessibleFormValidationGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Every error is described in text and programmatically tied to the field that caused it — not shown by colour or an icon alone.</td>
+                      <td className="px-4 py-3">The field in error is identified and the problem is described in text, not shown by colour or an icon alone. Tying that text to the field (1.3.1) gets it to a screen reader.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -343,7 +386,7 @@ export default function AccessibleFormValidationGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">When a correct value is known, the message suggests it — the expected format or a valid option — rather than only saying something is wrong.</td>
+                      <td className="px-4 py-3">When a correction is known, the message suggests it, such as the expected format or a valid option, rather than only saying something is wrong.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -352,7 +395,7 @@ export default function AccessibleFormValidationGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Submissions with legal or financial weight, or that change user data, are reversible, checked, or confirmed before they take effect.</td>
+                      <td className="px-4 py-3">Submissions with legal or financial weight, or that change the user&apos;s stored data or send in test answers, are reversible, checked, or confirmed.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -361,7 +404,7 @@ export default function AccessibleFormValidationGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Information the user already gave earlier in the same process is not asked for again, unless re-entry is essential.</td>
+                      <td className="px-4 py-3">Information the user already gave in the same process is filled in or offered for selection, unless re-entry is essential, needed for security, or the old value is no longer valid.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -370,7 +413,7 @@ export default function AccessibleFormValidationGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Logging in does not depend on remembering a password, transcribing characters, or solving a puzzle without an accessible alternative.</td>
+                      <td className="px-4 py-3">Logging in does not depend on remembering a password, transcribing characters, or solving a puzzle, unless there is another way in or something to help, such as a password manager.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -403,20 +446,18 @@ export default function AccessibleFormValidationGuidePage() {
                 <Link href="/wcag/3-3-9" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   3.3.9 Accessible Authentication (Enhanced)
                 </Link>{" "}
-                removes the object-recognition exception from 3.3.8. The
-                criterion forms fail most often is{" "}
+                removes the object-recognition and personal-content exceptions
+                from 3.3.8. The easiest one to fail without noticing is{" "}
                 <Link href="/wcag/3-3-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   3.3.1
                 </Link>
-                , because the error lives in a CSS class and never reaches the
+                : an error that lives only in a CSS class never reaches the
                 accessibility tree at all.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. When to validate */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. When to validate */}
+            <GuideSection id="when-to-validate">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Clock className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. When to Validate: Timing Is the Whole Game
@@ -455,8 +496,8 @@ export default function AccessibleFormValidationGuidePage() {
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       <strong className="text-slate-900 dark:text-white">Gentler, still premature.</strong>{" "}
                       Fires the first time someone tabs out of an empty required
-                      field they fully intend to return to, and can trap a
-                      keyboard user who is only passing through.
+                      field they fully intend to return to, and marks fields
+                      wrong for a keyboard user who is only passing through.
                     </p>
                   </CardContent>
                 </Card>
@@ -482,10 +523,12 @@ export default function AccessibleFormValidationGuidePage() {
                 an error state, re-check it as the user edits so the error clears
                 the moment it is fixed. No field is ever marked wrong before the
                 user has tried to send the form, and no corrected field keeps a
-                stale error. This is sometimes called{" "}
-                <em>reward early, punish late</em>.
+                stale error. It is a stricter take on the pattern known as{" "}
+                <em>reward early, punish late</em>, which flags a field once the
+                user leaves it; this one waits for the submit.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`const form = document.querySelector("form")
+form.noValidate = true                   // or the browser stops an invalid submit itself (section 2)
 let hasSubmitted = false
 
 form.addEventListener("submit", (event) => {
@@ -526,22 +569,20 @@ form.addEventListener("input", (event) => {
                   </span>
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Tie error to field */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Tie error to field */}
+            <GuideSection id="tie-error-to-field">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Link2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Tie the Error to Its Field
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                This is the heart of{" "}
+                This is how you meet{" "}
                 <Link href="/wcag/3-3-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   3.3.1
-                </Link>
-                , and it is three moves, none of which is a colour. Mark the
+                </Link>{" "}
+                for everyone, and it is three moves, none of which is a colour. Mark the
                 field invalid, write the error as real text, and connect the two
                 so a screen reader reads the message when focus reaches the
                 field.
@@ -551,6 +592,7 @@ form.addEventListener("input", (event) => {
 <!-- A hint stated up front prevents errors (3.3.2). -->
 <p id="email-hint" class="hint">We'll email your receipt here.</p>
 
+<!-- aria-describedby: hint first, then error, in reading order. -->
 <input
   type="email"
   id="email"
@@ -558,7 +600,7 @@ form.addEventListener("input", (event) => {
   autocomplete="email"
   required
   aria-invalid="true"
-  aria-describedby="email-hint email-error"   <!-- hint first, then error, in reading order -->
+  aria-describedby="email-hint email-error"
 />
 
 <!-- Real text, not an icon or a colour. This is the error itself. -->
@@ -567,10 +609,11 @@ form.addEventListener("input", (event) => {
 </p>`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4 mb-4">
                 Because <code>aria-describedby</code> lists the error&apos;s{" "}
-                <code>id</code>, a screen reader reads the message every time the
-                field gains focus. <code>aria-invalid=&quot;true&quot;</code>{" "}
-                reports the field as invalid so the user hears &ldquo;invalid&rdquo;
-                on the control itself. When the field is corrected, set{" "}
+                <code>id</code>, a screen reader typically reads the message every
+                time the field gains focus.{" "}
+                <code>aria-invalid=&quot;true&quot;</code>{" "}
+                reports the field as invalid, so the user hears
+                &ldquo;invalid&rdquo; or similar wording on the control itself. When the field is corrected, set{" "}
                 <code>aria-invalid</code> to <code>&quot;false&quot;</code> and
                 drop the error id from <code>aria-describedby</code> (or remove
                 the error node) so the description and the state never
@@ -581,27 +624,29 @@ form.addEventListener("input", (event) => {
               </h3>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 Use the native <code>required</code> attribute on real form
-                controls — it sets the invalid state for free and is exposed to
+                controls: the browser checks it for free, and it is exposed to
                 assistive technology without any ARIA. Reserve{" "}
                 <code>aria-required=&quot;true&quot;</code>{" "}for custom widgets
                 that cannot take the native attribute. The browser&apos;s own
                 constraint validation (<code>required</code>,{" "}
                 <code>type=&quot;email&quot;</code>, <code>pattern</code>) is an
-                asset, but its default error bubbles are inconsistent and poorly
-                announced. The usual move is to keep the constraint attributes as
-                documentation and a no-JavaScript fallback, add{" "}
-                <code>novalidate</code> to the <code>&lt;form&gt;</code>, and take
-                over the messaging yourself using the same validity state:
+                asset, but its default error bubbles differ between browsers,
+                disappear, and do not follow page zoom everywhere. The usual move
+                is to keep the constraint attributes as documentation and a
+                no-JavaScript fallback, turn on <code>novalidate</code> from your
+                script rather than in the HTML, and take over the messaging
+                yourself using the same validity state:
               </p>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<form novalidate>  <!-- keep the attributes, control the messages -->
-  ...
-</form>
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`// Same as <form novalidate>, but if this script never runs,
+// the browser's own check still does.
+form.noValidate = true
 
 // The Constraint Validation API still detects the problems for you:
-if (!emailInput.validity.valid) {
-  if (emailInput.validity.valueMissing) message = "Enter your email address."
-  else if (emailInput.validity.typeMismatch) message =
-    "Enter an email address in the format name@example.com."
+function emailMessage(emailInput) {
+  if (emailInput.validity.valueMissing) return "Enter your email address."
+  if (emailInput.validity.typeMismatch)
+    return "Enter an email address in the format name@example.com."
+  return ""
 }`}</code></pre>
               <div className="rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30 p-5 my-6">
                 <p className="text-sm text-slate-800 dark:text-blue-100 leading-relaxed flex gap-3">
@@ -615,8 +660,8 @@ if (!emailInput.validity.valid) {
                     <code>aria-invalid=&quot;true&quot;</code> plus{" "}
                     <code>aria-errormessage</code> pointing at the message. It is
                     semantically precise, but screen-reader and browser support
-                    has lagged, and the message is only exposed while{" "}
-                    <code>aria-invalid</code> is true. Until support is
+                    has lagged, and browsers must not expose the message while{" "}
+                    <code>aria-invalid</code> is <code>false</code>. Until support is
                     universal, <code>aria-describedby</code> is read more
                     reliably across the board — which is why the examples here use
                     it. If you adopt <code>aria-errormessage</code>, test it in
@@ -624,12 +669,10 @@ if (!emailInput.validity.valid) {
                   </span>
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. Error summary */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. Error summary */}
+            <GuideSection id="error-summary">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. The Error Summary: The On-Submit Workflow
@@ -649,7 +692,7 @@ if (!emailInput.validity.valid) {
                 >
                   GOV.UK Design System
                 </a>{" "}
-                popularised, and it is the most reliable way to satisfy the
+                popularised, and it is a dependable way to handle the
                 on-submit half of 3.3.1.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- Rendered at the top of the form only after a failed submit. -->
@@ -666,27 +709,32 @@ if (!emailInput.validity.valid) {
 }
 
 // Each summary link jumps to its field by matching id; also focus the field
-// so the landing is reliable across browsers.
-summary.addEventListener("click", (event) => {
-  const link = event.target.closest("a")
+// so the landing is reliable across browsers. The listener is on the document
+// because the summary comes and goes.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("#error-summary a")
   if (!link) return
-  const field = document.querySelector(link.getAttribute("href"))
+  const field = document.getElementById(link.hash.slice(1))
   if (field) { event.preventDefault(); field.focus() }
 })`}</code></pre>
               <div className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-5 my-6">
                 <p className="text-sm text-slate-800 dark:text-amber-100 leading-relaxed flex gap-3">
                   <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                   <span>
-                    <strong>Announce the summary once — pick one channel.</strong>{" "}
+                    <strong>Announce the summary once: pick one channel.</strong>{" "}
                     Moving focus to the summary (via <code>tabindex=&quot;-1&quot;</code>)
                     makes a screen reader read it because focus landed there, and
                     it scrolls the summary into view for sighted keyboard users.
                     Adding <code>role=&quot;alert&quot;</code> makes it announce{" "}
-                    <em>as a live region too</em> — so a summary that both takes
-                    focus and carries <code>role=&quot;alert&quot;</code> is read
+                    <em>as a live region too</em>, so a summary that both takes
+                    focus and carries <code>role=&quot;alert&quot;</code> can be read
                     twice. Move focus <em>or</em> use <code>role=&quot;alert&quot;</code>,
                     not both. The focus move is usually the better choice because
-                    it also positions the user to act.
+                    it also positions the user to act. You will see both in
+                    GOV.UK&apos;s own component: it focuses the summary and keeps
+                    the alert on a wrapper inside it, so that JAWS reads the whole
+                    summary when the page loads. If you copy that, test it in your
+                    target screen readers.
                   </span>
                 </p>
               </div>
@@ -698,12 +746,10 @@ summary.addEventListener("click", (event) => {
                 the same data — generate both from one list of errors so they can
                 never disagree.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Live regions */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Live regions */}
+            <GuideSection id="live-regions">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Megaphone className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. Announce Inline Errors Without Stealing Focus
@@ -723,7 +769,7 @@ summary.addEventListener("click", (event) => {
                 requires.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- One shared, always-present region. It must exist in the DOM BEFORE
-     you write to it, or the first message is missed. -->
+     you write to it, or the first message may be missed. -->
 <div id="form-status" aria-live="polite" class="sr-only"></div>
 
 // Writing text into it announces that text, without moving focus.
@@ -747,8 +793,8 @@ document.getElementById("form-status").textContent =
                     <code>aria-describedby</code> target <em>and</em> an{" "}
                     <code>aria-live</code> region. When you populate it, the live
                     region announces it once; then focus reaching the field
-                    announces it again through the description — every error,
-                    doubled. Keep the roles separate:{" "}
+                    announces it again through the description, so every error is
+                    doubled. Keep the jobs separate:{" "}
                     <code>aria-describedby</code> for on-focus reading, one shared
                     polite region for on-change announcements. If you already move
                     focus to a summary or the first invalid field on submit, the
@@ -766,12 +812,10 @@ document.getElementById("form-status").textContent =
                 covers the full set of rules and the toast, result-count, and
                 loading-state patterns that build on them.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Suggest & prevent */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Suggest & prevent */}
+            <GuideSection id="suggest-prevent">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Lightbulb className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Suggest the Fix, and Prevent the Costly Mistake
@@ -785,9 +829,9 @@ document.getElementById("form-status").textContent =
                 3.3.3 Error Suggestion: say how to fix it
               </h3>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                When you can determine a correct value, the message must offer it
-                — the expected format, the valid range, the nearest match — not
-                merely announce that the input is wrong.{" "}
+                When you know how the input could be corrected, the message must
+                say so (the expected format, the valid range, the nearest match)
+                and not merely announce that the input is wrong.{" "}
                 <strong className="text-slate-900 dark:text-white">&ldquo;Invalid date&rdquo;</strong>{" "}
                 fails; <strong className="text-slate-900 dark:text-white">&ldquo;Enter a date as DD/MM/YYYY, for example 09/06/2026&rdquo;</strong>{" "}
                 passes. The one exception is where revealing the suggestion would
@@ -799,11 +843,12 @@ document.getElementById("form-status").textContent =
                 3.3.4 Error Prevention: reversible, checked, or confirmed
               </h3>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                When a submission carries legal weight, moves money, or changes
-                or deletes data the user controls, at least one of three
-                safeguards must be in place. This is not screen-reader-specific —
-                it protects users with cognitive disabilities, motor
-                disabilities, and everyone else from an irreversible slip.
+                When a submission carries legal weight, moves money, changes
+                or deletes stored data the user controls, or sends in test
+                answers, at least one of three safeguards must be in place. This
+                is not screen-reader-specific: it protects users with cognitive
+                disabilities, motor disabilities, and everyone else from an
+                irreversible slip.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-6">
                 <Card>
@@ -852,12 +897,10 @@ document.getElementById("form-status").textContent =
                 and extend the same safety net to every submission, not just the
                 legal and financial ones.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Redundant entry */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Redundant entry */}
+            <GuideSection id="redundant-entry">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Repeat className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. Do Not Ask Twice: Redundant Entry
@@ -868,17 +911,18 @@ document.getElementById("form-status").textContent =
                 </Link>{" "}
                 (Level A, new in WCAG 2.2) is a cognitive-accessibility
                 requirement that reads like plain courtesy: within a single
-                process, do not make the user enter the same information twice.
+                process, fill in what the user already told you, or let them
+                pick it, instead of asking again.
                 Re-typing an address you gave two steps ago is exactly the
                 memory-and-transcription load that trips up users with cognitive
                 disabilities — and a friction point for everyone on a phone.
               </p>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 The criterion allows three exceptions: when re-entry is{" "}
-                <em>essential</em> (confirming a password, a deliberate security
-                re-check), when the earlier information is{" "}
-                <em>no longer valid</em>, or when auto-populating it would{" "}
-                <em>undermine security</em>. Everything else should be carried
+                <em>essential</em> (a memory game, say), when the information is
+                needed to keep the content <em>secure</em> (typing a new password
+                a second time), and when the earlier information is{" "}
+                <em>no longer valid</em>. Everything else should be carried
                 forward. Practical techniques:
               </p>
               <ul className="space-y-3 text-muted-foreground leading-relaxed list-disc pl-6 mb-4">
@@ -896,12 +940,13 @@ document.getElementById("form-status").textContent =
                   Use <code>autocomplete</code> tokens (
                   <code>autocomplete=&quot;email&quot;</code>,{" "}
                   <code>&quot;street-address&quot;</code>,{" "}
-                  <code>&quot;tel&quot;</code>) so the browser and password
-                  managers can fill values the user has stored — which also helps{" "}
+                  <code>&quot;tel&quot;</code>) as well, so the browser can fill
+                  values the user has stored. They are how you meet{" "}
                   <Link href="/wcag/1-3-5" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     1.3.5 Identify Input Purpose
                   </Link>
-                  .
+                  , but they do not satisfy 3.3.7 on their own: it asks your site,
+                  not the browser, to supply the earlier answer.
                 </li>
                 <li>
                   Where a value must be re-selected rather than re-typed, let the
@@ -911,15 +956,13 @@ document.getElementById("form-status").textContent =
               </ul>
               <p className="text-muted-foreground leading-relaxed">
                 The test is simple: complete your own multi-step flow and count
-                how many times you type the same fact. Every count above the
-                essential ones is a 3.3.7 problem.
+                how many times you type the same fact. Every repeat that no
+                exception covers is a 3.3.7 problem.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Accessible authentication */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Accessible authentication */}
+            <GuideSection id="accessible-authentication">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <KeyRound className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. Accessible Authentication
@@ -938,7 +981,7 @@ document.getElementById("form-status").textContent =
                 test is object- or personal-content recognition.
               </p>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                The most common way sites fail it is by fighting the very tools
+                Sites often fail it by fighting the very tools
                 that make authentication accessible. Fixes are mostly a matter of
                 getting out of the way:
               </p>
@@ -969,11 +1012,11 @@ document.getElementById("form-status").textContent =
                   <strong className="text-slate-900 dark:text-white">Drop transcription CAPTCHAs.</strong>{" "}
                   Reading distorted characters is a cognitive-function test.
                   Object-recognition (&ldquo;select the buses&rdquo;) and
-                  personal-content checks are the allowed exceptions at AA — but{" "}
+                  personal-content checks are the allowed exceptions at AA, but{" "}
                   <Link href="/wcag/3-3-9" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     3.3.9 (Enhanced, AAA)
                   </Link>{" "}
-                  removes even the object one.
+                  removes both.
                 </li>
               </ul>
               <div className="rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30 p-5 my-6">
@@ -982,18 +1025,17 @@ document.getElementById("form-status").textContent =
                   <span>
                     The through-line of 3.3.8 is that{" "}
                     <strong>the user should not have to remember or retype a secret</strong>
-                    . If your login can be completed by a password manager, a
-                    passkey, or a link in an email, you have satisfied it — and
-                    made the experience better for everyone at the same time.
+                    . If every step of your login can be completed with a
+                    password manager, a passkey, a pasted code, or a link in an
+                    email, you have satisfied it, and made the experience better
+                    for everyone at the same time.
                   </span>
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. React */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 8. Validation in React
@@ -1005,7 +1047,9 @@ document.getElementById("form-status").textContent =
                 Use <code>useId</code> to generate the paired ids so a component
                 can appear more than once on a page without collisions.
               </p>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`function EmailField({ value, onChange, error }) {
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`import { useId } from "react"
+
+function EmailField({ value, onChange, error }) {
   const id = useId()
   const hintId = id + "-hint"
   const errorId = id + "-error"
@@ -1023,7 +1067,7 @@ document.getElementById("form-status").textContent =
         onChange={onChange}
         autoComplete="email"
         required
-        aria-invalid={invalid || undefined}
+        aria-invalid={invalid}
         aria-describedby={invalid ? hintId + " " + errorId : hintId}
       />
 
@@ -1034,16 +1078,22 @@ document.getElementById("form-status").textContent =
   )
 }`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-6">
-                Note <code>aria-invalid=&#123;invalid || undefined&#125;</code>:
-                passing <code>undefined</code> removes the attribute entirely
-                when the field is valid, rather than leaving{" "}
-                <code>aria-invalid=&quot;false&quot;</code> hanging around. A
+                Note <code>aria-invalid=&#123;invalid&#125;</code>: React writes
+                it out as <code>&quot;true&quot;</code> or{" "}
+                <code>&quot;false&quot;</code>, so your own state is always what
+                assistive technology gets. Leave the attribute off and the
+                browser&apos;s check shows through instead: Chrome, for one,
+                reports a half-typed <code>type=&quot;email&quot;</code> as
+                invalid before any submit, even with <code>novalidate</code>. A
                 library such as{" "}
                 <strong className="text-slate-900 dark:text-white">React Hook Form</strong>{" "}
                 or <strong className="text-slate-900 dark:text-white">Formik</strong>{" "}
                 manages the error <em>state</em> for you, but it does not wire the
-                ARIA — you still own <code>aria-invalid</code>,{" "}
-                <code>aria-describedby</code>, the summary, and the focus move.{" "}
+                ARIA: you still own <code>aria-invalid</code>,{" "}
+                <code>aria-describedby</code>, and the summary. React Hook Form
+                does move focus to the first invalid field by default, so set{" "}
+                <code>shouldFocusError</code> to <code>false</code> if you send
+                focus to a summary.{" "}
                 <strong className="text-slate-900 dark:text-white">React Aria&apos;s form and field hooks</strong>{" "}
                 go further and handle the wiring for you. Whichever you choose,
                 verify it against the workflow below. The same principles carry to
@@ -1061,12 +1111,10 @@ document.getElementById("form-status").textContent =
                 </Link>{" "}
                 accessibility guides.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldAlert className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How to Test Accessible Form Validation
@@ -1135,22 +1183,20 @@ document.getElementById("form-status").textContent =
                 </li>
               </ol>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                Layer <code>axe-core</code> on top for the mechanical checks — see{" "}
+                Layer <code>axe-core</code> on top for the mechanical checks (see{" "}
                 <Link href="/guides/automated-vs-manual-accessibility-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   automated vs manual testing
-                </Link>{" "}
-                — and scan the live page with the{" "}
+                </Link>
+                ), and scan the live page with the{" "}
                 <Link href="/tools/url-accessibility-auditor" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   URL accessibility auditor
                 </Link>{" "}
-                to catch a missing name or an unassociated error before it ships.
+                to catch a missing name or low-contrast error text before it ships.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Validation Mistakes &amp; How to Fix Them
               </h2>
@@ -1180,12 +1226,10 @@ document.getElementById("form-status").textContent =
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Accessible Form Validation Checklist
@@ -1194,8 +1238,8 @@ document.getElementById("form-status").textContent =
                 <li>
                   <strong className="text-slate-900 dark:text-white">Right timing.</strong>{" "}
                   Full validation on submit; live re-checking only after a failed
-                  submit, and only to clear a field the user is fixing — never on
-                  every keystroke.
+                  submit, and only to clear a field the user is fixing. Nothing is
+                  flagged while the user is still typing it.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Error tied to field.</strong>{" "}
@@ -1275,24 +1319,21 @@ document.getElementById("form-status").textContent =
                 </Link>{" "}
                 for labels, grouping, and structure.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Form on a Live Page
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Scan any page with our free axe-core-powered auditor to catch
-                  an input with no label, an error that is not associated with
-                  its field, or a validation state that lives only in CSS — then
-                  run the broken-submit test above for the failures no scanner can
-                  see.
+                  an input with no label, a control with no name, or error text
+                  with too little contrast. Then run the broken-submit test above
+                  for the failures no scanner can see.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1306,16 +1347,14 @@ document.getElementById("form-status").textContent =
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1330,21 +1369,18 @@ document.getElementById("form-status").textContent =
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="accessible form validation error handling error messages aria-invalid aria-describedby aria-errormessage error summary pattern role alert live region aria-live status messages error identification error suggestion error prevention redundant entry accessible authentication passkey webauthn captcha novalidate constraint validation required fields inline validation when to validate on submit on blur react hook form focus management wcag 3.3.1 3.3.2 3.3.3 3.3.4 3.3.6 3.3.7 3.3.8 3.3.9 4.1.3 1.4.1 accessible forms"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/accessible-form-validation"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="accessible form validation error handling error messages aria-invalid aria-describedby aria-errormessage error summary pattern role alert live region aria-live status messages error identification error suggestion error prevention redundant entry accessible authentication passkey webauthn captcha novalidate constraint validation required fields inline validation when to validate on submit on blur react hook form focus management wcag 3.3.1 3.3.2 3.3.3 3.3.4 3.3.6 3.3.7 3.3.8 3.3.9 4.1.3 1.4.1 accessible forms"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/accessible-form-validation"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

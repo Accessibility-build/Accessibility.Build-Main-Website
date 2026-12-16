@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -20,9 +19,11 @@ import {
   ShieldCheck,
   Send,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { FormsDemo } from "@/components/guides/demos/forms-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Forms Guide"
 const pageDescription =
@@ -97,27 +98,27 @@ const faqs = [
   {
     question: "Should I use placeholder text instead of a label?",
     answer:
-      "No. A placeholder is not a substitute for a label. Placeholder text disappears as soon as the user starts typing, so it fails users with memory or cognitive disabilities, it is not reliably announced by every screen reader, and its default low-contrast gray often fails WCAG 1.4.3 contrast. Always provide a persistent, visible <label> associated with the input via the for/id relationship. Use the placeholder only for a supplementary example format (for example, MM/YYYY), never for the field name itself.",
+      "No. A placeholder is not a substitute for a label. Placeholder text disappears as soon as the user starts typing, so it fails users with memory or cognitive disabilities, it is not reliably announced by every screen reader, and the light gray it is usually shown in often fails WCAG 1.4.3 contrast (Safari's default is about 2.3:1 on white). Always provide a persistent, visible <label> associated with the input via the for/id relationship. Use the placeholder only for a supplementary example format (for example, MM/YYYY), never for the field name itself.",
   },
   {
     question: "How do I make form validation errors accessible?",
     answer:
-      "Do four things. First, describe the error in specific text (for example, \"Enter a valid email address such as name@example.com\"), not just a red border. Second, associate the message with its field using aria-describedby so screen readers read it when the field is focused. Third, set aria-invalid=\"true\" on the failed field so assistive tech reports it as invalid. Fourth, when errors appear after submission, move focus to the first invalid field or to an error summary, and expose the summary in an ARIA live region so it is announced. This satisfies WCAG 3.3.1 Error Identification and 3.3.3 Error Suggestion.",
+      "Do four things. First, describe the error in specific text (for example, \"Enter a valid email address such as name@example.com\"), not just a red border. Second, associate the message with its field using aria-describedby so screen readers read it when the field is focused. Third, set aria-invalid=\"true\" on the failed field so assistive tech reports it as invalid. Fourth, when errors appear after submission, move focus to the first invalid field or to an error summary, so the user is taken to the problem and a screen reader reads it. If you cannot move focus, put the summary in an ARIA live region instead; doing both can announce it twice. This satisfies WCAG 3.3.1 Error Identification and 3.3.3 Error Suggestion.",
   },
   {
     question: "When should I use fieldset and legend?",
     answer:
-      "Use <fieldset> with a <legend> whenever several controls form a single logical group that needs a shared label. The classic case is a set of radio buttons or checkboxes: the legend (\"Shipping method\") gives the group its question, and each input keeps its own label (\"Standard\", \"Express\"). Screen readers announce the legend together with each option so the choice makes sense out of context. It is also useful for grouping related fields such as a billing address block. This supports WCAG 1.3.1 Info and Relationships.",
+      "Use <fieldset> with a <legend> whenever several controls form a single logical group that needs a shared label. The classic case is a set of radio buttons or checkboxes: the legend (\"Shipping method\") gives the group its question, and each input keeps its own label (\"Standard\", \"Express\"). Screen readers announce the legend with the options, some with every option and some only on entering the group, so the choice makes sense out of context. It is also useful for grouping related fields such as a billing address block. This supports WCAG 1.3.1 Info and Relationships.",
   },
   {
     question: "What is the autocomplete attribute and why does it matter for accessibility?",
     answer:
-      "The autocomplete attribute tells the browser (and assistive tech) the semantic purpose of a field — autocomplete=\"email\", \"given-name\", \"tel\", \"postal-code\", and so on. WCAG 2.2 success criterion 1.3.5 Identify Input Purpose requires these tokens on fields that collect the user's own information. They let browsers and password managers autofill accurately, help people with cognitive and motor disabilities avoid re-typing, and allow personalization tools to add familiar icons. It is a small attribute with a large usability payoff, so add it to every personal-data field.",
+      "The autocomplete attribute tells the browser (and assistive tech) the semantic purpose of a field — autocomplete=\"email\", \"given-name\", \"tel\", \"postal-code\", and so on. WCAG 2.2 success criterion 1.3.5 Identify Input Purpose (Level AA) requires the purpose of common fields about the user to be available to software, and in HTML these tokens are how you provide it. They let browsers and password managers autofill accurately, help people with cognitive and motor disabilities avoid re-typing, and allow personalization tools to add familiar icons. It is a small attribute with a large usability payoff, so add it to every field that asks for the user's own details.",
   },
   {
     question: "How do I make a required field accessible?",
     answer:
-      "Mark it two ways so no single sense is required. Add the required attribute (or aria-required=\"true\" for custom controls) so assistive tech announces \"required\", and also indicate it visually in the label text — either the word \"(required)\" or an asterisk whose meaning you explain once at the top of the form. Never rely on color alone or on placeholder-only cues. Tell users up front which fields are mandatory, and prefer marking the few required fields rather than the many optional ones when most fields are needed.",
+      "Mark it two ways so no single sense is required. Add the required attribute (or aria-required=\"true\" for custom controls) so assistive tech announces \"required\", and also indicate it visually in the label text — either the word \"(required)\" or an asterisk whose meaning you explain once at the top of the form. Never rely on color alone or on placeholder-only cues. Tell users up front how required fields are marked. When nearly every field is required, it is often clearer to say so at the top and mark the few optional ones.",
   },
   {
     question: "Are HTML5 native form controls better than custom ones for accessibility?",
@@ -159,6 +160,47 @@ const antiPatterns = [
   },
 ]
 
+const tocEntries: GuideTocEntry[] = [
+  { id: "why-forms-matter", label: "Why form accessibility matters" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "labels", label: "1. Label every control" },
+  { id: "required-instructions", label: "2. Required and instructions" },
+  { id: "validation-errors", label: "3. Validation and errors" },
+  { id: "grouping", label: "4. Group related controls" },
+  { id: "autocomplete", label: "5. Autocomplete, input purpose" },
+  { id: "multi-step", label: "6. Multi-step forms" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What plain HTML gives you",
+      items: [
+        <>A name and a bigger click target from <code>&lt;label&gt;</code></>,
+        <>&ldquo;Required&rdquo; announced from the <code>required</code> attribute</>,
+        <>The question read out with its options, from <code>&lt;fieldset&gt;</code> and <code>&lt;legend&gt;</code></>,
+        "Keyboard support and submit on Enter",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Writing labels that stay visible, not placeholders",
+        <>Tying each hint to its field with <code>aria-describedby</code></>,
+        "Saying which fields are required in text, not color",
+        <>Choosing the right <code>autocomplete</code> token</>,
+        "Explaining errors so people can fix them",
+      ],
+    },
+  ],
+}
+
 export default function AccessibleFormsGuidePage() {
   return (
     <>
@@ -169,7 +211,7 @@ export default function AccessibleFormsGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -205,49 +247,51 @@ export default function AccessibleFormsGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Forms: The Complete WCAG 2.2 Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Forms are where most users convert — and where accessibility
-                barriers hurt most. This guide walks through labels, required
-                fields, inline validation, accessible errors, grouping,
-                autocomplete, and multi-step patterns, with copy-ready code that
-                works for keyboards and screen readers.
-              </p>
-              <PageByline route="/guides/accessible-forms" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-forms"
+            badge="Implementation Guide"
+            title="Accessible Forms: The Complete WCAG 2.2 Guide"
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            Forms are where most users convert — and where accessibility
+            barriers hurt most. This guide walks through labels, required
+            fields, inline validation, accessible errors, grouping,
+            autocomplete, and multi-step patterns, with copy-ready code that
+            works for keyboards and screen readers.
+          </GuideHero>
 
-          {/* Why forms matter */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* Why forms matter */}
+            <GuideSection id="why-forms-matter">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why Form Accessibility Matters
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Forms are the moment a website asks a user to <em>act</em> —
                   sign in, check out, book, apply, contact. When a form is
                   inaccessible, the failure is total: the user cannot complete
-                  the task at all. That is why forms dominate real-world
-                  accessibility complaints and are among the most frequently
-                  cited barriers in ADA web lawsuits. A missing label, an
-                  unannounced error, or a keyboard trap in a date picker can
-                  quietly turn away a large share of your visitors.
+                  the task at all. The problems are common, too: WebAIM&apos;s 2026
+                  scan of one million home pages found form inputs without
+                  labels on{" "}
+                  <Link
+                    href="/research/web-accessibility-statistics"
+                    className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2 font-medium"
+                  >
+                    51.0% of them
+                  </Link>
+                  . A missing label, an unannounced error, or a keyboard trap
+                  in a date picker can quietly turn away people who were ready
+                  to finish.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The good news: accessible forms are largely a matter of using
                   the right native HTML and a few ARIA attributes correctly.
                   Nearly everything below is built on four{" "}
                   <Link
-                    href="/wcag/3-3-1"
+                    href="/wcag"
                     className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2 font-medium"
                   >
                     WCAG 2.2
@@ -256,12 +300,15 @@ export default function AccessibleFormsGuidePage() {
                   users recover from mistakes, and never require the mouse.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <FormsDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria That Govern Forms
@@ -302,7 +349,7 @@ export default function AccessibleFormsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Set autocomplete tokens on fields collecting user data.</td>
+                      <td className="px-4 py-3">Set autocomplete tokens on fields that collect the user&apos;s own details.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -329,7 +376,7 @@ export default function AccessibleFormsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Errors identified in text and the item is described.</td>
+                      <td className="px-4 py-3">The field in error is identified, and the error is described in text.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -338,7 +385,7 @@ export default function AccessibleFormsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Provide labels and instructions when input is required.</td>
+                      <td className="px-4 py-3">Give people labels or instructions wherever they have to enter something.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -356,7 +403,7 @@ export default function AccessibleFormsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Legal/financial submissions are reversible, checked, or confirmable.</td>
+                      <td className="px-4 py-3">Legal, financial, and data-changing submissions are reversible, checked, or confirmable.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -365,7 +412,7 @@ export default function AccessibleFormsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Don&apos;t make users re-enter info already provided in the process.</td>
+                      <td className="px-4 py-3">Information already given in the same process is filled in or offered for selection, not asked for again.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -374,7 +421,7 @@ export default function AccessibleFormsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">No cognitive function test (like a puzzle) required to log in.</td>
+                      <td className="px-4 py-3">Logging in does not depend on memory or puzzles alone: allow password managers and paste, or offer another way in.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -399,12 +446,10 @@ export default function AccessibleFormsGuidePage() {
                 </Link>{" "}
                 and matter most for login and checkout forms.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Labels */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Labels */}
+            <GuideSection id="labels">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Tag className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Label Every Control
@@ -423,10 +468,10 @@ export default function AccessibleFormsGuidePage() {
        autocomplete="email" required />
 
 <!-- Instruction that isn't the label? Tie it with aria-describedby -->
-<label for="pw">Password</label>
+<label for="pw">Create a password</label>
+<p id="pw-hint">Use at least 12 characters.</p>
 <input type="password" id="pw" name="pw"
-       aria-describedby="pw-hint" autocomplete="current-password" />
-<p id="pw-hint">Use at least 12 characters.</p>`}</code></pre>
+       aria-describedby="pw-hint" autocomplete="new-password" />`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 Avoid using a placeholder as the label — it disappears on input,
                 often fails contrast, and is not reliably announced. When a
@@ -439,12 +484,10 @@ export default function AccessibleFormsGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Required & instructions */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Required & instructions */}
+            <GuideSection id="required-instructions">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Required Fields &amp; Instructions
@@ -458,15 +501,15 @@ export default function AccessibleFormsGuidePage() {
                 </Link>
                 ).
               </p>
-              <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<label for="name">
+              <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- Explain the asterisk once, at the top of the form -->
+<p>Fields marked * are required.</p>
+
+<!-- "required" tells screen readers, so the * can stay out of the name -->
+<label for="name">
   Full name <span aria-hidden="true">*</span>
-  <span class="sr-only">(required)</span>
 </label>
 <input type="text" id="name" name="name" required
-       autocomplete="name" />
-
-<!-- Explain the asterisk once, at the top of the form -->
-<p>Fields marked * are required.</p>`}</code></pre>
+       autocomplete="name" />`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 The native <code>required</code>{" "}attribute makes screen readers
                 announce &ldquo;required,&rdquo; and the visible text (or a
@@ -478,20 +521,18 @@ export default function AccessibleFormsGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. Validation & errors */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. Validation & errors */}
+            <GuideSection id="validation-errors">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <AlertCircle className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. Accessible Validation &amp; Error Messages
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                Error handling is where most forms fail their users. A red
-                outline means nothing to a screen reader and nothing to a
-                colorblind user. Make every error do three things: describe the
+                Error handling is where many forms fail their users. A red
+                outline means nothing to a screen reader and is easy for a
+                colorblind user to miss. Make every error do three things: describe the
                 problem in specific text, tie the message to its field, and mark
                 the field invalid.
               </p>
@@ -509,7 +550,8 @@ export default function AccessibleFormsGuidePage() {
 </p>`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4 mb-4">
                 Because <code>aria-describedby</code> points at the message, a
-                screen reader reads the error whenever the field gains focus.
+                screen reader typically reads the error whenever the field gains
+                focus.
                 <code> aria-invalid=&quot;true&quot;</code> reports the field as
                 invalid. Set <code>aria-invalid</code> to <code>false</code> (or
                 remove it) once the field is corrected.
@@ -523,7 +565,7 @@ export default function AccessibleFormsGuidePage() {
                 at the top of the form, move focus to it (or to the first
                 invalid field), and let each summary item link to its field.
               </p>
-              <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<div role="alert" tabindex="-1" id="error-summary">
+              <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<div tabindex="-1" id="error-summary">
   <h2>There are 2 problems with your submission</h2>
   <ul>
     <li><a href="#email">Enter a valid email address</a></li>
@@ -531,10 +573,12 @@ export default function AccessibleFormsGuidePage() {
   </ul>
 </div>`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                The <code>role=&quot;alert&quot;</code> live region announces the
-                summary the moment it appears; <code>tabindex=&quot;-1&quot;</code>{" "}
-                lets you move focus to it programmatically. For validation that
-                happens as the user types, prefer validating on{" "}
+                <code>tabindex=&quot;-1&quot;</code> lets a script call{" "}
+                <code>focus()</code> on the summary once it is on the page, and
+                the focus move is what gets it read out. Adding{" "}
+                <code>role=&quot;alert&quot;</code> as well can make a screen
+                reader say it twice, so leave that for a summary you cannot move
+                focus to. If you also check fields before submit, do it on{" "}
                 <code>blur</code> rather than on every keystroke, and announce
                 dynamic messages through a polite live region so you do not
                 interrupt typing. This satisfies{" "}
@@ -545,7 +589,7 @@ export default function AccessibleFormsGuidePage() {
                 <Link href="/wcag/3-3-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   3.3.3
                 </Link>
-                . Error handling has more depth than one section can hold — for
+                . Error handling has more depth than one section can hold. For
                 the full lifecycle, including <em>when</em>{" "}to validate, the
                 error-summary focus move, avoiding double-announced errors, and
                 WCAG&nbsp;2.2&apos;s Redundant Entry and Accessible
@@ -558,12 +602,10 @@ export default function AccessibleFormsGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Grouping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Grouping */}
+            <GuideSection id="grouping">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Group className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. Group Related Controls
@@ -584,10 +626,13 @@ export default function AccessibleFormsGuidePage() {
   <label for="ship-express">Express (2 days)</label>
 </fieldset>`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                Screen readers announce &ldquo;Shipping method, Standard, radio
-                button 1 of 2&rdquo; — the option makes sense in context. For
-                custom radio/checkbox widgets, replicate this with{" "}
-                <code>role=&quot;radiogroup&quot;</code> and{" "}
+                Screen readers typically announce something like &ldquo;Shipping
+                method, Standard, radio button, 1 of 2&rdquo;, so the option makes
+                sense in context. Some repeat the legend with every option and
+                others read it once, on the way into the group. For custom
+                widgets, replicate this with{" "}
+                <code>role=&quot;radiogroup&quot;</code> for radios or{" "}
+                <code>role=&quot;group&quot;</code> for checkboxes, named with{" "}
                 <code>aria-labelledby</code>. See our{" "}
                 <Link
                   href="/reference/aria"
@@ -597,8 +642,8 @@ export default function AccessibleFormsGuidePage() {
                 </Link>{" "}
                 for the exact patterns. One caveat before you reach for a
                 checkbox: if the control takes effect the instant it is toggled
-                rather than when the form is submitted, it is a switch, not a
-                checkbox — see the{" "}
+                rather than when the form is submitted, people usually expect a
+                switch. See the{" "}
                 <Link
                   href="/guides/accessible-switch"
                   className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"
@@ -607,12 +652,10 @@ export default function AccessibleFormsGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Autocomplete */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Autocomplete */}
+            <GuideSection id="autocomplete">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Wand2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Autocomplete &amp; Input Purpose
@@ -632,19 +675,18 @@ export default function AccessibleFormsGuidePage() {
 <input autocomplete="family-name"  name="lname" ... />
 <input autocomplete="email"        type="email"  inputmode="email" ... />
 <input autocomplete="tel"          type="tel"    inputmode="tel" ... />
+<input autocomplete="address-line1" name="addr1" ... />
 <input autocomplete="postal-code"  name="zip"    inputmode="numeric" ... />
-<input autocomplete="street-address" name="addr" ... />`}</code></pre>
+<!-- numeric suits US ZIP codes; leave it off where postal codes have letters -->`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                Correct autocomplete tokens dramatically reduce typing for people
-                with motor and cognitive disabilities and cut form-abandonment
-                for everyone.
+                Correct autocomplete tokens save people with motor and cognitive
+                disabilities a lot of typing and recall, and they save everyone
+                else some time.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Keyboard & screen reader */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Keyboard & screen reader */}
+            <GuideSection>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card>
                   <CardHeader className="flex flex-row items-start gap-3 pb-3">
@@ -695,12 +737,10 @@ export default function AccessibleFormsGuidePage() {
                   </CardContent>
                 </Card>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Multi-step */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Multi-step */}
+            <GuideSection id="multi-step">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Send className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. Multi-Step Forms &amp; Error Prevention
@@ -717,7 +757,8 @@ export default function AccessibleFormsGuidePage() {
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Don&apos;t make users re-enter data.</strong>{" "}
-                  Carry values forward; WCAG 2.2&apos;s{" "}
+                  Carry values forward or let people pick what they already gave;
+                  WCAG 2.2&apos;s{" "}
                   <Link href="/wcag/3-3-7" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     3.3.7 Redundant Entry
                   </Link>{" "}
@@ -742,12 +783,10 @@ export default function AccessibleFormsGuidePage() {
                   ).
                 </li>
               </ul>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Mistakes &amp; How to Fix Them
               </h2>
@@ -777,12 +816,10 @@ export default function AccessibleFormsGuidePage() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing checklist */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 How to Test Your Form
               </h2>
@@ -828,22 +865,20 @@ export default function AccessibleFormsGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Form in Seconds
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Run any page with a form through our free axe-core-powered
                   auditor to catch missing labels, unlabeled controls, and
                   contrast failures — then work through the manual checks above.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -855,16 +890,14 @@ export default function AccessibleFormsGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -879,20 +912,17 @@ export default function AccessibleFormsGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/accessible-forms"
-                content="accessible forms labels validation error messages aria-describedby fieldset legend autocomplete keyboard screen reader wcag 3.3.1 3.3.2"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/accessible-forms"
+              content="accessible forms labels validation error messages aria-describedby fieldset legend autocomplete keyboard screen reader wcag 3.3.1 3.3.2"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

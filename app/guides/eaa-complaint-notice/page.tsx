@@ -146,7 +146,7 @@ export default function EaaComplaintNoticePage() {
 <p>As of 28 November 2026 we found no fine issued to a business by a national regulator under an EAA law. That means none was found, not that none exists. See the <Link href="/research/eaa-penalties">EAA penalties register</Link> for every country.</p>
 <h2 id="who-enforces-the-eaa-in-the-main-markets">Who enforces the EAA in the main markets</h2>
 <p>Most countries split enforcement by sector. The table names the authority for e-commerce and, where different, products. Penalties are for the main route; several countries have more.</p>
-<GuideTable caption="Table">
+<GuideTable caption="EAA authorities, laws and maximum penalties by country">
 <thead><tr>
 <th scope="col">Country</th>
 <th scope="col">Authority for e-commerce (and products)</th>

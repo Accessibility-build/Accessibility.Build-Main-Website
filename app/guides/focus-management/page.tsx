@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -22,9 +21,11 @@ import {
   KeyRound,
   EyeOff,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { FocusManagementDemo } from "@/components/guides/demos/focus-management-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Focus Management: The Complete Accessibility Guide"
 const pageDescription =
@@ -96,27 +97,27 @@ const faqs = [
   {
     question: "What is focus management in web accessibility?",
     answer:
-      "Focus management is the practice of controlling which element on a page is currently focused — the element that receives keyboard input and is highlighted by a focus indicator. For keyboard and screen reader users, focus is their cursor: it is how they know where they are and what they can interact with. Good focus management means the Tab order follows a logical reading sequence, the focused element is always visible, and focus is moved deliberately when the interface changes — a dialog opens, a route changes, content is inserted or removed. When focus is mishandled, users get silently stranded, lose their place, or are dumped back at the top of the page. It underpins WCAG 2.4.3 Focus Order, 2.4.7 Focus Visible, and 2.4.11 Focus Not Obscured.",
+      "Focus management is the practice of controlling which element on a page is currently focused — the element that receives keyboard input and is highlighted by a focus indicator. For keyboard users, focus is the cursor, and screen reader users rely on it too, alongside their own reading cursor: it is how they know where they are and what their next key press will act on. Good focus management means the Tab order follows a logical reading sequence, the focused element is always visible, and focus is moved deliberately when the interface changes — a dialog opens, a route changes, content is inserted or removed. When focus is mishandled, users get silently stranded, lose their place, or are sent back to an earlier part of the page. It underpins WCAG 2.4.3 Focus Order, 2.4.7 Focus Visible, and 2.4.11 Focus Not Obscured.",
   },
   {
     question: "What is the difference between tabindex 0, -1, and a positive value?",
     answer:
-      "tabindex=\"0\" inserts an element into the natural Tab order at its DOM position and makes it focusable — use it to make a genuinely custom interactive element reachable by keyboard. tabindex=\"-1\" makes an element focusable only programmatically (via element.focus()) but keeps it out of the Tab sequence — use it for headings, containers, or off-screen targets you want to move focus to but not tab to. A positive tabindex (1, 2, 3…) forces an explicit Tab order that overrides DOM order for the whole page; this is almost always a mistake because it is fragile, hard to maintain, and creates surprising jumps. The rule of thumb: never use a positive tabindex, use 0 sparingly on real custom controls, and use -1 for programmatic focus targets.",
+      "tabindex=\"0\" inserts an element into the natural Tab order at its DOM position and makes it focusable — use it to make a genuinely custom interactive element reachable by keyboard. tabindex=\"-1\" makes an element focusable from script (via element.focus()) and by clicking it, but keeps it out of the Tab sequence. Use it for headings, containers, or list rows you want to move focus to but not tab to. A positive tabindex (1, 2, 3…) forces an explicit Tab order that overrides DOM order for the whole page; this is almost always a mistake because it is fragile, hard to maintain, and creates surprising jumps. The rule of thumb: never use a positive tabindex, use 0 sparingly on real custom controls, and use -1 for programmatic focus targets.",
   },
   {
     question: "What is a focus trap and when should I use one?",
     answer:
-      "A focus trap keeps keyboard focus cycling inside a specific region so that Tab and Shift+Tab cannot move focus to content behind it. It is required for modal dialogs: while a modal is open, the rest of the page is inert, so focus must stay inside the dialog until it closes. The key distinction is intentional vs accidental. An intentional, escapable trap (a modal you can close with Escape) is correct and satisfies WCAG. An accidental trap — a widget that captures focus with no keyboard way out — fails WCAG 2.1.2 No Keyboard Trap. The native <dialog> element with showModal() implements a compliant, escapable focus trap for you, including Escape-to-close.",
+      "A focus trap keeps keyboard focus cycling inside a specific region so that Tab and Shift+Tab cannot move focus to content behind it. It is required for modal dialogs: while a modal is open, the rest of the page is inert, so focus must stay inside the dialog until it closes. The key distinction is intentional vs accidental. An intentional, escapable trap (a modal you can close with Escape) is correct and satisfies WCAG. An accidental trap — a widget that captures focus with no keyboard way out — fails WCAG 2.1.2 No Keyboard Trap. The native <dialog> element with showModal() gives you this without a hand-written trap: the page behind becomes inert, so Tab reaches only the dialog and the browser's own toolbar, and Escape closes it.",
   },
   {
     question: "What is :focus-visible and how is it different from :focus?",
     answer:
-      "The :focus pseudo-class matches any focused element, including one focused by a mouse click, which is why removing outlines with :focus (or worse, outline: none globally) is so damaging — it hides the indicator from keyboard users too. The :focus-visible pseudo-class matches only when the browser heuristically determines a visible focus indicator is needed, which is essentially keyboard focus and not a plain mouse click. This lets you show a strong focus ring for keyboard users while not showing one on mouse click, giving you the visual polish designers often want without failing WCAG 2.4.7 Focus Visible. Always style :focus-visible, and never remove a focus indicator without providing a clearly visible replacement.",
+      "The :focus pseudo-class matches any focused element, including one focused by a mouse click, which is why removing outlines with :focus (or worse, outline: none globally) is so damaging — it hides the indicator from keyboard users too. The :focus-visible pseudo-class matches only when the browser heuristically determines a visible focus indicator is needed, which is essentially keyboard focus and not a plain mouse click on a button. (Text fields match it however they are focused, because typing comes next.) This lets you show a strong focus ring for keyboard users while not showing one on mouse click, giving you the visual polish designers often want without failing WCAG 2.4.7 Focus Visible. Always style :focus-visible, and never remove a focus indicator without providing a clearly visible replacement.",
   },
   {
     question: "How do I move focus without the page scrolling abruptly?",
     answer:
-      "Call element.focus({ preventScroll: true }). By default, focusing an element scrolls it into view, which can cause a jarring jump when you move focus to something already visible or near the top. preventScroll: true moves focus without scrolling, letting you control scrolling separately (or not at all). This is useful when focusing a route heading, a skip-link target, or a status region. Be careful, though: if the focus target is off-screen, you must ensure the user can still see where focus went — never move focus to something invisible without also bringing it into view.",
+      "Call element.focus({ preventScroll: true }). By default, focusing an element that is out of view scrolls it into view, usually to about the middle of the window, which can feel like a jump. If the element is already visible, browsers leave the page where it is. preventScroll: true moves focus without scrolling, letting you control scrolling separately (or not at all). This is useful when your own code or your router already sets the scroll position, for example after a route change. Be careful, though: if the focus target is off-screen, you must ensure the user can still see where focus went. Never move focus to something invisible without also bringing it into view.",
   },
   {
     question: "When should I use roving tabindex instead of aria-activedescendant?",
@@ -148,15 +149,59 @@ const antiPatterns = [
   },
   {
     bad: "Deleting the focused element without moving focus.",
-    why: "Focus falls back to <body>; the user loses their place entirely.",
+    why: "Focus falls back to <body>: no ring, nothing for Enter to act on, and where Tab goes next is up to the browser.",
     fix: "Move focus to a sensible neighbor before removing the element.",
   },
   {
     bad: "Sticky header covering the focused field on scroll.",
     why: "Focused element is hidden behind fixed content (2.4.11 Focus Not Obscured).",
-    fix: "Add scroll-margin-top or offset so focus stays visible below the header.",
+    fix: "Add scroll-margin-top or scroll-padding-top so focus stays visible below the header.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Why focus management matters" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "focus-order-tabindex", label: "1. Focus order and tabindex" },
+  { id: "focus-visible", label: "2. Keep focus visible" },
+  { id: "moving-focus-programmatically", label: "3. Moving focus from script" },
+  { id: "focus-traps", label: "4. Focus traps for modals" },
+  { id: "focus-restoration", label: "5. Restoring focus" },
+  { id: "roving-tabindex", label: "6. Roving tabindex" },
+  { id: "skip-links-route-change", label: "7. Skip links and navigation" },
+  { id: "focus-not-obscured", label: "8. Focus not obscured" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What the browser handles",
+      items: [
+        "Tab order that follows the order of your HTML",
+        "Focus and keyboard support on native controls",
+        <>A ring when it is needed, through <code>:focus-visible</code></>,
+        <>Keeping focus off the page behind a <code>showModal()</code> dialog</>,
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Moving focus to a neighbor before you delete a row",
+        "Starting a new view at its heading",
+        "Returning focus to the control that opened something",
+        "One Tab stop for each composite widget",
+        "Keeping sticky headers off the focused element",
+      ],
+    },
+  ],
+}
 
 export default function FocusManagementGuidePage() {
   return (
@@ -168,7 +213,7 @@ export default function FocusManagementGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -204,41 +249,37 @@ export default function FocusManagementGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Focus Management: The Complete Accessibility Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Focus is the keyboard user&apos;s cursor. This guide covers every
-                part of managing it well — <code>tabindex</code>,{" "}
-                <code>:focus-visible</code>, moving focus programmatically, focus
-                traps, restoration, roving <code>tabindex</code>, skip links, and
-                route-change focus — with copy-ready code mapped to WCAG 2.2.
-              </p>
-              <PageByline route="/guides/focus-management" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/focus-management"
+            badge="Implementation Guide"
+            title="Focus Management: The Complete Accessibility Guide"
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            Focus is the keyboard user&apos;s cursor. This guide covers every
+            part of managing it well — <code>tabindex</code>,{" "}
+            <code>:focus-visible</code>, moving focus programmatically, focus
+            traps, restoration, roving <code>tabindex</code>, skip links, and
+            route-change focus — with copy-ready code mapped to WCAG 2.2.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why Focus Management Matters
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A sighted mouse user can look anywhere and click anything. A
                   person using a keyboard, a switch device, or a screen reader
-                  can only interact with{" "}
+                  mostly works through{" "}
                   <strong className="text-slate-900 dark:text-white">
                     the one element that currently has focus
                   </strong>
-                  . Focus is their cursor and their sense of place. When it moves
+                  , because that is where their key presses go. Focus is their
+                  cursor and their sense of place. When it moves
                   logically and stays visible, the interface is navigable. When it
                   jumps unexpectedly, disappears, or gets stuck, the interface
                   becomes unusable — no matter how good it looks.
@@ -254,12 +295,15 @@ export default function FocusManagementGuidePage() {
                   criteria it satisfies.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <FocusManagementDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria Focus Management Covers
@@ -291,7 +335,7 @@ export default function FocusManagementGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Every interactive element is focusable and operable by keyboard.</td>
+                      <td className="px-4 py-3">All functionality can be operated from a keyboard.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -318,7 +362,7 @@ export default function FocusManagementGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">The keyboard focus indicator is always visible.</td>
+                      <td className="px-4 py-3">People using a keyboard can see which element has focus.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -357,12 +401,10 @@ export default function FocusManagementGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Focus order & tabindex */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Focus order & tabindex */}
+            <GuideSection id="focus-order-tabindex">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <MoveRight className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Focus Order &amp; the tabindex Attribute
@@ -374,19 +416,18 @@ export default function FocusManagementGuidePage() {
                 that visually reorders content (<code>flex-direction</code>,{" "}
                 <code>order</code>, <code>grid</code> placement) does{" "}
                 <em>not</em> change focus order, so a mismatch between visual and
-                DOM order is a classic{" "}
+                DOM order is a classic way to fail{" "}
                 <Link href="/wcag/2-4-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.4.3
-                </Link>{" "}
-                failure. The <code>tabindex</code> attribute has exactly three
-                meaningful uses:
+                </Link>
+                . The <code>tabindex</code> attribute takes three kinds of value:
               </p>
               <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<!-- tabindex="0": add a CUSTOM element to the natural Tab order -->
 <div role="button" tabindex="0" onkeydown="/* handle Enter/Space */">
   Custom control
 </div>
 
-<!-- tabindex="-1": focusable ONLY via script, not in the Tab sequence -->
+<!-- tabindex="-1": focusable from script (or a click), not in the Tab sequence -->
 <h1 tabindex="-1">Page title we move focus to on route change</h1>
 
 <!-- tabindex="1+": AVOID. Overrides DOM order for the whole page. -->
@@ -396,50 +437,53 @@ export default function FocusManagementGuidePage() {
                 <code>&lt;a href&gt;</code>, <code>&lt;input&gt;</code>,{" "}
                 <code>&lt;select&gt;</code> — which are focusable and keyboard
                 operable without any <code>tabindex</code> at all. Only reach for{" "}
-                <code>tabindex=&#123;0&#125;</code> when you have genuinely built a
+                <code>tabindex=&quot;0&quot;</code> when you have genuinely built a
                 custom control, and add the matching keyboard handlers. See the{" "}
                 <Link href="/guides/keyboard-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   keyboard accessibility guide
                 </Link>{" "}
                 for the full interaction model.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Focus visible */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Focus visible */}
+            <GuideSection id="focus-visible">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Eye className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Keep Focus Visible with :focus-visible
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                The most common accessibility regression on the web is{" "}
-                <code>outline: none</code>. Designers remove the focus ring
-                because it appears on mouse click too, and it never comes back for
+                One of the most common focus bugs is{" "}
+                <code>outline: none</code>. The ring used to appear on every
+                mouse click, so people removed it, and it never came back for
                 keyboard users. The fix is <code>:focus-visible</code>, which the
-                browser applies only when a visible indicator is warranted —
-                effectively keyboard focus, not a plain mouse click.
+                browser applies only when a visible indicator is warranted:
+                keyboard focus, and text fields however they are focused, but not
+                a mouse click on a button. Browsers use it for their own default
+                ring now, too.
               </p>
               <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`/* Never do this — hides focus from keyboard users everywhere */
 :focus { outline: none; }
 
-/* Do this — a strong ring for keyboard users, quiet on mouse click */
+/* Do this: a strong ring for keyboard users, quiet when a button is clicked */
 :focus-visible {
   outline: 3px solid #2563eb;
   outline-offset: 2px;
-  border-radius: 2px;
 }
 
-/* Optional: suppress the ring ONLY on mouse focus, keep it for keyboard */
+/* Only needed if other CSS puts an outline on plain :focus */
 :focus:not(:focus-visible) { outline: none; }`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                Make the indicator obvious: aim for a contrast ratio of at least
-                3:1 against adjacent colors, and give it enough thickness and
-                offset to read clearly. A custom ring must be at least as visible
-                as the browser default it replaces. This satisfies{" "}
+                Make the indicator obvious: give it enough thickness and offset to
+                read clearly, and make a custom ring at least as visible as the
+                browser default it replaces. Any visible indicator meets{" "}
                 <Link href="/wcag/2-4-7" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.4.7 Focus Visible
+                </Link>
+                ; a ring you style yourself also needs 3:1 against the colors next
+                to it under{" "}
+                <Link href="/wcag/1-4-11" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                  1.4.11 Non-text Contrast
                 </Link>
                 . Check your indicator colors with the{" "}
                 <Link href="/tools/contrast-checker" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -454,12 +498,10 @@ export default function FocusManagementGuidePage() {
                 </Link>
                 , with a live lab and five places focus still fails.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. Moving focus programmatically */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. Moving focus programmatically */}
+            <GuideSection id="moving-focus-programmatically">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <MousePointerClick className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. Moving Focus Programmatically
@@ -469,16 +511,16 @@ export default function FocusManagementGuidePage() {
                 trigger a focus for — new content appears, a step completes, a
                 view swaps — you often need to move focus deliberately. Use{" "}
                 <code>element.focus()</code>, and reach for{" "}
-                <code>preventScroll</code> to avoid a jarring jump when the target
-                is already on screen.
+                <code>preventScroll</code> when you want to decide the scrolling
+                yourself: left alone, browsers move an off-screen target to about
+                the middle of the window.
               </p>
               <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`// Move focus to a heading or region after inserting content.
 // The target needs tabindex="-1" so it can receive programmatic focus.
 function focusTarget(el) {
   if (!el) return
-  el.focus({ preventScroll: true })   // don't yank the viewport
-  // If the target is off-screen, bring it into view intentionally:
-  el.scrollIntoView({ block: "start", behavior: "smooth" })
+  el.focus({ preventScroll: true })         // don't yank the viewport
+  el.scrollIntoView({ block: "nearest" })   // then move only as far as needed
 }
 
 // Example: after loading a new panel of results
@@ -486,12 +528,13 @@ const heading = document.querySelector("#results-heading")
 focusTarget(heading)`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 Two rules keep this safe. First, only move focus in response to a
-                user action or a change the user asked for — moving focus out from
-                under someone as they read is disorienting and can fail{" "}
-                <Link href="/wcag/3-2-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                  3.2.1 On Focus
-                </Link>
-                . Second, never focus something the user cannot see. If you must
+                user action or a change the user asked for. Moving focus out from
+                under someone as they read is disorienting, and WCAG counts it as
+                a change of context (the AAA criterion{" "}
+                <Link href="/wcag/3-2-5" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                  3.2.5 Change on Request
+                </Link>{" "}
+                is this rule). Second, never focus something the user cannot see. If you must
                 announce a change without moving focus, use an{" "}
                 <code>aria-live</code> region instead — covered in the{" "}
                 <Link href="/reference/aria" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -499,41 +542,46 @@ focusTarget(heading)`}</code></pre>
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Focus traps */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Focus traps */}
+            <GuideSection id="focus-traps">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Focus className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. Focus Traps for Modal Dialogs
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 A modal takes over the screen, so while it is open, keyboard focus
-                must stay inside it — Tab from the last control wraps to the first,
+                must stay inside it: Tab from the last control wraps to the first,
                 Shift+Tab from the first wraps to the last, and the rest of the
                 page is inert. This is the one place an intentional focus trap is
                 correct. The native <code>&lt;dialog&gt;</code> element with{" "}
-                <code>showModal()</code> implements the whole pattern for you,
-                including Escape-to-close — the{" "}
+                <code>showModal()</code> does this for you, including
+                Escape-to-close. One difference is expected: on its way round, Tab
+                may stop at the browser&apos;s own toolbar. The{" "}
                 <Link href="/guides/accessible-dialog" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   accessible dialog guide
                 </Link>{" "}
                 covers that element in full, including where initial focus
                 belongs and what to do when the trigger no longer exists.
               </p>
-              <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<dialog id="confirm" aria-labelledby="confirm-title">
+              <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<button id="open-confirm">Delete project</button>
+
+<dialog id="confirm" aria-labelledby="confirm-title">
   <h2 id="confirm-title">Delete this project?</h2>
   <p>This action cannot be undone.</p>
-  <button value="cancel">Cancel</button>
-  <button value="delete">Delete</button>
+  <!-- method="dialog": either button closes it, and dialog.returnValue says which -->
+  <form method="dialog">
+    <button value="cancel">Cancel</button>
+    <button value="delete">Delete</button>
+  </form>
 </dialog>
 
 <script>
   const dialog = document.getElementById("confirm")
-  // showModal() traps focus, makes the page inert, enables Escape,
-  // and moves focus into the dialog automatically.
+  const openButton = document.getElementById("open-confirm")
+  // showModal() moves focus into the dialog, makes the page behind it inert
+  // and enables Escape. Closing it puts focus back where it was.
   openButton.addEventListener("click", () => dialog.showModal())
 </script>`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
@@ -551,12 +599,10 @@ focusTarget(heading)`}</code></pre>
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Focus restoration */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Focus restoration */}
+            <GuideSection id="focus-restoration">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Undo2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Restore Focus When Things Close or Disappear
@@ -564,9 +610,11 @@ focusTarget(heading)`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mb-4">
                 Two situations demand that you put focus somewhere sensible.
                 First, when a dialog, menu, or popover closes, focus must return
-                to the control that opened it — otherwise it falls to{" "}
-                <code>&lt;body&gt;</code> and the user restarts from the top.
-                Second, when you remove the currently focused element (deleting a
+                to the control that opened it. Otherwise it falls to{" "}
+                <code>&lt;body&gt;</code>: there is no ring, and where the next
+                Tab goes is up to the browser. Chrome and Firefox usually carry on
+                from where the element was, while Safari&apos;s engine may go back
+                to the top of the page. Second, when you remove the currently focused element (deleting a
                 list row, dismissing a card), move focus to a neighbor{" "}
                 <em>before</em> the element leaves the DOM.
               </p>
@@ -582,16 +630,19 @@ function closeMenu() {
   opener?.focus()               // send focus back where it came from
 }
 
-// Pattern B: deleting the focused item — focus the next best thing first
+// Pattern B: deleting the focused item: focus the next best thing first.
+// Every row and the list container need tabindex="-1", or focus() does nothing.
 function removeRow(row) {
   const next = row.nextElementSibling || row.previousElementSibling
-  ;(next || row.closest("[data-list]")).focus()  // container is tabindex=-1
+  ;(next || row.closest("[data-list]")).focus()
   row.remove()
 }`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                For deletions, the container that receives fallback focus should
-                have <code>tabindex=&#123;-1&#125;</code> and, ideally, an{" "}
-                <code>aria-live</code> region announcing what was removed. This
+                For deletions, the rows and the container that receives fallback
+                focus all need <code>tabindex=&quot;-1&quot;</code>, because{" "}
+                <code>focus()</code> does nothing on an element that cannot take
+                focus. Ideally, a separate <code>aria-live</code> region announces
+                what was removed. This
                 keeps the focus order coherent (
                 <Link href="/wcag/2-4-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.4.3
@@ -599,12 +650,10 @@ function removeRow(row) {
                 ) and prevents the silent &ldquo;where did I go?&rdquo; moment
                 that derails screen reader users.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Roving tabindex */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Roving tabindex */}
+            <GuideSection id="roving-tabindex">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <KeyRound className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. Roving tabindex for Composite Widgets
@@ -632,20 +681,24 @@ function removeRow(row) {
                 item is <code>tabindex=&quot;0&quot;</code> at a time and the rest
                 are <code>tabindex=&quot;-1&quot;</code>.
               </p>
-              <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`// Toolbar with roving tabindex: only the active button is tabbable.
+              <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`// <div role="toolbar" aria-label="..."> with roving tabindex:
+// only the active button is tabbable.
+const toolbar = document.querySelector("[role=toolbar]")
 const buttons = [...toolbar.querySelectorAll("button")]
-let active = 0
-buttons.forEach((b, i) => (b.tabIndex = i === 0 ? 0 : -1))
+const setActive = (active) =>
+  buttons.forEach((b, i) => (b.tabIndex = i === active ? 0 : -1))
+setActive(0)
 
 toolbar.addEventListener("keydown", (e) => {
   if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return
-  buttons[active].tabIndex = -1                 // demote the old item
-  active =
-    e.key === "ArrowRight"
-      ? (active + 1) % buttons.length
-      : (active - 1 + buttons.length) % buttons.length
-  buttons[active].tabIndex = 0                  // promote the new item
-  buttons[active].focus()                       // move DOM focus with it
+  if (e.altKey || e.ctrlKey || e.metaKey) return   // browser shortcuts
+  e.preventDefault()
+  // Start from the focused button, so it is right after a mouse click too.
+  const from = buttons.indexOf(document.activeElement)
+  const step = e.key === "ArrowRight" ? 1 : -1
+  const to = (from + step + buttons.length) % buttons.length
+  setActive(to)                                    // one Tab stop...
+  buttons[to].focus()                              // ...and DOM focus moves with it
 })`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
                 The alternative, <code>aria-activedescendant</code>, keeps DOM
@@ -669,12 +722,10 @@ toolbar.addEventListener("keydown", (e) => {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Skip links & route change */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Skip links & route change */}
+            <GuideSection id="skip-links-route-change">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Route className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. Skip Links &amp; Focus on Navigation
@@ -705,24 +756,23 @@ toolbar.addEventListener("keydown", (e) => {
               <p className="text-muted-foreground leading-relaxed mt-4">
                 On client-side navigation, move focus to the new view&apos;s{" "}
                 <code>&lt;h1&gt;</code> (with{" "}
-                <code>tabindex=&#123;-1&#125;</code>) or its{" "}
+                <code>tabindex=&quot;-1&quot;</code>) or its{" "}
                 <code>&lt;main&gt;</code> region so keyboard and screen reader
-                users are not stranded on a stale link. This is a{" "}
+                users are not stranded on a stale link. It keeps the focus order
+                meaningful (
                 <Link href="/wcag/2-4-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.4.3
-                </Link>{" "}
-                requirement; the framework-specific version is in the{" "}
+                </Link>
+                ); the framework-specific version is in the{" "}
                 <Link href="/guides/react-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   React accessibility guide
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. Focus not obscured */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. Focus not obscured */}
+            <GuideSection id="focus-not-obscured">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <EyeOff className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 8. Keep Focus Unobscured (WCAG 2.2)
@@ -734,9 +784,10 @@ toolbar.addEventListener("keydown", (e) => {
                 </Link>{" "}
                 requires that when an element receives focus, it is not{" "}
                 <em>entirely</em> hidden by author-created content. The usual
-                culprit is a sticky header or footer: you Tab to a field near the
-                top of the viewport and the fixed header scrolls over it, so you
-                cannot see what you are typing into. Reserve space with{" "}
+                culprit is a sticky header or footer: you go back up the page with
+                Shift+Tab, the browser scrolls each field only as far as the top
+                of the window, and the header covers it, so you cannot see what
+                you are typing into. Reserve space with{" "}
                 <code>scroll-margin-top</code>.
               </p>
               <pre tabIndex={0} className="rounded-lg bg-slate-900 text-slate-100 text-sm p-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`/* Sticky header 64px tall */
@@ -748,21 +799,24 @@ header { position: sticky; top: 0; height: 64px; }
 [tabindex],
 a, button, input, select, textarea {
   scroll-margin-top: 80px;   /* header height + a little breathing room */
-}`}</code></pre>
+}
+
+/* Or one rule for the whole page (W3C technique C43):
+   html { scroll-padding-top: 80px; } */`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                Test it the way a user hits it: Tab through the whole page while
-                slowly scrolling, and watch for any focused control that
+                Test it the way a user hits it: Tab down the whole page and
+                Shift+Tab back up, and watch for any focused control that
                 disappears behind fixed content. Cookie banners, chat widgets, and
                 &ldquo;back to top&rdquo; buttons are frequent offenders. The
-                stricter AAA version, 2.4.13 Focus Appearance, additionally sets a
-                minimum size and contrast for the indicator itself.
+                stricter AAA version, 2.4.12 Focus Not Obscured (Enhanced), asks
+                that no part of the focused element is hidden. 2.4.13 Focus
+                Appearance, also AAA, sets a minimum size and contrast for the
+                indicator itself.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Keyboard & SR cards */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Keyboard & SR cards */}
+            <GuideSection>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card>
                   <CardHeader className="flex flex-row items-start gap-3 pb-3">
@@ -775,7 +829,7 @@ a, button, input, select, textarea {
                     <ul className="text-sm text-muted-foreground leading-relaxed list-disc pl-5 space-y-2">
                       <li>DOM order = reading order; don&apos;t reorder with CSS alone.</li>
                       <li>Never use a positive <code>tabindex</code>.</li>
-                      <li>Use <code>tabindex=&#123;-1&#125;</code> for programmatic targets only.</li>
+                      <li>Use <code>tabindex=&quot;-1&quot;</code> for programmatic targets only.</li>
                       <li>One Tab stop per composite widget (roving <code>tabindex</code>).</li>
                       <li>Restore focus to the trigger when overlays close.</li>
                     </ul>
@@ -813,20 +867,18 @@ a, button, input, select, textarea {
                   </CardContent>
                 </Card>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Bug className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How to Test Focus Management
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                Focus is one of the few things automated scanners can only
-                partially check — they flag missing indicators and positive{" "}
-                <code>tabindex</code>, but focus <em>order</em> and{" "}
+                Automated scanners can only partially check focus. They flag
+                positive <code>tabindex</code> and scrolling areas a keyboard
+                cannot reach, but focus <em>order</em> and{" "}
                 <em>restoration</em> need a human at the keyboard. Run this pass on
                 every interactive view:
               </p>
@@ -852,15 +904,15 @@ a, button, input, select, textarea {
                   somewhere sensible, not on <code>&lt;body&gt;</code>.
                 </li>
                 <li>
-                  <strong className="text-slate-900 dark:text-white">Scroll while tabbing.</strong>{" "}
-                  No focused control hides behind a sticky header or banner.
+                  <strong className="text-slate-900 dark:text-white">Tab back up.</strong>{" "}
+                  Going down the page and up again, no focused control hides behind a sticky header or banner.
                 </li>
               </ol>
               <p className="text-muted-foreground leading-relaxed mt-4">
-                Layer in automated help: <code>axe-core</code> flags missing focus
-                indicators and positive <code>tabindex</code>, and you can assert
-                focus in end-to-end tests (
-                <code className="[overflow-wrap:anywhere]">expect(page.locator(&quot;:focus&quot;)).toHaveText(...)</code>
+                Layer in automated help: <code>axe-core</code> flags positive{" "}
+                <code>tabindex</code>, though it has no rule for a missing focus
+                ring, and you can assert focus in end-to-end tests (in Playwright,{" "}
+                <code className="[overflow-wrap:anywhere]">await expect(page.locator(&quot;:focus&quot;)).toHaveText(...)</code>
                 ). See{" "}
                 <Link href="/guides/automated-vs-manual-accessibility-testing" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   automated vs manual testing
@@ -869,14 +921,13 @@ a, button, input, select, textarea {
                 <Link href="/tools/url-accessibility-auditor" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   URL accessibility auditor
                 </Link>
-                .
+                , which also presses Tab through the page and looks for controls
+                that show no focus indicator.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Focus Mistakes &amp; How to Fix Them
               </h2>
@@ -906,12 +957,10 @@ a, button, input, select, textarea {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Focus Management Checklist
@@ -948,7 +997,7 @@ a, button, input, select, textarea {
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Nothing obscures focus.</strong>{" "}
-                  Sticky headers and banners never cover the focused control (
+                  Sticky headers and banners never hide the focused control (
                   <code>scroll-margin-top</code>).
                 </li>
               </ol>
@@ -959,22 +1008,20 @@ a, button, input, select, textarea {
                 </Link>{" "}
                 to see focus in the context of every other requirement.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Find Focus Issues on Your Site
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Scan any page with our free axe-core-powered auditor to catch
                   missing focus indicators, positive <code>tabindex</code>, and
                   unlabeled controls — then run the manual keyboard pass above.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -988,16 +1035,14 @@ a, button, input, select, textarea {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1012,20 +1057,17 @@ a, button, input, select, textarea {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/focus-management"
-                content="focus management tabindex focus-visible focus trap focus order roving tabindex skip link programmatic focus focus restoration keyboard accessibility screen reader wcag 2.4.3 2.4.7 2.4.11 2.1.2 modal dialog"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/focus-management"
+              content="focus management tabindex focus-visible focus trap focus order roving tabindex skip link programmatic focus focus restoration keyboard accessibility screen reader wcag 2.4.3 2.4.7 2.4.11 2.1.2 modal dialog"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

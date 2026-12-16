@@ -5,12 +5,14 @@ import {
   FAQStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ShieldCheck, ListChecks } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { WCAG_VERSION_SUMMARY_SENTENCE } from "@/lib/data/wcag-version-by-law"
+import { AiChatDemo } from "@/components/guides/demos/ai-chat-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible AI Chat Interfaces & Conversational UI"
 const pageDescription =
@@ -83,7 +85,7 @@ const faqs = [
   {
     question: "What makes an AI chat interface hard to make accessible?",
     answer:
-      "A normal form is static: the screen reader reads it once and the user works through it. An AI chat interface narrates itself over time. Text streams in one token at a time, the assistant shows a thinking or typing state, responses arrive asynchronously, and the whole transcript is a live, growing log. Each of those behaviors has an accessibility failure mode. The most common mistake is wrapping the streaming output in an aria-live region, which makes the screen reader stutter through every partial word. The reliable approach is to treat the interface as three separate parts, each with its own contract: the message log the user reads and navigates, a small status region that announces state changes politely, and the composer where the user types. Get those three boundaries right and most of the difficulty disappears.",
+      "A normal form is static: the screen reader reads it once and the user works through it. An AI chat interface narrates itself over time. Text streams in one token at a time, the assistant shows a thinking or typing state, responses arrive asynchronously, and the whole transcript is a live, growing log. Each of those behaviors has an accessibility failure mode. A common mistake is wrapping the streaming output in an aria-live region, which can make the screen reader stutter through every partial word. The reliable approach is to treat the interface as three separate parts, each with its own contract: the message log the user reads and navigates, a small status region that announces state changes politely, and the composer where the user types. Get those three boundaries right and most of the difficulty disappears.",
   },
   {
     question: "How do I announce a streaming AI response to a screen reader?",
@@ -93,12 +95,12 @@ const faqs = [
   {
     question: "Should the chat use aria-live=\"polite\" or aria-live=\"assertive\"?",
     answer:
-      "Polite for almost everything. A polite live region waits until the screen reader is idle before speaking, so it will not cut the user off mid-sentence while they read or type. Use it for the assistant’s responses, the “responding” and “complete” status, and non-urgent notices. Reserve assertive, which interrupts immediately, for genuinely urgent messages such as an error that stops the user from continuing. Overusing assertive is a common accessibility failure because it makes the interface feel like it is shouting and it clobbers whatever the user was listening to.",
+      "Polite for almost everything. A polite live region typically waits until the screen reader is idle before speaking, so it should not cut the user off mid-sentence while they read or type. Use it for the assistant’s responses, the “responding” and “complete” status, and non-urgent notices. Reserve assertive, which interrupts immediately, for genuinely urgent messages such as an error that stops the user from continuing. Overusing assertive is a common mistake: it makes the interface feel like it is shouting and it clobbers whatever the user was listening to.",
   },
   {
     question: "What ARIA role should the chat transcript use?",
     answer:
-      "role=\"log\" is the closest fit. It marks a region where new content is added over time and reading order is meaningful, and it carries an implicit aria-live of polite with aria-relevant set to additions, so screen readers announce new entries but not changes to old ones. It works best when you append each complete message as a new element rather than mutating an existing one, which is why it pairs well with the announce-on-complete pattern. If you would rather control announcements yourself, use a plain semantic structure (an ordered list of messages) that the user can navigate, and drive announcements from a separate visually hidden polite region. role=\"feed\" is a different pattern meant for an infinitely scrolling stream of articles, not for a turn-by-turn conversation.",
+      "role=\"log\" is the closest fit. It marks a region where new content is added over time and reading order is meaningful, and it carries an implicit aria-live of polite. By default a live region reports added elements and changed text alike, so a log announces edits to old entries as well as new ones. That is why it works best when you append each complete message as a new element rather than mutating an existing one, and why it pairs well with the announce-on-complete pattern. If you would rather control announcements yourself, use a plain semantic structure (an ordered list of messages) that the user can navigate, and drive announcements from a separate visually hidden polite region. role=\"feed\" is a different pattern meant for an infinitely scrolling stream of articles, not for a turn-by-turn conversation.",
   },
   {
     question: "Where should keyboard focus go after I send a message?",
@@ -108,7 +110,7 @@ const faqs = [
   {
     question: "Does WCAG apply to chatbots and AI assistants?",
     answer:
-      "Yes. A chat interface on a website is web content, so all of WCAG applies directly, and a chat feature inside a native app is covered through WCAG2ICT, the W3C note that maps the guidelines onto non-web software. The criteria that bite hardest are 4.1.3 Status Messages (announcing streaming and state without moving focus), 2.1.1 Keyboard (send, stop, regenerate, and copy all operable without a mouse), 1.3.1 Info and Relationships (who said what, and the structure of rendered output), and 2.4.3 Focus Order. Beyond WCAG, the same laws that govern the rest of a product reach its AI features: the ADA in the United States, the European Accessibility Act, and Section 508 for federal contexts all measure against WCAG Level AA.",
+      `Yes. A chat interface on a website is web content, so all of WCAG applies directly, and for a chat feature inside a native app there is WCAG2ICT, the W3C note that explains how to apply the guidelines to non-web software. The criteria that bite hardest are 4.1.3 Status Messages (announcing streaming and state without moving focus), 2.1.1 Keyboard (send, stop, regenerate, and copy all operable without a mouse), 1.3.1 Info and Relationships (who said what, and the structure of rendered output), and 2.4.3 Focus Order. Beyond WCAG, the same laws that govern the rest of a product reach its AI features, including the ADA in the United States, the European Accessibility Act, and Section 508 for federal contexts. ${WCAG_VERSION_SUMMARY_SENTENCE} Content that conforms to WCAG 2.2 Level AA also conforms to the earlier versions.`,
   },
   {
     question: "How do I make AI-generated markdown output accessible?",
@@ -125,12 +127,12 @@ const faqs = [
 const antiPatterns = [
   {
     bad: 'aria-live on the node that receives streaming tokens.',
-    why: "The screen reader tries to speak every partial update and produces a stutter of half-words (WCAG 4.1.3).",
+    why: "The screen reader tries to speak every partial update and produces a stutter of half-words.",
     fix: "Update the visible node silently; announce the finished message once through a dedicated polite region.",
   },
   {
     bad: "Moving focus to the response when it starts or finishes.",
-    why: "Keyboard and screen reader users are yanked out of the composer into text that is still changing (2.4.3).",
+    why: "Keyboard and screen reader users are yanked out of the composer into text they did not ask to go to (2.4.3, and 3.2.5 at AAA).",
     fix: 'Keep focus in the composer; add a "Go to latest response" control for users who want it.',
   },
   {
@@ -140,13 +142,13 @@ const antiPatterns = [
   },
   {
     bad: "Per-message copy or regenerate toolbar that appears only on :hover.",
-    why: "There is no hover for keyboard or touch users, so the actions are unreachable and cannot be dismissed (1.4.13, 2.1.1).",
-    fix: "Reveal the toolbar on focus as well, keep it in the tab order, and let Escape dismiss it.",
+    why: "There is no hover for keyboard or touch users, so the actions are unreachable (2.1.1). If the toolbar covers the text, 1.4.13 also asks for a way to dismiss it.",
+    fix: "Show the toolbar all the time, or reveal it on focus as well, keep it in the tab order, and let Escape dismiss it.",
   },
   {
     bad: "Hiding Stop generating behind hover, or removing it from the tab order while streaming.",
-    why: "A keyboard user cannot interrupt a long or wrong response, which can also become a timing barrier (2.1.1, 2.2.1).",
-    fix: "Keep Stop focusable and announced the entire time a response is streaming.",
+    why: "A keyboard user cannot interrupt a long or wrong response, while a mouse user can (2.1.1).",
+    fix: "Keep Stop focusable and named the entire time a response is streaming.",
   },
   {
     bad: "Rendering the model’s markdown as one plain text blob or raw string.",
@@ -154,6 +156,49 @@ const antiPatterns = [
     fix: "Render to sanitized semantic HTML; review AI-generated alt text and structure before shipping.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why-ai-chat-is-different", label: "Why AI chat is different" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "three-moving-parts", label: "1. The three moving parts" },
+  { id: "streaming", label: "2. Streaming without flooding" },
+  { id: "message-log", label: "3. The message log" },
+  { id: "focus-management", label: "4. Focus management" },
+  { id: "composer", label: "5. The composer" },
+  { id: "status-and-thinking", label: "6. Status and loading states" },
+  { id: "rendering-ai-output", label: "7. Rendering AI output" },
+  { id: "timeouts-and-errors", label: "8. Timeouts and errors" },
+  { id: "react", label: "9. A minimal React chat" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What an accessible chat gives people",
+      items: [
+        "A reply announced once, when it makes sense",
+        "Focus that stays in the message box",
+        "A Stop button they can reach while it responds",
+        "A conversation that says who is speaking",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Keeping the live region apart from the streaming text",
+        "Deciding when to read the reply out, and when to say it is complete",
+        "Turning the model's Markdown into real headings, lists and code",
+        "Reviewing the alt text and structure it writes",
+      ],
+    },
+  ],
+}
 
 export default function AccessibleAiChatGuidePage() {
   return (
@@ -165,7 +210,7 @@ export default function AccessibleAiChatGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -201,37 +246,32 @@ export default function AccessibleAiChatGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible AI Chat Interfaces &amp; Conversational UI
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                An AI chat interface breaks accessibility in ways an ordinary
-                form never does, because it narrates itself over time: text
-                streams in token by token, the assistant &ldquo;thinks,&rdquo;
-                responses arrive on their own schedule, and the transcript is a
-                live, growing log. This guide shows how to announce streaming
-                responses without flooding the screen reader, structure the
-                message log, keep focus where it belongs, and render AI output as
-                real semantic HTML. Everything is mapped to WCAG 2.2, with
-                copy-ready React.
-              </p>
-              <PageByline route="/guides/accessible-ai-chat" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-ai-chat"
+            badge="Implementation Guide"
+            title={<>Accessible AI Chat Interfaces &amp; Conversational UI</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            An AI chat interface breaks accessibility in ways an ordinary
+            form never does, because it narrates itself over time: text
+            streams in token by token, the assistant &ldquo;thinks,&rdquo;
+            responses arrive on their own schedule, and the transcript is a
+            live, growing log. This guide shows how to announce streaming
+            responses without flooding the screen reader, structure the
+            message log, keep focus where it belongs, and render AI output as
+            real semantic HTML. Everything is mapped to WCAG 2.2, with
+            copy-ready React.
+          </GuideHero>
 
-          {/* Why AI chat is different */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* Why AI chat is different */}
+            <GuideSection id="why-ai-chat-is-different">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Why AI Chat Breaks Accessibility Differently
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The user needs are the same ones you already know: a blind
                   person using a screen reader, someone navigating by keyboard, a
@@ -271,7 +311,7 @@ export default function AccessibleAiChatGuidePage() {
                   </li>
                 </ul>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The single biggest mistake teams make is treating the streaming
+                  The mistake to avoid first is treating the streaming
                   response as something to shout at the screen reader. Point{" "}
                   <Link href="/wcag/4-1-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     aria-live
@@ -287,11 +327,11 @@ export default function AccessibleAiChatGuidePage() {
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   One assumption to drop early: that WCAG does not apply because
                   &ldquo;it is AI.&rdquo; A chat feature on a website is web
-                  content, and a chat feature in a native app is covered by{" "}
+                  content, and for a chat feature in a native app the W3C has{" "}
                   <strong className="text-slate-900 dark:text-white">
                     WCAG2ICT
                   </strong>
-                  . The{" "}
+                  , its guidance on applying WCAG outside the web. The{" "}
                   <Link href="/compliance/eaa" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     European Accessibility Act
                   </Link>
@@ -299,8 +339,13 @@ export default function AccessibleAiChatGuidePage() {
                   <Link href="/compliance/section-508" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     Section 508
                   </Link>{" "}
-                  all reach the AI features in your product, measured against WCAG
-                  2.2 Level AA. This guide is the build layer; for the wider
+                  all reach the AI features in your product. They do not all name
+                  the same WCAG version (see{" "}
+                  <Link href="/compliance" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    which law names which
+                  </Link>
+                  ), but WCAG 2.2 Level AA meets the older ones too. This guide is
+                  the build layer; for the wider
                   picture of how AI is changing accessibility work, see the{" "}
                   <Link href="/guides/ai-accessibility-audit" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     AI accessibility audit guide
@@ -308,20 +353,23 @@ export default function AccessibleAiChatGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <AiChatDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
-                The WCAG 2.2 Criteria AI Chat Breaks Most
+                The WCAG 2.2 Criteria That Matter Most in AI Chat
               </h2>
-              <div tabIndex={0} role="region" aria-label="WCAG 2.2 success criteria most commonly failed by AI chat and chatbot interfaces, their conformance level, and what..." className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              <div tabIndex={0} role="region" aria-label="WCAG 2.2 success criteria that matter most in AI chat, with their level and what each requires" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
-                    WCAG 2.2 success criteria most commonly failed by AI chat and
+                    WCAG 2.2 success criteria that matter most in AI chat and
                     chatbot interfaces, their conformance level, and what each
                     requires in a conversational UI
                   </caption>
@@ -364,7 +412,7 @@ export default function AccessibleAiChatGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Every control has a name and exposes its state; each message identifies its sender.</td>
+                      <td className="px-4 py-3">Every control has a name and role, and exposes its state.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -382,7 +430,7 @@ export default function AccessibleAiChatGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Focus stays in the composer and is never yanked to streaming output.</td>
+                      <td className="px-4 py-3">Moving through the chat follows an order that makes sense. Keep focus in the composer rather than yanking it to streaming output.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -391,7 +439,7 @@ export default function AccessibleAiChatGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Session and response timeouts do not cut users off; long generations can be stopped.</td>
+                      <td className="px-4 py-3">If a session times out, users are warned and can extend it, so nobody is cut off mid-message.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -400,7 +448,7 @@ export default function AccessibleAiChatGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Per-message action toolbars that appear on hover are also keyboard reachable and dismissible.</td>
+                      <td className="px-4 py-3">Per-message toolbars that appear on hover or focus stay while they are in use, and can be dismissed if they cover anything. Reaching them from the keyboard at all is 2.1.1.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -409,7 +457,7 @@ export default function AccessibleAiChatGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">Chat bubbles, placeholder and typing text, and disabled Send states meet 4.5:1.</td>
+                      <td className="px-4 py-3">Text in chat bubbles, placeholders, and typing indicators meets 4.5:1. A disabled Send button is exempt, but keep it readable.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -431,20 +479,18 @@ export default function AccessibleAiChatGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. Three moving parts */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. Three moving parts */}
+            <GuideSection id="three-moving-parts">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 1. The Three Moving Parts of an Accessible Chat
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Before any code, fix the mental model. A chat interface is not
                   one widget; it is three regions that behave differently and must
-                  not be confused with each other. Most chat accessibility bugs
+                  not be confused with each other. Many chat accessibility bugs
                   come from letting one region do another&rsquo;s job, most often
                   making the message log try to announce itself while it changes.
                 </p>
@@ -489,16 +535,14 @@ export default function AccessibleAiChatGuidePage() {
                   with the one that trips up almost everyone.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. Streaming */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. Streaming */}
+            <GuideSection id="streaming">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 2. Streaming Responses Without Flooding the Screen Reader
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   The token-flood anti-pattern
                 </h3>
@@ -508,7 +552,7 @@ export default function AccessibleAiChatGuidePage() {
                   <code>aria-live=&quot;polite&quot;</code> (or worse,{" "}
                   <code>assertive</code>) and every token that arrives mutates it.
                   The result is not helpful narration; it is a stream of partial,
-                  overlapping fragments as the region changes dozens of times a
+                  overlapping fragments as the region changes many times a
                   second. Screen readers were built to announce a change once it
                   settles, not to keep pace with a typewriter.
                 </p>
@@ -568,13 +612,14 @@ export default function AccessibleAiChatGuidePage() {
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A{" "}
                   <strong className="text-slate-900 dark:text-white">polite</strong>{" "}
-                  region waits for the screen reader to be idle before speaking, so
-                  it will not interrupt the user while they read or type. Use it for
+                  region typically waits for the screen reader to be idle before
+                  speaking, so it should not interrupt the user while they read or
+                  type. Use it for
                   responses and normal status. Reserve{" "}
                   <strong className="text-slate-900 dark:text-white">assertive</strong>
                   , which barges in immediately, for messages the user must hear
                   right now, such as an error that halts the conversation.
-                  Overusing assertive is itself an accessibility failure: it makes
+                  Overusing assertive is a problem in its own right: it makes
                   the interface feel like it is shouting and it clobbers whatever
                   the user was listening to. The full behavior of both is covered in{" "}
                   <Link href="/wcag/4-1-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -587,23 +632,21 @@ export default function AccessibleAiChatGuidePage() {
                   with the same text (for example, a repeated &ldquo;Response
                   complete&rdquo;), you often have to clear the region first and set
                   the text on the next tick, because a live region only announces a{" "}
-                  <em>change</em>. The same trick appears in the{" "}
+                  <em>change</em>. The same rule applies to repeated{" "}
                   <Link href="/guides/accessible-form-validation" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                    accessible form validation guide
+                    form errors
                   </Link>{" "}
-                  for repeated error messages.
+                  and to toasts.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. Message log */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. Message log */}
+            <GuideSection id="message-log">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 3. Structuring the Message Log
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   role=&quot;log&quot; vs a plain list vs role=&quot;feed&quot;
                 </h3>
@@ -617,10 +660,10 @@ export default function AccessibleAiChatGuidePage() {
                       role=&quot;log&quot;
                     </strong>{" "}
                     marks a region where entries are added over time and order
-                    matters. It carries an implicit polite live setting with{" "}
-                    <code>aria-relevant=&quot;additions&quot;</code>, so screen
-                    readers announce new entries but not edits to old ones. It works
-                    best when you append each{" "}
+                    matters. It carries an implicit polite live setting, and{" "}
+                    <code>aria-relevant</code> keeps its default of{" "}
+                    <code>additions text</code>, so new entries are announced and
+                    so are edits to old ones. It works best when you append each{" "}
                     <strong className="text-slate-900 dark:text-white">complete</strong>{" "}
                     message as a new element, which pairs naturally with the
                     announce-on-complete approach from section 2.
@@ -683,31 +726,30 @@ export default function AccessibleAiChatGuidePage() {
                   The <code>sr-only</code>{" "}label reads &ldquo;You said&rdquo; or
                   &ldquo;Assistant said&rdquo; before each turn so the conversation
                   makes sense linearly. If you make each message an{" "}
-                  <code>&lt;article&gt;</code> with an accessible name instead, the
-                  screen reader can also jump between turns; either approach is fine
+                  <code>&lt;article&gt;</code> with an accessible name instead, some
+                  screen readers can also jump between turns; either approach is fine
                   as long as the sender is programmatically present.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Focus management */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Focus management */}
+            <GuideSection id="focus-management">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 4. Focus Management in a Chat
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The governing rule is simple:{" "}
                   <strong className="text-slate-900 dark:text-white">
                     focus moves only when the user asks it to
                   </strong>
-                  , never because content updated on its own (
-                  <Link href="/wcag/2-4-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                    2.4.3
+                  , never because content updated on its own. WCAG makes that a rule
+                  at AAA (
+                  <Link href="/wcag/3-2-5" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    3.2.5 Change on Request
                   </Link>
-                  ). In a chat that means:
+                  ), and it is good practice everywhere. In a chat that means:
                 </p>
                 <ul className="text-muted-foreground leading-relaxed mb-4 list-disc pl-6 space-y-1">
                   <li>
@@ -734,23 +776,21 @@ export default function AccessibleAiChatGuidePage() {
                   disorienting and can make content impossible to read. Detect
                   whether the user is at the bottom and only auto-scroll then. For
                   the underlying focus techniques (roving tabindex, restoration,{" "}
-                  <code>tabindex=&#123;-1&#125;</code> targets), see the{" "}
+                  <code>tabindex=&quot;-1&quot;</code> targets), see the{" "}
                   <Link href="/guides/focus-management" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     focus management guide
                   </Link>
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Composer */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Composer */}
+            <GuideSection id="composer">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 5. The Composer: Input, Send, Stop &amp; Per-Message Actions
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The composer is an ordinary form, and it should be built like one.
                   The message box needs a real label (a visible one is best; a{" "}
@@ -801,13 +841,9 @@ export default function AccessibleAiChatGuidePage() {
                   </strong>{" "}
                   control must be present, focusable, and named, so a keyboard user
                   can interrupt a long or wrong answer. Hiding it behind hover or
-                  removing it from the tab order fails both{" "}
+                  removing it from the tab order fails{" "}
                   <Link href="/wcag/2-1-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.1.1 Keyboard
-                  </Link>{" "}
-                  and, for very long generations,{" "}
-                  <Link href="/wcag/2-2-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                    2.2.1 Timing Adjustable
                   </Link>
                   . Per-message actions (copy, regenerate, thumbs up or down) are
                   frequently revealed only on hover; that leaves out keyboard and
@@ -827,16 +863,14 @@ export default function AccessibleAiChatGuidePage() {
                   alone.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Status and thinking */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Status and thinking */}
+            <GuideSection id="status-and-thinking">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 6. Status, &ldquo;Thinking&rdquo; &amp; Loading States
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The animated three-dot &ldquo;typing&rdquo; indicator is a purely
                   visual signal. On its own it tells a screen reader user nothing,
@@ -856,11 +890,16 @@ export default function AccessibleAiChatGuidePage() {
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   If you show an animated indicator, respect{" "}
                   <code>prefers-reduced-motion</code>{" "}and provide a non-animated
-                  fallback, and make sure the indicator&rsquo;s text (if any) meets{" "}
+                  fallback. Its text, if any, needs 4.5:1{" "}
                   <Link href="/wcag/1-4-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     contrast
-                  </Link>{" "}
-                  requirements; faint gray dots on white frequently do not. The
+                  </Link>
+                  , and the dots themselves need 3:1 (
+                  <Link href="/wcag/1-4-11" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    1.4.11
+                  </Link>
+                  ) if they are the only visible sign that a reply is coming; faint
+                  gray dots on white often fall short. The
                   point is that state changes are perceivable in more than one way:
                   something visible <em>and</em> something announced.
                 </p>
@@ -873,18 +912,16 @@ export default function AccessibleAiChatGuidePage() {
 }`}</code></pre>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Rendering AI output */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Rendering AI output */}
+            <GuideSection id="rendering-ai-output">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 7. Rendering AI Output as Accessible HTML
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Models return Markdown. If you drop that Markdown into the page as
+                  Models usually return Markdown. If you drop that Markdown into the page as
                   a single block of text, you throw away all of its structure: a{" "}
                   screen reader user cannot jump by heading, list items are not a
                   list, and code is indistinguishable from prose. Render the
@@ -941,16 +978,14 @@ export default function AccessibleAiChatGuidePage() {
                   goes deeper on where AI helps and where it quietly does not.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. Timeouts and errors */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. Timeouts and errors */}
+            <GuideSection id="timeouts-and-errors">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 8. Timeouts, Errors &amp; Long Generations
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   AI responses can take a long time, and things go wrong on the
                   network. Both are accessibility concerns, not just UX polish.
@@ -962,14 +997,13 @@ export default function AccessibleAiChatGuidePage() {
                   If a chat session or an authentication token expires, do not
                   silently drop the user or discard their unsent message. Warn
                   before a timeout and let them extend it, and preserve the draft in
-                  the composer so a re-login does not erase what they typed. A long
-                  generation should always be interruptible with the Stop control
-                  from section 5, so no one is forced to wait out a response they do
-                  not want. See{" "}
+                  the composer so a re-login does not erase what they typed. See{" "}
                   <Link href="/wcag/2-2-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.2.1 Timing Adjustable
                   </Link>
-                  .
+                  . A long generation is not a time limit in that sense, but it
+                  should still be interruptible with the Stop control from section
+                  5, so no one is forced to wait out a response they do not want.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   <strong className="text-slate-900 dark:text-white">
@@ -984,53 +1018,63 @@ export default function AccessibleAiChatGuidePage() {
                   does not mean retyping.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 9. React */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 9. React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 9. React: A Minimal Accessible Chat
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   This sketch wires up the three parts. The transcript is a plain
                   list (not a live region), a dedicated <code>status</code> string
                   feeds a visually hidden polite region, tokens stream into the
-                  visible message silently, and focus returns to the composer when
-                  the response completes. It uses the announce-on-complete pattern
-                  so the screen reader never hears a token flood.
+                  visible message silently, and focus is left alone: it moves to
+                  the composer only if it was on the Stop button, which is about to
+                  go. It uses the announce-on-complete pattern so the screen reader
+                  never hears a token flood.
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                  <pre className="p-4 text-sm text-slate-100"><code>{`function Chat() {
+                  <pre className="p-4 text-sm text-slate-100"><code>{`import { useRef, useState } from "react"
+
+const replaceLast = (list, item) => [...list.slice(0, -1), item]
+
+function Chat() {
   const [messages, setMessages] = useState([])
   const [status, setStatus] = useState("")   // drives the polite region
   const [streaming, setStreaming] = useState(false)
   const inputRef = useRef(null)
+  const stopRef = useRef(null)
+  const abortRef = useRef(null)
 
   async function send(text) {
-    setMessages((m) => [...m, { role: "user", text }])
-    setMessages((m) => [...m, { role: "assistant", text: "" }])
+    const controller = new AbortController()
+    abortRef.current = controller
+    setMessages((m) => [...m, { role: "user", text }, { role: "assistant", text: "" }])
     setStreaming(true)
     setStatus("Assistant is responding")
 
     let full = ""
-    for await (const chunk of streamReply(text)) {
+    for await (const chunk of streamReply(text, controller.signal)) {
       full += chunk
       // Update the VISIBLE assistant message only. No announcement.
       setMessages((m) => replaceLast(m, { role: "assistant", text: full }))
     }
 
+    // Stop is about to go. Move focus only if it would go with it.
+    if (document.activeElement === stopRef.current) inputRef.current.focus()
     setStreaming(false)
-    setStatus("Response complete")   // announced ONCE, politely
-    inputRef.current?.focus()        // focus returns to the composer
+    // Announced ONCE, politely
+    setStatus(controller.signal.aborted ? "Response stopped" : "Response complete")
   }
 
   function handleSubmit(e) {
     e.preventDefault()
     const text = inputRef.current.value.trim()
-    if (text) { inputRef.current.value = ""; send(text) }
+    if (!text || streaming) return           // one reply at a time; keep the draft
+    inputRef.current.value = ""
+    send(text)
   }
 
   return (
@@ -1057,7 +1101,7 @@ export default function AccessibleAiChatGuidePage() {
         <textarea id="composer" ref={inputRef} rows={1} />
         <button type="submit">Send</button>
         {streaming && (
-          <button type="button" onClick={stopGenerating}>
+          <button ref={stopRef} type="button" onClick={() => abortRef.current.abort()}>
             Stop generating
           </button>
         )}
@@ -1067,6 +1111,8 @@ export default function AccessibleAiChatGuidePage() {
 }`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
+                  <code>streamReply</code> is your own async generator: it yields
+                  text as it arrives and returns when its signal is aborted.{" "}
                   <code>MessageBody</code> is where you render sanitized Markdown to
                   semantic HTML (section 7). A production build would add per-message
                   copy and regenerate controls, error handling, and reduced-motion
@@ -1088,12 +1134,10 @@ export default function AccessibleAiChatGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common AI Chat Mistakes &amp; How to Fix Them
               </h2>
@@ -1123,12 +1167,10 @@ export default function AccessibleAiChatGuidePage() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Accessible AI Chat Checklist
@@ -1167,7 +1209,8 @@ export default function AccessibleAiChatGuidePage() {
                 <li>
                   <strong className="text-slate-900 dark:text-white">Actions work on focus.</strong>{" "}
                   Copy, regenerate, and feedback controls appear on focus as well as
-                  hover, stay in the tab order, and are dismissible (1.4.13).
+                  hover and stay in the tab order (2.1.1), and can be dismissed if
+                  they cover anything (1.4.13).
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Output is semantic.</strong>{" "}
@@ -1181,8 +1224,8 @@ export default function AccessibleAiChatGuidePage() {
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Contrast &amp; motion.</strong>{" "}
-                  Bubbles, typing text, and disabled states meet 4.5:1; the typing
-                  animation respects <code>prefers-reduced-motion</code>.
+                  Text in bubbles, placeholders, and typing indicators meets 4.5:1;
+                  the typing animation respects <code>prefers-reduced-motion</code>.
                 </li>
               </ol>
               <p className="text-muted-foreground leading-relaxed mt-6">
@@ -1196,22 +1239,20 @@ export default function AccessibleAiChatGuidePage() {
                 </Link>{" "}
                 pass.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Ship an AI Feature Everyone Can Use
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Test your chat with a screen reader on, send a message, and listen
                   while it streams. Then work through the status-message and
                   keyboard requirements below to close the gaps.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/wcag/4-1-3">
                       Status Messages (4.1.3)
@@ -1225,16 +1266,14 @@ export default function AccessibleAiChatGuidePage() {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1249,21 +1288,18 @@ export default function AccessibleAiChatGuidePage() {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="accessible ai chat chatbot conversational ui streaming response aria-live polite assertive role log status messages 4.1.3 keyboard 2.1.1 name role value 4.1.2 info and relationships 1.3.1 focus order 2.4.3 timing 2.2.1 content on hover or focus 1.4.13 live region screen reader message log composer stop generating markdown rendering react accessibility ai audit"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/accessible-ai-chat"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="accessible ai chat chatbot conversational ui streaming response aria-live polite assertive role log status messages 4.1.3 keyboard 2.1.1 name role value 4.1.2 info and relationships 1.3.1 focus order 2.4.3 timing 2.2.1 content on hover or focus 1.4.13 live region screen reader message log composer stop generating markdown rendering react accessibility ai audit"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/accessible-ai-chat"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

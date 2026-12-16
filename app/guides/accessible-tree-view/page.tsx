@@ -6,7 +6,6 @@ import {
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   ArrowRight,
@@ -23,9 +22,11 @@ import {
   MousePointer2,
   CheckSquare,
 } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { TreeViewDemo } from "@/components/guides/demos/tree-view-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Tree View Guide: role=tree & Roving Tabindex"
 const pageDescription =
@@ -107,12 +108,12 @@ const faqs = [
   {
     question: "What keyboard interactions does an accessible tree view need?",
     answer:
-      "The tree is one Tab stop. Once focus is inside, Down Arrow and Up Arrow move to the next and previous visible node. Right Arrow opens a closed parent (without moving focus), and on an already-open parent it moves focus to the first child; on a leaf it does nothing. Left Arrow closes an open parent, and on a closed node or a leaf it moves focus to the parent node. Home jumps to the first node and End to the last visible node. Enter activates the focused node — opens the file, follows the item. In a selection tree, Space toggles whether the focused node is selected. Typing a character (type-ahead) moves focus to the next node whose label starts with that character. Optionally, the asterisk key expands every sibling at the current level. Every one of these has to work with no pointer, or the tree fails 2.1.1 Keyboard.",
+      "The tree is one Tab stop. Once focus is inside, Down Arrow and Up Arrow move to the next and previous visible node. Right Arrow opens a closed parent (without moving focus), and on an already-open parent it moves focus to the first child; on a leaf it does nothing. Left Arrow closes an open parent, and on a closed node or a leaf it moves focus to the parent node. Home jumps to the first node and End to the last visible node. Enter activates the focused node: it opens the file, chooses the item, or opens and closes a parent. In a multi-select tree, Space toggles whether the focused node is selected. Typing a character (type-ahead) moves focus to the next node whose label starts with that character. Optionally, the asterisk key expands every sibling at the current level. If reaching, opening, closing or choosing a node needs a pointer, the tree fails 2.1.1 Keyboard; type-ahead and the asterisk are recommendations of the ARIA pattern rather than WCAG requirements.",
   },
   {
     question: "What do the Right and Left arrow keys do in a tree?",
     answer:
-      "The Right and Left arrows are what make a tree a tree, and their behaviour is context-sensitive — the same key does different things depending on the focused node's state. Right Arrow on a closed parent expands it and leaves focus where it is; press Right again and, now that the node is open, focus moves to its first child. Right Arrow on a leaf node (one with no children) does nothing. Left Arrow on an open parent collapses it. Left Arrow on a node that is already closed, or on a leaf, moves focus up to its parent node. Left Arrow on a top-level closed node does nothing. This \"expand, then step in\" and \"collapse, then step out\" logic lets a keyboard user walk the whole hierarchy with two keys, and it is the single most common thing custom trees get wrong — many wire only Up and Down, leaving expand and collapse unreachable without a mouse.",
+      "The Right and Left arrows are what make a tree a tree, and their behaviour is context-sensitive — the same key does different things depending on the focused node's state. Right Arrow on a closed parent expands it and leaves focus where it is; press Right again and, now that the node is open, focus moves to its first child. Right Arrow on a leaf node (one with no children) does nothing. Left Arrow on an open parent collapses it. Left Arrow on a node that is already closed, or on a leaf, moves focus up to its parent node. Left Arrow on a top-level closed node does nothing. This \"expand, then step in\" and \"collapse, then step out\" logic lets a keyboard user open any branch and step between levels without leaving the arrow keys. It is also easy to leave out: a tree that wires only Up and Down makes expand and collapse unreachable without a mouse.",
   },
   {
     question: "What is roving tabindex and why does a tree need it?",
@@ -122,12 +123,12 @@ const faqs = [
   {
     question: "Do I need aria-level, aria-setsize, and aria-posinset on tree items?",
     answer:
-      "They tell a screen reader user where they are in the hierarchy, which is exactly the information a sighted user reads from indentation. aria-level is the 1-based depth: the root row is level 1, its children level 2, and so on, so the user hears \"level 3\" and knows how deep they have gone. aria-setsize and aria-posinset give position within the current branch — \"3 of 7\" — so the user knows how many siblings there are and which one this is. When the tree is fully present in the DOM and correctly nested with role=\"group\", some assistive technologies can infer level and position, but setting the attributes explicitly is the reliable choice and is essential the moment you virtualise or lazy-load nodes, because then the DOM no longer contains every sibling for the browser to count. Treat all three as part of a properly built tree rather than optional extras.",
+      "They tell a screen reader user where they are in the hierarchy, which is exactly the information a sighted user reads from indentation. aria-level is the 1-based depth: the root row is level 1, its children level 2, and so on, so the user hears \"level 3\" and knows how deep they have gone. aria-setsize and aria-posinset give position within the current branch — \"3 of 7\" — so the user knows how many siblings there are and which one this is. When the tree is fully present in the DOM and correctly nested with role=\"group\", browsers can work out level and position for themselves, but support varies, so setting the attributes explicitly is the reliable choice, and it is essential the moment you virtualise or lazy-load nodes, because then the DOM no longer contains every sibling for the browser to count. Treat all three as part of a properly built tree rather than optional extras.",
   },
   {
     question: "How do I handle selection in a tree — aria-selected or aria-checked?",
     answer:
-      "Use aria-selected. A tree is a selection widget, like a listbox, so the selected state belongs on aria-selected, not aria-checked (which is for checkboxes, switches, and menuitemcheckbox). In a single-select tree, one node carries aria-selected=\"true\" and the rest either carry \"false\" or omit it; activating a node with Enter selects it. For a multi-select tree, put aria-multiselectable=\"true\" on the role=\"tree\" container and give every node an explicit aria-selected of \"true\" or \"false\" so the user can hear the state of each; Space toggles the focused node, and the usual extensions — Shift+Arrow to extend, Ctrl+A to select all — apply. Whatever the model, never convey selection by background colour alone: a screen reader user needs aria-selected, and a colour-blind user needs a non-colour cue such as a check icon or bold label.",
+      "Pick one and use it throughout the tree. A treeitem supports both, and the ARIA pattern accepts either. This guide uses aria-selected; some design systems prefer aria-checked for multi-select trees, especially when the design shows check marks. In a single-select tree, the chosen node carries aria-selected=\"true\" and every other node that can be chosen carries \"false\"; activating a node with Enter selects it. For a multi-select tree, put aria-multiselectable=\"true\" on the role=\"tree\" container and give every selectable node an explicit aria-selected of \"true\" or \"false\" so the user can hear the state of each; Space toggles the focused node, and the usual extensions — Shift+Arrow to extend, Ctrl+A to select all — apply. Whatever the model, never convey selection by background colour alone: a screen reader user needs aria-selected, and a colour-blind user needs a non-colour cue such as a check icon or bold label.",
   },
   {
     question: "How do I test a tree view for accessibility?",
@@ -172,7 +173,7 @@ const keyboardRows = [
   {
     key: "Space",
     action:
-      "In a selection tree, toggles whether the focused node is selected (aria-selected).",
+      "In a multi-select tree, toggles whether the focused node is selected (aria-selected). A single-select tree can let Space choose the node as well as Enter.",
   },
   {
     key: "Type a character",
@@ -187,7 +188,7 @@ const keyboardRows = [
   {
     key: "Tab / Shift + Tab",
     action:
-      "Moves focus into and out of the whole tree. The tree is a single Tab stop; the arrows do the navigating inside it.",
+      "Moves focus into and out of the whole tree. Focus enters on the selected node, or on the first node if nothing is selected. The tree is a single Tab stop; the arrows do the navigating inside it.",
   },
 ]
 
@@ -220,7 +221,7 @@ const attributeRows = [
     element: "Selection state",
     role: "aria-selected",
     attrs:
-      "Which node(s) are selected. One \"true\" in a single-select tree; an explicit \"true\"/\"false\" on every node in a multi-select tree.",
+      "Which nodes are selected. \"true\" on a selected node and \"false\" on every other node that can be selected. Leave it off nodes that cannot be, such as folders in a file picker.",
   },
   {
     element: "Depth",
@@ -245,12 +246,12 @@ const attributeRows = [
 const antiPatterns = [
   {
     bad: "A nested <ul>/<li> marked role=\"tree\" where every node has tabindex=\"0\".",
-    why: "Every node becomes a Tab stop, so a keyboard user must Tab through the whole tree and the arrow-key model never engages — a 400-file tree is 400 Tab stops (2.1.1, 2.4.3).",
+    why: "Every node becomes a Tab stop, so a keyboard user must Tab through the whole tree to get past it: a 400-file tree is 400 Tab stops. WCAG does not forbid that on its own, but it breaks the keyboard model that role=\"tree\" promises.",
     fix: "Use roving tabindex: one node at tabindex=\"0\", every other at tabindex=\"-1\", and the arrow keys move focus.",
   },
   {
     bad: "role=\"tree\" used for the site's primary navigation menu of links.",
-    why: "A tree implies hierarchical data the user operates on, and it strips the plain-link semantics screen reader users expect from navigation, forcing an arrow-key model on simple links (4.1.2 misuse).",
+    why: "A tree tells the user to expect arrow keys and selection, and the treeitem role takes the place of the link role, so simple links become harder to recognise and use. It can be made to work, and the ARIA Authoring Practices has an example, but it is rarely worth it.",
     fix: "Use a nested <ul> of <a> links inside a <nav>, with aria-expanded disclosure buttons for the collapsible sections. See the menu guide.",
   },
   {
@@ -265,12 +266,12 @@ const antiPatterns = [
   },
   {
     bad: "Child nodes sit in a plain <ul> with no role=\"group\".",
-    why: "The hierarchy flattens: levels no longer line up with a real group, and the parent/child relationship is lost to assistive technology (1.3.1, 4.1.2).",
+    why: "A treeitem has to sit in a tree or a group. A plain list in between breaks the parent/child relationship, and the parent's computed name can swallow its children's text (1.3.1, 4.1.2).",
     fix: "Wrap every set of children in <ul role=\"group\">, nested inside the parent treeitem.",
   },
   {
     bad: "Collapsing a parent while focus is on one of its now-hidden children leaves focus on a hidden element.",
-    why: "Focus lands on something display:none or is lost to <body>, dropping the user to the top of the page mid-task (2.4.3, 2.1.1).",
+    why: "An element that is hidden cannot keep focus, so it falls back to <body>: the arrow keys stop working and the user loses their place in the tree (2.4.3).",
     fix: "On collapse, move focus to the parent node being collapsed before its children are hidden.",
   },
   {
@@ -279,6 +280,51 @@ const antiPatterns = [
     fix: "Set aria-selected on the node and pair the colour with a non-colour cue such as a check icon or bold label.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Defined by its arrow keys" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "decision", label: "1. Do you need a tree?" },
+  { id: "anatomy", label: "2. Roles and properties" },
+  { id: "structure", label: "3. The HTML structure" },
+  { id: "keyboard", label: "4. The keyboard model" },
+  { id: "roving-tabindex", label: "5. Roving tabindex" },
+  { id: "right-left-arrow-logic", label: "6. Right and Left Arrow logic" },
+  { id: "selection", label: "7. Single vs multi-select" },
+  { id: "level-position", label: "8. Level and position" },
+  { id: "react", label: "9. Tree views in React" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a correct tree gives people",
+      items: [
+        "One Tab stop, whether it has ten nodes or four hundred",
+        "Right and Left Arrow to open, close and step in and out",
+        "Type-ahead, Home and End to jump between visible nodes",
+        "Level, position and expanded state announced on every move",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Checking that a nested list of links would not be better",
+        "Wiring every key, since no native element does it for you",
+        <>Keeping <code>aria-expanded</code> on parents and off leaves</>,
+        "Moving focus to the parent before its children are hidden",
+        "Showing selection with more than colour",
+      ],
+    },
+  ],
+}
 
 export default function AccessibleTreeViewGuidePage() {
   return (
@@ -290,7 +336,7 @@ export default function AccessibleTreeViewGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -326,38 +372,33 @@ export default function AccessibleTreeViewGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Component Pattern Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Tree View Guide
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A tree view lets a user browse and select nodes in a hierarchy —
-                a file explorer, a folder picker, a settings tree. This guide
-                covers the <code>role=&quot;tree&quot;</code> /{" "}
-                <code>treeitem</code> / <code>group</code> structure, the
-                roving-tabindex focus model, the context-sensitive Right and Left
-                arrows that expand, collapse, and move between parent and child,{" "}
-                <code>aria-level</code>, <code>aria-setsize</code>,{" "}
-                <code>aria-posinset</code>, selection, and React — with copy-ready
-                code mapped to WCAG 2.2, and the one question to ask before you
-                build one at all.
-              </p>
-              <PageByline route="/guides/accessible-tree-view" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-tree-view"
+            badge="Component Pattern Guide"
+            title="Accessible Tree View Guide"
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            A tree view lets a user browse and select nodes in a hierarchy —
+            a file explorer, a folder picker, a settings tree. This guide
+            covers the <code>role=&quot;tree&quot;</code> /{" "}
+            <code>treeitem</code> / <code>group</code> structure, the
+            roving-tabindex focus model, the context-sensitive Right and Left
+            arrows that expand, collapse, and move between parent and child,{" "}
+            <code>aria-level</code>, <code>aria-setsize</code>,{" "}
+            <code>aria-posinset</code>, selection, and React — with copy-ready
+            code mapped to WCAG 2.2, and the one question to ask before you
+            build one at all.
+          </GuideHero>
 
-          {/* What & why */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* What & why */}
+            <GuideSection id="why">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 The Widget Defined by Its Arrow Keys
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A tree view is the control you reach for when the data is a
                   hierarchy the user needs to walk — folders inside folders, an
@@ -432,12 +473,15 @@ export default function AccessibleTreeViewGuidePage() {
                   tree actually works.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo: the accessible version runs on the page, the broken one in a sandboxed frame. */}
+            <GuideSection id="live-demo" wide>
+              <TreeViewDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The WCAG 2.2 Criteria a Tree View Must Satisfy
@@ -478,7 +522,7 @@ export default function AccessibleTreeViewGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Every action — move, expand, collapse, select, activate — works from the keyboard, including the Right and Left arrows most trees forget.</td>
+                      <td className="px-4 py-3">Moving, expanding, collapsing, selecting and activating all work from the keyboard. The Right and Left arrows are the part that is easy to forget.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -505,7 +549,7 @@ export default function AccessibleTreeViewGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">Which node is selected is shown by more than colour — aria-selected plus a check icon or bold label, not a background tint alone.</td>
+                      <td className="px-4 py-3">Which node is selected is shown by more than colour: a check icon or a bold label, not a background tint alone.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -547,26 +591,24 @@ export default function AccessibleTreeViewGuidePage() {
                 </table>
               </div>
               <p className="text-muted-foreground leading-relaxed mt-6">
-                The criterion trees fail most often is{" "}
+                The first criterion to check is{" "}
                 <Link href="/wcag/2-1-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.1.1 Keyboard
                 </Link>
                 , because the Right and Left arrow behaviour that expands,
                 collapses, and steps between parent and child is genuinely fiddly
-                and easy to skip — leaving branches that a mouse can open but a
-                keyboard cannot. The second is{" "}
+                and easy to skip, which leaves branches that a mouse can open but
+                a keyboard cannot. Check{" "}
                 <Link href="/wcag/2-4-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.4.3 Focus Order
                 </Link>
-                , when a collapsing branch strands focus on a node that has just
-                been hidden.
+                {" "}next, for a collapsing branch that strands focus on a node
+                that has just been hidden.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Decision */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Decision */}
+            <GuideSection id="decision">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <GitBranch className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 1. Do You Even Need a Tree?
@@ -640,12 +682,10 @@ export default function AccessibleTreeViewGuidePage() {
                 start with the list of links and upgrade only if the interaction
                 truly demands it.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anatomy */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anatomy */}
+            <GuideSection id="anatomy">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Layers className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 2. Anatomy: Roles, States, and Properties
@@ -686,24 +726,21 @@ export default function AccessibleTreeViewGuidePage() {
               <p className="text-muted-foreground leading-relaxed mt-6">
                 A subtlety worth calling out: a parent node&apos;s accessible name
                 should be just its own label, not the text of everything beneath
-                it. Keep each node&apos;s label in a single element (a{" "}
-                <code>&lt;span&gt;</code>{" "}in the examples below) so it reads as
-                &ldquo;Documents&rdquo;, and if your assistive technology reads the
-                descendants too, give the parent an explicit{" "}
-                <code>aria-label</code> or{" "}
-                <code>aria-labelledby</code> pointing at that label. For how each
+                it. A treeitem takes its name from its contents, which can include
+                the nested group, so keep each label in its own element (a{" "}
+                <code>&lt;span&gt;</code>{" "}in the examples below) and point the
+                parent&apos;s <code>aria-labelledby</code> at it. Then it reads as
+                &ldquo;Documents&rdquo; and nothing more. For how each
                 role and property surfaces to assistive technology, see the{" "}
                 <Link href="/reference/aria" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   ARIA roles &amp; attributes reference
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Structure */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Structure */}
+            <GuideSection id="structure">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 3. The HTML Structure
@@ -719,28 +756,30 @@ export default function AccessibleTreeViewGuidePage() {
                 here the first — starts at <code>tabindex=&quot;0&quot;</code>.
               </p>
               <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`<ul role="tree" aria-label="File system">
-  <!-- A parent node: has aria-expanded and a role="group" of children. -->
+  <!-- A parent node: has aria-expanded and a role="group" of children.
+       It is closed here, so the group is hidden too. -->
   <li
     role="treeitem"
+    aria-labelledby="documents-label"
     aria-expanded="false"
     aria-level="1"
     aria-setsize="2"
     aria-posinset="1"
     tabindex="0"
   >
-    <span class="tree__label">Documents</span>
-    <ul role="group">
-      <li role="treeitem" aria-level="2" aria-setsize="2" aria-posinset="1" tabindex="-1">
+    <span id="documents-label" class="tree__label">Documents</span>
+    <ul role="group" hidden>
+      <li role="treeitem" aria-selected="false" aria-level="2" aria-setsize="2" aria-posinset="1" tabindex="-1">
         <span class="tree__label">Resume.pdf</span>
       </li>
-      <li role="treeitem" aria-level="2" aria-setsize="2" aria-posinset="2" tabindex="-1">
+      <li role="treeitem" aria-selected="false" aria-level="2" aria-setsize="2" aria-posinset="2" tabindex="-1">
         <span class="tree__label">Cover-letter.pdf</span>
       </li>
     </ul>
   </li>
 
-  <!-- A leaf node: NO aria-expanded, no group. -->
-  <li role="treeitem" aria-level="1" aria-setsize="2" aria-posinset="2" tabindex="-1">
+  <!-- A leaf node: NO aria-expanded, no group. aria-selected because it can be chosen. -->
+  <li role="treeitem" aria-selected="false" aria-level="1" aria-setsize="2" aria-posinset="2" tabindex="-1">
     <span class="tree__label">Readme.txt</span>
   </li>
 </ul>`}</code></pre>
@@ -754,9 +793,9 @@ export default function AccessibleTreeViewGuidePage() {
                     </strong>{" "}
                     It is what tells assistive technology that these{" "}
                     <code>&lt;li&gt;</code>s are the <em>children</em> of the node
-                    above, rather than more siblings. Drop it and the tree
-                    flattens: levels stop lining up and the parent/child
-                    relationship disappears. Note also that{" "}
+                    above, rather than more siblings. Drop it and that
+                    parent/child relationship is no longer reliable. Note also
+                    that{" "}
                     <code>aria-expanded</code> lives on the parent{" "}
                     <code>treeitem</code>, not on the group.
                   </span>
@@ -771,12 +810,10 @@ export default function AccessibleTreeViewGuidePage() {
                 <code>aria-expanded=&quot;false&quot;</code> and hide the group
                 together, as one operation.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Keyboard */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Keyboard */}
+            <GuideSection id="keyboard">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 4. The Keyboard Model
@@ -787,10 +824,10 @@ export default function AccessibleTreeViewGuidePage() {
                 here is yours to wire up. A tree that responds only to Up and Down
                 is not a tree; it is an inaccessible list with extra roles.
               </p>
-              <div tabIndex={0} role="region" aria-label="Keyboard commands a conformant tree view must support" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              <div tabIndex={0} role="region" aria-label="Keyboard commands an accessible tree view should support" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                 <table className="w-full text-sm text-left">
                   <caption className="sr-only">
-                    Keyboard commands a conformant tree view must support
+                    Keyboard commands an accessible tree view should support
                   </caption>
                   <thead className="bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white">
                     <tr>
@@ -826,12 +863,10 @@ export default function AccessibleTreeViewGuidePage() {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Roving tabindex */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Roving tabindex */}
+            <GuideSection id="roving-tabindex">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <MousePointer2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 5. Roving Tabindex: One Tab Stop, Not Four Hundred
@@ -862,7 +897,7 @@ function focusNode(target) {
                   <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
                   <span>
                     <strong>
-                      The number-one tree bug is giving every node{" "}
+                      The first tree bug to look for is every node with{" "}
                       <code>tabindex=&quot;0&quot;</code>.
                     </strong>{" "}
                     It looks like it works with a mouse, but now a keyboard user
@@ -891,12 +926,10 @@ function focusNode(target) {
                 </Link>{" "}
                 for both models side by side.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Right/Left arrow logic */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Right/Left arrow logic */}
+            <GuideSection id="right-left-arrow-logic">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <MoveHorizontal className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 6. The Right and Left Arrows — the Logic That Defines a Tree
@@ -905,9 +938,9 @@ function focusNode(target) {
                 This is the behaviour that makes a tree a tree, and it is
                 context-sensitive: the same key does different things depending on
                 whether the focused node is a leaf, a closed parent, or an open
-                parent. Get this right and a keyboard user can walk the entire
-                hierarchy with two keys; get it wrong — or leave it out — and
-                whole branches become mouse-only.
+                parent. Get this right and a keyboard user can open any branch and
+                step between levels without leaving the arrow keys; get it wrong,
+                or leave it out, and whole branches become mouse-only.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
                 <Card>
@@ -939,41 +972,74 @@ function focusNode(target) {
                   </CardContent>
                 </Card>
               </div>
-              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`tree.addEventListener("keydown", (e) => {
+              <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-900 dark:bg-slate-950 border border-slate-800 p-4 text-sm text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><code>{`// Uses tree and focusNode() from section 5.
+// The nodes a user can reach right now: all those not inside a hidden group.
+const visibleNodes = () =>
+  [...tree.querySelectorAll('[role="treeitem"]')]
+    .filter((n) => !n.closest('[role="group"][hidden]'))
+
+tree.addEventListener("keydown", (e) => {
   const node = e.target.closest('[role="treeitem"]')
-  if (!node) return
+  // Leave shortcuts alone: Alt+Left is Back in many browsers.
+  if (!node || e.altKey || e.ctrlKey || e.metaKey) return
 
   const isParent = node.hasAttribute("aria-expanded")
   const isOpen = node.getAttribute("aria-expanded") === "true"
+  const nodes = visibleNodes()
+  const i = nodes.indexOf(node)
 
   switch (e.key) {
-    case "ArrowDown": focusNode(nextVisibleNode(node)); break
-    case "ArrowUp":   focusNode(previousVisibleNode(node)); break
+    case "ArrowDown": focusNode(nodes[i + 1]); break
+    case "ArrowUp":   focusNode(nodes[i - 1]); break
 
     case "ArrowRight":
-      if (isParent && !isOpen) setExpanded(node, true)        // open it
-      else if (isParent && isOpen) focusNode(firstChild(node)) // step in
+      if (isParent && !isOpen) setExpanded(node, true)       // open it
+      else if (isParent) focusNode(nodes[i + 1])             // step in, to the first child
       // leaf: do nothing
       break
 
     case "ArrowLeft":
-      if (isParent && isOpen) setExpanded(node, false)         // close it
-      else focusNode(parentNode(node))                         // step out
+      if (isParent && isOpen) setExpanded(node, false)       // close it
+      else focusNode(node.parentElement.closest('[role="treeitem"]'))  // step out
       break
 
-    case "Home": focusNode(firstNode()); break
-    case "End":  focusNode(lastVisibleNode()); break
+    case "Home": focusNode(nodes[0]); break
+    case "End":  focusNode(nodes[nodes.length - 1]); break
     case "Enter": activate(node); break
-    case " ":     toggleSelected(node); break                 // selection trees
-    default: return                                           // let other keys through
+    case " ":     select(node); break
+    default: return                                          // let other keys through
   }
   e.preventDefault()   // <- stop the arrows scrolling the page
 })
 
+tree.addEventListener("click", (e) => {
+  const node = e.target.closest('[role="treeitem"]')
+  if (!node) return
+  focusNode(node)
+  activate(node)
+})
+
+// The default action: a parent opens or closes, a leaf is chosen.
+function activate(node) {
+  if (!node.hasAttribute("aria-expanded")) select(node)
+  else setExpanded(node, node.getAttribute("aria-expanded") !== "true")
+}
+
 // Expanding/collapsing is one operation: attribute + visibility together.
 function setExpanded(node, open) {
+  // If the current node is inside this branch, step out before hiding it.
+  if (!open && node.querySelector('[tabindex="0"]')) focusNode(node)
   node.setAttribute("aria-expanded", String(open))
   node.querySelector(':scope > [role="group"]')?.toggleAttribute("hidden", !open)
+}
+
+// Only nodes that carry aria-selected can be chosen (section 7).
+function select(node) {
+  if (!node.hasAttribute("aria-selected")) return
+  const multi = tree.getAttribute("aria-multiselectable") === "true"
+  const wasSelected = node.getAttribute("aria-selected") === "true"
+  if (!multi) tree.querySelector('[aria-selected="true"]')?.setAttribute("aria-selected", "false")
+  node.setAttribute("aria-selected", String(multi ? !wasSelected : true))
 }`}</code></pre>
               <p className="text-muted-foreground leading-relaxed mt-6">
                 Two details carry a lot of weight. First, the guard{" "}
@@ -1000,23 +1066,22 @@ function setExpanded(node, open) {
                 </Link>
                 .
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Selection */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Selection */}
+            <GuideSection id="selection">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <CheckSquare className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 7. Selection: Single vs Multi-Select
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                A tree is a selection widget, so the chosen state belongs on{" "}
+                This guide puts the chosen state on{" "}
                 <strong className="text-slate-900 dark:text-white">
                   <code>aria-selected</code>
-                </strong>{" "}
-                — not <code>aria-checked</code>, which is for checkboxes and
-                switches. There are two models, and the difference is one
+                </strong>
+                . The ARIA pattern also allows <code>aria-checked</code>, which
+                some design systems use for multi-select trees, but never mix the
+                two in one tree. There are two models, and the difference is one
                 attribute on the container plus how many nodes can be{" "}
                 <code>true</code> at once.
               </p>
@@ -1026,7 +1091,7 @@ function setExpanded(node, open) {
   <li role="treeitem" aria-selected="false" aria-level="1" tabindex="-1">Engineering</li>
 </ul>
 
-<!-- Multi-select: aria-multiselectable on the tree, every node
+<!-- Multi-select: aria-multiselectable on the tree, every selectable node
      carries an explicit aria-selected, Space toggles the focused one. -->
 <ul role="tree" aria-label="Files to export" aria-multiselectable="true">
   <li role="treeitem" aria-selected="true"  aria-level="1" tabindex="0">chart.png</li>
@@ -1042,7 +1107,7 @@ function setExpanded(node, open) {
                 <strong className="text-slate-900 dark:text-white">multi-select</strong>{" "}
                 tree, set <code>aria-multiselectable=&quot;true&quot;</code> on the{" "}
                 <code>role=&quot;tree&quot;</code> and give{" "}
-                <em>every</em> node an explicit{" "}
+                <em>every</em> selectable node an explicit{" "}
                 <code>aria-selected</code> of <code>true</code> or{" "}
                 <code>false</code> so a screen reader can announce the state of
                 each. Space toggles the focused node, and the standard extensions —
@@ -1069,12 +1134,10 @@ function setExpanded(node, open) {
                   </span>
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Level / position */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Level / position */}
+            <GuideSection id="level-position">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListTree className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 8. Telling the User Where They Are: Level and Position
@@ -1126,12 +1189,10 @@ function setExpanded(node, open) {
                 7,000&rdquo;. Treat them as part of building a tree, not as
                 polish.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* React */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Code2 className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 9. Tree Views in React
@@ -1153,14 +1214,15 @@ function setExpanded(node, open) {
   return (
     <li
       role="treeitem"
+      aria-labelledby={node.id + "-label"}
       aria-expanded={isParent ? isOpen : undefined}   // parents only
-      aria-selected={state.selected === node.id}
+      aria-selected={isParent ? undefined : state.selected === node.id}  // if only leaves can be chosen
       aria-level={level}
       aria-posinset={posInSet}
       aria-setsize={setSize}
       tabIndex={isCurrent ? 0 : -1}                    // roving tabindex
     >
-      <span className="tree__label">{node.label}</span>
+      <span id={node.id + "-label"} className="tree__label">{node.label}</span>
       {isParent && isOpen && (
         <ul role="group">
           {node.children.map((child, i) => (
@@ -1186,7 +1248,11 @@ function setExpanded(node, open) {
                 </strong>
                 , or a mature component library&apos;s tree, implements the
                 roving focus, the Right/Left logic, type-ahead, and selection with
-                the edge cases already handled. The same principles carry to other
+                the edge cases already handled. React Aria&apos;s tree renders{" "}
+                <code>role=&quot;treegrid&quot;</code> with rows and cells rather
+                than <code>role=&quot;tree&quot;</code>, so that a row can hold its
+                own buttons and links; expect it to be announced accordingly. The
+                same principles carry to other
                 frameworks — see the{" "}
                 <Link href="/guides/react-accessibility" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   React
@@ -1202,22 +1268,19 @@ function setExpanded(node, open) {
                 guides. Whatever you ship, verify it against the workflow below
                 rather than trusting the README.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <Keyboard className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How to Test an Accessible Tree View
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                Automated tools catch a missing role or an{" "}
-                <code>aria-expanded</code> on a leaf, but almost everything that
-                decides whether a tree is usable — the roving focus, the
-                Right/Left logic, the announcements — is a hands-on check that
-                takes a few minutes.
+                Automated tools catch a broken role structure or a node with no
+                accessible name. What decides whether a tree is usable (the roving
+                focus, the Right/Left logic, the announcements) is a hands-on check
+                that takes a few minutes.
               </p>
               <ol className="space-y-4 text-muted-foreground leading-relaxed list-decimal pl-6">
                 <li>
@@ -1286,14 +1349,12 @@ function setExpanded(node, open) {
                 <Link href="/tools/url-accessibility-auditor" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   URL accessibility auditor
                 </Link>{" "}
-                to catch a missing name, role, or state before it ships.
+                to catch a missing name or a broken role structure before it ships.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Tree View Mistakes &amp; How to Fix Them
               </h2>
@@ -1323,12 +1384,10 @@ function setExpanded(node, open) {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 Accessible Tree View Checklist
@@ -1404,24 +1463,21 @@ function setExpanded(node, open) {
                 </Link>{" "}
                 to see the tree in the context of every other requirement.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Tree View on a Live Page
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Scan any page with our free axe-core-powered auditor to catch a
-                  tree with a missing role, an <code>aria-expanded</code> on a
-                  leaf, or nodes with no accessible name — then run the Tab,
-                  arrow-key, and collapse passes above for the failures no scanner
-                  can see.
+                  tree with a broken role structure or nodes with no accessible
+                  name. Then run the Tab, arrow-key, and collapse passes above for
+                  the failures no scanner can see.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/tools/url-accessibility-auditor">
                       Scan a Page Now
@@ -1435,16 +1491,14 @@ function setExpanded(node, open) {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1459,21 +1513,18 @@ function setExpanded(node, open) {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent
-                content="accessible tree view role tree treeitem group aria-expanded aria-selected aria-level aria-setsize aria-posinset roving tabindex aria-activedescendant keyboard navigation right left arrow expand collapse type-ahead single-select multi-select aria-multiselectable file explorer nested list focus management menu accordion react accessible tree wcag 1.3.1 2.1.1 2.4.3 2.4.7 1.4.11 2.5.8 4.1.2"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-                excludeUrl="/guides/accessible-tree-view"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent
+              content="accessible tree view role tree treeitem group aria-expanded aria-selected aria-level aria-setsize aria-posinset roving tabindex aria-activedescendant keyboard navigation right left arrow expand collapse type-ahead single-select multi-select aria-multiselectable file explorer nested list focus management menu accordion react accessible tree wcag 1.3.1 2.1.1 2.4.3 2.4.7 1.4.11 2.5.8 4.1.2"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+              excludeUrl="/guides/accessible-tree-view"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

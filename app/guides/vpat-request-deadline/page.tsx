@@ -118,7 +118,7 @@ export default function VpatRequestDeadlinePage() {
 <h2 id="what-the-buyer-actually-needs">What the buyer actually needs</h2>
 <p>Read the request carefully before you do anything else. It usually tells you three things.</p>
 <p><strong>Which edition they want.</strong> ITI, the industry body that publishes the template, offers four editions of the current version, VPAT 2.5Rev, released in April 2025 (<a href="https://www.itic.org/policy/accessibility/vpat" rel="noopener">ITI</a>):</p>
-<GuideTable caption="Table">
+<GuideTable caption="VPAT editions and who asks for them">
 <thead><tr>
 <th scope="col">Edition</th>
 <th scope="col">Covers</th>
@@ -134,7 +134,7 @@ export default function VpatRequestDeadlinePage() {
 <p><strong>Whether there is a questionnaire as well.</strong> Universities often send the HECVAT, a shared vendor assessment spreadsheet maintained in the higher-education community. The accessibility questions added to it in 2021 asked, among other things, whether a VPAT or ACR has been created or updated within the past year, whether a third-party expert has audited the most recent version, whether you can provide a detailed accessibility roadmap with delivery timelines, whether every function works with a keyboard alone, and who your accessibility contact is (<a href="https://accessinghigherground.org/wp/wp-content/uploads/2022/04/QuestionsforAccessibleProcurement-HECVAT-AHG-22-Handout-KyleShachmut.pdf" rel="noopener">Shachmut, AHG 2022 handout</a>). Question numbers may differ in the current edition, but expect those themes in any questionnaire.</p>
 <p>Notice what is being tested there. It is not only conformance. Buyers want to know whether you have a process, a named contact and a plan.</p>
 <h2 id="a-realistic-timeline">A realistic timeline</h2>
-<GuideTable caption="Table">
+<GuideTable caption="What you can deliver in the time available">
 <thead><tr>
 <th scope="col">Time available</th>
 <th scope="col">What you can honestly deliver</th>

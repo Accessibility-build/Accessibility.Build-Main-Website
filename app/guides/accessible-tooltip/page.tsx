@@ -5,16 +5,17 @@ import {
   FAQStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ShieldCheck, ListChecks } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { TooltipDemo } from "@/components/guides/demos/tooltip-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Tooltips & Toggletips: A Complete Guide"
 const pageDescription =
-  "A tooltip and a toggletip look alike but are two different patterns, and choosing the wrong one is the most common accessibility bug in hover help. This guide draws the line: a tooltip is a supplement wired with aria-describedby that appears on hover and focus and holds only plain text, while a toggletip is a button plus a live region that reveals information the user asks for. It covers role=tooltip, why the title attribute is not an accessible tooltip, the rule that a tooltip can never contain a link or a button, naming an icon-only button, touch and reflow, and testing, with copy-ready HTML mapped to WCAG 2.2 and 1.4.13 Content on Hover or Focus."
+  "A tooltip and a toggletip look alike but are two different patterns, and choosing the wrong one is a common cause of broken hover help. This guide draws the line: a tooltip is a supplement wired with aria-describedby that appears on hover and focus and holds only plain text, while a toggletip is a button plus a live region that reveals information the user asks for. It covers role=tooltip, why the title attribute is not an accessible tooltip, the rule that a tooltip can never contain a link or a button, naming an icon-only button, touch and reflow, and testing, with copy-ready HTML mapped to WCAG 2.2 and 1.4.13 Content on Hover or Focus."
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -79,82 +80,124 @@ const faqs = [
   {
     question: "What is the difference between a tooltip and a toggletip?",
     answer:
-      "A tooltip is a supplement that describes a control which already has its own name. It appears when the user hovers or focuses the control, it holds only plain text, and it is wired to the control with aria-describedby so a screen reader reads it after the control's name. A toggletip is different: it reveals information the user deliberately asks for by activating a button, such as an info icon next to a term. The button is the interactive element with its own label, and the revealed text goes into a live region so it is announced when it appears. The quick test is whether the extra text describes an existing control, in which case it is a tooltip, or whether it is new information the user requests, in which case it is a toggletip. Getting this choice wrong is the single most common accessibility bug in hover help.",
+      "A tooltip is a supplement that describes a control which already has its own name. It appears when the user hovers or focuses the control, it holds only plain text, and it is wired to the control with aria-describedby so a screen reader reads it after the control's name. A toggletip is different: it reveals information the user deliberately asks for by activating a button, such as an info icon next to a term. The button is the interactive element with its own label, and the revealed text goes into a live region so it is announced when it appears. The quick test is whether the extra text describes an existing control, in which case it is a tooltip, or whether it is new information the user requests, in which case it is a toggletip. Getting this choice wrong is a common accessibility bug in hover help.",
   },
   {
     question: "Is the title attribute an accessible tooltip?",
     answer:
-      "No. The native title attribute produces a small tooltip on mouse hover, but it is not accessible as a general solution. A keyboard user cannot reliably bring it up because it does not appear on focus, a touch user never sees it at all because there is no hover on a touchscreen, its timing and position cannot be controlled, it cannot be styled, and screen readers announce it inconsistently. It also fails the 1.4.13 Content on Hover or Focus requirements, because you cannot make it hoverable, dismissible, or persistent. Use title only where it is genuinely appropriate, such as the title on an iframe, and never as the only place important information lives. Build a real tooltip with role=tooltip and aria-describedby, or a toggletip, instead.",
+      "No. The native title attribute produces a small tooltip on mouse hover, but it is not accessible as a general solution. In most browsers it does not appear on keyboard focus, a touchscreen has no hover to bring it up, its timing and position cannot be controlled, it cannot be styled, and screen readers announce it inconsistently. WCAG 1.4.13 Content on Hover or Focus exempts it, because the browser draws it and not you, but an exemption is not a recommendation: the HTML specification itself discourages relying on title for these reasons. Use title only where it is genuinely appropriate, such as the title on an iframe, and never as the only place important information lives. Build a real tooltip with role=tooltip and aria-describedby, or a toggletip, instead.",
   },
   {
     question: "Can a tooltip contain a link or a button?",
     answer:
-      "No, and this is the rule that breaks most custom tooltips. An element with role=tooltip is not a container you can move keyboard focus into, so any link, button, or form field placed inside it is unreachable by keyboard and screen reader users. A tooltip appears in response to hovering or focusing its trigger and disappears when that hover or focus leaves, which means there is no way to travel into it and operate a control without dismissing it. If the content needs interaction, it is not a tooltip. Use a popover or a dialog instead, which are designed to receive focus and hold interactive content. When you find yourself wanting a button inside a tooltip, that is the signal to change patterns.",
+      "No, and this is the rule that breaks many custom tooltips. In the ARIA pattern a tooltip never receives focus, and it closes when its trigger loses focus, so a keyboard user who tabs toward a link inside it dismisses the tooltip on the way. A screen reader user loses the link too, because aria-describedby turns the whole tooltip into one string of plain text, with no role and nothing to activate. If the content needs interaction, it is not a tooltip. Use a popover or a dialog instead, which are designed to hold focusable, interactive content. When you find yourself wanting a button inside a tooltip, that is the signal to change patterns.",
   },
   {
     question: "Should a tooltip use aria-describedby or aria-labelledby?",
     answer:
-      "It depends on whether the control already has a name. When the control has its own visible label, for example a button that reads Save with a tooltip adding a keyboard shortcut, the tooltip is supplementary, so associate it with aria-describedby and a screen reader announces it after the name. When the control has no visible text of its own, for example an icon-only button, the accessible name has to come from somewhere, and a bare aria-describedby is not enough, because the control would announce as just button with a description and no name. In that case give the button a real name with aria-label or point aria-labelledby at the tooltip, and let the tooltip double as the visible-on-hover version of that name. The rule is that describedby adds detail to a control that is already named; it never substitutes for the name itself.",
+      "It depends on whether the control already has a name. When the control has its own visible label, for example a button that reads Save with a tooltip adding a keyboard shortcut, the tooltip is supplementary, so associate it with aria-describedby and a screen reader typically announces it after the name and role. When the control has no visible text of its own, for example an icon-only button, the accessible name has to come from somewhere, and a bare aria-describedby is not enough, because the control would announce as just button with a description and no name. In that case give the button a real name with aria-label or point aria-labelledby at the tooltip, and let the tooltip double as the visible-on-hover version of that name. The rule is that describedby adds detail to a control that is already named; it never substitutes for the name itself.",
   },
   {
     question: "How do I make a tooltip work on touchscreens?",
     answer:
-      "You often cannot, and that is a reason to reconsider the pattern. Touchscreens have no hover state, so a tooltip that only appears on hover is invisible to a phone or tablet user. For anything that matters, use a toggletip instead, because it is triggered by a tap on a real button rather than by hovering, so it works the same on touch, mouse, and keyboard. If you keep a hover tooltip, make sure the information it carries is genuinely supplementary and available another way, never the only source. This is also why essential form instructions should sit in visible helper text associated with aria-describedby, not hidden inside a hover tooltip that a large group of users will never trigger.",
+      "You often cannot, and that is a reason to reconsider the pattern. Touchscreens have no true hover. Some mobile browsers imitate one when you tap, but the same tap also activates the control, so you cannot count on anyone seeing the tooltip or having time to read it. For anything that matters, use a toggletip instead, because it is triggered by a tap on a real button rather than by hovering, so it works the same on touch, mouse, and keyboard. If you keep a hover tooltip, make sure the information it carries is genuinely supplementary and available another way, never the only source. This is also why essential form instructions should sit in visible helper text associated with aria-describedby, not hidden inside a hover tooltip that a large group of users will never trigger.",
   },
   {
     question: "What are the 1.4.13 rules a tooltip has to meet?",
     answer:
-      "WCAG 2.2 success criterion 1.4.13 Content on Hover or Focus applies to any content that appears on hover or focus and can be perceived and then goes away, which is exactly a tooltip. It sets three requirements. Dismissible: the user can dismiss the extra content without moving the pointer or the keyboard focus, usually by pressing Escape, so a tooltip that covers something cannot trap the reader. Hoverable: the user can move the pointer onto the tooltip itself without it disappearing, which matters when the tooltip contains text someone needs to read or a link the surrounding content refers to. Persistent: the content stays visible until the user moves hover or focus away, dismisses it, or the information is no longer valid, so it does not vanish on a timer. The criterion page on this site covers all three with runnable code.",
+      "WCAG 2.2 success criterion 1.4.13 Content on Hover or Focus applies to extra content that appears when something is hovered or focused and is hidden again when the hover or focus goes away, which is exactly a custom tooltip. It sets three requirements. Dismissible: the user can dismiss the extra content without moving the pointer or the keyboard focus, usually by pressing Escape. The only exceptions are content that reports an input error and content that covers nothing else. Hoverable: the user can move the pointer onto the tooltip itself without it disappearing, which matters most to people who use screen magnification or a large pointer. Persistent: the content stays visible until the user moves hover or focus away, dismisses it, or the information is no longer valid, so it does not vanish on a timer. The criterion page on this site covers all three with runnable code.",
   },
   {
     question: "Does a tooltip need to appear on keyboard focus, not just hover?",
     answer:
-      "Yes. A tooltip that only appears on mouse hover is invisible to keyboard users, who reach the trigger with Tab and never move a pointer over it. The criterion name itself is Content on Hover or Focus, and the focus half is not optional. Show the tooltip whenever the trigger is either hovered or focused, which in CSS means pairing a hover rule with a focus-visible rule, and in JavaScript means listening for focus and blur alongside mouseenter and mouseleave. Test it by tabbing to the trigger with the mouse untouched and confirming the tooltip appears, then pressing Escape and confirming it dismisses. If it only shows on hover, keyboard and screen reader users are getting none of the information.",
+      "Yes. A tooltip that only appears on mouse hover is invisible to keyboard users, who reach the trigger with Tab and never move a pointer over it. Information a pointer can reveal has to be available from the keyboard too, which is a 2.1.1 Keyboard requirement. Show the tooltip whenever the trigger is either hovered or focused, which in CSS means pairing a :hover rule with a :focus-within rule on the wrapper, and in JavaScript means listening for focus and blur alongside mouseenter and mouseleave. Test it by tabbing to the trigger with the mouse untouched and confirming the tooltip appears, then pressing Escape and confirming it dismisses. If it only shows on hover, sighted keyboard users are getting none of the information.",
   },
   {
     question: "When should I not use a tooltip at all?",
     answer:
-      "Do not use a tooltip for anything essential, because a tooltip is supplementary by definition: it hides on touch, it is easy to miss, and it depends on hover or focus that not everyone provides. Never put required form instructions, error messages, or the only copy of a piece of information inside a hover tooltip. Field instructions belong in visible helper text tied to the input with aria-describedby, so they are always on screen and always announced. An icon-only control needs a real accessible name, not just a tooltip that might not fire. And if the content is long, formatted, or interactive, a tooltip is the wrong container entirely; reach for a toggletip, a disclosure, or a dialog. A good rule is that if the interface stops working when the tooltip never appears, the information was in the wrong place.",
+      "Do not use a tooltip for anything essential, because a tooltip is supplementary by definition: it may never show on touch, it is easy to miss, and it depends on hover or focus that not everyone provides. Never put required form instructions, error messages, or the only copy of a piece of information inside a hover tooltip. Field instructions belong in visible helper text tied to the input with aria-describedby, so they are always on screen and always announced. An icon-only control needs a real accessible name, not just a tooltip that might not fire. And if the content is long, formatted, or interactive, a tooltip is the wrong container entirely; reach for a toggletip, a disclosure, or a dialog. A good rule is that if the interface stops working when the tooltip never appears, the information was in the wrong place.",
   },
 ]
 
 const antiPatterns = [
   {
     bad: "The tooltip is the element's title attribute.",
-    why: "A title tooltip does not appear on keyboard focus, never shows on touch, cannot be made dismissible or hoverable, and is announced inconsistently, so it fails 1.4.13 and reaches only some mouse users.",
+    why: "In most browsers a title tooltip does not appear on keyboard focus, a touchscreen has no hover to bring it up, and screen readers announce it inconsistently. 1.4.13 exempts it because the browser draws it, but it still reaches little more than mouse users.",
     fix: "Build a real tooltip with role=tooltip and aria-describedby that shows on hover and focus, and reserve title for cases like an iframe title.",
   },
   {
     bad: "The tooltip only appears on mouse hover.",
-    why: "Keyboard users reach the trigger with Tab and never move a pointer over it, so they get none of the information (fails 1.4.13, which is Content on Hover or Focus).",
-    fix: "Show the tooltip on focus as well as hover, pairing a :focus-visible rule with the :hover rule, or focus and blur listeners with the mouse ones.",
+    why: "Keyboard users reach the trigger with Tab and never move a pointer over it, so they never see the information (fails 2.1.1).",
+    fix: "Show the tooltip on focus as well as hover, pairing a :focus-within rule with the :hover rule, or focus and blur listeners with the mouse ones.",
   },
   {
     bad: "A link or button lives inside role=\"tooltip\".",
-    why: "A tooltip cannot receive focus, so any control inside it is unreachable by keyboard and disappears the moment the user tries to move toward it (fails 2.1.1 and 4.1.2).",
-    fix: "If the content needs interaction, it is not a tooltip; use a popover or a dialog, which are built to hold focus and interactive content.",
+    why: "A tooltip is not meant to receive focus and closes when its trigger loses it, so a control inside it goes away as a keyboard user tabs toward it (fails 2.1.1), and aria-describedby reads it as plain text.",
+    fix: "If the content needs interaction, it is not a tooltip; use a popover or a dialog, which are built to hold interactive content.",
   },
   {
     bad: "Essential information exists only in a hover tooltip.",
-    why: "A tooltip is supplementary and vanishes on touch and for many keyboard users, so putting a requirement or the only copy of something there hides it from a large group (weakens 1.3.1 and reliability of the task).",
+    why: "A tooltip is supplementary and may never show on touch, so putting a requirement or the only copy of something there hides it from a large group (and risks failing 3.3.2 when it holds a form instruction).",
     fix: "Move essential content into visible text, using aria-describedby on helper text for inputs, and keep tooltips for genuinely extra detail.",
   },
   {
     bad: "An icon-only button has a tooltip but no accessible name.",
-    why: "aria-describedby adds a description, not a name, so the control announces as just \"button\" with a description and no label of its own (fails 4.1.2 and 2.4.4).",
+    why: "aria-describedby adds a description, not a name, so the control announces as just \"button\" with a description and no label of its own (fails 4.1.2 and 1.1.1).",
     fix: "Give the button a real name with aria-label or aria-labelledby pointing at the tooltip text, then let the tooltip be the visible-on-hover version.",
   },
   {
     bad: "The tooltip hides as soon as the pointer moves toward it.",
-    why: "A tooltip that is not hoverable or persistent cannot be read when it contains more than a couple of words, and one that cannot be dismissed can trap content underneath it (fails 1.4.13).",
+    why: "A tooltip that is not hoverable or persistent cannot be read when it contains more than a couple of words, and one that cannot be dismissed can hide the content underneath it (fails 1.4.13).",
     fix: "Cover the trigger and the tooltip with one hover container so the pointer can travel between them, keep it visible until hover or focus leaves, and let Escape dismiss it.",
   },
   {
     bad: "A toggletip injects its text with no live region.",
-    why: "When the revealed content appears in an element that was not a live region, a screen reader is not told anything changed, so the user activates the button and hears nothing (fails 4.1.3).",
+    why: "When the revealed content appears in an element that was not a live region, a screen reader is not told anything changed, so the user activates the button and hears nothing.",
     fix: "Put the revealed text into an always-present element with role=\"status\", and set its text on activation so the change is announced politely.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "the-core-idea", label: "Tooltip or toggletip?" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "the-tooltip", label: "1. Building the tooltip" },
+  { id: "the-title-attribute", label: "2. The title attribute" },
+  { id: "no-interactive-content", label: "3. No interactive content" },
+  { id: "the-toggletip", label: "4. Building the toggletip" },
+  { id: "naming-vs-describing", label: "5. Naming vs describing" },
+  { id: "touch-positioning-reflow", label: "6. Touch, position and reflow" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What the right pattern gives people",
+      items: [
+        "The same extra detail on keyboard focus as on hover",
+        "A tooltip they can move onto, and close with Escape",
+        "A toggletip that opens on a tap, click or key press",
+        "Text a screen reader announces at the right moment",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Choosing tooltip or toggletip before writing any markup",
+        "Naming an icon-only button before you describe it",
+        "Keeping links and buttons out of the tooltip",
+        "Putting anything essential in visible text",
+        "Checking it at 320 pixels wide and 200% text",
+      ],
+    },
+  ],
+}
 
 export default function AccessibleTooltipGuidePage() {
   return (
@@ -166,7 +209,7 @@ export default function AccessibleTooltipGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -205,40 +248,34 @@ export default function AccessibleTooltipGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Tooltips &amp; Toggletips
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A tooltip and a toggletip look almost identical on screen, yet they
-                are two different patterns with two different rules, and picking the
-                wrong one is the most common mistake in hover help. This guide draws
-                the line, then covers building each correctly: <code>role=&quot;tooltip&quot;</code>{" "}
-                wired with <code>aria-describedby</code>, why the <code>title</code>{" "}
-                attribute is not a real tooltip, the rule that a tooltip can never
-                hold a link or a button, naming an icon-only control, touch and
-                reflow, and testing. Copy-ready HTML mapped to WCAG 2.2.
-              </p>
-              <PageByline route="/guides/accessible-tooltip" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-tooltip"
+            badge="Implementation Guide"
+            title={<>Accessible Tooltips &amp; Toggletips</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            A tooltip and a toggletip look almost identical on screen, yet they
+            are two different patterns with two different rules, and picking the wrong
+            one is a common mistake in hover help. This guide draws
+            the line, then covers building each correctly: <code>role=&quot;tooltip&quot;</code>{" "}
+            wired with <code>aria-describedby</code>, why the <code>title</code>{" "}
+            attribute is not a real tooltip, the rule that a tooltip can never
+            hold a link or a button, naming an icon-only control, touch and
+            reflow, and testing. Copy-ready HTML mapped to WCAG 2.2.
+          </GuideHero>
 
-          {/* The core idea */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* The core idea */}
+            <GuideSection id="the-core-idea">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Tooltip or Toggletip? Decide That First
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Most accessible-tooltip advice on the web quietly covers two
-                  different components under one name, which is why so many
-                  implementations end up half right. Before you write any markup, sort
+                  A lot of tooltip advice covers two different components under one name,
+                  and implementations end up half right as a result. Before you write any markup, sort
                   out which pattern you actually need, because the ARIA, the trigger,
                   and the way a screen reader announces the content all differ between
                   them.
@@ -251,8 +288,8 @@ export default function AccessibleTooltipGuidePage() {
                   with a tooltip that adds &ldquo;Saves to your account (Ctrl+S)&rdquo;
                   is the classic case: the button is named on its own, and the tooltip
                   only adds detail. It is wired to the control with{" "}
-                  <code>aria-describedby</code>, so a screen reader reads it after the
-                  control&rsquo;s name and role.
+                  <code>aria-describedby</code>, so a screen reader typically reads it after
+                  the control&rsquo;s name and role.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A <strong className="text-slate-900 dark:text-white">toggletip</strong>{" "}
@@ -262,8 +299,8 @@ export default function AccessibleTooltipGuidePage() {
                   <code>&lt;button&gt;</code> with its own name, and the revealed text
                   is placed in a live region so that activating the button announces it.
                   A toggletip is opened by a click or a tap rather than by hovering,
-                  which is exactly why it keeps working on a touchscreen where a hover
-                  tooltip does not.
+                  which is exactly why it keeps working on a touchscreen where you cannot
+                  rely on a hover tooltip.
                 </p>
                 <div className="not-prose rounded-lg border border-teal-200 dark:border-teal-900/50 bg-teal-50 dark:bg-teal-950/20 p-5 my-6">
                   <p className="text-sm font-semibold text-teal-900 dark:text-teal-200 mb-2">
@@ -277,26 +314,29 @@ export default function AccessibleTooltipGuidePage() {
                     focus. If it is information the user asks to see, it is a toggletip:
                     use a real button and a live region, and open it on click. Almost
                     every other decision in this guide follows from getting that one
-                    right, and the most common tooltip bug is building one pattern when
-                    you needed the other.
+                    right, and a common tooltip bug is building one pattern when you needed
+                    the other.
                   </p>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   One boundary sits above both patterns and is worth stating plainly:
-                  a tooltip is supplementary, never essential. It hides on touch, it is
-                  easy to miss, and it depends on a hover or focus that not everyone
+                  a tooltip is supplementary, never essential. It may never show on touch,
+                  it is easy to miss, and it depends on a hover or focus that not everyone
                   provides. The moment a requirement, an error message, or the only
                   copy of some information lives inside a tooltip, the interface has a
                   hole in it. Keep essential content in visible text, and let tooltips
                   and toggletips carry the extra detail.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <TooltipDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How Tooltips Map to WCAG 2.2
@@ -340,7 +380,7 @@ export default function AccessibleTooltipGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">The tooltip has to be dismissible with Escape, hoverable so the pointer can move onto it, and persistent so it does not vanish on a timer while the user reads it.</td>
+                      <td className="px-4 py-3">The tooltip has to be dismissible without moving the pointer or focus, normally with Escape, hoverable so the pointer can move onto it, and persistent so it does not vanish on a timer while the user reads it.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -349,7 +389,7 @@ export default function AccessibleTooltipGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">The popup carries role=&quot;tooltip&quot;, the trigger keeps its own accessible name, and a toggletip button exposes its expanded state; the tooltip describes, it does not replace the name.</td>
+                      <td className="px-4 py-3">The popup carries role=&quot;tooltip&quot;, the trigger keeps its own accessible name, and a toggletip is opened by a real button with a name of its own; the tooltip describes, it does not replace the name.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -376,7 +416,7 @@ export default function AccessibleTooltipGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">A toggletip reveals its text through a live region, so activating the button is announced without moving focus into the revealed content.</td>
+                      <td className="px-4 py-3">WCAG does not strictly count text that a button reveals as a status message, so this criterion does not demand it, but the same technique, a role=&quot;status&quot; region, is what lets a toggletip speak without moving focus.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -385,7 +425,7 @@ export default function AccessibleTooltipGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">At 320 pixels wide and 400 percent zoom the tooltip reflows into the viewport instead of being clipped or forcing horizontal scrolling.</td>
+                      <td className="px-4 py-3">At 320 CSS pixels wide, the same as a 1280 pixel window at 400 percent zoom, the tooltip wraps into the viewport instead of being clipped or forcing horizontal scrolling.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -410,16 +450,14 @@ export default function AccessibleTooltipGuidePage() {
                 </Link>{" "}
                 are one click away.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. The tooltip */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. The tooltip */}
+            <GuideSection id="the-tooltip">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 1. Building the Tooltip: role=&quot;tooltip&quot; and aria-describedby
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Start with the true tooltip, the supplement on an already-named
                   control. Three things carry the accessibility. The popup gets{" "}
@@ -446,30 +484,41 @@ export default function AccessibleTooltipGuidePage() {
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The <code>aria-describedby</code>{" "}is doing the load-bearing work.
                   Because the button already has the visible name Save, the tooltip is
-                  extra detail, and a screen reader announces it as a description after
-                  the name and role: &ldquo;Save, button, saves to your account,
+                  extra detail, and a screen reader typically announces it as a description
+                  after the name and role: &ldquo;Save, button, saves to your account,
                   shortcut Control S.&rdquo; That is the correct relationship for a
-                  tooltip. The next section covers the different case where the control
-                  has no name of its own.
+                  tooltip. Section 5 covers the different case where the control has no name
+                  of its own.
                 </p>
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
                   Show it on focus, not only on hover
                 </h3>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  The criterion is called Content on Hover <em>or Focus</em> for a
-                  reason. A keyboard user reaches the trigger with Tab and never moves
-                  a pointer over it, so a hover-only tooltip is completely invisible to
-                  them. Reveal the tooltip whenever the trigger is hovered or focused,
+                  Anything a pointer can reveal has to be available from the keyboard too,
+                  which is a 2.1.1 Keyboard requirement. A keyboard user reaches the trigger
+                  with Tab and never moves a pointer over it, so a hover-only tooltip is
+                  completely invisible to them. Reveal the tooltip whenever the trigger is hovered or focused,
                   which in CSS means pairing a focus rule with the hover rule and
                   covering both the trigger and the popup:
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                  <pre className="p-4 text-sm text-slate-100"><code>{`.tooltip {
-  position: absolute;
+                  <pre className="p-4 text-sm text-slate-100"><code>{`.tooltip-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.tooltip {
   display: none;
-  /* A small overlap means there is no gap to cross when the
-     pointer moves from the trigger onto the tooltip. */
-  margin-top: 4px;
+  position: absolute;
+  /* Touching the trigger: a margin here would leave a gap that
+     closes the tooltip as the pointer crosses it. */
+  top: 100%;
+  left: 0;
+  width: max-content;
+  max-width: 14rem;
+  padding: 0.5rem 0.75rem;
+  background: #0f172a;
+  color: #ffffff;
 }
 
 /* Hoverable + Persistent: hovering anywhere in the wrapper
@@ -483,53 +532,54 @@ export default function AccessibleTooltipGuidePage() {
                   Because the wrapper responds to both{" "}
                   <code>:hover</code> and <code>:focus-within</code>, the tooltip
                   appears for a mouse user who hovers and for a keyboard user who tabs
-                  to the trigger, and it stays open while either the trigger or the
-                  tooltip has hover or focus. That satisfies two of the three 1.4.13
-                  rules for free: it is hoverable, because the wrapper covers the
+                  to the trigger, and it stays open while the trigger has focus or the
+                  pointer is over either one. That satisfies two of the three 1.4.13 rules
+                  for free: it is hoverable, because the wrapper covers the
                   tooltip too, and it is persistent, because only leaving hides it. The
-                  third rule, dismissible, needs a few lines of script so Escape can
-                  clear a tooltip that overlaps other content. The{" "}
+                  third rule, dismissible, needs a few lines of script so Escape can clear a
+                  tooltip that overlaps other content. Listen for that key on the document,
+                  because a tooltip opened by hover alone has no focus inside its wrapper to
+                  send key presses there. The{" "}
                   <Link href="/wcag/1-4-13" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     1.4.13 Content on Hover or Focus
                   </Link>{" "}
-                  reference walks through the dismissible handler in full; this guide
-                  points you there rather than repeating it, because the criterion page
-                  is the canonical home for those three rules.
+                  reference covers all three rules in more depth.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. The title attribute */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. The title attribute */}
+            <GuideSection id="the-title-attribute">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 2. The title Attribute Is Not an Accessible Tooltip
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   It is tempting to reach for the native <code>title</code> attribute,
                   because the browser draws a little tooltip from it with no code at
                   all. Resist it. As a general tooltip mechanism the{" "}
                   <code>title</code> attribute fails almost everyone who is not using a
-                  mouse, and it cannot be made to meet 1.4.13.
+                  mouse. 1.4.13 exempts it, because the browser draws the tooltip and not
+                  you, but the exemption does nothing for the people who cannot reach the
+                  text.
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`<!-- Do NOT rely on this as a tooltip -->
 <button type="button" title="Saves to your account">Save</button>`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  Here is what goes wrong. It does not appear on keyboard focus, so a
-                  keyboard user never sees it. It never shows on a touchscreen, because
-                  there is no hover on touch, so every phone and tablet user is shut
-                  out. You cannot control when it appears, how long it stays, or where
-                  it sits, so it cannot be made dismissible, hoverable, or persistent.
+                  Here is what goes wrong. In most browsers it does not appear on keyboard
+                  focus, so a keyboard user never sees it. A touchscreen has no hover to
+                  bring it up, so phone and tablet users are shut out. You cannot control
+                  when it appears, how long it stays, or where it sits, so you cannot make
+                  it dismissible, hoverable, or persistent.
                   It cannot be styled, so it ignores your color and contrast choices.
                   And screen readers treat it inconsistently: some read it, some do
                   not, some read it only when nothing else names the element. That last
-                  behavior is the root of a related bug, where a <code>title</code>{" "}
-                  becomes the accidental accessible name of a control and overrides
-                  better text.
+                  behavior is the root of a related bug. A <code>title</code>{" "} is the
+                  last resort when a browser works out a name, so on an unlabeled control it
+                  becomes the accidental accessible name, and the missing label passes an
+                  automated check unnoticed.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   There are a few places <code>title</code> is genuinely appropriate.
@@ -544,26 +594,24 @@ export default function AccessibleTooltipGuidePage() {
                   actually needs.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. No interactive content */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. No interactive content */}
+            <GuideSection id="no-interactive-content">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
-                3. The Rule That Breaks Most Tooltips: No Interactive Content
+                3. The Rule That Breaks Many Tooltips: No Interactive Content
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  This is the constraint that quietly invalidates a large share of
-                  custom tooltips, and it is worth understanding rather than just
+                  This is the constraint that quietly invalidates many custom tooltips, and it is worth understanding rather than just
                   memorizing. An element with <code>role=&quot;tooltip&quot;</code> is
-                  not a container you can move keyboard focus into. It exists only for
-                  as long as its trigger is hovered or focused, and it disappears the
-                  instant that hover or focus moves elsewhere. So the moment a user
-                  tries to travel into the tooltip to click a link or press a button
-                  inside it, the focus leaves the trigger and the tooltip vanishes out
-                  from under them.
+                  not a place for keyboard focus. In the ARIA pattern, focus stays on the
+                  trigger while the tooltip is showing, and the tooltip closes when the
+                  trigger loses focus. So the moment a keyboard user tabs toward a link or a
+                  button inside it, focus leaves the trigger and the tooltip vanishes out
+                  from under them. A screen reader user has a second problem:
+                  <code>aria-describedby</code> turns the whole tooltip into one string of
+                  text, so a link inside it is read as plain words with nothing to activate.
                 </p>
                 <div className="not-prose rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 p-5 my-6">
                   <p className="text-sm font-semibold text-amber-900 dark:text-amber-200 mb-2">
@@ -573,8 +621,8 @@ export default function AccessibleTooltipGuidePage() {
                     A tooltip holds plain, non-interactive text and nothing else. The
                     moment you want a link, a button, a form field, or a{" "}
                     <em>Learn more</em> action inside it, you have outgrown the pattern.
-                    Interactive content belongs in a popover or a dialog, which are
-                    built to receive focus and hold controls. Wanting a button in your
+                    Interactive content belongs in a popover or a dialog, which are built to
+                    hold controls. Wanting a button in your
                     tooltip is not a styling problem to solve; it is the signal to
                     switch components.
                   </p>
@@ -583,9 +631,10 @@ export default function AccessibleTooltipGuidePage() {
                   The fix is to name the pattern correctly. If the content is a couple
                   of interactive controls that appear next to a trigger, that is a{" "}
                   <strong className="text-slate-900 dark:text-white">popover</strong>:
-                  a non-modal container that receives focus and can be dismissed. If it
-                  is a focused task that should hold the user until they finish or
-                  cancel, that is a{" "}
+                  a non-modal container whose controls can take focus and which can be
+                  dismissed. If it
+                  is a focused task that should hold the user until they finish or cancel,
+                  that is a modal{" "}
                   <Link href="/guides/accessible-dialog" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     dialog
                   </Link>
@@ -595,16 +644,14 @@ export default function AccessibleTooltipGuidePage() {
                   reach for the right container the moment a control has to live inside.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. The toggletip */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. The toggletip */}
+            <GuideSection id="the-toggletip">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 4. The Toggletip: a Button Plus a Live Region
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   When the extra content is information the user asks to see, rather
                   than a description of an existing control, you want a toggletip. The
@@ -635,37 +682,49 @@ export default function AccessibleTooltipGuidePage() {
                   <code>aria-hidden=&quot;true&quot;</code> so it is not read on its
                   own. The bubble is an always-present <code>role=&quot;status&quot;</code>{" "}
                   element that starts empty. The trick that makes the announcement fire
-                  reliably is to clear it and then set its text on each activation, so
-                  the live region genuinely changes and re-announces even if the user
-                  opens the same toggletip twice:
+                  reliably is to clear it and then set its text a moment later on each
+                  activation, so the live region genuinely changes and can announce again if
+                  the user opens the same toggletip twice:
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`const wrapper = document.querySelector(".toggletip-wrapper");
 const trigger = wrapper.querySelector(".toggletip-trigger");
 const bubble = wrapper.querySelector(".toggletip-bubble");
 const message = "APR is the yearly cost of the loan as a percentage.";
+let timer;
+
+function close() {
+  clearTimeout(timer);
+  bubble.textContent = "";
+}
 
 trigger.addEventListener("click", () => {
-  // Clear first, then set, so the live region always changes
-  // and re-announces on repeat activations.
-  bubble.textContent = "";
-  window.requestAnimationFrame(() => {
+  // Clear first, then set after a short pause, so the live region
+  // really changes and can announce again on a repeat press.
+  close();
+  timer = setTimeout(() => {
     bubble.textContent = message;
-  });
+  }, 100);
 });
 
-// Dismiss on Escape or when focus leaves the wrapper.
-wrapper.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") bubble.textContent = "";
+// Dismiss on Escape, on a press elsewhere, or when focus moves on.
+// Escape is heard on the document because Safari does not focus
+// a button that is clicked.
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") close();
 });
-document.addEventListener("click", (event) => {
-  if (!wrapper.contains(event.target)) bubble.textContent = "";
+document.addEventListener("pointerdown", (event) => {
+  if (!wrapper.contains(event.target)) close();
+});
+wrapper.addEventListener("focusout", (event) => {
+  const next = event.relatedTarget;
+  if (next && !wrapper.contains(next)) close();
 });`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Notice what a toggletip buys you. Because it is triggered by a click
-                  or a tap on a real button, it works the same on a touchscreen, a
-                  mouse, and a keyboard, which a hover tooltip does not. Because the
+                  or a tap on a real button, it works the same on a touchscreen, a mouse,
+                  and a keyboard, which a hover tooltip does not. Because the
                   content lives in a{" "}
                   <Link href="/wcag/4-1-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     status live region
@@ -677,16 +736,14 @@ document.addEventListener("click", (event) => {
                   usually the safer choice than a hover tooltip.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Naming vs describing */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Naming vs describing */}
+            <GuideSection id="naming-vs-describing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 5. When the Tooltip Is the Only Label: Naming vs Describing
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Icon-only buttons, the toolbar of little glyphs with no visible text,
                   are where tooltips and accessible names get tangled. The instinct is
@@ -705,8 +762,8 @@ document.addEventListener("click", (event) => {
                     4.1.2 Name, Role, Value
                   </Link>{" "}
                   and{" "}
-                  <Link href="/wcag/2-4-4" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
-                    2.4.4 Link Purpose
+                  <Link href="/wcag/1-1-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                    1.1.1 Non-text Content
                   </Link>
                   . The control needs a name first.
                 </p>
@@ -720,7 +777,8 @@ document.addEventListener("click", (event) => {
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`<!-- Option A: aria-label names the button; the tooltip
-     repeats it visually on hover and focus. -->
+     repeats it visually on hover and focus. No
+     aria-describedby, or the same words are read twice. -->
 <span class="tooltip-wrapper">
   <button type="button" aria-label="Delete draft">
     <span aria-hidden="true">&#128465;</span>
@@ -747,24 +805,22 @@ document.addEventListener("click", (event) => {
                   visible echo of that name, not a replacement for it.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Touch, positioning, reflow */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Touch, positioning, reflow */}
+            <GuideSection id="touch-positioning-reflow">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 6. Touch, Positioning, and Reflow
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   There is no hover on touch
                 </h3>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  A touchscreen has no hover state, so a tooltip that appears only on
-                  hover is invisible to every phone and tablet user. This is not an
-                  edge case; it is most of your traffic. If the information matters at
-                  all, that is the signal to use a toggletip, which opens on a tap
+                  A touchscreen has no true hover. Some mobile browsers imitate one on a
+                  tap, but that same tap presses the button, so nobody can count on seeing
+                  the tooltip first. This is not an edge case; on many sites phones are a
+                  large share of the traffic. If the information matters at all, that is the signal to use a toggletip, which opens on a tap
                   because its trigger is a real button. Reserve hover tooltips for
                   detail that is genuinely optional and available another way, and never
                   let a hover tooltip be the only path to something a user needs.
@@ -779,13 +835,15 @@ document.addEventListener("click", (event) => {
                   when there is not enough room, and make sure it is not trapped inside
                   a clipping container. Just as important, it must not permanently cover
                   the control it describes or the content the user was reading, which is
-                  part of why 1.4.13 requires it to be dismissible with Escape.
+                  part of why 1.4.13 requires a way to dismiss it without moving the pointer
+                  or focus, normally Escape.
                 </p>
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3">
                   Reflow and text scaling
                 </h3>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  At 320 pixels wide, or when a user zooms to 400 percent, the tooltip
+                  At 320 CSS pixels wide, which is what a 1280 pixel window gives at 400
+                  percent zoom, the tooltip
                   has to reflow into the viewport rather than force horizontal
                   scrolling, which is{" "}
                   <Link href="/wcag/1-4-10" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
@@ -803,16 +861,14 @@ document.addEventListener("click", (event) => {
                   200 percent zoom has simply moved the failure out of sight.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. Testing */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 7. Testing a Tooltip or Toggletip
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-2 mb-3">
                   Keyboard
                 </h3>
@@ -885,18 +941,16 @@ document.addEventListener("click", (event) => {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Tooltip Mistakes &amp; How to Fix Them
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                These are the errors that turn up most in real tooltip audits. Most
-                trace back to two habits: reaching for the wrong mechanism (the{" "}
+                These errors turn up again and again in tooltips. Most trace back to two
+                habits: reaching for the wrong mechanism (the{" "}
                 <code>title</code> attribute, hover with no focus), and asking a tooltip
                 to do a job it cannot do (hold a control, carry essential text, or name
                 an unlabeled button).
@@ -927,12 +981,10 @@ document.addEventListener("click", (event) => {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The Accessible Tooltip &amp; Toggletip Checklist
@@ -992,22 +1044,20 @@ document.addEventListener("click", (event) => {
                   grows with its text at 320 pixels and 200 percent.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Tooltips Live Next to Popovers and Dialogs
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   The moment a tooltip needs a control inside it, you have reached for a
                   dialog. See how a real focus-managed dialog is built, and read the
                   criterion that governs content appearing on hover or focus.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/guides/accessible-dialog">
                       Accessible Dialog Guide
@@ -1021,16 +1071,14 @@ document.addEventListener("click", (event) => {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1045,17 +1093,14 @@ document.addEventListener("click", (event) => {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/accessible-tooltip"
-                content="accessible tooltip tooltip accessibility aria tooltip role tooltip accessible toggletip toggletip vs tooltip tooltip aria-describedby accessible tooltip html tooltip screen reader tooltip keyboard accessibility title attribute accessibility tooltip wcag wcag 1.4.13 content on hover or focus tooltip focus hover accessible tooltip react tooltip role status tooltip vs popover tooltip on mobile icon button tooltip accessibility aria-describedby aria-labelledby name role value 4.1.2 1.3.1 2.1.1 4.1.3 status messages 1.4.10 reflow 1.4.4 resize text dialog popover live region"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/accessible-tooltip"
+              content="accessible tooltip tooltip accessibility aria tooltip role tooltip accessible toggletip toggletip vs tooltip tooltip aria-describedby accessible tooltip html tooltip screen reader tooltip keyboard accessibility title attribute accessibility tooltip wcag wcag 1.4.13 content on hover or focus tooltip focus hover accessible tooltip react tooltip role status tooltip vs popover tooltip on mobile icon button tooltip accessibility aria-describedby aria-labelledby name role value 4.1.2 1.3.1 2.1.1 4.1.3 status messages 1.4.10 reflow 1.4.4 resize text dialog popover live region"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

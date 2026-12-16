@@ -5,12 +5,13 @@ import {
   FAQStructuredData,
 } from "@/components/seo/structured-data"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ShieldCheck, ListChecks } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { NotificationsDemo } from "@/components/guides/demos/notifications-demo"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const pageTitle = "Accessible Notifications & Toasts: A Complete Guide"
 const pageDescription =
@@ -84,12 +85,12 @@ const faqs = [
   {
     question: "Why is my toast not being announced by the screen reader?",
     answer:
-      "The most common cause is that the live region and its text are created at the same moment. A screen reader only announces changes to a region that already existed in the accessibility tree, so if your code inserts a brand new element that carries both aria-live and the message at once, the region is often not observed in time and the message is silent. The fix is to ship an empty live region in the initial HTML, present on page load, and then set or append text into it when something happens. Also confirm the region is not hidden with display:none or visibility:hidden, which removes it from the accessibility tree entirely; use a visually hidden or sr-only class that keeps the element present. If repeated identical messages fail to re-announce, that is expected: a live region does not re-read text that has not changed, so clear it first and then set it again.",
+      "The most common cause is that the live region and its text are created at the same moment. Screen readers announce changes to a region that already existed in the accessibility tree, so if your code inserts a brand new element that carries both aria-live and the message at once, the region is often not observed in time and the message is silent. role=\"alert\" is a partial exception, because browsers signal an alert when one is inserted and most screen readers announce it, but that does not help polite messages. The fix is to ship an empty live region in the initial HTML, present on page load, and then set or append text into it when something happens. Also confirm the region is not hidden with display:none or visibility:hidden, which removes it from the accessibility tree entirely; use a visually hidden or sr-only class that keeps the element present. If repeated identical messages fail to re-announce, that is expected: a live region does not re-read text that has not changed, so clear it first and then set it again.",
   },
   {
     question: "Can a toast auto-dismiss and still be accessible?",
     answer:
-      "A pure confirmation such as \"Draft saved\" can auto-dismiss, because the live region has already spoken the message and nothing is lost when the visual disappears. Even then, pause the dismiss timer while the pointer is hovering the toast and while keyboard focus is inside it, and always provide a manual close, so a returning user has time to read it. What must never auto-dismiss is a notification that carries an action or essential information: an Undo button, an error the user has to fix, or a warning they need to act on. Removing that on a timer is a time limit on content and collides with WCAG 2.2.1 Timing Adjustable, and it is unfair to keyboard and screen reader users who cannot always read and reach the control before it vanishes. If the user has to do something about it, do not put it on a timer.",
+      "A pure confirmation such as \"Draft saved\" can auto-dismiss when the same fact can be found without the toast, for example a saved state shown beside the document title. W3C's guidance on 2.2.1 uses that reasoning for a new-email toast, because the inbox still shows the message. Even then, pause the dismiss timer while the pointer is hovering the toast and while keyboard focus is inside it, and always provide a manual close, so a returning user has time to read it. What must never auto-dismiss is a notification that carries an action or essential information: an Undo button, an error the user has to fix, or a warning they need to act on. Removing that on a timer is a time limit on content and collides with WCAG 2.2.1 Timing Adjustable, and it is unfair to keyboard and screen reader users who cannot always read and reach the control before it vanishes. If the user has to do something about it, do not put it on a timer.",
   },
   {
     question: "How long should a toast stay on screen?",
@@ -109,52 +110,95 @@ const faqs = [
   {
     question: "Do accessible toast libraries like react-hot-toast, Sonner, or Radix Toast handle all of this?",
     answer:
-      "A good library gets the hardest part right, which is the live region: it keeps a persistent region mounted and announces new toasts through it, so you avoid the create-the-region-and-the-text-together bug. But a library cannot make the design decisions for you. You still owe the politeness choice between polite confirmations and assertive errors, a pause on hover and on keyboard focus, a real named dismiss button, the rule that a toast carrying an action does not auto-dismiss, and status that does not depend on color alone. You also still owe testing: turn a screen reader on, trigger the toast, and listen. Treat the library as a correct plumbing layer, and audit the behavior you build on top of it exactly as you would a hand-rolled component.",
+      "Partly, and they differ. As of December 2026, Sonner keeps one polite region mounted and adds every toast to it, errors included. Radix Toast creates a region for each toast and puts the text in a moment later, so it is seen as a change. react-hot-toast puts role=\"status\" on each toast as it inserts it, which is the create-the-region-and-the-text-together pattern this guide warns about, so test it carefully. They also differ on pausing: Radix Toast stops its timer on hover and on keyboard focus, while Sonner and react-hot-toast stop on hover only. And no library can make the design decisions for you. You still owe the politeness choice between polite confirmations and assertive errors, a real named dismiss button, the rule that a toast carrying an action does not auto-dismiss, and status that does not depend on color alone. You also still owe testing: turn a screen reader on, trigger the toast, and listen. Treat the library as a plumbing layer, and audit the behavior you build on top of it exactly as you would a hand-rolled component.",
   },
   {
     question: "How do I announce the same message twice, like \"Copied\" clicked repeatedly?",
     answer:
-      "A live region only announces content that has changed, so setting a region to the same text it already holds does nothing, and a user who clicks Copy twice hears the confirmation only once. The reliable trick is to clear the region and then set the text again as a separate change, giving the browser a moment in between. Set the region's text to an empty string, then on the next animation frame or after a very short timeout set it to the message. The screen reader now sees an empty region followed by a region with text, which reads as a change and is announced. This pattern is worth wrapping in a small announce helper so every repeated confirmation in your app re-announces correctly.",
+      "A live region only announces content that has changed, so setting a region to the same text it already holds does nothing, and a user who clicks Copy twice hears the confirmation only once. The reliable trick is to clear the region and then set the text again as a separate change, giving the browser a moment in between. Set the region's text to an empty string, then after a short timeout, around 100 milliseconds, set it to the message. Waiting only for the next animation frame is not enough, because that callback runs before the browser has rendered the empty region. The screen reader now sees an empty region followed by a region with text, which is a change it can announce. This pattern is worth wrapping in a small announce helper so every repeated confirmation in your app re-announces correctly.",
   },
 ]
 
 const antiPatterns = [
   {
     bad: "The live region and its text are created in the same step.",
-    why: "A screen reader only announces changes to a region that already existed, so inserting a fresh element that carries both aria-live and the message at once is usually silent (fails 4.1.3).",
+    why: "Screen readers announce changes to a region that already existed, so inserting a fresh element that carries both aria-live and the message at once is often silent (fails 4.1.3). Only role=\"alert\" is commonly announced on insertion.",
     fix: "Ship an empty live region in the initial HTML, present on load, and set or append text into it when the event happens.",
   },
   {
     bad: "Every toast uses role=\"alert\" or aria-live=\"assertive\".",
-    why: "Assertive interrupts whatever the screen reader is saying, so a routine \"Saved\" cuts the user off mid-sentence and the interface feels hostile (weakens 4.1.3 even though it technically announces).",
+    why: "Assertive interrupts whatever the screen reader is saying, so a routine \"Saved\" cuts the user off mid-sentence and the interface feels hostile. ARIA tells authors not to use assertive unless the interruption is imperative.",
     fix: "Default to role=\"status\" (polite) for confirmations and counts, and reserve assertive for genuine errors and time-critical warnings.",
   },
   {
     bad: "A toast with an Undo button auto-dismisses after a few seconds.",
-    why: "A keyboard or screen reader user often cannot read the message and reach the action before it disappears, so the control is effectively unavailable (fails 2.2.1 and 2.1.1).",
+    why: "A keyboard or screen reader user often cannot read the message and reach the action before it disappears, so the control is effectively unavailable (fails 2.2.1 unless the same action is available elsewhere).",
     fix: "Never auto-dismiss a notification that carries an action or essential text; keep it until the user dismisses it, and pause any timer on hover and focus.",
   },
   {
     bad: "The toast moves focus to itself so the screen reader will notice it.",
-    why: "It pulls the user out of their current task and strands focus in a box that is about to vanish, leaving them lost (fails 2.4.3 and works against 4.1.3, which requires announcement without a focus change).",
+    why: "It pulls the user out of their current task and strands focus in a box that is about to vanish, leaving them lost (can fail 2.4.3, and works against 4.1.3, which is about announcing without a focus change).",
     fix: "Announce through a live region without moving focus; if the message truly must interrupt and demand a response, build it as an alert dialog instead.",
   },
   {
     bad: "Success and error are signaled only by the toast's color.",
-    why: "A green or red background carries no meaning for color-blind users or for a screen reader, so the nature of the message is lost (fails 1.4.1).",
+    why: "A green and a red background can look alike to a color-blind user and say nothing to a screen reader, so the nature of the message is lost (fails 1.4.1).",
     fix: "Put the word Success or Error, or an icon with a text label, in the toast itself, and treat color as reinforcement rather than the message.",
   },
   {
     bad: "A fixed-position toast covers the control the user just focused.",
-    why: "The keyboard user can no longer see the field or button they are operating, because the notification sits on top of it (fails 2.4.11 Focus Not Obscured).",
+    why: "The keyboard user can no longer see the field or button they are operating, because the notification sits on top of it (fails 2.4.11 Focus Not Obscured when the control is completely hidden).",
     fix: "Position the toast stack clear of interactive content, or shift it out of the way when it would overlap the element that has focus.",
   },
   {
     bad: "The dismiss control is a bare glyph in a div with an onClick.",
-    why: "A div is not keyboard operable and an unlabeled times sign announces as nothing, so a keyboard and screen reader user cannot close the toast (fails 2.1.1 and 4.1.2).",
+    why: "A div is not keyboard operable and has no button role, and a bare times sign is read as \"times\" or skipped, so a keyboard or screen reader user cannot close the toast (fails 2.1.1 and 4.1.2).",
     fix: "Use a real button element with an accessible name such as \"Dismiss notification\", and hide the decorative glyph from assistive technology.",
   },
 ]
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "the-core-idea", label: "Decide the pattern first" },
+  { id: "try-it", label: "Try it: live demo" },
+  { id: "wcag", label: "WCAG 2.2 criteria" },
+  { id: "the-live-region-must-exist", label: "1. The live region comes first" },
+  { id: "status-vs-alert-vs-log", label: "2. Status, alert or log" },
+  { id: "auto-dismiss-and-2-2", label: "3. Auto-dismiss and 2.2.1" },
+  { id: "focus-and-dismissal", label: "4. Never steal focus" },
+  { id: "stacking-and-queueing", label: "5. Stacking and queueing" },
+  { id: "color-and-contrast", label: "6. Color and contrast" },
+  { id: "react", label: "7. Notifications in React" },
+  { id: "testing", label: "How to test" },
+  { id: "mistakes", label: "Common mistakes" },
+  { id: "checklist", label: "Checklist" },
+  { id: "faq", label: "FAQ" },
+]
+
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What a good notification does",
+      items: [
+        "Announces itself without moving focus",
+        "Waits its turn, unless it is an error",
+        "Stays until it is dealt with, if it needs action",
+        "Says Success or Error in words, not only color",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Still your job",
+      items: [
+        "Choosing between a toast, a banner and an alert dialog",
+        "Putting an empty live region on the page at load",
+        <>Saving <code>role=&quot;alert&quot;</code> for what cannot wait</>,
+        "Pausing the timer on hover and on focus",
+        "A real, named button to dismiss it",
+      ],
+    },
+  ],
+}
 
 export default function AccessibleNotificationsGuidePage() {
   return (
@@ -166,7 +210,7 @@ export default function AccessibleNotificationsGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -205,39 +249,34 @@ export default function AccessibleNotificationsGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Accessible Notifications &amp; Toasts
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A toast asks a screen reader user to hear a message and act on it
-                before it slides away, and those two demands pull against each
-                other. This guide builds notifications everyone can perceive: the
-                live region that has to exist{" "}
-                <em>before</em> the message, the{" "}
-                <code>role=&quot;status&quot;</code> versus{" "}
-                <code>role=&quot;alert&quot;</code> politeness fork, why
-                auto-dismiss collides with Timing Adjustable, why a toast must never
-                take focus, stacking without flooding, and status that never rides
-                on color alone. Copy-ready HTML, JavaScript, and React mapped to
-                WCAG 2.2.
-              </p>
-              <PageByline route="/guides/accessible-notifications" variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route="/guides/accessible-notifications"
+            badge="Implementation Guide"
+            title={<>Accessible Notifications &amp; Toasts</>}
+            glance={glance}
+            demo
+            checklistId="checklist"
+          >
+            A toast asks a screen reader user to hear a message and act on it
+            before it slides away, and those two demands pull against each
+            other. This guide builds notifications everyone can perceive: the
+            live region that has to exist{" "}
+            <em>before</em> the message, the{" "}
+            <code>role=&quot;status&quot;</code> versus{" "}
+            <code>role=&quot;alert&quot;</code> politeness fork, why
+            auto-dismiss collides with Timing Adjustable, why a toast must never
+            take focus, stacking without flooding, and status that never rides
+            on color alone. Copy-ready HTML, JavaScript, and React mapped to
+            WCAG 2.2.
+          </GuideHero>
 
-          {/* The core idea */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* The core idea */}
+            <GuideSection id="the-core-idea">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Decide the Pattern Before You Write the Markup
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Notifications go wrong before a single line of ARIA is written,
                   because teams reach for one component, the toast, to carry every
@@ -269,8 +308,8 @@ export default function AccessibleNotificationsGuidePage() {
                   like an Undo button, an error to correct, or a warning to act on?
                   Fire-and-forget messages can be toasts that auto-dismiss. Anything
                   the user has to read and act on is not a fire-and-forget toast at
-                  all, and putting it on a disappearing timer is the single most
-                  common notification failure.
+                  all, and putting it on a disappearing timer is a common notification
+                  failure.
                 </p>
                 <div className="not-prose rounded-lg border border-teal-200 dark:border-teal-900/50 bg-teal-50 dark:bg-teal-950/20 p-5 my-6">
                   <p className="text-sm font-semibold text-teal-900 dark:text-teal-200 mb-2">
@@ -278,8 +317,9 @@ export default function AccessibleNotificationsGuidePage() {
                   </p>
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     Ask <em>can it wait?</em> and <em>must the user act on it?</em> If
-                    it can wait and needs no action, it is a toast: a polite live
-                    region that announces without taking focus and may auto-dismiss.
+                    it can wait and needs no action, it is a toast: a polite live region that
+                    announces without taking focus and may auto-dismiss if the same fact can
+                    be found elsewhere.
                     If it cannot wait, promote it to an assertive region so it
                     interrupts. If the user has to act on it, it does not belong on a
                     timer: keep it in a persistent alert banner, or, if it must block
@@ -315,24 +355,27 @@ export default function AccessibleNotificationsGuidePage() {
                   response, stop reaching for a toast.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* WCAG mapping */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Live demo */}
+            <GuideSection id="live-demo" wide>
+              <NotificationsDemo />
+            </GuideSection>
+
+            {/* WCAG mapping */}
+            <GuideSection id="wcag">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 How Notifications Map to WCAG 2.2
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                No criterion says &ldquo;you must add toasts,&rdquo; but the moment
-                the page changes without a reload, one criterion is written for
+                No criterion says &ldquo;you must add toasts,&rdquo; but the moment a
+                status message appears without taking focus, one criterion is written for
                 exactly that situation. The highlighted row,{" "}
                 <Link href="/wcag/4-1-3" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   4.1.3 Status Messages
                 </Link>
-                , is the defining one: a change has to be announced to assistive
+                , is the defining one: the message has to be available to assistive
                 technology without moving focus. Close behind it is{" "}
                 <Link href="/wcag/2-2-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                   2.2.1 Timing Adjustable
@@ -377,7 +420,7 @@ export default function AccessibleNotificationsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">A toast that auto-dismisses sets a time limit on its content, so anything the user must read or act on has to be pausable, extendable, or free of a timer entirely.</td>
+                      <td className="px-4 py-3">A toast that auto-dismisses sets a time limit, unless the same information or action is available another way. Otherwise drop the timer, or let the user turn it off, adjust it, or extend it. Pausing on hover and focus helps, but it is not one of the options the criterion lists.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -395,7 +438,7 @@ export default function AccessibleNotificationsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">A</td>
-                      <td className="px-4 py-3">A keyboard user can reach and operate the dismiss button and any action, and can do so before the toast disappears.</td>
+                      <td className="px-4 py-3">A keyboard user can reach and operate the dismiss button and any action without a mouse.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -422,7 +465,7 @@ export default function AccessibleNotificationsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">A fixed-position toast does not cover the control that currently has keyboard focus, so the user can still see what they are operating.</td>
+                      <td className="px-4 py-3">A fixed-position toast does not completely hide the control that has keyboard focus, so the user can still see what they are operating. Aim to cover none of it.</td>
                     </tr>
                     <tr>
                       <th scope="row" className="px-4 py-3 font-medium">
@@ -431,7 +474,7 @@ export default function AccessibleNotificationsGuidePage() {
                         </Link>
                       </th>
                       <td className="px-4 py-3">AA</td>
-                      <td className="px-4 py-3">At 320 pixels wide the toast reflows into the viewport and does not force horizontal scrolling or clip its text and controls.</td>
+                      <td className="px-4 py-3">At 320 CSS pixels wide the toast reflows into the viewport and does not force horizontal scrolling or clip its text and controls.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -447,26 +490,27 @@ export default function AccessibleNotificationsGuidePage() {
                 </Link>{" "}
                 are one click away.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 1. The live region must exist first */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 1. The live region must exist first */}
+            <GuideSection id="the-live-region-must-exist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 1. The Live Region Has to Exist Before the Message Does
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  This is the bug that silently breaks more toasts than any other, and
-                  it has nothing to do with the visible design. A screen reader
+                  This bug silently breaks a lot of toasts, and it has nothing to do with
+                  the visible design. A screen reader
                   announces a live region by watching an element that is already in
                   the accessibility tree and speaking whatever text appears inside it.
                   If your code creates a fresh element that carries both the{" "}
                   <code>aria-live</code> attribute and the message text in the same
-                  operation, the region is usually not being observed yet, and the
-                  message is never spoken. The toast slides in, the sighted user sees
-                  it, and the screen reader says nothing.
+                  operation, the region is often not being observed yet, and the message is
+                  never spoken. The toast slides in, the sighted user sees it, and the
+                  screen reader says nothing. An element with
+                  <code>role=&quot;alert&quot;</code> is the partial exception: browsers
+                  signal an alert when one is inserted, and most screen readers announce it.
+                  That does not help the polite messages that make up most toasts.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The fix is to separate the container from the content. Put an empty
@@ -519,16 +563,14 @@ showToast("Draft saved.")`}</code></pre>
                   builds the notification component on top of them.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 2. status vs alert vs log */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 2. status vs alert vs log */}
+            <GuideSection id="status-vs-alert-vs-log">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 2. role=&quot;status&quot; vs role=&quot;alert&quot; vs role=&quot;log&quot;: The Politeness Fork
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Once the region exists, its politeness decides how the announcement
                   reaches the user. There are two live-region roles you will reach for
@@ -577,7 +619,11 @@ showToast("Draft saved.")`}</code></pre>
                   genuinely cannot wait: a failed submission, a lost connection, a
                   session about to time out. A practical setup is to keep two regions
                   in the DOM at all times, one polite and one assertive, and route each
-                  message to the right one.
+                  message to the right one. Both roles are also atomic by default, so a
+                  change makes the screen reader read the whole region. That suits a region
+                  that holds one message at a time, like these. A region that holds a stack
+                  of toasts needs the plain <code>aria-live</code> and
+                  <code>aria-atomic=&quot;false&quot;</code> from section 1.
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`<!-- Polite: waits its turn. Most toasts live here. -->
@@ -594,19 +640,24 @@ showToast("Draft saved.")`}</code></pre>
                   user clicks Copy twice, setting the region to
                   &ldquo;Copied&rdquo; a second time does nothing, because the text is
                   identical to what is already there. The reliable fix is to clear the
-                  region and then set the text again as a separate change, with a beat
-                  in between so the browser registers two distinct updates.
+                  region and then set the text again as a separate change, with a short
+                  pause in between so the browser registers two distinct updates.
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                  <pre className="p-4 text-sm text-slate-100"><code>{`// Clear, then set on the next frame, so an identical message
-// is seen as a change and re-announced.
+                  <pre className="p-4 text-sm text-slate-100"><code>{`// Clear, then set after a short pause, so an identical message is
+// seen as a change. The next animation frame is too soon: it runs
+// before the browser has rendered the empty region.
+const pending = new Map()
+
 function announce(region, message) {
+  clearTimeout(pending.get(region))
   region.textContent = ""
-  requestAnimationFrame(() => {
+  pending.set(region, setTimeout(() => {
     region.textContent = message
-  })
+  }, 100))
 }
 
+const politeRegion = document.getElementById("polite-region")
 announce(politeRegion, "Copied to clipboard.")`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
@@ -615,16 +666,14 @@ announce(politeRegion, "Copied to clipboard.")`}</code></pre>
                   user each time and one that goes quiet after the first click.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 3. Auto-dismiss and 2.2.1 */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 3. Auto-dismiss and 2.2.1 */}
+            <GuideSection id="auto-dismiss-and-2-2">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 3. Auto-Dismiss and the WCAG 2.2.1 Trap
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   The defining feature of a toast, that it disappears on its own, is
                   also where it collides with accessibility. Removing content on a
@@ -632,16 +681,20 @@ announce(politeRegion, "Copied to clipboard.")`}</code></pre>
                   <Link href="/wcag/2-2-1" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.2.1 Timing Adjustable
                   </Link>{" "}
-                  requires that time limits on content be adjustable unless they are
-                  essential. Whether a given toast triggers that criterion depends
-                  entirely on the second question from the top of this guide: does the
-                  user have to read or act on it?
+                  requires that the user can turn off, adjust, or extend a time limit, with
+                  narrow exceptions such as an essential one. W3C&apos;s guidance adds that
+                  a disappearing message does not set a time limit if the user can get the
+                  same information, or do the same thing, another way. So ask two things of
+                  each toast: does the user have to read or act on it, and where else can
+                  they do that?
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  A pure confirmation is the safe case. &ldquo;Draft saved&rdquo; has
-                  already been spoken by the live region the instant it appeared, so
-                  when the visual fades a few seconds later, nothing is actually lost.
-                  That kind of toast can auto-dismiss. Even then, do two things: pause
+                  A pure confirmation is the safe case. If the page also shows that the
+                  draft is saved, for example beside its title, nothing is lost when a
+                  &ldquo;Draft saved&rdquo; toast fades a few seconds later. The live region
+                  alone does not settle it, because it does nothing for someone who reads
+                  slowly and does not use a screen reader. That kind of toast can
+                  auto-dismiss. Even then, do two things: pause
                   the timer while the pointer is over the toast and while keyboard
                   focus is inside it, so a returning user is not fighting the clock,
                   and always provide a manual close.
@@ -651,16 +704,28 @@ announce(politeRegion, "Copied to clipboard.")`}</code></pre>
 // hover AND on keyboard focus, so it never vanishes while someone
 // is reading it or reaching into it.
 function autoDismiss(toast, ms) {
-  let timer = window.setTimeout(() => toast.remove(), ms)
-  const pause = () => window.clearTimeout(timer)
-  const resume = () => {
-    timer = window.setTimeout(() => toast.remove(), ms)
+  const heldBy = new Set()
+  let timer
+
+  const start = () => {
+    timer = setTimeout(() => toast.remove(), ms)
+  }
+  const hold = (by) => {
+    heldBy.add(by)
+    clearTimeout(timer)
+  }
+  // Restart only when neither the pointer nor focus is still on it.
+  const release = (by) => {
+    heldBy.delete(by)
+    clearTimeout(timer)
+    if (heldBy.size === 0) start()
   }
 
-  toast.addEventListener("mouseenter", pause)
-  toast.addEventListener("mouseleave", resume)
-  toast.addEventListener("focusin", pause)   // focus entered the toast
-  toast.addEventListener("focusout", resume)
+  toast.addEventListener("mouseenter", () => hold("pointer"))
+  toast.addEventListener("mouseleave", () => release("pointer"))
+  toast.addEventListener("focusin", () => hold("focus"))
+  toast.addEventListener("focusout", () => release("focus"))
+  start()
 }
 
 // Do NOT call this on a toast that holds an action or an error.`}</code></pre>
@@ -690,16 +755,14 @@ function autoDismiss(toast, ms) {
                   fair.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 4. Focus and dismissal */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 4. Focus and dismissal */}
+            <GuideSection id="focus-and-dismissal">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 4. A Toast Never Steals Focus
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   When a toast is silent for screen reader users, the instinct is to
                   move focus to it so it gets read. That is the wrong fix, and it is
@@ -722,13 +785,15 @@ function autoDismiss(toast, ms) {
                   A toast that offers a close control needs a genuine{" "}
                   <code>&lt;button&gt;</code> with an accessible name, not a{" "}
                   <code>&lt;div&gt;</code> holding a times sign with an{" "}
-                  <code>onClick</code>. A div is not in the tab order and announces as
-                  nothing; a bare glyph gives the button no name. Because the visible
+                  <code>onClick</code>. A div is not in the tab order and has no role, and a
+                  bare glyph makes a poor name, read as &ldquo;times&rdquo; or not at all.
+                  Because the visible
                   content already says what the message is, name the button by its
                   action and hide the decorative glyph.
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                  <pre className="p-4 text-sm text-slate-100"><code>{`<div class="toast" role="status">
+                  <pre className="p-4 text-sm text-slate-100"><code>{`<!-- No live region role here: the permanent region announces it. -->
+<div class="toast">
   <p class="toast-message">Draft saved.</p>
 
   <!-- Real button, named by its action; the glyph is decorative. -->
@@ -740,8 +805,9 @@ function autoDismiss(toast, ms) {
 </div>`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  By convention, pressing Escape dismisses the most recent toast, which
-                  is a small courtesy for keyboard users clearing a stack. When a toast
+                  Letting Escape dismiss the most recent toast is a small courtesy for
+                  keyboard users clearing a stack. No specification asks for it, so do not
+                  make it the only way out. When a toast
                   that held focus (because the user tabbed to its Undo or Close button)
                   is dismissed, send focus somewhere sensible, usually back to the
                   control that triggered the action, rather than letting it fall to the
@@ -773,16 +839,14 @@ function autoDismiss(toast, ms) {
                   . The rule stays clean: toasts announce, dialogs interrupt.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 5. Stacking and queueing */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 5. Stacking and queueing */}
+            <GuideSection id="stacking-and-queueing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 5. Stacking, Queueing, and Not Flooding
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Real apps fire more than one notification at a time, and how you
                   handle the pile-up matters as much as any single toast. Do not create
@@ -805,7 +869,7 @@ function autoDismiss(toast, ms) {
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Position deserves care too. Toasts usually sit fixed to a corner, and
                   a fixed element can cover the control the user just moved to with the
-                  keyboard, which fails{" "}
+                  keyboard. Hiding it completely fails{" "}
                   <Link href="/wcag/2-4-11" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
                     2.4.11 Focus Not Obscured
                   </Link>
@@ -820,16 +884,14 @@ function autoDismiss(toast, ms) {
                   screen.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 6. Color and contrast */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 6. Color and contrast */}
+            <GuideSection id="color-and-contrast">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 6. Color, Contrast, and Not Signaling Status by Color Alone
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Notification systems lean hard on color: green for success, red for
                   error, amber for warning. Color is a fine reinforcement, but it can
@@ -853,11 +915,14 @@ function autoDismiss(toast, ms) {
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                   <pre className="p-4 text-sm text-slate-100"><code>{`<!-- The word "Error" carries the meaning; the color and icon
-     only reinforce it. Nothing depends on red alone. -->
-<div class="toast toast-error" role="alert">
+     only reinforce it. Nothing depends on red alone. The
+     permanent assertive region does the announcing. -->
+<div class="toast toast-error">
   <span class="toast-icon" aria-hidden="true">!</span>
   <p><strong>Error:</strong> Payment could not be processed.</p>
-  <button type="button" aria-label="Dismiss notification">...</button>
+  <button type="button" aria-label="Dismiss notification">
+    <span aria-hidden="true">&times;</span>
+  </button>
 </div>`}</code></pre>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-4">
@@ -871,16 +936,14 @@ function autoDismiss(toast, ms) {
                   and dark themes, not against white.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 7. React */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* 7. React */}
+            <GuideSection id="react">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 7. Notifications in React
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   React makes the pre-existing-region rule easy to get wrong, because
                   the natural instinct is to render a toast component only when there
@@ -891,7 +954,11 @@ function autoDismiss(toast, ms) {
                   appended into it as state changes.
                 </p>
                 <div tabIndex={0} className="not-prose rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-x-auto my-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                  <pre className="p-4 text-sm text-slate-100"><code>{`// Mounted ONCE at the app root. The live regions are always in
+                  <pre className="p-4 text-sm text-slate-100"><code>{`import { createContext, useCallback, useState } from "react"
+
+const ToastContext = createContext(null)
+
+// Mounted ONCE at the app root. The live regions are always in
 // the tree, so appended toasts are announced in place.
 function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
@@ -919,8 +986,9 @@ function ToastProvider({ children }) {
           ))}
       </div>
 
-      {/* Separate assertive region for errors only. */}
-      <div className="toast-stack toast-stack-error" role="alert">
+      {/* Separate assertive region for errors only. Not role="alert",
+          which is atomic and would re-read every error in the stack. */}
+      <div className="toast-stack toast-stack-error" aria-live="assertive" aria-atomic="false">
         {toasts
           .filter((t) => t.tone === "error")
           .map((t) => (
@@ -940,13 +1008,16 @@ function ToastProvider({ children }) {
                   urgency is a property of the message rather than an afterthought.
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  You do not have to hand-build this. Libraries such as react-hot-toast,
-                  Sonner, and Radix Toast keep a persistent region mounted for you and
-                  handle the announcement plumbing, which is the part that is easy to
-                  break. What they cannot decide for you is the politeness of each
-                  message, the pause on hover and focus, the named dismiss control, the
-                  rule that an actionable toast does not auto-dismiss, and status that
-                  does not depend on color. Audit any toast library the same way you
+                  You do not have to hand-build this, but check how a library announces
+                  before you rely on it. As of December 2026, Sonner keeps one polite region
+                  mounted and adds every toast to it, errors included. Radix Toast creates a
+                  region per toast and adds the text a moment later. react-hot-toast inserts
+                  each toast with <code>role=&quot;status&quot;</code> and its text
+                  together, which is the pattern section 1 warns about. Radix Toast pauses
+                  its timer on hover and on focus; the other two pause on hover only. What
+                  none of them can decide for you is the politeness of each message, the
+                  named dismiss control, the rule that an actionable toast does not
+                  auto-dismiss, and status that does not depend on color. Audit any toast library the same way you
                   would audit your own: turn a screen reader on, trigger a toast, and
                   listen. For the wider set of React patterns, the{" "}
                   <Link
@@ -965,16 +1036,14 @@ function ToastProvider({ children }) {
                   works the streaming case where announcements arrive continuously.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* 8. Testing */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* 8. Testing */}
+            <GuideSection id="testing">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 8. Testing Notifications and Toasts
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Notifications are one of the areas where automated tools help least,
                   because the thing that matters, whether the announcement actually
@@ -1010,26 +1079,24 @@ function ToastProvider({ children }) {
                 </p>
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   Automated checkers earn their keep on the mechanical failures. axe and
-                  WAVE can flag a missing accessible name on the dismiss button, a
-                  clickable div, or contrast below the minimum. What they cannot tell
-                  you is whether the announcement actually fired, whether assertive is
-                  overused, or whether a keyboard user can reach the action before the
+                  WAVE can flag a missing accessible name on the dismiss button, or contrast
+                  below the minimum. What they cannot tell you is whether the close control
+                  is really a clickable <code>&lt;div&gt;</code>, whether the announcement
+                  actually fired, whether assertive is overused, or whether a keyboard user can reach the action before the
                   toast vanishes. Those are manual judgments, and they are the ones that
                   decide whether the notification works.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Anti-patterns */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Anti-patterns */}
+            <GuideSection id="mistakes">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6">
                 Common Notification Mistakes &amp; How to Fix Them
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                These are the errors that turn up most in notification audits. Almost
-                all of them trace back to two habits: treating a toast as the container
+                These errors turn up again and again in notifications. Most of them trace
+                back to two habits: treating a toast as the container
                 for every kind of message, and forgetting that a screen reader or
                 keyboard user needs the message to survive long enough to hear and
                 reach.
@@ -1060,12 +1127,10 @@ function ToastProvider({ children }) {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" />
                 The Accessible Notification &amp; Toast Checklist
@@ -1094,8 +1159,8 @@ function ToastProvider({ children }) {
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Auto-dismiss respects 2.2.1.</strong>{" "}
-                  Pure confirmations may auto-hide, but the timer pauses on hover and
-                  focus and a manual close is always offered.
+                  A confirmation may auto-hide when the same fact shows elsewhere, but the
+                  timer pauses on hover and focus and a manual close is always offered.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Actionable and essential messages persist.</strong>{" "}
@@ -1121,25 +1186,23 @@ function ToastProvider({ children }) {
                 <li>
                   <strong className="text-slate-900 dark:text-white">Repeat messages re-announce.</strong>{" "}
                   An identical confirmation is spoken again by clearing the region and
-                  setting the text on the next frame.
+                  setting the text after a short pause.
                 </li>
               </ol>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Notifications Are a Live-Region Problem
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   The moment a notification has to interrupt and take focus, it is a
                   dialog. Read the criterion that governs announcing change without
                   moving focus, and see how a focus-managed dialog is built.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href="/wcag/4-1-3">
                       4.1.3 Status Messages
@@ -1153,16 +1216,14 @@ function ToastProvider({ children }) {
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <h2 className="text-2xl font-bold mb-6 text-center text-slate-900 dark:text-white">
+            {/* FAQ */}
+            <GuideSection id="faq" wide>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-6 text-slate-900 dark:text-white">
                 Frequently Asked Questions
               </h2>
-              <div className="space-y-4">
+              <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
                 {faqs.map((item, i) => (
                   <details key={i} className="group border rounded-lg p-4 bg-card">
                     <summary className="cursor-pointer font-medium list-none flex items-center justify-between">
@@ -1177,17 +1238,14 @@ function ToastProvider({ children }) {
                   </details>
                 ))}
               </div>
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/accessible-notifications"
-                content="accessible notifications accessible toast toast accessibility accessible toast notification aria-live toast role status vs role alert snackbar accessibility aria-live polite vs assertive accessible notification react screen reader notification toast wcag wcag 4.1.3 status messages live region toast auto dismiss accessibility notification focus management accessible alert banner react toast accessibility aria live region not announcing toast screen reader not reading role status role alert role log timing adjustable 2.2.1 focus not obscured 2.4.11 use of color name role value live region dialog"
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/accessible-notifications"
+              content="accessible notifications accessible toast toast accessibility accessible toast notification aria-live toast role status vs role alert snackbar accessibility aria-live polite vs assertive accessible notification react screen reader notification toast wcag wcag 4.1.3 status messages live region toast auto dismiss accessibility notification focus management accessible alert banner react toast accessibility aria live region not announcing toast screen reader not reading role status role alert role log timing adjustable 2.2.1 focus not obscured 2.4.11 use of color name role value live region dialog"
+            />
+          </GuideAfter>
         </article>
       </div>
     </>

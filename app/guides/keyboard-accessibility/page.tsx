@@ -106,7 +106,7 @@ export default function KeyboardAccessibilityGuidePage() {
           },
           {
             name: "Prevent keyboard traps",
-            text: "Ensure users can always navigate away from every component using Tab, Shift+Tab, or Escape. The only acceptable exception is modal dialogs, which intentionally trap focus for usability, but must allow users to close them with Escape.",
+            text: "Ensure users can always navigate away from every component using Tab, Shift+Tab, or Escape. Modal dialogs hold focus on purpose while they are open, which is fine as long as Escape or a button inside always closes them.",
           },
           {
             name: "Test with keyboard only",
@@ -130,7 +130,7 @@ export default function KeyboardAccessibilityGuidePage() {
         dateModified={getRouteDate("/guides/keyboard-accessibility") ?? "2025-06-01"}
         image="https://accessibility.build/og-image.png"
         url="https://accessibility.build/guides/keyboard-accessibility"
-        wordCount={8500}
+        wordCount={3500}
         keywords={[
           "keyboard accessibility",
           "focus management",
@@ -244,16 +244,17 @@ export default function KeyboardAccessibilityGuidePage() {
                   itemProp="text"
                   className="text-slate-600 dark:text-slate-400 leading-relaxed"
                 >
-                  Keyboard accessibility is essential because millions of users
-                  rely on keyboards as their primary or sole means of navigating
-                  the web. This includes people with motor disabilities who
-                  cannot use a mouse, blind users who navigate with screen
-                  readers (which are keyboard-driven), power users who prefer
+                  Keyboard accessibility is essential because many people rely on
+                  a keyboard, or a device that acts like one, as their primary or
+                  sole means of navigating the web. This includes people with
+                  motor disabilities who cannot use a mouse, blind users, who on a
+                  computer mostly drive their screen reader from the keyboard,
+                  power users who prefer
                   keyboard shortcuts for efficiency, and people with temporary
                   injuries like a broken arm. WCAG Success Criterion 2.1.1
                   (Keyboard) requires that all functionality be operable through
-                  a keyboard interface. Without keyboard accessibility, you
-                  effectively lock out a significant portion of your users.
+                  a keyboard interface. Without keyboard accessibility, you lock
+                  these people out.
                 </div>
               </div>
             </div>
@@ -286,9 +287,10 @@ export default function KeyboardAccessibilityGuidePage() {
                   capture focus. WCAG Success Criterion 2.1.2 (No Keyboard Trap)
                   specifically prohibits this. If keyboard focus can be moved to
                   a component using a keyboard interface, it must be possible to
-                  move focus away from that component using only a keyboard. The
-                  sole exception is modal dialogs, which intentionally trap focus
-                  for usability, but must allow users to close them with Escape.
+                  move focus away from that component using only a keyboard. A
+                  modal dialog that holds focus while it is open is not a trap in
+                  this sense, because Escape or a button inside it lets the user
+                  close it and leave.
                 </div>
               </div>
             </div>
@@ -356,13 +358,13 @@ export default function KeyboardAccessibilityGuidePage() {
                   Shift+Tab to move backward. Verify that: (1) you can reach
                   every interactive element, (2) the focus order is logical and
                   matches the visual layout, (3) focus indicators are clearly
-                  visible on every element, (4) all buttons and links can be
-                  activated with Enter or Space, (5) custom widgets support
+                  visible on every element, (4) buttons can be activated with
+                  Enter or Space and links with Enter, (5) custom widgets support
                   arrow keys where appropriate, (6) there are no keyboard traps,
                   (7) modals trap and return focus correctly, and (8) skip links
                   work. Additionally, use browser DevTools to inspect tabindex
-                  values and automated tools like axe, Lighthouse, or the
-                  Accessibility.build audit tool for comprehensive analysis.
+                  values, and automated tools like axe, Lighthouse, or the
+                  Accessibility.build audit tool for the problems a scan can find.
                 </div>
               </div>
             </div>
@@ -393,12 +395,14 @@ export default function KeyboardAccessibilityGuidePage() {
                   at the very beginning of a page that becomes visible when it
                   receives keyboard focus. When activated, it jumps the user
                   past the site header, navigation menus, and other repetitive
-                  content directly to the main content area. This is required by
-                  WCAG Success Criterion 2.4.1 (Bypass Blocks) and is one of
-                  the simplest yet most impactful keyboard accessibility
-                  features you can implement. Without it, keyboard users must
-                  Tab through every navigation link on every page before
-                  reaching the content they want to read.
+                  content directly to the main content area. WCAG Success
+                  Criterion 2.4.1 (Bypass Blocks) requires some way to skip
+                  repeated content. Headings and landmarks can meet it too, but
+                  most browsers have no key for jumping between those, so
+                  a skip link is the option that helps people who use a keyboard
+                  without a screen reader. Without it, they must Tab through every
+                  navigation link on every page before reaching the content they
+                  want to read.
                 </div>
               </div>
             </div>
@@ -425,18 +429,18 @@ export default function KeyboardAccessibilityGuidePage() {
                   className="text-slate-600 dark:text-slate-400 leading-relaxed"
                 >
                   Several WCAG criteria directly address keyboard accessibility.
-                  The most important are: 2.1.1 Keyboard (Level A) -- all
+                  The most important are: 2.1.1 Keyboard (Level A), all
                   functionality must be operable via keyboard; 2.1.2 No Keyboard
-                  Trap (Level A) -- users must be able to navigate away from any
-                  component; 2.1.4 Character Key Shortcuts (Level A) -- if
-                  single-character keyboard shortcuts exist, they must be
-                  remappable or disableable; 2.4.1 Bypass Blocks (Level A) -- a
-                  mechanism to skip repeated content blocks (skip links); 2.4.3
-                  Focus Order (Level A) -- focus order must be logical and
-                  meaningful; 2.4.7 Focus Visible (Level AA) -- keyboard focus
-                  indicator must be visible; and 2.4.11 Focus Not Obscured
-                  (Minimum) (Level AA, new in WCAG 2.2) -- the focused item
-                  must not be entirely hidden by other content.
+                  Trap (Level A), users must be able to navigate away from any
+                  component; 2.1.4 Character Key Shortcuts (Level A), shortcuts
+                  that use a single character must be possible to turn off or
+                  remap, or work only while their component has focus; 2.4.1
+                  Bypass Blocks (Level A), a mechanism to skip repeated content
+                  blocks (such as a skip link); 2.4.3 Focus Order (Level A), focus
+                  order must be logical and meaningful; 2.4.7 Focus Visible (Level
+                  AA), the keyboard focus indicator must be visible; and 2.4.11
+                  Focus Not Obscured (Minimum) (Level AA, new in WCAG 2.2), the
+                  focused item must not be entirely hidden by other content.
                 </div>
               </div>
             </div>

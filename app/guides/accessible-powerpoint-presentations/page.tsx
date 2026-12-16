@@ -4,12 +4,12 @@ import Link from "next/link"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { FaqSection, type FaqItem } from "@/components/seo/faq-section"
 import { RelatedContent } from "@/components/seo/related-content"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ListChecks, Presentation, ShieldCheck } from "lucide-react"
-import { PageByline } from "@/components/seo/page-byline"
 import { GuideArticleSchema } from "@/components/seo/guide-article-schema"
 import { clampDescription } from "@/lib/metadata"
+import { GuideAfter, GuideBody, GuideHero, GuideSection, guideContainer, type GuideGlance, type GuideTocEntry } from "@/components/guides/guide-page"
+import { cn } from "@/lib/utils"
 
 const ROUTE = "/guides/accessible-powerpoint-presentations"
 const TOOL = "/tools/word-powerpoint-accessibility-checker"
@@ -219,23 +219,48 @@ function CheckItem({ children }: { children: ReactNode }) {
   )
 }
 
-const toc = [
-  ["why", "Why presentation accessibility matters"],
-  ["titles", "Unique slide titles"],
-  ["layouts", "Built-in layouts and placeholders"],
-  ["reading-order", "Reading order and the Selection Pane"],
-  ["alt-text", "Alt text, decorative images, charts and SmartArt"],
-  ["tables", "Tables"],
-  ["links", "Link text"],
-  ["contrast", "Contrast, colour and themes"],
-  ["fonts", "Font size for presenting"],
-  ["motion", "Animations and transitions"],
-  ["media", "Video and audio"],
-  ["checker", "PowerPoint's Check Accessibility"],
-  ["sharing", "Sharing and exporting"],
-  ["presenting", "Presenting accessibly in meetings"],
-  ["checklist", "PowerPoint accessibility checklist"],
-  ["test", "Test the deck with the free checker"],
+const glance: GuideGlance = {
+  groups: [
+    {
+      kind: "done",
+      title: "What an accessible deck does",
+      items: [
+        "Gives every slide a unique title to navigate by",
+        "Reads its objects in a sensible order",
+        "Works as a file as well as on screen",
+      ],
+    },
+    {
+      kind: "todo",
+      title: "Your job",
+      items: [
+        "Setting the reading order (the Selection Pane lists it in reverse)",
+        "Alt text for pictures, charts and SmartArt",
+        "Captions for video, and for you when you speak",
+        "Checking the exported PDF, not only the deck",
+      ],
+    },
+  ],
+}
+
+const tocEntries: GuideTocEntry[] = [
+  { id: "why", label: "Why it matters" },
+  { id: "titles", label: "1. Unique slide titles" },
+  { id: "layouts", label: "2. Built-in layouts" },
+  { id: "reading-order", label: "3. Reading order" },
+  { id: "alt-text", label: "4. Alt text and charts" },
+  { id: "tables", label: "5. Tables" },
+  { id: "links", label: "6. Link Text" },
+  { id: "contrast", label: "7. Contrast and colour" },
+  { id: "fonts", label: "8. Font size" },
+  { id: "motion", label: "9. Animations and transitions" },
+  { id: "media", label: "10. Captions and transcripts" },
+  { id: "checker", label: "11. PowerPoint's own checker" },
+  { id: "sharing", label: "12. Sharing and exporting" },
+  { id: "presenting", label: "13. Presenting in meetings" },
+  { id: "checklist", label: "Checklist" },
+  { id: "test", label: "Test with the free checker" },
+  { id: "sources", label: "Microsoft sources" },
 ]
 
 export default function AccessiblePowerPointGuidePage() {
@@ -247,7 +272,7 @@ export default function AccessiblePowerPointGuidePage() {
       <div className="min-h-screen pt-12 bg-white dark:bg-slate-950">
         {/* Breadcrumb Navigation */}
         <div className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className={cn(guideContainer, "py-3")}>
             <nav aria-label="Breadcrumb">
               <ol className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                 <li>
@@ -275,54 +300,34 @@ export default function AccessiblePowerPointGuidePage() {
         </div>
 
         <article>
-          {/* Hero */}
-          <section className="pt-12 pb-8 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl text-center">
-              <Badge variant="secondary" className="mb-4 text-sm px-3 py-1">
-                Implementation Guide
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
-                How to Make PowerPoint Presentations Accessible
-              </h1>
-              <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                A slide deck gets used twice: once on screen while you talk, and again as a file people download,
-                read with a screen reader or turn into a PDF. This guide covers both, in Microsoft 365 for Windows
-                and Mac, with PowerPoint for the web where it differs: slide titles, layouts, the reading order trap
-                in the Selection Pane, alt text for charts and SmartArt, tables, contrast, fonts, motion, captions,
-                exporting and presenting in meetings.
-              </p>
-              <PageByline route={ROUTE} variant="hero" align="center" />
-            </div>
-          </section>
+          <GuideHero
+            route={ROUTE}
+            badge="Implementation Guide"
+            title="How to Make PowerPoint Presentations Accessible"
+            checklistId="checklist"
+            glance={glance}
+          >
+            A slide deck gets used twice: once on screen while you talk, and again as a file people download,
+            read with a screen reader or turn into a PDF. This guide covers both, in Microsoft 365 for Windows
+            and Mac, with PowerPoint for the web where it differs: slide titles, layouts, the reading order trap
+            in the Selection Pane, alt text for charts and SmartArt, tables, contrast, fonts, motion, captions,
+            exporting and presenting in meetings.
+          </GuideHero>
 
-          {/* Intro callout + contents */}
-          <section className="pb-4 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+          <GuideBody toc={tocEntries}>
+            {/* Intro callout + contents */}
+            <GuideSection>
               <ToolCallout heading="Check your slides as you go">
                 The free Word and PowerPoint Accessibility Checker opens a .pptx file in your browser and lists slides
                 with no title or a duplicate title, missing alt text, the title read out of order, table header rows,
                 link text and language. The file is never uploaded.
               </ToolCallout>
-              <nav aria-label="On this page" className="rounded-lg border border-slate-200 dark:border-slate-800 p-5">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white mb-3">On this page</p>
-                <ol className="text-sm leading-relaxed list-decimal pl-5 space-y-1 text-muted-foreground sm:columns-2 sm:gap-8">
-                  {toc.map(([id, label]) => (
-                    <li key={id}>
-                      <a href={`#${id}`} className={linkClass}>
-                        {label}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </nav>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Why */}
-          <section id="why" className="py-10 px-4 sm:px-6 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Why */}
+            <GuideSection id="why">
               <h2 className={h2Class}>Why Presentation Accessibility Matters</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   Screen reader users move through a presentation slide by slide, using slide titles the way other
                   people glance at thumbnails, and hear each slide&apos;s objects in the order the file stores them.
@@ -352,17 +357,15 @@ export default function AccessiblePowerPointGuidePage() {
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Titles */}
-          <section id="titles" className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Titles */}
+            <GuideSection id="titles">
               <h2 className={`${h2Class} flex items-center gap-3`}>
                 <ShieldCheck className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 1. Give Every Slide a Unique Title
               </h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   Slide titles are the headings of a presentation. A screen reader announces the title when a slide
                   opens and lists titles when someone jumps between slides, and the titles make up the outline in
@@ -452,14 +455,12 @@ export default function AccessiblePowerPointGuidePage() {
                   left with default names.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Layouts */}
-          <section id="layouts" className="py-10 px-4 sm:px-6 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Layouts */}
+            <GuideSection id="layouts">
               <h2 className={h2Class}>2. Use Built-in Layouts and Placeholders</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   Text typed into a layout&apos;s placeholders is structured: PowerPoint knows which box is the title
                   and which is the body, the text appears in Outline view, and the reading order starts in a sensible
@@ -499,14 +500,12 @@ export default function AccessiblePowerPointGuidePage() {
                   meets contrast against any new background, and check the reading order again.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Reading order */}
-          <section id="reading-order" className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Reading order */}
+            <GuideSection id="reading-order">
               <h2 className={h2Class}>3. Set the Reading Order (and Avoid the Selection Pane Trap)</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   A screen reader reads the objects on a slide in the order they are stored in the file, which is
                   usually the order they were added, not the order they appear on screen. A text box added last is
@@ -556,14 +555,12 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   animations on the grouped objects.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Alt text */}
-          <section id="alt-text" className="py-10 px-4 sm:px-6 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Alt text */}
+            <GuideSection id="alt-text">
               <h2 className={h2Class}>4. Alt Text, Decorative Images, Charts and SmartArt</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   Every picture, icon, chart, SmartArt graphic, shape without text, video and embedded object that
                   means something needs alt text (<Wcag id="1.1.1" name="Non-text Content" />). Shapes and text boxes
@@ -624,14 +621,12 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   toolbar, highlighted in a red box.&rdquo;
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Tables */}
-          <section id="tables" className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Tables */}
+            <GuideSection id="tables">
               <h2 className={h2Class}>5. Tables</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   A slide is a poor place for a large table, so keep tables small and simple, and consider whether a
                   chart with a description, or a few bullet points, would say it better. When you do use one:
@@ -663,14 +658,12 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   for when a table is the right choice and how headers are read.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Links */}
-          <section id="links" className="py-10 px-4 sm:px-6 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Links */}
+            <GuideSection id="links">
               <h2 className={h2Class}>6. Link Text</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   In the file, a link should say where it goes (<Wcag id="2.4.4" name="Link Purpose (In Context)" />).
                   &ldquo;Click here&rdquo; and &ldquo;link&rdquo; mean nothing when a screen reader lists the links,
@@ -692,14 +685,12 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Contrast */}
-          <section id="contrast" className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Contrast */}
+            <GuideSection id="contrast">
               <h2 className={h2Class}>7. Contrast, Colour and Themes</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   Projectors and shared screens wash colours out, so slides need more contrast than you think. Text
                   needs at least 4.5:1 against its background, or 3:1 for large text of 18 pt, or 14 pt bold (
@@ -743,14 +734,12 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Fonts */}
-          <section id="fonts" className="py-10 px-4 sm:px-6 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Fonts */}
+            <GuideSection id="fonts">
               <h2 className={h2Class}>8. Font Size and Typography for Presenting</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   WCAG has no minimum font size, but a slide that cannot be read from the back of the room, or in a
                   thumbnail-sized video call window, is not doing its job. Microsoft&apos;s PowerPoint guidance is to
@@ -779,14 +768,12 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Motion */}
-          <section id="motion" className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Motion */}
+            <GuideSection id="motion">
               <h2 className={h2Class}>9. Animations and Transitions</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   Motion can help, for example building a diagram one step at a time as you explain it. It can also
                   distract, make some people feel unwell, and hide content from anyone reading the file later.
@@ -817,14 +804,12 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Media */}
-          <section id="media" className="py-10 px-4 sm:px-6 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Media */}
+            <GuideSection id="media">
               <h2 className={h2Class}>10. Video and Audio: Captions and Transcripts</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   Video with speech needs captions (<Wcag id="1.2.2" name="Captions (Prerecorded)" />). Audio-only
                   clips, such as a recorded interview, need a transcript (
@@ -862,14 +847,12 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   make sure the player controls are reachable.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checker */}
-          <section id="checker" className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checker */}
+            <GuideSection id="checker">
               <h2 className={h2Class}>11. PowerPoint&apos;s Check Accessibility Tool</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   Select <MenuPath steps={["Review", "Check Accessibility"]} /> in PowerPoint for Windows, Mac or the
                   web. It opens the Accessibility ribbon, with Slide Title, Reading Order Pane, alt text and captions
@@ -921,14 +904,12 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                 title describes its slide, whether alt text is right, or whether the slide makes sense when it is
                 read aloud; that part is yours.
               </p>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Sharing */}
-          <section id="sharing" className="py-10 px-4 sm:px-6 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Sharing */}
+            <GuideSection id="sharing">
               <h2 className={h2Class}>12. Sharing and Exporting: PDF, Notes and the Original File</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <h3 className={h3Class}>Before you send it</h3>
                 <ul className={listClass}>
                   <li>
@@ -990,14 +971,12 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   explains tags, reading order and what to fix if the export goes wrong.
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Presenting */}
-          <section id="presenting" className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Presenting */}
+            <GuideSection id="presenting">
               <h2 className={h2Class}>13. Presenting Accessibly in Meetings and Rooms</h2>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <p className={pClass}>
                   An accessible file is half the job. The other half is how you present it.
                 </p>
@@ -1036,12 +1015,10 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   </li>
                 </ul>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Checklist */}
-          <section id="checklist" className="py-10 px-4 sm:px-6 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Checklist */}
+            <GuideSection id="checklist">
               <h2 className={`${h2Class} flex items-center gap-3`}>
                 <ListChecks className="h-7 w-7 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                 PowerPoint Accessibility Checklist
@@ -1102,19 +1079,17 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   </ul>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Test */}
-          <section id="test" className="py-10 px-4 sm:px-6 bg-slate-50 dark:bg-slate-900/40 scroll-mt-24">
-            <div className="container mx-auto max-w-4xl">
+            {/* Test */}
+            <GuideSection id="test">
               <h2 className={h2Class}>Test the Deck With the Free Checker</h2>
               <ToolCallout heading="Word and PowerPoint Accessibility Checker">
                 Drop in a .pptx file to see each problem by slide and shape, with the PowerPoint fix: missing and
                 duplicate titles, alt text, the title&apos;s place in the reading order, table headers, links,
                 language, media and hidden slides. Download the list as CSV or Excel. Your file stays on your device.
               </ToolCallout>
-              <div className="prose prose-slate dark:prose-invert max-w-none">
+              <div className="prose prose-slate dark:prose-invert max-w-none prose-code:before:content-none prose-code:after:content-none">
                 <ol className={olClass}>
                   <li>
                     <strong className={strongClass}>Save a .pptx copy.</strong>{" "}The checker reads .pptx files. Convert
@@ -1161,12 +1136,10 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   .
                 </p>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* Sources */}
-          <section className="py-10 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* Sources */}
+            <GuideSection id="sources">
               <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-4">Microsoft Sources Used</h2>
               <p className={pClass}>
                 Menu paths in this guide were checked against these Microsoft Support articles in October 2026.
@@ -1223,21 +1196,19 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   </Ext>
                 </li>
               </ul>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* CTA */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-8 text-center">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
+            {/* CTA */}
+            <GuideSection id="scan" wide>
+              <div className="rounded-xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_fit-content(45%)] md:items-center md:gap-x-10">
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3 md:col-start-1">
                   Check Your Deck Before the Meeting
                 </h2>
-                <p className="text-muted-foreground leading-relaxed mb-6 max-w-lg mx-auto">
+                <p className="text-muted-foreground leading-relaxed mb-6 max-w-2xl md:col-start-1 md:mb-0">
                   Find missing titles, alt text and reading order problems in your browser, fix them in PowerPoint,
                   then export a tagged PDF for people who need the slides afterwards.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-col md:items-stretch">
                   <Button asChild size="lg" className="gap-2">
                     <Link href={TOOL}>
                       Word and PowerPoint Checker
@@ -1249,27 +1220,22 @@ Chart                  3. Chart 3             Title 1      <- read first`}
                   </Button>
                 </div>
               </div>
-            </div>
-          </section>
+            </GuideSection>
 
-          {/* FAQ */}
-          <section className="py-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
+            {/* FAQ */}
+            <GuideSection>
               <FaqSection faqs={faqs} />
-            </div>
-          </section>
+            </GuideSection>
+          </GuideBody>
 
-          {/* Related Content */}
-          <section className="pb-12 px-4 sm:px-6">
-            <div className="container mx-auto max-w-4xl">
-              <RelatedContent excludeUrl="/guides/accessible-powerpoint-presentations"
-                content="powerpoint presentation slides accessibility pptx slide titles reading order alt text decorative charts smartart tables contrast captions video audio transcript animation pdf export document accessibility word office screen reader"
-                title="Related Guides & Tools"
-                maxItems={6}
-                showDescriptions={true}
-              />
-            </div>
-          </section>
+          <GuideAfter>
+            <RelatedContent excludeUrl="/guides/accessible-powerpoint-presentations"
+              content="powerpoint presentation slides accessibility pptx slide titles reading order alt text decorative charts smartart tables contrast captions video audio transcript animation pdf export document accessibility word office screen reader"
+              title="Related Guides & Tools"
+              maxItems={6}
+              showDescriptions={true}
+            />
+          </GuideAfter>
         </article>
       </div>
     </>
