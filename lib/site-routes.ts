@@ -65,13 +65,16 @@ const core: SiteRoute[] = [
 ]
 
 const cases: SiteRoute[] = [
-  { route: "/cases", label: "Accessibility Case Studies", group: "Cases", lastModified: "2026-12-07", priority: 0.9, changeFrequency: "monthly" },
+  { route: "/cases", label: "Accessibility Case Studies", group: "Cases", lastModified: "2026-12-17", priority: 0.9, changeFrequency: "monthly" },
   { route: "/cases/robles-v-dominos", label: "Robles v. Domino's Pizza", group: "Cases", lastModified: "2026-09-02", priority: 0.92 },
   { route: "/cases/gil-v-winn-dixie", label: "Gil v. Winn-Dixie Stores", group: "Cases", lastModified: "2026-09-02", priority: 0.92 },
   { route: "/cases/nfb-v-target", label: "National Federation of the Blind v. Target", group: "Cases", lastModified: "2026-09-02", priority: 0.92 },
   { route: "/cases/nad-v-netflix", label: "National Association of the Deaf v. Netflix", group: "Cases", lastModified: "2026-12-07", priority: 0.9 },
   { route: "/cases/acheson-hotels-v-laufer", label: "Acheson Hotels v. Laufer", group: "Cases", lastModified: "2026-12-07", priority: 0.9 },
   { route: "/cases/maguire-v-socog", label: "Maguire v. Sydney Organising Committee for the Olympic Games", group: "Cases", lastModified: "2026-12-07", priority: 0.9 },
+  { route: "/cases/ftc-accessibe-order", label: "FTC: In the Matter of accessiBe", group: "Cases", lastModified: "2026-12-17", priority: 0.9 },
+  { route: "/cases/us-v-regents-uc-berkeley", label: "United States v. Regents of the University of California (UC Berkeley)", group: "Cases", lastModified: "2026-12-17", priority: 0.9 },
+  { route: "/cases/helsami-daily-fine", label: "The HelsaMi Inspection: Norway's Daily Fine", group: "Cases", lastModified: "2026-12-17", priority: 0.9 },
 ]
 
 const reference: SiteRoute[] = [

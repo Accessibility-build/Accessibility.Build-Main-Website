@@ -18,14 +18,15 @@ export interface CaseStudyFact {
  * Themes used to group the collection on /cases. Keep the list short: each one
  * should be a question a reader arrives with, not a tag cloud.
  */
-export type CaseTheme = "coverage" | "standing" | "remedies" | "standards" | "international"
+export type CaseTheme = "coverage" | "standing" | "remedies" | "standards" | "enforcement" | "international"
 
 export const caseThemes: { id: CaseTheme; label: string; question: string }[] = [
   { id: "coverage", label: "Who the law covers", question: "Does the law reach this website at all?" },
   { id: "standing", label: "Standing and mootness", question: "Who may sue, and when does a case stop counting?" },
   { id: "remedies", label: "Remedies and settlements", question: "What did the defendant actually have to do or pay?" },
   { id: "standards", label: "Standards named", question: "Which technical standard, if any, did the outcome name?" },
-  { id: "international", label: "Outside the United States", question: "How have courts elsewhere treated the same barriers?" },
+  { id: "enforcement", label: "Regulators and enforcement", question: "What happens when a government agency brings the case?" },
+  { id: "international", label: "Outside the United States", question: "How have courts and regulators elsewhere treated the same barriers?" },
 ]
 
 export interface CaseStudyImage {
@@ -340,6 +341,134 @@ export const caseStudies: CaseStudy[] = [
         "https://commons.wikimedia.org/wiki/File:Stadium_Australia_after_rainstorm_during_2000_Summer_Olympics_2000-09-25.JPEG",
       width: 1400,
       height: 908,
+    },
+  },
+  {
+    slug: "ftc-accessibe-order",
+    title: "In the Matter of accessiBe",
+    shortTitle: "FTC and accessiBe",
+    citation:
+      "In the Matter of accessiBe Inc. and accessiBe Ltd., FTC Docket No. C-4817, File No. 222-3156; complaint and decision and order issued 21 April 2025",
+    summary:
+      "A company advertised a plug-in that would make any website WCAG compliant within 48 hours. The US Federal Trade Commission alleged that the promise was false, misleading or unsubstantiated and that some of the reviews were paid advertising. The company agreed to a 20-year order and a $1 million payment, without admitting or denying the allegations.",
+    jurisdiction: "United States",
+    regime: "FTC Act, section 5",
+    period: "2022 to 2025",
+    outcome: "Consent order; $1 million payment",
+    datePublished: "2026-12-17",
+    facts: [
+      { label: "Announced", value: "3 January 2025" },
+      { label: "Order issued", value: "21 April 2025" },
+      { label: "Order lasts", value: "At least 20 years" },
+      { label: "Forum", value: "FTC, not a court" },
+      { label: "Payment", value: "$1,000,000" },
+      { label: "Outcome", value: "Consent order; allegations not admitted or denied" },
+    ],
+    tags: ["FTC", "Overlays", "Advertising claims", "AI", "Paid reviews", "WCAG"],
+    readingMinutes: 15,
+    country: "United States",
+    court: "Federal Trade Commission",
+    year: 2025,
+    rulingDate: "21 April 2025",
+    keyRuling:
+      "accessiBe may not claim that its automated products can make any website WCAG compliant or keep it compliant, or make any claim about their benefits, performance or efficacy, unless it holds competent and reliable evidence. It must also pay $1 million.",
+    standard: "WCAG, as the subject of the advertising; no version ordered",
+    money: "$1 million to the FTC, which may fund refunds",
+    endedBy: "Consent order, neither admitted nor denied, 2025",
+    themes: ["enforcement", "remedies"],
+    image: {
+      src: "/images/cases/ftc-man-controlling-trade.webp",
+      alt: "A large limestone sculpture of a muscular man straining to hold back a rearing horse, beside the curved corner of a stone government building in Washington, with a white-blossomed tree against a deep blue sky.",
+      credit: "Carol M. Highsmith, Library of Congress. Public domain.",
+      creditHref:
+        "https://commons.wikimedia.org/wiki/File:Man_Controlling_Trade_statue,_FTC_Building,_Washington,_D.C_LCCN2011630575.tif",
+      width: 1400,
+      height: 1077,
+    },
+  },
+  {
+    slug: "us-v-regents-uc-berkeley",
+    title: "United States v. Regents of the University of California",
+    shortTitle: "U.S. v. UC Berkeley",
+    citation:
+      "United States v. The Regents of the University of California, No. 22-cv-07345 (N.D. Cal.); consent decree entered 2 December 2022; DJ No. 204-11-309",
+    summary:
+      "UC Berkeley published thousands of free lectures and courses. The Justice Department found that much of the content could not be used by people who are deaf, blind or unable to use a mouse. The university restricted its older recordings, and more than five years later agreed to a court-enforced plan to bring its public online content to WCAG 2.0 AA.",
+    jurisdiction: "United States",
+    regime: "ADA Title II",
+    period: "2014 to 2022",
+    outcome: "Consent decree; no admission",
+    datePublished: "2026-12-17",
+    facts: [
+      { label: "Complaint to DOJ", value: "April 2014" },
+      { label: "Findings", value: "30 August 2016" },
+      { label: "Decree entered", value: "2 December 2022" },
+      { label: "Term", value: "3 years, 6 months" },
+      { label: "Payment", value: "None in the decree" },
+      { label: "Outcome", value: "Consent decree; no admission" },
+    ],
+    tags: ["ADA", "Title II", "Universities", "Captions", "Consent decree", "WCAG 2.0"],
+    readingMinutes: 15,
+    country: "United States",
+    court: "U.S. District Court, Northern District of California",
+    year: 2022,
+    rulingDate: "2 December 2022",
+    keyRuling:
+      "UC Berkeley agreed, without admitting the allegations, to bring its public courses, websites, podcasts and videos to WCAG 2.0 Level AA within 9 to 36 months, checked by an outside auditor. Some older, little watched videos were left out.",
+    standard: "WCAG 2.0 Level AA, named in the decree",
+    money: "None; no damages or penalty in the decree",
+    endedBy: "Consent decree, no admission, 2022",
+    themes: ["enforcement", "remedies", "standards"],
+    image: {
+      src: "/images/cases/sather-tower.webp",
+      alt: "Sather Tower at the University of California, Berkeley: a tall pale stone clock tower with a white pointed roof, rising above green trees and lawns under a clear blue sky.",
+      credit: "Carol M. Highsmith, Library of Congress. Public domain.",
+      creditHref:
+        "https://commons.wikimedia.org/wiki/File:Sather_Tower,_University_of_California_at_Berkeley,_California_LCCN2013631784.jpg",
+      width: 1400,
+      height: 1050,
+    },
+  },
+  {
+    slug: "helsami-daily-fine",
+    title: "The HelsaMi inspection",
+    shortTitle: "HelsaMi, Norway",
+    citation:
+      "Tilsynet for universell utforming av ikt (Uu-tilsynet), inspection report 2025:4, HelsaMi, Helseplattformen AS, 19 August 2025; coercive fine announced 9 December 2025",
+    summary:
+      "Norway's accessibility regulator tested a patient portal used by 425,000 people and found breaches of 12 of 14 criteria. The operator missed the deadline to fix them, so a fine of 50,000 kroner a day began. It ran for two days, until the last errors on the list were gone.",
+    jurisdiction: "Norway",
+    regime: "Equality and Anti-Discrimination Act, section 18",
+    period: "2025",
+    outcome: "Daily fine for two days; errors fixed",
+    datePublished: "2026-12-17",
+    facts: [
+      { label: "Notice", value: "29 April 2025" },
+      { label: "Closed", value: "23 December 2025" },
+      { label: "Errors found", value: "119" },
+      { label: "Forum", value: "Regulator, not a court" },
+      { label: "Fine", value: "50,000 kroner a day" },
+      { label: "Outcome", value: "Reported errors fixed" },
+    ],
+    tags: ["Norway", "Health", "Daily fines", "WCAG 2.1", "EN 301 549", "Procurement"],
+    readingMinutes: 15,
+    country: "Norway",
+    court: "Uu-tilsynet, Norwegian Digitalisation Agency",
+    year: 2025,
+    rulingDate: "announced 9 December 2025",
+    keyRuling:
+      "The operator of a patient portal had not corrected 64 of 119 accessibility errors by its deadline, so it would pay 50,000 kroner a day if any were left after a second deadline.",
+    standard: "WCAG 2.1 A and AA, through EN 301 549",
+    money: "50,000 kroner a day, for two days; no total published",
+    endedBy: "Reported errors fixed and case closed, 2025",
+    themes: ["enforcement", "international", "standards"],
+    image: {
+      src: "/images/cases/st-olavs-hospital-trondheim.webp",
+      alt: "St. Olavs hospital in Trondheim: modern pale brick and glass hospital buildings around a quiet street with young trees, hedges and a zebra crossing, under a deep blue sky.",
+      credit: "Leonhard Lenz, Wikimedia Commons. CC0.",
+      creditHref: "https://commons.wikimedia.org/wiki/File:St._Olavs_hospital_Trondheim_2022-08-18_01.jpg",
+      width: 1400,
+      height: 937,
     },
   },
 ]

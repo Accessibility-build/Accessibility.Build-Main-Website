@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { CalendarClock, FileCheck2, Landmark, Scale } from "lucide-react"
 import {
   ArticleStructuredData,
@@ -467,7 +468,11 @@ export default function EaaPenaltiesPage() {
                 NOK 50,000 daily fine risk against Helseplattformen
               </a>{" "}
               under Norwegian equality law. Its release does not mention the EAA, so this is not an EAA
-              case.
+              case. The fine later ran for two days; see{" "}
+              <Link href="/cases/helsami-daily-fine" className={linkClass}>
+                our case study of the inspection
+              </Link>
+              .
             </p>
           </section>
 

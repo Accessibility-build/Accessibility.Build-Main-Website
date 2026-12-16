@@ -84,10 +84,19 @@ export function CaseScopeSummary({
   established,
   notEstablished,
   children,
+  title = "What this case actually established",
+  lede = "The holding is important, but narrower than the headline version often repeated online.",
+  establishedLabel = "Established by the record",
+  notEstablishedLabel = "Outside the ruling",
 }: {
   established: ReactNode[]
   notEstablished: ReactNode[]
   children?: ReactNode
+  /** Override the wording where the outcome was an order or a decree, not a ruling. */
+  title?: string
+  lede?: string
+  establishedLabel?: string
+  notEstablishedLabel?: string
 }) {
   return (
     <aside
@@ -99,10 +108,10 @@ export function CaseScopeSummary({
           id="case-scope-title"
           className="text-wrap-balance font-serif text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
         >
-          What this case actually established
+          {title}
         </h2>
         <p className="mt-3 text-base leading-7 text-slate-600 dark:text-slate-300">
-          The holding is important, but narrower than the headline version often repeated online.
+          {lede}
         </p>
       </div>
 
@@ -112,7 +121,7 @@ export function CaseScopeSummary({
             id="case-scope-established"
             className="text-sm font-semibold text-emerald-800 dark:text-emerald-300"
           >
-            Established by the record
+            {establishedLabel}
           </h3>
           <ul className="mt-3 space-y-3 text-[0.95rem] leading-6 text-slate-700 dark:text-slate-300">
             {established.map((item, index) => (
@@ -145,7 +154,7 @@ export function CaseScopeSummary({
             id="case-scope-not-established"
             className="text-sm font-semibold text-slate-800 dark:text-slate-200"
           >
-            Outside the ruling
+            {notEstablishedLabel}
           </h3>
           <ul className="mt-3 space-y-3 text-[0.95rem] leading-6 text-slate-700 dark:text-slate-300">
             {notEstablished.map((item, index) => (
@@ -339,7 +348,19 @@ export function CaseCorrections({ children }: { children: ReactNode }) {
  * is documented is the whole point of the section, so it cannot be carried by
  * red and green.
  */
-export function CaseCorrection({ claim, record }: { claim: string; record: ReactNode }) {
+export function CaseCorrection({
+  claim,
+  record,
+  claimLabel = "Often said",
+}: {
+  claim: string
+  record: ReactNode
+  /**
+   * "Often said" is itself a claim about what people say. Where the page has no
+   * source for that, use a label that does not assert it, e.g. "Easy to misread".
+   */
+  claimLabel?: string
+}) {
   return (
     <li className="grid grid-cols-1 gap-x-8 gap-y-4 bg-white p-5 dark:bg-slate-900 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:p-6">
       <div className="min-w-0">
@@ -353,7 +374,7 @@ export function CaseCorrection({ claim, record }: { claim: string; record: React
               strokeLinecap="round"
             />
           </svg>
-          Often said
+          {claimLabel}
         </p>
         <p className="mt-2 text-[0.95rem] font-semibold leading-6 text-slate-900 dark:text-white">
           {claim}

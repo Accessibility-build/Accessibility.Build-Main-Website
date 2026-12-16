@@ -631,3 +631,77 @@ export function PercentSteps({
     </figure>
   )
 }
+
+/* ------------------------------------------------------------------ */
+/* A count falling (or not) across dated checks                        */
+/* ------------------------------------------------------------------ */
+
+export interface CountStep {
+  date: string
+  label: string
+  value: number
+  note?: string
+}
+
+/**
+ * The same thing counted on several dates, such as the breaches left open at
+ * each of a regulator's follow-up tests. Every value is printed with its unit;
+ * the bars only show proportion, so nothing depends on seeing them.
+ */
+export function CountSteps({
+  title,
+  lede,
+  unit,
+  steps,
+  note,
+}: {
+  title: string
+  lede: string
+  /** Plural noun for the count, e.g. "breaches". */
+  unit: string
+  steps: CountStep[]
+  note?: ReactNode
+}) {
+  const max = Math.max(...steps.map((s) => s.value), 1)
+  return (
+    <figure className="not-prose my-10">
+      <figcaption className="mb-1 text-lg font-semibold text-slate-900 dark:text-white">{title}</figcaption>
+      <p className="mb-5 max-w-[62ch] text-sm leading-6 text-slate-600 dark:text-slate-400">{lede}</p>
+      <div className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/40 sm:p-6">
+        <ol className="space-y-5" role="list">
+          {steps.map((step) => (
+            <li
+              key={`${step.date}-${step.label}`}
+              className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]"
+            >
+              <div className="min-w-0">
+                <p className="font-mono text-xs tabular-nums text-slate-600 dark:text-slate-400">{step.date}</p>
+                <p className="text-sm font-medium text-slate-900 dark:text-white">{step.label}</p>
+                {step.note ? (
+                  <p className="text-xs leading-5 text-slate-600 dark:text-slate-400">{step.note}</p>
+                ) : null}
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="h-3 flex-1 overflow-hidden rounded-sm bg-slate-100 dark:bg-slate-800" aria-hidden="true">
+                  <div
+                    className="h-full bg-rose-700 dark:bg-rose-400"
+                    style={{ width: step.value === 0 ? "0%" : `${Math.max((step.value / max) * 100, 1)}%` }}
+                  />
+                </div>
+                <p className="w-20 shrink-0 text-right font-mono text-sm tabular-nums text-slate-900 dark:text-white">
+                  {step.value}
+                  <span className="block text-xs text-slate-600 dark:text-slate-400">{unit}</span>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        {note ? (
+          <p className="mt-5 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-600 dark:border-slate-800 dark:text-slate-400">
+            {note}
+          </p>
+        ) : null}
+      </div>
+    </figure>
+  )
+}

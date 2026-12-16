@@ -9,9 +9,9 @@ import { CaseIndexBrowser, type CaseIndexEntry } from "@/components/cases/case-i
 import { clampDescription } from "@/lib/metadata"
 import { caseStudies, caseThemes, type CaseStudy } from "@/lib/case-studies"
 
-const pageTitle = "Accessibility Case Studies: What the Courts Decided"
+const pageTitle = "Accessibility Case Studies: Courts and Regulators"
 const pageDescription =
-  "Long-form, sourced studies of the accessibility cases that shaped the law, from the Sydney Olympics to the Supreme Court: what users alleged, what courts held, and what the record leaves unknown."
+  "Long-form, sourced studies of accessibility cases, from the Sydney Olympics to the Supreme Court and the FTC: what was alleged, what courts and regulators decided, and what the record leaves unknown."
 
 const ogImage = `/api/og?title=${encodeURIComponent("Accessibility Case Studies")}&section=Case studies`
 
@@ -30,6 +30,9 @@ export const metadata: Metadata = {
     "NAD v Netflix",
     "Acheson Hotels v Laufer",
     "Maguire v SOCOG",
+    "FTC accessiBe order",
+    "UC Berkeley consent decree",
+    "HelsaMi Norway",
     "digital accessibility legal cases",
   ],
   alternates: { canonical: "/cases" },
@@ -141,7 +144,7 @@ export default function CaseStudiesIndexPage() {
                 The case files
               </p>
               <p className="text-xs uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">
-                Accessibility litigation, read from the record
+                Accessibility litigation and enforcement, read from the record
               </p>
             </div>
 
@@ -152,14 +155,15 @@ export default function CaseStudiesIndexPage() {
                 </h1>
                 <p className="mt-6 max-w-[62ch] text-lg leading-8 text-slate-700 dark:text-slate-300">
                   Most write-ups of accessibility litigation repeat each other, and a surprising number of
-                  the details they repeat are wrong. These studies are built from the filings and the
-                  judgments: what users alleged, what courts held, how each claim was defended, and what
-                  the record does not say.
+                  the details they repeat are wrong. These studies are built from the filings, the judgments
+                  and the regulators&apos; own papers: what was alleged, what was decided, how each claim was
+                  answered, and what the record does not say.
                 </p>
                 {/* Said plainly, because "case study" often means a supplier's account of its own client work. */}
                 <p className="mt-4 max-w-[62ch] leading-7 text-slate-700 dark:text-slate-300">
-                  Every study here is an analysis of a court case, written from the public record. None of
-                  them is a client case study or an account of work we did for a client.
+                  Every study here is an analysis of a court case or a regulator&apos;s decision, written from
+                  the public record. None of them is a client case study or an account of work we did for a
+                  client.
                 </p>
                 <div className="mt-6">
                   <PageByline route="/cases" />
@@ -168,7 +172,7 @@ export default function CaseStudiesIndexPage() {
 
               <dl className="grid grid-cols-2 border-t border-slate-300 dark:border-slate-700 lg:grid-cols-1">
                 <GlanceStat label="Studies" value={String(caseStudies.length)} />
-                <GlanceStat label="Rulings from" value={`${firstYear} to ${lastYear}`} />
+                <GlanceStat label="Decisions from" value={`${firstYear} to ${lastYear}`} />
                 <GlanceStat label="Countries" value={String(countries)} />
                 <GlanceStat label="Reading time" value={`${Math.round(totalMinutes / 6) / 10} hours`} />
               </dl>
@@ -288,20 +292,23 @@ export default function CaseStudiesIndexPage() {
                 The cases in order
               </h2>
               <p className="mt-3 leading-7 text-slate-700 dark:text-slate-300">
-                Each study turns on one ruling. Read in sequence, they show the questions moving: from
+                Each study turns on one decision. Read in sequence, they show the questions moving: from
                 whether a website can discriminate at all, to which websites a law reaches, to who is
-                allowed to bring the claim.
+                allowed to bring the claim, to what a government agency can make an organisation do.
               </p>
             </div>
 
             <ol
-              className="relative mt-10 grid gap-8 border-l-2 border-slate-300 pl-6 md:auto-cols-fr md:grid-flow-col md:gap-6 md:border-l-0 md:border-t-2 md:pl-0 md:pt-8 dark:border-slate-700"
+              className="relative mt-10 grid gap-8 border-l-2 border-slate-300 pl-6 md:grid-cols-3 md:gap-x-0 md:gap-y-10 md:border-l-0 md:pl-0 xl:grid-cols-5 dark:border-slate-700"
             >
               {chronological.map((study) => (
-                <li key={study.slug} className="relative">
+                <li
+                  key={study.slug}
+                  className="relative md:border-t-2 md:border-slate-300 md:pr-6 md:pt-8 dark:md:border-slate-700"
+                >
                   <span
                     aria-hidden="true"
-                    className="absolute -left-[1.95rem] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-teal-700 ring-1 ring-teal-700 md:-top-[2.45rem] md:left-0 dark:border-slate-950 dark:bg-teal-400 dark:ring-teal-400"
+                    className="absolute -left-[1.95rem] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-teal-700 ring-1 ring-teal-700 md:-top-[0.45rem] md:left-0 dark:border-slate-950 dark:bg-teal-400 dark:ring-teal-400"
                   />
                   <p className="font-serif text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">
                     {study.year}
@@ -332,7 +339,7 @@ export default function CaseStudiesIndexPage() {
                 Every study
               </h2>
               <p className="max-w-[60ch] leading-7 text-slate-700 dark:text-slate-300">
-                Filter by the question you came with. Each entry gives the ruling in one sentence, the
+                Filter by the question you came with. Each entry gives the decision in one sentence, the
                 standard it named, and what was actually paid, so you can tell before opening a study
                 whether it answers your question.
               </p>
@@ -367,12 +374,12 @@ export default function CaseStudiesIndexPage() {
             >
               <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
                 <caption className="sr-only">
-                  Each case study compared by the court and date of its key ruling, the standard named, the
+                  Each case study compared by the body and date of its key decision, the standard named, the
                   money on the public record, and how the matter ended
                 </caption>
                 <thead>
                   <tr className="border-b border-slate-300 dark:border-slate-700">
-                    {["Case", "Key ruling", "Standard named", "Money on the record", "How it ended"].map((h) => (
+                    {["Case", "Key decision", "Standard named", "Money on the record", "How it ended"].map((h) => (
                       <th
                         key={h}
                         scope="col"
@@ -421,15 +428,18 @@ export default function CaseStudiesIndexPage() {
             </h2>
             <div className="max-w-[65ch] space-y-4 leading-7 text-slate-700 dark:text-slate-300">
               <p>
-                Every claim comes from a filing, a judgment, a docket or a named public statement, and each
+                Every claim comes from a filing, a judgment, a docket, an agency&apos;s own documents or a
+                named public statement, and each
                 study links its sources inline. Where a figure is widely repeated but cannot be traced to the
                 record, the study says so instead of passing it on. Where a case is commonly misdescribed,
                 there is a section setting the claim against what the record holds.
               </p>
               <p>
-                Mappings from alleged barriers to WCAG success criteria are ours, not the courts&apos;: no
-                court in these cases matched defects to individual criteria. Photographs are public domain
-                or openly licensed and credited; diagrams are drawn from the record.
+                Mappings from alleged barriers to WCAG success criteria are ours unless the study says
+                otherwise: no court in these cases matched defects to individual criteria, but two agencies
+                did, the FTC in its complaint and Norway&apos;s regulator in its inspection report.
+                Photographs are public domain or openly licensed and credited; diagrams are drawn from the
+                record.
               </p>
               <p>
                 These pages are analysis, not legal advice. For current filing numbers see the{" "}

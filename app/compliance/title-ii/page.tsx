@@ -401,7 +401,12 @@ export default function TitleIIHubPage() {
               Title II applies to every state and local government entity: agencies, courts, public schools and
               universities, libraries, transit and utilities. The web rule covers the web content and mobile apps they
               provide or make available, directly or through contractual, licensing or other arrangements (
-              <Ext href={SOURCES.s35200}>28 CFR 35.200(a)</Ext>).
+              <Ext href={SOURCES.s35200}>28 CFR 35.200(a)</Ext>). For how the Justice Department applied Title II to one
+              university&apos;s free online courses before this rule, see{" "}
+              <Link href="/cases/us-v-regents-uc-berkeley" className="font-medium text-blue-700 underline underline-offset-2 dark:text-blue-300">
+                the UC Berkeley consent decree
+              </Link>
+              .
             </SectionHeading>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

@@ -43,7 +43,9 @@ export function CourtPathDiagram({
         The route the case took
       </figcaption>
       <div tabIndex={0} role="region" aria-label="The route the case took" className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/40 sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-        <svg viewBox="0 0 760 150" className="w-full min-w-[560px]" role="img" aria-hidden="true">
+        {/* Visible overflow: the first and last labels are centred near the edge
+            of the viewBox and would otherwise lose their ends. */}
+        <svg viewBox="0 0 760 150" className="w-full min-w-[560px] overflow-visible" role="img" aria-hidden="true">
           <line
             x1={40}
             x2={720}

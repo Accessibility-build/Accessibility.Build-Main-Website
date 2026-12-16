@@ -545,7 +545,11 @@ export default function AccessibilityOverlaysGuidePage() {
                   website WCAG compliant, and reviews that were presented as
                   independent. It bars accessiBe from claiming that its
                   automated products can make a website WCAG compliant, or
-                  keep it compliant, without evidence to support the claim.
+                  keep it compliant, without evidence to support the claim. Our{" "}
+                  <Link href="/cases/ftc-accessibe-order" className={textLink}>
+                    case study of the order
+                  </Link>{" "}
+                  goes through the complaint and what the order leaves open.
                 </p>
 
                 <h3 className="text-lg font-semibold text-slate-900 dark:text-white mt-8 mb-3">
