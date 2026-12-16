@@ -13,7 +13,7 @@ import { clampDescription } from "@/lib/metadata"
 export const metadata: Metadata = {
   title: "WCAG 1.4.13 Content on Hover or Focus — Tooltips Guide",
   description:
-    clampDescription("Complete guide to WCAG 1.4.13 Content on Hover or Focus. Learn the three conditions — Dismissible, Hoverable, Persistent — how to build accessible tooltips and hover menus, why the title attribute fails, copy-ready code, testing methods, and common mistakes."),
+    clampDescription("Complete guide to WCAG 1.4.13 Content on Hover or Focus. Learn the three conditions — Dismissible, Hoverable, Persistent — how to build accessible tooltips and hover menus, why the title attribute is a poor substitute, copy-ready code, testing methods, and common mistakes."),
   keywords: [
     "WCAG 1.4.13",
     "Content on Hover or Focus",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     title:
       "WCAG 1.4.13 Content on Hover or Focus — Accessible Tooltips & Popovers (Level AA)",
     description:
-      "The definitive guide to WCAG 1.4.13: the Dismissible, Hoverable, and Persistent rules for tooltips and hover menus, why the title attribute fails, copy-ready accessible tooltip code, and testing.",
+      "The definitive guide to WCAG 1.4.13: the Dismissible, Hoverable, and Persistent rules for tooltips and hover menus, why the title attribute is a poor substitute, copy-ready accessible tooltip code, and testing.",
     url: "https://accessibility.build/wcag/1-4-13",
     type: "article",
     siteName: "Accessibility.build",
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "WCAG 1.4.13 Content on Hover or Focus — Accessible Tooltips",
     description:
-      "Make tooltips and hover menus Dismissible, Hoverable, and Persistent. Why the title attribute fails, copy-ready code, and how to test for WCAG 1.4.13 Level AA.",
+      "Make tooltips and hover menus Dismissible, Hoverable, and Persistent. Why the title attribute is a poor substitute, copy-ready code, and how to test for WCAG 1.4.13 Level AA.",
   },
 }
 
@@ -86,7 +86,7 @@ const faqs = [
   },
   {
     q: "Does the HTML title attribute satisfy 1.4.13?",
-    a: "No. The native title attribute tooltip is one of the worst options for accessibility. It is not Dismissible (you cannot press Escape to remove it), it is not Hoverable (moving the pointer toward it makes it vanish), it appears only on mouse hover so it never shows for keyboard users, it is invisible to most touch users, and its styling and timing are entirely uncontrollable. Use a custom tooltip that you can make Dismissible, Hoverable, and Persistent instead, and reference it with aria-describedby.",
+    a: "It is exempt, which is not the same as being accessible. 1.4.13 does not apply to additional content whose presentation is controlled by the browser and not modified by the author, and W3C names the title attribute tooltip as the example. It is still a poor choice: in most browsers it appears only on mouse hover, so keyboard users never see it, touch users have no hover to bring it up, screen readers announce it inconsistently, and you cannot control its timing, size or contrast. Build a tooltip that is Dismissible, Hoverable, and Persistent instead, and reference it with aria-describedby.",
   },
   {
     q: "What is the difference between hover content and a tooltip role?",
@@ -122,7 +122,7 @@ export default function WCAG1413Page() {
 
       <ArticleStructuredData
         headline="WCAG 1.4.13 Content on Hover or Focus: The Complete Accessible Tooltip Guide"
-        description="The definitive guide to WCAG 1.4.13 Content on Hover or Focus: the Dismissible, Hoverable, and Persistent conditions for tooltips and hover menus, why the title attribute fails, code examples, testing methods, and common mistakes."
+        description="The definitive guide to WCAG 1.4.13 Content on Hover or Focus: the Dismissible, Hoverable, and Persistent conditions for tooltips and hover menus, why the title attribute is a poor substitute, code examples, testing methods, and common mistakes."
         author={{
           name: "Khushwant Parihar",
           url: "https://accessibility.build/about",
@@ -397,16 +397,17 @@ export default function WCAG1413Page() {
               <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-sm">
                 title
               </code>{" "}
-              attribute — and it is almost always the wrong choice. The
-              browser-drawn title tooltip fails users in several ways at once:
+              attribute, and it is almost always the wrong choice. 1.4.13 exempts
+              it, because the browser draws that tooltip and not you. An exemption
+              is not a recommendation, though: it lets users down in several ways
+              at once:
             </p>
             <ul className="space-y-3 mb-2">
               {[
-                "It is not Dismissible — there is no way to press Escape and clear it while keeping the pointer where it is.",
-                "It is not Hoverable — try to move the pointer toward the title tooltip and it disappears.",
-                "It appears only on mouse hover, so keyboard users and many screen reader users never see it at all.",
+                "It cannot be relied on to be dismissible, hoverable or persistent. Each browser decides, and you have no way to change it.",
+                "In most browsers it appears only on mouse hover, so keyboard users never see it, and screen readers announce it inconsistently.",
                 "It is invisible to touch users — there is no hover on a touchscreen.",
-                "Its timing and appearance are uncontrollable — it often auto-hides after a few seconds and cannot be styled for contrast or size.",
+                "Its timing and appearance are out of your control: it cannot be styled for contrast or size.",
               ].map((point) => (
                 <li
                   key={point}
@@ -532,7 +533,9 @@ export default function WCAG1413Page() {
 
 // Dismissible: Escape hides the popup without moving
 // the pointer or focus off the trigger.
-wrapper.addEventListener("keydown", (event) => {
+// Listen on the document: with a mouse, focus may be
+// somewhere else on the page entirely.
+document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     wrapper.setAttribute("data-dismissed", "true");
   }
@@ -581,7 +584,7 @@ wrapper.addEventListener("focusout", () =>
             </h2>
             <ul className="space-y-3">
               {[
-                "Using the native title attribute as a tooltip — it fails Dismissible and Hoverable, and never appears for keyboard or touch users.",
+                "Relying on the native title attribute as a tooltip. 1.4.13 exempts it, but keyboard users in most browsers and touch users never get the information.",
                 "A tooltip that hides the instant the pointer leaves the trigger, so a magnifier user can never move onto it (fails Hoverable).",
                 "Auto-hiding the popup on a timer after a few seconds, before a slow reader has finished (fails Persistent).",
                 "Revealing content on hover only, with no keyboard-focus equivalent, so keyboard users never get it at all.",
