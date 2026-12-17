@@ -69,8 +69,10 @@ export function ToolSuiteBar() {
   return (
     <TooltipProvider>
       {/* Not sticky: the site header already is, and two stacked sticky bars took 145px of every
-          tool page. This bar scrolls away with the page and "All tools" stays in the header. */}
-      <div className="border-b border-slate-200 bg-background dark:border-slate-800">
+          tool page. This bar scrolls away with the page and "All tools" stays in the header.
+          mt-6: the header is sticky at top-4, so it is drawn 16px below the space it takes in the
+          flow and covered this bar's top 16px. The margin clears that and leaves an 8px gap. */}
+      <div className="mt-6 border-b border-slate-200 bg-background dark:border-slate-800">
         <div className="container-wide flex min-h-14 items-center gap-2 py-2">
           <Button variant="ghost" size="sm" asChild className="shrink-0">
             <Link href="/tools" aria-label="All tools">

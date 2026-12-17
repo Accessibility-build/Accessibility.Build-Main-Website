@@ -59,6 +59,11 @@ async function fetchStoredScan(query: { scan: string } | { ref: string }): Promi
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
+/** The Audit and History tabs: an underlined bar, not a segmented control. */
+export const auditorTabTrigger =
+  "flex min-h-11 items-center gap-2 rounded-none border-b-2 border-transparent bg-transparent px-1 py-3 font-semibold text-slate-600 shadow-none data-[state=active]:border-teal-700 data-[state=active]:bg-transparent data-[state=active]:text-slate-900 data-[state=active]:shadow-none dark:text-slate-400 dark:data-[state=active]:border-teal-300 dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-white"
+export const auditorTabList = "h-auto w-full justify-start gap-6 rounded-none border-b border-slate-200 bg-transparent p-0 dark:border-slate-800"
+
 const WHAT_WE_CHECK = [
   "axe-core WCAG 2.2 rules",
   "Keyboard Tab pass",
@@ -544,7 +549,7 @@ export default function UrlAuditor() {
     </span>
   ) : (
     <>
-      One free scan a day without an account: the score, every check above and the three most severe findings.{" "}
+      One free scan a day without an account: the score, every check and the three most severe findings.{" "}
       <Link href="/sign-up" className="font-medium text-teal-800 underline underline-offset-2 dark:text-teal-300">
         Create a free account
       </Link>{" "}
@@ -575,8 +580,10 @@ export default function UrlAuditor() {
 
   const workspace = (
     <div className="space-y-8">
-      <div ref={formAreaRef} className="mx-auto max-w-3xl space-y-3">
+      <div ref={formAreaRef} className="space-y-3">
         <UrlCheckForm
+          // Unboxed here: the page is the frame. The other URL tools keep the card.
+          className="rounded-none border-0 bg-transparent p-0 shadow-none sm:p-0 dark:bg-transparent"
           value={url}
           onChange={setUrl}
           onSubmit={() => {
@@ -648,7 +655,7 @@ export default function UrlAuditor() {
 
       {/* Progress is announced from the status region at the top of the page. */}
       {!isRunning && restoring && (
-        <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
           <h2 className="font-serif text-xl font-semibold text-slate-900 dark:text-white">
             {restoring.mode === "waiting" ? `Still auditing ${hostOf(restoring.url)}` : "Loading your scan"}
           </h2>
@@ -689,7 +696,7 @@ export default function UrlAuditor() {
       </p>
 
       {unlimitedAccess && (
-        <div className="mx-auto mb-8 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
           <span className="flex items-center gap-2 font-medium">
             <Zap className="h-4 w-4" aria-hidden="true" />
             Unlimited access is on. Expires in {formatRemainingTime(remainingTime)}.
@@ -700,46 +707,54 @@ export default function UrlAuditor() {
         </div>
       )}
 
-      <header className="mx-auto max-w-4xl text-center">
-        <p className="text-sm font-semibold uppercase tracking-wider text-teal-800 dark:text-teal-300">WCAG 2.2 page audit</p>
-        <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-5xl">URL Accessibility Auditor</h1>
-        <p className="mx-auto mt-4 max-w-3xl text-lg leading-8 text-slate-700 dark:text-slate-300">
-          Most scanners stop at axe-core. This one also presses Tab through your page, narrows it to a phone&apos;s width, stretches the text spacing and checks patterns axe-core skips, then maps every result to WCAG 2.2 and tells you what is left to test by hand.
-        </p>
-        <ul className="mx-auto mt-6 flex max-w-3xl flex-wrap justify-center gap-2" aria-label="What the audit checks">
-          {WHAT_WE_CHECK.map((item) => (
-            <li key={item} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-              <Check className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" aria-hidden="true" />
-              {item}
-            </li>
-          ))}
-        </ul>
-      </header>
-
+      {/* One grid: on wide screens the checks sit beside the title; on phones they move below the
+          tool, so the address field comes straight after the introduction. They hold nothing
+          focusable, so the reading order is unaffected. */}
+      <div className="grid gap-x-12 lg:grid-cols-12">
+        <header className="lg:col-span-8">
+          <p className="text-sm font-semibold uppercase tracking-wider text-teal-800 dark:text-teal-300">WCAG 2.2 page audit</p>
+          <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-5xl">URL Accessibility Auditor</h1>
+          <p className="mt-4 max-w-2xl text-lg leading-8 text-slate-700 dark:text-slate-300">
+            Most scanners stop at axe-core. This one also presses Tab through your page, narrows it to a phone&apos;s width, stretches the text spacing and checks patterns axe-core skips, then maps every result to WCAG 2.2 and tells you what is left to test by hand.
+          </p>
+        </header>
+        <div className="order-last mt-12 border-t border-slate-200 pt-6 dark:border-slate-800 lg:order-none lg:col-span-4 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          <p id="audit-checks-heading" className="text-sm font-semibold text-slate-900 dark:text-white">What the audit checks</p>
+          <ul aria-labelledby="audit-checks-heading" className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-slate-700 dark:text-slate-300 lg:grid lg:grid-cols-1 lg:gap-y-2">
+            {WHAT_WE_CHECK.map((item) => (
+              <li key={item} className="flex items-start gap-1.5 lg:gap-2">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-700 dark:text-teal-400" aria-hidden="true" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
       {/* id="history": a link to #history scrolls here, and the effect above opens the History tab. */}
-      <div id="history" className="mx-auto mt-10 max-w-7xl scroll-mt-28">
+      <div id="history" className="mt-10 scroll-mt-28 lg:col-span-12 lg:mt-12">
         {isSignedIn ? (
-          <Tabs value={tab} onValueChange={setTab} className="space-y-8">
-            <TabsList className="mx-auto grid w-full max-w-md grid-cols-2">
-              <TabsTrigger value="audit" className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList className={auditorTabList}>
+              <TabsTrigger value="audit" className={auditorTabTrigger}>
                 <Search className="h-4 w-4" aria-hidden="true" />
                 Audit
               </TabsTrigger>
-              <TabsTrigger value="history" className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
+              <TabsTrigger value="history" className={auditorTabTrigger}>
                 <History className="h-4 w-4" aria-hidden="true" />
-                History{history ? ` (${history.audits.length})` : ""}
+                History
+                {history ? <span className="tabular-nums text-slate-600 dark:text-slate-400">{history.audits.length}</span> : null}
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="audit" className="mt-0">
+            <TabsContent value="audit" className="mt-8">
               {workspace}
             </TabsContent>
-            <TabsContent value="history" className="mt-0">
-              <AuditHistoryList history={history} loading={historyLoading} onOpen={openFromHistory} onDelete={deleteById} />
+            <TabsContent value="history" className="mt-8">
+              <AuditHistoryList history={history} loading={historyLoading} onOpen={openFromHistory} onDelete={deleteById} onStartAudit={() => setTab("audit")} />
             </TabsContent>
           </Tabs>
         ) : (
           workspace
         )}
+      </div>
       </div>
     </div>
   )

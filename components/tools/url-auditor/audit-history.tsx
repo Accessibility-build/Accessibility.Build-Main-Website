@@ -22,6 +22,8 @@ interface AuditHistoryListProps {
   onOpen: (auditId: string) => void
   /** Deletes the audit for good. Called only after the confirmation dialog. Resolves to whether it is gone. */
   onDelete: (auditId: string, label: string) => Promise<boolean>
+  /** Switches to the Audit tab, offered when there is nothing saved yet. */
+  onStartAudit?: () => void
 }
 
 interface PendingDelete {
@@ -38,7 +40,7 @@ const formatWhen = (date: Date) => date.toLocaleString("en-GB", { dateStyle: "me
  * audit is never deleted on one click: the bin button opens a dialog that names the audit and says
  * what is lost. Focus is put somewhere deliberate afterwards (see onCloseAutoFocus).
  */
-export function AuditHistoryList({ history, loading, onOpen, onDelete }: AuditHistoryListProps) {
+export function AuditHistoryList({ history, loading, onOpen, onDelete, onStartAudit }: AuditHistoryListProps) {
   // The audit the dialog is about. It is kept after the dialog closes, so the wording does not
   // change while the dialog fades out; `confirming` is what opens and closes it.
   const [pending, setPending] = useState<PendingDelete | null>(null)
@@ -69,18 +71,28 @@ export function AuditHistoryList({ history, loading, onOpen, onDelete }: AuditHi
   const audits = history?.audits ?? []
 
   return (
-    <div className="mx-auto max-w-4xl">
-      {/* Always present, so focus has somewhere to land after the last audit is deleted. */}
-      <h2
-        ref={headingRef}
-        tabIndex={-1}
-        className="mb-4 rounded font-serif text-2xl font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:text-white dark:focus-visible:ring-offset-slate-950"
-      >
-        Your recent audits
-      </h2>
+    <div className="w-full">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-slate-200 pb-3 dark:border-slate-800">
+        {/* Always present, so focus has somewhere to land after the last audit is deleted. */}
+        <h2
+          ref={headingRef}
+          tabIndex={-1}
+          className="rounded font-serif text-xl font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:text-white dark:focus-visible:ring-offset-slate-950"
+        >
+          Saved audits
+        </h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400">Reopening a saved audit is free.</p>
+      </div>
 
       {audits.length === 0 && (
-        <p className="rounded-xl border border-dashed border-slate-300 px-4 py-12 text-center text-sm text-slate-700 dark:border-slate-700 dark:text-slate-300">Audits you run while signed in appear here, so you can reopen them without paying again.</p>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-slate-200 py-8 dark:border-slate-800">
+          <p className="text-sm text-slate-700 dark:text-slate-300">Audits you run while signed in appear here, so you can reopen them without paying again.</p>
+          {onStartAudit && (
+            <button type="button" onClick={onStartAudit} className="inline-flex h-10 items-center rounded-lg px-1 text-sm font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:text-teal-300 dark:hover:text-teal-200">
+              Run an audit
+            </button>
+          )}
+        </div>
       )}
 
       <AlertDialog
@@ -133,32 +145,50 @@ export function AuditHistoryList({ history, loading, onOpen, onDelete }: AuditHi
       </AlertDialog>
 
       {audits.length > 0 && (
-      <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
-        {audits.map((entry) => {
-          const score = entry.overallScore ?? 0
-          const band = scoreBand(score)
-          const when = new Date(entry.processingCompletedAt ?? entry.createdAt)
-          const label = entry.title || hostOf(entry.url)
-          return (
-            <li key={entry.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
-              <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 text-base font-bold tabular-nums", band.text, "border-current")} aria-hidden="true">
-                {entry.overallScore ?? "–"}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-slate-900 dark:text-white">
-                  {entry.title || hostOf(entry.url)}
-                  <span className="sr-only">, score {entry.overallScore ?? "not available"} of 100</span>
+        <ul className="divide-y divide-slate-200 border-b border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+          {audits.map((entry) => {
+            const finished = entry.status === "completed"
+            const band = scoreBand(entry.overallScore ?? 0)
+            const when = new Date(entry.processingCompletedAt ?? entry.createdAt)
+            const label = entry.title && entry.title !== entry.url ? entry.title : hostOf(entry.url)
+            const severe = [
+              entry.criticalCount ? `${entry.criticalCount.toLocaleString("en")} critical` : "",
+              entry.seriousCount ? `${entry.seriousCount.toLocaleString("en")} serious` : "",
+            ].filter(Boolean).join(", ")
+            return (
+              // Phones: score, then the page with its result and date beneath, and the bin at the end of the first line.
+              // Wider screens: one line per audit in five aligned columns.
+              <li key={entry.id} className="grid grid-cols-[3.25rem_minmax(0,1fr)_2.5rem] items-start gap-x-4 gap-y-1 py-4 md:grid-cols-[4rem_minmax(0,1fr)_minmax(9rem,13rem)_minmax(9rem,11rem)_2.5rem] md:items-center md:gap-x-6">
+                <p className="row-span-3 md:row-span-1">
+                  {finished && entry.overallScore !== undefined ? (
+                    <>
+                      <span className={cn("text-2xl font-semibold tabular-nums leading-none", band.text)}>{entry.overallScore}</span>
+                      <span className="sr-only"> out of 100</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-2xl leading-none text-slate-500 dark:text-slate-400" aria-hidden="true">–</span>
+                      <span className="sr-only">No score</span>
+                    </>
+                  )}
                 </p>
-                <p className="truncate text-sm text-slate-600 dark:text-slate-400">{entry.url}</p>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                  <time dateTime={when.toISOString()}>{formatWhen(when)}</time> · {plural(entry.totalViolations, "failing rule")}
-                  {entry.criticalCount ? `, ${entry.criticalCount} critical` : ""}
+                <div className="min-w-0 md:col-start-2 md:row-start-1">
+                  <button
+                    type="button"
+                    onClick={() => onOpen(entry.id)}
+                    className="line-clamp-2 max-w-full break-words rounded text-left font-medium md:line-clamp-1 text-slate-900 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 dark:text-white dark:focus-visible:ring-offset-slate-950"
+                  >
+                    {label}
+                  </button>
+                  <p className="truncate text-sm text-slate-600 dark:text-slate-400">{entry.url}</p>
+                </div>
+                <p className="col-start-2 text-sm text-slate-700 dark:text-slate-300 md:col-start-3 md:row-start-1">
+                  {finished ? plural(entry.totalViolations, "failing rule") : "Did not finish"}
+                  {finished && severe ? <span className="block text-xs text-slate-600 dark:text-slate-400">{severe}</span> : null}
                 </p>
-              </div>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => onOpen(entry.id)} className="inline-flex h-10 items-center rounded-lg border border-slate-300 px-3.5 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-800" aria-label={`Open the audit of ${label}`}>
-                  Open
-                </button>
+                <p className="col-start-2 text-sm text-slate-600 dark:text-slate-400 md:col-start-4 md:row-start-1">
+                  <time dateTime={when.toISOString()}>{formatWhen(when)}</time>
+                </p>
                 {/* Opens the confirmation dialog; nothing is deleted here. */}
                 <button
                   type="button"
@@ -170,15 +200,14 @@ export function AuditHistoryList({ history, loading, onOpen, onDelete }: AuditHi
                   }}
                   aria-label={`Delete the audit of ${label}`}
                   aria-haspopup="dialog"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-700 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-red-950 dark:hover:text-red-300"
+                  className="col-start-3 row-start-1 inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-300 md:col-start-5"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+              </li>
+            )
+          })}
+        </ul>
       )}
     </div>
   )
