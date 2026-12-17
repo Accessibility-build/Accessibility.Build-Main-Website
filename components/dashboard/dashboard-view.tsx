@@ -1,13 +1,16 @@
 import Link from "next/link"
 import { formatDistanceToNow } from "date-fns"
 import {
-  Activity, AlertCircle, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen,
-  Check, Coins, Contrast, FileDown, Heading, History, Image, LifeBuoy, ReceiptText,
-  RefreshCw, ScanLine, Share2,
+  Activity, AlertCircle, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, BookOpenText,
+  Check, ClipboardCheck, Coins, FileDown, FileText, History, LifeBuoy, Palette, ReceiptText,
+  RefreshCw, ScanLine, Share2, SlidersHorizontal,
 } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { CreditTransaction, ToolUsage } from "@/lib/db/schema"
 import { courseProductList } from "@/lib/products"
+import { planDashboard, type DashboardPlan, type StartAction } from "@/lib/dashboard/personalise"
+import { getToolHref, type ToolCatalogItem } from "@/lib/tool-catalog"
+import { ToolIcon } from "@/components/tools/tool-icon"
 import { cn } from "@/lib/utils"
 
 export interface DashboardStats {
@@ -21,11 +24,22 @@ const textLink = cn("inline-flex min-h-11 items-center gap-2 rounded-md text-sm 
 const primaryLink = cn("inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-400 dark:text-slate-950 dark:hover:bg-blue-300", focus)
 const tab = "min-h-11 rounded-none border-b-2 border-transparent bg-transparent px-1 py-3 font-semibold text-slate-600 shadow-none transition-none focus-visible:ring-blue-700 data-[state=active]:border-blue-700 data-[state=active]:bg-transparent data-[state=active]:text-blue-700 data-[state=active]:shadow-none dark:text-slate-400 dark:focus-visible:ring-blue-300 dark:data-[state=active]:border-blue-300 dark:data-[state=active]:text-blue-300"
 
-const shortcuts = [
-  { title: "Color contrast", description: "Check text and background colors.", href: "/tools/contrast-checker", icon: Contrast, label: "Free" },
-  { title: "Alt text", description: "Write useful image descriptions.", href: "/tools/alt-text-generator", icon: Image, label: "AI tool" },
-  { title: "Heading structure", description: "Review the outline of a page.", href: "/tools/heading-analyzer", icon: Heading, label: "Free" },
-]
+const startIcons: Record<StartAction["icon"], typeof ScanLine> = {
+  scan: ScanLine,
+  palette: Palette,
+  document: FileText,
+  checklist: ClipboardCheck,
+  book: BookOpenText,
+}
+
+// The onboarding page sends people who have already answered straight on, unless they are editing.
+const editAnswersHref = "/onboarding?edit=1"
+
+function toolPrice(tool: ToolCatalogItem) {
+  if (tool.creditsNote) return tool.creditsNote
+  if (tool.credits === 0) return "Free"
+  return `${tool.credits} ${tool.credits === 1 ? "credit" : "credits"}`
+}
 
 // Every course in lib/products.ts, so a new course shows up here without an edit.
 const courseNames = new Intl.ListFormat("en", { style: "long", type: "conjunction" }).format(
@@ -68,13 +82,22 @@ function ActivityTime({ date }: { date: Date }) {
 }
 
 /** Data stays server-rendered; only the composed history tabs need client interaction. */
-export function DashboardView({ firstName, stats }: { firstName: string | null; stats: DashboardStats | null }) {
+export function DashboardView({ firstName, stats, plan = planDashboard(null) }: { firstName: string | null; stats: DashboardStats | null; plan?: DashboardPlan }) {
+  const start = plan.start
+  const StartIcon = startIcons[start.icon]
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8 text-slate-900 dark:text-slate-100 sm:px-6 sm:py-10 lg:px-8">
       <div className="mb-8 sm:mb-10">
         <p className="text-sm font-medium text-slate-600 dark:text-slate-400">Your workspace</p>
         <h1 className="mt-2 break-words text-3xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-4xl">{firstName ? `Welcome back, ${firstName}.` : "Your dashboard"}</h1>
-        <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-400">Start a check, pick up your learning, or review your recent work.</p>
+        {plan.summary ? (
+          <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-400">
+            {plan.summary}{" "}
+            <Link href={editAnswersHref} className={cn("rounded-sm font-medium text-blue-700 underline underline-offset-4 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200", focus)}>Change your answers</Link>
+          </p>
+        ) : (
+          <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-400">Start a check, pick up your learning, or review your recent work.</p>
+        )}
       </div>
 
       {!stats ? (
@@ -90,15 +113,16 @@ export function DashboardView({ firstName, stats }: { firstName: string | null; 
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <section aria-labelledby="start-check-heading" className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-900/50 sm:p-8">
-          <div className="flex items-start gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-blue-700 dark:border-slate-700 dark:bg-slate-950 dark:text-blue-300"><ScanLine aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-5 w-5" /></span>
+          <div className="flex flex-col items-start gap-4 sm:flex-row">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-blue-700 dark:border-slate-700 dark:bg-slate-950 dark:text-blue-300"><StartIcon aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-5 w-5" /></span>
             <div className="min-w-0">
-              <h2 id="start-check-heading" className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white">Check a website</h2>
-              <p className="mt-2 max-w-xl leading-relaxed text-slate-600 dark:text-slate-400">Find accessibility issues on a web page and get guidance on what to fix next.</p>
+              <h2 id="start-check-heading" className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white">{start.title}</h2>
+              <p className="mt-2 max-w-xl leading-relaxed text-slate-600 dark:text-slate-400">{start.description}</p>
             </div>
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Link href="/tools/url-accessibility-auditor" className={primaryLink}>Start website audit<ArrowRight aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" /></Link>
+            <Link href={start.href} className={primaryLink}>{start.action}<ArrowRight aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" /></Link>
+            {start.secondary ? <Link href={start.secondary.href} className={textLink}>{start.secondary.label}<ArrowUpRight aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" /></Link> : null}
             <Link href="/tools" className={textLink}>Explore all tools<ArrowUpRight aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" /></Link>
           </div>
         </section>
@@ -114,20 +138,49 @@ export function DashboardView({ firstName, stats }: { firstName: string | null; 
         </section>
       </div>
 
+      {!plan.profile ? (
+        <section aria-labelledby="personalise-heading" className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-dashed border-slate-300 p-5 dark:border-slate-700 sm:mt-10">
+          <div className="flex min-w-0 flex-1 basis-80 items-start gap-3">
+            <SlidersHorizontal aria-hidden="true" focusable="false" strokeWidth={1.75} className="mt-0.5 h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400" />
+            <div className="min-w-0">
+              <h2 id="personalise-heading" className="font-semibold text-slate-950 dark:text-white">Show the tools that fit your work</h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">Tell us your role and what you want to get done. Two questions, under a minute.</p>
+            </div>
+          </div>
+          <Link href="/onboarding?next=%2Fdashboard" className={textLink}>Answer two questions<ArrowRight aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" /></Link>
+        </section>
+      ) : null}
+
       <section aria-labelledby="useful-tools-heading" className="mt-8 sm:mt-10">
-        <h2 id="useful-tools-heading" className="text-lg font-semibold tracking-tight text-slate-950 dark:text-white">Useful tools</h2>
-        <ul role="list" className="mt-4 grid gap-3 md:grid-cols-3">
-          {shortcuts.map((tool) => (
-            <li key={tool.href} className="min-w-0">
-              <Link href={tool.href} className={cn("group flex h-full min-h-11 items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 hover:border-slate-500 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:hover:border-slate-500 dark:hover:bg-slate-900", focus)}>
-                <tool.icon aria-hidden="true" focusable="false" strokeWidth={1.75} className="mt-0.5 h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400" />
-                <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-semibold text-slate-950 dark:text-white">{tool.title}</span><span className="text-xs text-slate-500 dark:text-slate-400">{tool.label}</span></span><span className="mt-1 block text-sm leading-relaxed text-slate-600 dark:text-slate-400">{tool.description}</span></span>
+        <h2 id="useful-tools-heading" className="text-lg font-semibold tracking-tight text-slate-950 dark:text-white">{plan.profile ? "Tools for your work" : "Useful tools"}</h2>
+        <ul role="list" className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {plan.tools.map((tool) => (
+            <li key={tool.slug} className="min-w-0">
+              <Link href={getToolHref(tool)} className={cn("group flex h-full min-h-11 items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 hover:border-slate-500 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:hover:border-slate-500 dark:hover:bg-slate-900", focus)}>
+                <ToolIcon name={tool.icon} className="mt-0.5 h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400" />
+                <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-semibold text-slate-950 dark:text-white">{tool.shortTitle}</span><span className="text-xs text-slate-600 dark:text-slate-400">{toolPrice(tool)}</span></span><span className="mt-1 block text-sm leading-relaxed text-slate-600 dark:text-slate-400">{tool.description}</span></span>
                 <ArrowUpRight aria-hidden="true" focusable="false" strokeWidth={1.75} className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 group-hover:text-blue-700 dark:text-slate-400 dark:group-hover:text-blue-300" />
               </Link>
             </li>
           ))}
         </ul>
       </section>
+
+      {plan.reading.length ? (
+        <section aria-labelledby="read-next-heading" className="mt-8 sm:mt-10">
+          <h2 id="read-next-heading" className="text-lg font-semibold tracking-tight text-slate-950 dark:text-white">Read next</h2>
+          <ul role="list" className="mt-4 grid gap-3 md:grid-cols-3">
+            {plan.reading.map((guide) => (
+              <li key={guide.href} className="min-w-0">
+                <Link href={guide.href} className={cn("group flex h-full min-h-11 flex-col rounded-lg border border-slate-200 bg-white p-4 hover:border-slate-500 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:hover:border-slate-500 dark:hover:bg-slate-900", focus)}>
+                  <span className="font-semibold leading-snug text-slate-950 group-hover:text-blue-700 dark:text-white dark:group-hover:text-blue-300">{guide.title}</span>
+                  <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3 text-xs text-slate-600 dark:text-slate-400"><span>{guide.minutes} min read</span>{guide.demo ? <span>Live demo</span> : null}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <div className="mt-10 grid gap-10 border-t border-slate-200 pt-8 dark:border-slate-800 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-8">
         <section aria-labelledby="recent-activity-heading" className="min-w-0">
@@ -164,6 +217,13 @@ export function DashboardView({ firstName, stats }: { firstName: string | null; 
               </li>
             ))}
           </ul>
+          {plan.service ? (
+            <div className="mt-6 border-t border-slate-200 pt-5 dark:border-slate-800">
+              <h3 className="text-sm font-medium text-slate-600 dark:text-slate-400">Professional help</h3>
+              <Link href={plan.service.href} className={cn("mt-1 inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-slate-950 underline underline-offset-4 hover:text-blue-700 dark:text-white dark:hover:text-blue-300", focus)}>{plan.service.label}<ArrowRight aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4 shrink-0" /></Link>
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">{plan.service.description}</p>
+            </div>
+          ) : null}
           <div className="mt-6 border-t border-slate-200 pt-5 dark:border-slate-800"><p className="text-sm text-slate-600 dark:text-slate-400">Need a hand with your account?</p><Link href="/contact" className={textLink}><LifeBuoy aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" />Get help</Link></div>
         </aside>
       </div>

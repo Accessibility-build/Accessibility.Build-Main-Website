@@ -45,9 +45,11 @@ type OnboardingClientProps = {
   firstName?: string
   initialRole?: string
   initialGoals: string[]
+  /** Someone who has answered before and came back from "Change your answers" on the dashboard. */
+  editing?: boolean
 }
 
-export function OnboardingClient({ nextPath, firstName, initialRole, initialGoals }: OnboardingClientProps) {
+export function OnboardingClient({ nextPath, firstName, initialRole, initialGoals, editing = false }: OnboardingClientProps) {
   const router = useRouter()
   const [step, setStep] = useState(1)
   const [role, setRole] = useState(initialRole || "")
@@ -106,9 +108,9 @@ export function OnboardingClient({ nextPath, firstName, initialRole, initialGoal
       <div className="container-wide py-8 lg:py-14">
         <div className="mx-auto max-w-4xl">
           <header className="border-b pb-7">
-            <p className="text-sm font-semibold uppercase text-primary">Account setup</p>
-            <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">{firstName ? `Welcome, ${firstName}` : "Welcome to Accessibility.build"}</h1>
-            <p className="mt-3 max-w-2xl leading-7 text-muted-foreground">Choose a role and practical goals so the dashboard can provide more relevant starting points.</p>
+            <p className="text-sm font-semibold uppercase text-primary">{editing ? "Your answers" : "Account setup"}</p>
+            <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">{editing ? "Change your answers" : firstName ? `Welcome, ${firstName}` : "Welcome to Accessibility.build"}</h1>
+            <p className="mt-3 max-w-2xl leading-7 text-muted-foreground">{editing ? "Your dashboard picks its tools and guides from these answers. Change them whenever your work changes." : "Choose a role and practical goals so the dashboard can provide more relevant starting points."}</p>
             <div className="mt-6 max-w-xl">
               <div className="mb-2 flex justify-between text-sm text-muted-foreground"><span>Step {step} of 3</span><span>{Math.round((step / 3) * 100)}% complete</span></div>
               <Progress value={(step / 3) * 100} aria-label={`Onboarding step ${step} of 3`} />
@@ -155,14 +157,15 @@ export function OnboardingClient({ nextPath, firstName, initialRole, initialGoal
 
             {step === 3 && (
               <div>
-                <h2 className="text-2xl font-semibold">Review your starting preferences</h2>
+                <h2 className="text-2xl font-semibold">{editing ? "Review your answers" : "Review your starting preferences"}</h2>
                 <dl className="mt-6 divide-y border-y">
                   <div className="grid gap-2 py-5 sm:grid-cols-[10rem_1fr]"><dt className="font-semibold">Role</dt><dd className="text-muted-foreground">{roleLabel}</dd></div>
                   <div className="grid gap-2 py-5 sm:grid-cols-[10rem_1fr]"><dt className="font-semibold">Goals</dt><dd><ul className="space-y-2 text-muted-foreground">{goalLabels.map((label) => <li key={label} className="flex gap-2"><Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{label}</li>)}</ul></dd></div>
                   <div className="grid gap-2 py-5 sm:grid-cols-[10rem_1fr]"><dt className="font-semibold">Next page</dt><dd className="break-all text-muted-foreground">{nextPath}</dd></div>
                 </dl>
-                {/* Saying so before they finish: this one goal is passed to the founder as a possible enquiry. */}
-                {selectedGoals.includes("service-support") && (
+                {/* Saying so before they finish: this one goal is passed to the founder as a possible enquiry.
+                    Only the first time it is chosen (the API checks the saved goals), so someone who already chose it is not told again. */}
+                {selectedGoals.includes("service-support") && !initialGoals.includes("service-support") && (
                   <p className="mt-5 text-sm leading-6 text-muted-foreground">
                     Because you chose “Evaluate professional accessibility support”, that choice is shared with me, Khushwant Parihar, the founder, and I may email you about it. Go back and clear that goal if you would rather I did not.
                   </p>
@@ -173,10 +176,10 @@ export function OnboardingClient({ nextPath, firstName, initialRole, initialGoal
             {error && <p className="mt-6 border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200" role="alert">{error}</p>}
 
             <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-6">
-              <div>{step > 1 ? <Button type="button" variant="outline" onClick={() => { setError(""); setStep((current) => current - 1) }}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button> : <Button variant="ghost" asChild><Link href={nextPath}>Skip setup</Link></Button>}</div>
+              <div>{step > 1 ? <Button type="button" variant="outline" onClick={() => { setError(""); setStep((current) => current - 1) }}><ArrowLeft className="mr-2 h-4 w-4" />Back</Button> : <Button variant="ghost" asChild><Link href={nextPath}>{editing ? "Cancel" : "Skip setup"}</Link></Button>}</div>
               {step === 1 && <Button type="button" onClick={continueToGoals}>Continue <ArrowRight className="ml-2 h-4 w-4" /></Button>}
               {step === 2 && <Button type="button" onClick={continueToReview}>Review <ArrowRight className="ml-2 h-4 w-4" /></Button>}
-              {step === 3 && <Button type="button" onClick={finish} disabled={submitting}>{submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving</> : <>Finish setup <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>}
+              {step === 3 && <Button type="button" onClick={finish} disabled={submitting}>{submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving</> : <>{editing ? "Save answers" : "Finish setup"} <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>}
             </div>
           </section>
         </div>

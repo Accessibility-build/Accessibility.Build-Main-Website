@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 }
 
 type OnboardingPageProps = {
-  searchParams?: Promise<{ next?: string | string[] }>
+  searchParams?: Promise<{ next?: string | string[]; edit?: string | string[] }>
 }
 
 export default async function OnboardingPage({ searchParams }: OnboardingPageProps) {
@@ -21,9 +21,11 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
   const nextPath = safeAuthRedirect(params?.next, "/dashboard")
 
   if (!clerkUser) {
-    const returnPath = nextPath === "/dashboard"
-      ? "/onboarding"
-      : `/onboarding?next=${encodeURIComponent(nextPath)}`
+    // Keeps ?edit=1, so someone whose session ended returns to their answers rather than the dashboard.
+    const returnQuery = new URLSearchParams()
+    if (nextPath !== "/dashboard") returnQuery.set("next", nextPath)
+    if (params?.edit === "1") returnQuery.set("edit", "1")
+    const returnPath = returnQuery.size ? `/onboarding?${returnQuery}` : "/onboarding"
     redirect(`/sign-in?redirect_url=${encodeURIComponent(returnPath)}`)
   }
 
@@ -32,7 +34,9 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
     ? user.metadata as Record<string, unknown>
     : {}
 
-  if (metadata.onboardingCompleted === true) {
+  // ?edit=1 comes from "Change your answers" on the dashboard; the form opens with the saved answers.
+  const editing = metadata.onboardingCompleted === true && params?.edit === "1"
+  if (metadata.onboardingCompleted === true && !editing) {
     redirect(nextPath)
   }
 
@@ -42,6 +46,7 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
       firstName={clerkUser.firstName || undefined}
       initialRole={typeof metadata.accessibilityRole === "string" ? metadata.accessibilityRole : undefined}
       initialGoals={Array.isArray(metadata.accessibilityGoals) ? metadata.accessibilityGoals.filter((goal): goal is string => typeof goal === "string") : []}
+      editing={editing}
     />
   )
 }

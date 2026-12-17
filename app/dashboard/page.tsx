@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { currentUser } from "@clerk/nextjs/server"
 import { getUserStats } from "@/lib/credits"
 import { DashboardView, type DashboardStats } from "@/components/dashboard/dashboard-view"
+import { planDashboard, readDashboardProfile } from "@/lib/dashboard/personalise"
 
 export const metadata: Metadata = {
   title: "Your Dashboard | Accessibility.build",
@@ -15,11 +16,17 @@ export default async function DashboardPage() {
   if (!user) redirect("/sign-in?redirect_url=%2Fdashboard")
 
   let stats: DashboardStats | null = null
+  let metadata: unknown = null
   try {
-    stats = await getUserStats()
+    const result = await getUserStats()
+    stats = result
+    metadata = result?.user?.metadata
   } catch (error) {
     console.error("Dashboard error:", error)
   }
 
-  return <DashboardView firstName={user.firstName} stats={stats} />
+  // The onboarding answers choose what comes first; without them the page shows the general set.
+  const plan = planDashboard(readDashboardProfile(metadata))
+
+  return <DashboardView firstName={user.firstName} stats={stats} plan={plan} />
 }
