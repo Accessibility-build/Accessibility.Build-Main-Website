@@ -646,17 +646,22 @@ export function renderMonitorPausedEmail(data: {
   reason: 'no_credits' | 'blocked' | 'unreachable' | 'user'
   problem: string | null
   block?: BlockKind | null
+  /** Out of credits: the account's other pages that stopped too, and where to add credits. */
+  others?: number
+  creditsUrl?: string
 }): { subject: string; html: string; text: string } {
   const page = pageName(data.url)
+  const others = data.others ?? 0
+  const creditsUrl = data.reason === 'no_credits' ? data.creditsUrl : undefined
   const block = data.reason === 'blocked' ? (data.block ?? 'firewall') : null
   const why = {
-    no_credits: 'Your account did not have enough credits for the next audit, so we have paused monitoring. Nothing was charged.',
+    no_credits: `Your account did not have enough credits for the next check, so we have paused monitoring${others ? ` of this page and ${others === 1 ? 'your other page' : `your ${others} other pages`}` : ''}.`,
     blocked: `The site is keeping our bot out${block === 'firewall' ? ', and has done so three times in a row' : ''}. We have stopped checking the page.`,
     unreachable: 'We could not check the page three times in a row, so we have paused monitoring.',
     user: 'Monitoring is paused.',
   }[data.reason]
   const next = {
-    no_credits: 'Add credits, then open the page in your dashboard and press Resume.',
+    no_credits: `Add credits, then open the page in your dashboard and press Resume.${others ? ' That turns all of them back on.' : ''}`,
     blocked: 'When that is done, open the page in your dashboard and press Check again.',
     unreachable: 'When the page works again, open it in your dashboard and press Check again.',
     user: 'Open the page in your dashboard and press Resume to start again.',
@@ -689,6 +694,7 @@ export function renderMonitorPausedEmail(data: {
         ${block === 'firewall' ? `<p class="muted">${escapeHtml(SIGNATURE_NOTE)}</p>` : ''}
         ${block ? `<p>${escapeHtml(elsewhere)} <a href="${ALLOW_URL}">${ALLOW_URL.replace('https://', '')}</a></p>` : ''}
         <p>${escapeHtml(next)}</p>
+        ${creditsUrl ? `<p><a href="${escapeHtml(creditsUrl)}">Add credits</a></p>` : ''}
         <p><a href="${escapeHtml(data.manageUrl)}">Open this page in your dashboard</a></p>
       `,
     }),
@@ -702,7 +708,50 @@ export function renderMonitorPausedEmail(data: {
       ...(block ? ['', `${elsewhere} ${ALLOW_URL}`] : []),
       '',
       next,
+      ...(creditsUrl ? [`Add credits: ${creditsUrl}`] : []),
       data.manageUrl,
+      '',
+      'Accessibility.build',
+    ].join('\n'),
+  }
+}
+
+/** Credits are running low, sent before monitoring has to pause. */
+export function renderMonitorCreditsLowEmail(data: {
+  firstName?: string | null
+  credits: number
+  week: number
+  pages: number
+  creditsUrl: string
+  manageUrl: string
+}): { subject: string; html: string; text: string } {
+  const left = `${data.credits.toLocaleString('en')} ${data.credits === 1 ? 'credit' : 'credits'}`
+  const pages = data.pages === 1 ? 'your page' : `your ${data.pages} pages`
+  const now = `You have ${left} left. Monitoring ${pages} can use up to ${data.week.toLocaleString('en')} in a week.`
+  const then = 'If credits run out, monitoring pauses. To start it again you add credits and press Resume. Your saved reports stay in your account.'
+
+  return {
+    subject: `${left} left for page monitoring`,
+    html: emailLayout({
+      preheader: escapeHtml(now),
+      reason: 'You are getting this email because you turned on page monitoring on Accessibility.build.',
+      body: `
+        <h1>Your credits are running low</h1>
+        <p>${greetingFor(data.firstName)}</p>
+        <p>${escapeHtml(now)}</p>
+        <p>${escapeHtml(then)}</p>
+        <p><a href="${escapeHtml(data.creditsUrl)}">Add credits</a></p>
+        <p class="muted"><a href="${escapeHtml(data.manageUrl)}">See the pages you monitor</a></p>
+      `,
+    }),
+    text: [
+      data.firstName?.trim() ? `Hi ${data.firstName.trim()},` : 'Hi,',
+      '',
+      now,
+      then,
+      '',
+      `Add credits: ${data.creditsUrl}`,
+      `See the pages you monitor: ${data.manageUrl}`,
       '',
       'Accessibility.build',
     ].join('\n'),

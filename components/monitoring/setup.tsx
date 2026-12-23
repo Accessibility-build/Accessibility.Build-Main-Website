@@ -8,7 +8,7 @@ import { prepareMonitor, startMonitor } from "@/app/actions/page-monitor-actions
 import { Input } from "@/components/ui/input"
 import { capture } from "@/lib/analytics/capture"
 import type { BlockKind } from "@/lib/bot/allow"
-import { CADENCES, costSentence, type Cadence } from "@/lib/monitoring/rules"
+import { CADENCES, costSentence, monthSentence, type Cadence, type Prices } from "@/lib/monitoring/rules"
 import { MONITORING_PATH, monitorPath } from "@/lib/monitoring/view"
 import { MONITOR_HANDOFF_STORAGE_KEY } from "@/lib/tools/auditor-session"
 import { cn } from "@/lib/utils"
@@ -25,7 +25,7 @@ interface Chosen {
 }
 
 /** /dashboard/monitoring/new: the page, how often, start. A site that keeps our bot out is found at the first step. */
-export function MonitorSetup({ credits, auditCredits, email }: { credits: number; auditCredits: number; email: string | null }) {
+export function MonitorSetup({ credits, prices, email }: { credits: number; prices: Prices; email: string | null }) {
   const id = useId()
   const router = useRouter()
   const [url, setUrl] = useState("")
@@ -81,7 +81,7 @@ export function MonitorSetup({ credits, auditCredits, email }: { credits: number
     router.push(monitorPath(reply.id))
   }
 
-  const short = Boolean(chosen && !chosen.startsFrom && credits < auditCredits)
+  const short = Boolean(chosen && credits < (chosen.startsFrom ? prices.check : prices.audit))
 
   return (
     <Screen>
@@ -172,9 +172,9 @@ export function MonitorSetup({ credits, auditCredits, email }: { credits: number
                 </fieldset>
                 <p className={cn(muted, "mt-4 max-w-3xl")}>
                   {chosen.startsFrom ? (
-                    <>We start from your audit of <When at={chosen.startsFrom} day />, so nothing is charged now.</>
+                    <>We start from your audit of <When at={chosen.startsFrom} day />, so you do not pay for a first one. The first daily check runs within about 15 minutes.</>
                   ) : (
-                    `The first audit runs within about 15 minutes and uses ${auditCredits} credits.`
+                    `The first audit runs within about 15 minutes and uses ${prices.audit} credits.`
                   )}{" "}
                   {email ? <>Alerts go to <span className="break-all font-medium text-slate-950 dark:text-white">{email}</span>.</> : null}
                 </p>
@@ -191,10 +191,12 @@ export function MonitorSetup({ credits, auditCredits, email }: { credits: number
 
         <aside aria-labelledby={`${id}-cost`} className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-900/50 sm:p-6">
           <h2 id={`${id}-cost`} className="font-semibold text-slate-950 dark:text-white">What it costs</h2>
-          <p className={cn(muted, "mt-2")}>{costSentence(cadence, auditCredits)}</p>
-          <p className={cn(muted, "mt-3")}>You have {plural(credits, "credit")}. If they run out, monitoring pauses and we tell you.</p>
+          <p className={cn(muted, "mt-2")}>{costSentence(cadence, prices)}</p>
+          <p className={cn(muted, "mt-3")}>{monthSentence(cadence, prices)}</p>
+          <p className={cn(muted, "mt-3")}>A check that fails is not charged. A second look at a new problem is part of the audit.</p>
+          <p className={cn(muted, "mt-3")}>You have {plural(credits, "credit")}. We email you when they run low, and pause monitoring if they run out.</p>
           <h2 className="mt-6 font-semibold text-slate-950 dark:text-white">When we email you</h2>
-          <p className={cn(muted, "mt-2")}>Only when a new critical or serious problem shows up in two checks in a row, or when monitoring has to stop.</p>
+          <p className={cn(muted, "mt-2")}>Only when a new critical or serious problem shows up in two checks in a row, when credits run low, or when monitoring has to stop.</p>
           <p className={cn(muted, "mt-3")}>Automated checks cover part of WCAG. No email does not mean the page is free of barriers.</p>
         </aside>
       </div>

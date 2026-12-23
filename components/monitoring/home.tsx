@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { ArrowRight, Plus } from "lucide-react"
-import { costSentence } from "@/lib/monitoring/rules"
+import { costSentence, monthOfCredits, monthSentence } from "@/lib/monitoring/rules"
 import { NEW_MONITOR_PATH, byAttention, eventText, monitorPath, standing, stateOf, type MonitoredPage, type MonitoringHome } from "@/lib/monitoring/view"
 import { cn } from "@/lib/utils"
 import { Figure, Screen, StateBadge } from "./parts"
@@ -13,6 +13,7 @@ export function MonitoringHomeView({ home }: { home: MonitoringHome }) {
   const full = pages.length >= home.max
   const waiting = pages.filter((page) => stateOf(page) === "needs_you").length
   const audited = pages.filter((page) => page.lastAuditId)
+  const month = monthOfCredits(pages.filter((page) => page.status === "active").map((page) => page.cadence), home.prices)
   const problems = audited.reduce((sum, page) => sum + page.critical + page.serious, 0)
 
   return (
@@ -40,7 +41,7 @@ export function MonitoringHomeView({ home }: { home: MonitoringHome }) {
             </Figure>
             <Figure label="Need you">{waiting}</Figure>
             <Figure label="Critical and serious problems" words={!audited.length} note={audited.length ? "In the latest audits" : undefined}>{audited.length ? problems.toLocaleString("en") : "None yet"}</Figure>
-            <Figure label="Credits" note={<Link href="/pricing" className={inlineLink}>Add credits</Link>}>{home.credits.toLocaleString("en")}</Figure>
+            <Figure label="Credits" note={<>{month.least > 0 && `Your pages use about ${month.least.toLocaleString("en")} to ${month.most.toLocaleString("en")} a month. `}<Link href="/pricing" className={inlineLink}>Add credits</Link></>}>{home.credits.toLocaleString("en")}</Figure>
           </dl>
 
           <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
@@ -137,7 +138,7 @@ function FirstPage({ home }: { home: MonitoringHome }) {
         ))}
       </ol>
       <div className="mt-8 border-t border-slate-200 pt-6 dark:border-slate-800">
-        <p className={cn(muted, "max-w-3xl")}>{costSentence("weekly", home.auditCredits)} You have {plural(home.credits, "credit")}.</p>
+        <p className={cn(muted, "max-w-3xl")}>{costSentence(null, home.prices)} {monthSentence("weekly", home.prices)} You have {plural(home.credits, "credit")}.</p>
         <Link href={NEW_MONITOR_PATH} className={cn(primaryButton, "mt-5")}>
           Monitor a page
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

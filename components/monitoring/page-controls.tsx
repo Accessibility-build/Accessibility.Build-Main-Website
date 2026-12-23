@@ -55,7 +55,7 @@ function Message({ message }: { message: { text: string; bad?: boolean } | null 
 
 /** Where the page stands, and the buttons that change it. */
 export function PageControls({ detail }: { detail: PageDetail }) {
-  const { page, auditCredits, credits } = detail
+  const { page, prices, credits } = detail
   const router = useRouter()
   const { change, sending, message } = useChange()
   const standingRef = useRef<HTMLDivElement>(null)
@@ -91,7 +91,7 @@ export function PageControls({ detail }: { detail: PageDetail }) {
               {state === "on" && page.problem ? <AlertTriangle className="mt-1 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" /> : null}
               {standing(page)}
             </p>
-            {page.pauseReason === "no_credits" && <p className={cn(muted, "mt-1")}>An audit uses {auditCredits} credits. You have {credits}. <Link href="/pricing" className={inlineLink}>Add credits</Link>, then resume.</p>}
+            {page.pauseReason === "no_credits" && <p className={cn(muted, "mt-1")}>You have {plural(credits, "credit")}. <Link href="/pricing" className={inlineLink}>Add credits</Link>, then resume. Every page that stopped for this reason starts again with it.</p>}
           </div>
           <div className="flex flex-wrap gap-3">
             {stuck && (
@@ -112,7 +112,7 @@ export function PageControls({ detail }: { detail: PageDetail }) {
               >
                 {sending === "audit" ? <Spinner /> : <ScanLine className="h-4 w-4" aria-hidden="true" />}
                 {coming ? "Audit on its way" : "Audit now"}
-                {!coming && <span className="font-normal">{plural(auditCredits, "credit")}</span>}
+                {!coming && <span className="font-normal">{plural(prices.audit, "credit")}</span>}
               </button>
             )}
             {!(paused && stuck) && (

@@ -1,7 +1,7 @@
 import type { BlockKind } from "@/lib/bot/allow"
 import type { AuditFinding } from "@/lib/url-audit/types"
 import type { ChangedPart } from "./fingerprint"
-import { PAUSE_TEXT, type Cadence, type PauseReason } from "./rules"
+import { PAUSE_TEXT, type Cadence, type PauseReason, type Prices } from "./rules"
 
 /** What the monitoring dashboard is given, and how it is put into words. Client-safe: no server or Node imports. */
 
@@ -50,7 +50,7 @@ export interface MonitoredPage {
 
 export interface MonitoringHome {
   credits: number
-  auditCredits: number
+  prices: Prices
   max: number
   /** Where alerts go. Null when the account has no usable address. */
   email: string | null
@@ -154,6 +154,8 @@ export function eventText({ kind, detail }: Pick<MonitorEvent, "kind" | "detail"
       return `Could not check. ${words("problem")}`.trim()
     case "paused":
       return `Paused. ${PAUSE_TEXT[words("reason") as PauseReason] ?? ""}`.trim()
+    case "credits_low":
+      return `Emailed you that credits are running low: ${plural(number("credits"), "credit")} left.`
     case "resumed":
       return detail.looked ? "We can open the page again. Monitoring is on." : "Resumed."
     default:

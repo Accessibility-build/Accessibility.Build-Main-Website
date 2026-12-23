@@ -23,6 +23,7 @@ export const TOOL_CREDITS = {
   pdf_accessibility_checker: 2,
   overlay_detector: 0, // Free tool
   alt_text_checker: 2, // per batch of up to 8 images in the AI review; the rule checks alone are free
+  page_monitor_check: 1, // one daily check of a monitored page; a day with a full audit is charged for the audit instead
 } as const
 
 export type ToolType = keyof typeof TOOL_CREDITS

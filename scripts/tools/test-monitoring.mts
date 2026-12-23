@@ -217,11 +217,23 @@ await test("timing: the next audit is promised for a check, never before one", (
   assert.deepEqual(next(9 * DAY, ["text"], 12), { kind: "from", at: days(0.5) }, "the limit has passed, so the next check decides")
 })
 
-await test("cost: the sentence shown before anyone pays names the price and both limits", () => {
-  const text = rules.costSentence("weekly", 5)
-  assert.match(text, /5 credits/)
-  assert.match(text, /at most once a week/)
-  assert.match(text, /once a month even if nothing changed/)
+const PRICES = { check: 1, audit: 5 }
+
+await test("cost: what is said before anyone pays names both prices and the limit that was chosen", () => {
+  assert.match(rules.costSentence("weekly", PRICES), /^Each daily check uses 1 credit, or 5 on a day with a full audit\..*at most once a week, and once a month even if nothing changed\.$/)
+  assert.match(rules.costSentence("daily", PRICES), /at most once a day/)
+  assert.match(rules.costSentence(null, PRICES), /once a week or once a day, as you choose/)
+  for (const cadence of ["weekly", "daily", null] as const) assert.doesNotMatch(rules.costSentence(cadence, PRICES), /free|[–—]/i)
+})
+
+await test("cost: a month and a week are added up from the same prices", () => {
+  // 30 days with one audit: 29 checks and 5. Weekly audits: 5 of them and 25 checks. Daily: 30 audits.
+  assert.deepEqual(rules.monthOfCredits(["weekly"], PRICES), { least: 34, most: 50 })
+  assert.deepEqual(rules.monthOfCredits(["daily"], PRICES), { least: 34, most: 150 })
+  assert.deepEqual(rules.monthOfCredits(["weekly", "daily"], PRICES), { least: 68, most: 200 })
+  assert.deepEqual(rules.monthOfCredits([], PRICES), { least: 0, most: 0 })
+  assert.deepEqual([rules.weekOfCredits(["weekly"], PRICES), rules.weekOfCredits(["daily"], PRICES), rules.weekOfCredits([], PRICES)], [11, 35, 0])
+  assert.match(rules.monthSentence("weekly", PRICES), /about 34 to 50 credits a month/)
 })
 
 // --- one page's turn --------------------------------------------------------------------------
@@ -244,23 +256,25 @@ function world(over: Partial<MonitorDeps> & { before?: AuditFinding[]; found?: A
     now: () => NOW,
     canAudit: () => true,
     lightCheck: async () => (calls.push("light"), { ok: true, fingerprint: B }),
+    payCheck: async () => (calls.push("pay"), true),
     hold: async () => (calls.push("hold"), { refund: async () => void calls.push("refund") }),
     audit: async () => (calls.push("audit"), run(found, links)),
     loadAudit: async () => previous,
     save: async () => (calls.push("save"), "new"),
     sendAlert: async (_m, alert) => (calls.push(`alert:${alert.items.map((item) => item.ruleId).join(",")}`), true),
-    sendPaused: async (_m, reason) => void calls.push(`paused:${reason}`),
+    pauseOthers: async () => (calls.push("others"), 2),
+    sendPaused: async (_m, reason, _failure, others) => void calls.push(`paused:${reason}${others ? `:${others}` : ""}`),
     log: async (_m, kind) => void calls.push(`log:${kind}`),
     ...rest,
   }
   return { calls, deps }
 }
 
-await test("turn: an unchanged page costs one light check and nothing else", async () => {
+await test("turn: an unchanged page is charged for the check and nothing else", async () => {
   const { calls, deps } = world({ lightCheck: async () => ({ ok: true, fingerprint: A }) })
   const { outcome, patch } = await takeTurn(monitor(), deps)
   assert.equal(outcome, "quiet")
-  assert.deepEqual(calls, [])
+  assert.deepEqual(calls, ["pay"])
   assert.equal(patch.nextCheckAt?.getTime(), NOW.getTime() + DAY)
 })
 
@@ -269,7 +283,7 @@ await test("turn: a change seen before an audit is allowed is remembered until o
   const first = await takeTurn(monitor({ lastAuditAt: ago(2 * DAY) }), early.deps)
   assert.equal(first.outcome, "quiet")
   assert.deepEqual(first.patch.changed, ["text"])
-  assert.equal(early.calls.includes("hold"), false)
+  assert.deepEqual(early.calls, ["light", "pay"], "the check is charged, an audit is not")
   // Five days on, the page looks like yesterday, but the audit still runs.
   const later = world({ lightCheck: async () => ({ ok: true, fingerprint: B }) })
   const second = await takeTurn(monitor({ fingerprint: B, changed: ["text"] }), later.deps)
@@ -291,7 +305,7 @@ await test("turn: a request is kept when there is no time for the audit", async 
   assert.equal("auditRequestedAt" in patch, false)
 })
 
-await test("turn: credits are held before the audit and taken after it", async () => {
+await test("turn: credits are held before the audit and taken after it, and the check is not charged on top", async () => {
   const { calls, deps } = world()
   await takeTurn(monitor(), deps)
   assert.deepEqual(calls, ["light", "hold", "audit", "save", "log:audited"])
@@ -317,7 +331,7 @@ await test("turn: a new serious problem waits for a second look; a minor one is 
 
 const pending = { auditId: "new", items: [{ ruleId: "x", title: "X", impact: "critical" as const, elements: 1 }, { ruleId: "y", title: "Y", impact: "serious" as const, elements: 1 }], tries: 0 }
 
-await test("second look: only what is still there is emailed, and it is free", async () => {
+await test("second look: only what is still there is emailed, and nothing more is charged", async () => {
   const { calls, deps } = world({ found: [finding("x", "critical")] })
   const { outcome, patch } = await takeTurn(monitor({ pending }), deps)
   assert.equal(outcome, "alerted")
@@ -385,8 +399,28 @@ await test("pausing: no credits stops at once, before an audit, and says so", as
   const { calls, deps } = world({ hold: async () => null })
   const { patch } = await takeTurn(monitor(), deps)
   assert.deepEqual([patch.status, patch.pauseReason], ["paused", "no_credits"])
-  assert.ok(calls.includes("paused:no_credits"))
+  assert.ok(calls.includes("paused:no_credits:2"), "the other pages stop with it, and one email says so")
   assert.equal(calls.includes("audit"), false)
+})
+
+await test("pausing: no credit for a daily check stops monitoring too, and what was seen is kept", async () => {
+  const { calls, deps } = world({ payCheck: async () => false })
+  const { outcome, patch } = await takeTurn(monitor({ lastAuditAt: ago(2 * DAY) }), deps)
+  assert.deepEqual([outcome, patch.status, patch.pauseReason, patch.changed], ["paused", "paused", "no_credits", ["text"]])
+  assert.ok(calls.includes("paused:no_credits:2"))
+})
+
+await test("money: a check that fails, or a turn that is put off, is not charged", async () => {
+  for (const over of [
+    { lightCheck: async () => ({ ok: false as const, problem: "No answer." }) },
+    { lightCheck: async () => ({ ok: false as const, problem: "Refused.", block: "robots" as const }) },
+    { canAudit: () => false },
+  ]) {
+    const { calls, deps } = world(over)
+    await takeTurn(monitor(), deps)
+    assert.equal(calls.some((call) => call === "pay" || call === "hold"), false)
+    assert.equal(calls.includes("others"), false, "only running out of credits stops the other pages")
+  }
 })
 
 await test("pausing: robots.txt stops monitoring at the first look, and the reason is kept", async () => {
@@ -464,6 +498,24 @@ await test("email: each reason for pausing says what to do next", () => {
   }
 })
 
+await test("email: out of credits says how many pages stopped, and links to more credits", () => {
+  const paused = (others: number) => mail.renderMonitorPausedEmail({ url: "https://example.org/", manageUrl: "https://accessibility.build/dashboard/monitoring/m1", reason: "no_credits", problem: null, others, creditsUrl: "https://accessibility.build/pricing" })
+  assert.doesNotMatch(paused(0).text, /other page|all of them/)
+  assert.match(paused(1).text, /this page and your other page\./)
+  assert.match(paused(3).text, /this page and your 3 other pages\.[^]*turns all of them back on/)
+  assert.match(paused(0).html, /href="https:\/\/accessibility\.build\/pricing"/)
+})
+
+await test("email: the low credit warning has the numbers, comes before anything stops, and links to both places", () => {
+  const { subject, text, html } = mail.renderMonitorCreditsLowEmail({ firstName: "Ana", credits: 8, week: 22, pages: 2, creditsUrl: "https://accessibility.build/pricing", manageUrl: "https://accessibility.build/dashboard/monitoring" })
+  assert.equal(subject, "8 credits left for page monitoring")
+  assert.match(text, /You have 8 credits left\. Monitoring your 2 pages can use up to 22 in a week\./)
+  assert.match(text, /If credits run out, monitoring pauses\. To start it again you add credits and press Resume\./)
+  for (const href of ["https://accessibility.build/pricing", "https://accessibility.build/dashboard/monitoring"]) assert.ok(html.includes(`href="${href}"`) && text.includes(href))
+  assert.doesNotMatch(subject + text + html, /[–—]/)
+  assert.match(mail.renderMonitorCreditsLowEmail({ credits: 1, week: 11, pages: 1, creditsUrl: "x", manageUrl: "y" }).text, /You have 1 credit left\. Monitoring your page can/)
+})
+
 await test("email: a site that keeps our bot out gets the steps for what is doing it, and only those", () => {
   const blocked = (block: "robots" | "firewall") => mail.renderMonitorPausedEmail({ url: "https://example.org/a", manageUrl: "https://accessibility.build/dashboard/monitoring/m1", reason: "blocked", problem: "What happened.", block })
   const file = blocked("robots")
@@ -524,6 +576,7 @@ await test("dashboard: every kind of event has a sentence", () => {
     ["problem", { problem: "The page did not answer in time." }, /Could not check/],
     ["paused", { reason: "user" }, /^Paused\. You turned this off/],
     ["paused", { reason: "blocked" }, /^Paused\. The site is keeping our bot out/],
+    ["credits_low", { credits: 8 }, /running low: 8 credits left/],
     ["resumed", {}, /^Resumed\.$/],
     ["resumed", { looked: true }, /can open the page again/],
   ] as const) assert.match(view.eventText({ kind, detail: detail as Record<string, unknown> }), expected)

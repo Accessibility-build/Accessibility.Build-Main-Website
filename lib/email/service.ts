@@ -1,6 +1,6 @@
 import { company } from '@/lib/company'
 import { inboundProspectAdminUrl } from '@/lib/prospects/links'
-import { monitorPath, reportPath } from '@/lib/monitoring/view'
+import { MONITORING_PATH, monitorPath, reportPath } from '@/lib/monitoring/view'
 import { isEmailServiceEnabled, isMarketingEmailEnabled } from './resend'
 import { deliverEmail, emailKeyPart, isSyntheticEmail, keepAlive, textKeyPart } from './send'
 import {
@@ -16,6 +16,7 @@ import {
   renderScanReportLinkEmail,
   renderOwnerAlertEmail,
   renderMonitorAlertEmail,
+  renderMonitorCreditsLowEmail,
   renderMonitorPausedEmail,
 } from './templates'
 import { isMarketingSuppressed } from './unsubscribe'
@@ -33,6 +34,7 @@ import type {
   ScanReportLinkData,
   OwnerAlertData,
   MonitorAlertData,
+  MonitorCreditsLowData,
   MonitorPausedData,
 } from './types'
 
@@ -451,10 +453,25 @@ export function sendMonitorPaused(data: MonitorPausedData): Promise<EmailSendRes
     const to = data.to.trim()
     return deliverEmail({
       to,
-      ...renderMonitorPausedEmail({ firstName: data.firstName, url: data.url, manageUrl: `${SITE_ORIGIN}${monitorPath(data.monitorId)}`, reason: data.reason, problem: data.problem, block: data.block }),
+      ...renderMonitorPausedEmail({ firstName: data.firstName, url: data.url, manageUrl: `${SITE_ORIGIN}${monitorPath(data.monitorId)}`, reason: data.reason, problem: data.problem, block: data.block, others: data.others, creditsUrl: `${SITE_ORIGIN}/pricing` }),
       replyTo: company.email,
       idempotencyKey: `monitor-paused/${data.monitorId}/${data.reason}/${new Date().toISOString().slice(0, 10)}`,
       emailType: 'monitor_paused',
+    })
+  })
+}
+
+/** Credits might not last another week of monitoring. The job sends it once a week at most. */
+export function sendMonitorCreditsLow(data: MonitorCreditsLowData): Promise<EmailSendResult> {
+  return run('monitor_credits_low', async () => {
+    const blocked = transactionalGate(data.to)
+    if (blocked) return blocked
+    return deliverEmail({
+      to: data.to.trim(),
+      ...renderMonitorCreditsLowEmail({ firstName: data.firstName, credits: data.credits, week: data.week, pages: data.pages, creditsUrl: `${SITE_ORIGIN}/pricing`, manageUrl: `${SITE_ORIGIN}${MONITORING_PATH}` }),
+      replyTo: company.email,
+      idempotencyKey: `monitor-credits-low/${emailKeyPart(data.userId)}/${new Date().toISOString().slice(0, 10)}`,
+      emailType: 'monitor_credits_low',
     })
   })
 }

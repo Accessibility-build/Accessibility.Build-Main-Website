@@ -13,6 +13,7 @@ export type EmailType =
   | 'owner_alert'
   | 'monitor_alert'
   | 'monitor_paused'
+  | 'monitor_credits_low'
 
 /**
  * Marketing email carries an unsubscribe link and the List-Unsubscribe
@@ -134,6 +135,19 @@ export interface MonitorPausedData {
   problem: string | null
   /** What is keeping our bot out, when that is the reason. */
   block: BlockKind | null
+  /** Out of credits: how many of the account's other pages stopped with this one. */
+  others: number
+}
+
+/** The account's credits might not last another week of monitoring. */
+export interface MonitorCreditsLowData {
+  to: string
+  firstName?: string | null
+  userId: string
+  credits: number
+  /** The most its pages can use in a week. */
+  week: number
+  pages: number
 }
 
 /** A plain-text note to the owner about a billing or webhook problem. */

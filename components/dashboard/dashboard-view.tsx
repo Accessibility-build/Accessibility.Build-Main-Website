@@ -74,6 +74,7 @@ const toolDetails: Partial<Record<ToolUsage["tool"], { label: string; href: stri
   pdf_accessibility_checker: { label: "PDF accessibility checker", href: "/tools/pdf-accessibility-checker" },
   overlay_detector: { label: "Overlay detector", href: "/tools/overlay-detector" },
   alt_text_checker: { label: "Alt text checker", href: "/tools/alt-text-checker" },
+  ...(MONITORING_ON ? { page_monitor_check: { label: "Daily page check", href: "/dashboard/monitoring" } } : {}),
 }
 
 const number = new Intl.NumberFormat("en-US")

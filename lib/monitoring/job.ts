@@ -2,15 +2,17 @@ import "server-only"
 import { eq } from "drizzle-orm"
 import { db, users } from "@/lib/db"
 import { getToolCreditCost, refundCredits, reserveCredits, settleCredits, type CreditReservation } from "@/lib/credits"
-import { sendMonitorAlert, sendMonitorPaused } from "@/lib/email/service"
+import { sendMonitorAlert, sendMonitorCreditsLow, sendMonitorPaused } from "@/lib/email/service"
 import { PublicUrlError } from "@/lib/public-url"
 import { runAudit, type AuditRun } from "@/lib/url-audit/run"
 import { friendlyScanError, insertAudit, loadAudit, snapshotOf } from "@/lib/url-audit/store"
 import { lightCheck } from "./light-check"
 import { CheckError, takeTurn, type Monitor, type MonitorDeps, type TurnResult } from "./process"
-import { claimDue, finishTurn, logEvent, toMonitor } from "./store"
+import { WARN_AGAIN_AFTER_MS, weekOfCredits } from "./rules"
+import { claimDue, finishTurn, logEvent, pauseOthers, runningCadences, toMonitor, warnedOfLowCreditsSince } from "./store"
 
 const TOOL = "url_accessibility_auditor" as const
+const CHECK = "page_monitor_check" as const
 /** The browser work of one audit stops itself by here. */
 const AUDIT_BUDGET_MS = 88_000
 /** An audit starts only with this much of the job left: the audit, launching Chrome, and saving. */
@@ -18,16 +20,45 @@ const NEEDED_FOR_AUDIT_MS = 125_000
 /** Below this even a light check might be cut off. */
 const NEEDED_FOR_ANYTHING_MS = 40_000
 
+const contact = async (userId: string) => (await db.select({ email: users.email, firstName: users.firstName, credits: users.credits }).from(users).where(eq(users.id, userId)).limit(1))[0]
+
+/** What an account with few credits left is told. True when the message went out, or never can. */
+type SendLow = (monitor: Monitor, low: { credits: number; week: number; pages: number }) => Promise<boolean>
+
+const sendLow: SendLow = async (monitor, low) => {
+  const user = await contact(monitor.userId)
+  if (!user) return true
+  const sent = await sendMonitorCreditsLow({ to: user.email, firstName: user.firstName, userId: monitor.userId, ...low })
+  return sent.success || Boolean(sent.skipped)
+}
+
+/** After a turn that was charged: says so, once a week at most, when what is left might not last another week. */
+async function warnIfLow(monitor: Monitor, send: SendLow): Promise<void> {
+  const now = new Date()
+  const [user, cadences] = await Promise.all([contact(monitor.userId), runningCadences(monitor.userId)])
+  const week = weekOfCredits(cadences, { check: getToolCreditCost(CHECK), audit: getToolCreditCost(TOOL) })
+  if (!user || user.credits >= week) return
+  if (await warnedOfLowCreditsSince(monitor.userId, new Date(now.getTime() - WARN_AGAIN_AFTER_MS))) return
+  if (await send(monitor, { credits: user.credits, week, pages: cadences.length })) await logEvent(monitor.id, "credits_low", { credits: user.credits })
+}
+
 /** The real outside world for one page's turn (see MonitorDeps). */
 function depsFor(deadline: number): MonitorDeps {
   let held: CreditReservation | null = null
   let started = new Date()
-  const contact = async (userId: string) => (await db.select({ email: users.email, firstName: users.firstName }).from(users).where(eq(users.id, userId)).limit(1))[0]
 
   return {
     now: () => new Date(),
     canAudit: () => deadline - Date.now() >= NEEDED_FOR_AUDIT_MS,
     lightCheck,
+    payCheck: async (monitor) => {
+      const about = { url: monitor.url, monitorId: monitor.id }
+      const reserved = await reserveCredits({ userId: monitor.userId, tool: CHECK, metadata: about })
+      if (!reserved.ok) return false
+      // A hold that is never settled goes back to the account by itself, so this is not worth failing the check for.
+      await settleCredits(reserved.reservation, { success: true, inputData: about }).catch((error) => console.error("Monitoring could not settle a daily check:", error))
+      return true
+    },
     hold: async (monitor) => {
       const reserved = await reserveCredits({ userId: monitor.userId, tool: TOOL, amount: getToolCreditCost(TOOL), metadata: { url: monitor.url, monitorId: monitor.id } })
       if (!reserved.ok) return null
@@ -80,9 +111,14 @@ function depsFor(deadline: number): MonitorDeps {
       const sent = await sendMonitorAlert({ to: user.email, firstName: user.firstName, url: monitor.url, monitorId: monitor.id, auditId: alert.auditId, problems: alert.items })
       return sent.success || Boolean(sent.skipped)
     },
-    sendPaused: async (monitor, reason, failure) => {
+    pauseOthers: async (monitor) => {
+      const ids = await pauseOthers(monitor.userId, monitor.id)
+      for (const id of ids) await logEvent(id, "paused", { reason: "no_credits" })
+      return ids.length
+    },
+    sendPaused: async (monitor, reason, failure, others) => {
       const user = await contact(monitor.userId)
-      if (user) await sendMonitorPaused({ to: user.email, firstName: user.firstName, url: monitor.url, monitorId: monitor.id, reason, problem: failure?.problem ?? null, block: failure?.block ?? null })
+      if (user) await sendMonitorPaused({ to: user.email, firstName: user.firstName, url: monitor.url, monitorId: monitor.id, reason, problem: failure?.problem ?? null, block: failure?.block ?? null, others })
     },
     log: (monitor, kind, detail, auditId) => logEvent(monitor.id, kind, detail, auditId),
   }
@@ -97,7 +133,7 @@ export interface JobReport {
  * Works through due pages one at a time until the time is nearly up or nothing is due.
  * `overrides` lets the database test stand in for the network and email.
  */
-export async function runMonitoringJob(deadline: number, overrides: Partial<MonitorDeps> = {}): Promise<JobReport> {
+export async function runMonitoringJob(deadline: number, overrides: Partial<MonitorDeps> & { sendLow?: SendLow } = {}): Promise<JobReport> {
   const report: JobReport = { handled: 0, outcomes: {} }
   const note = (outcome: TurnResult["outcome"] | "error") => {
     report.handled += 1
@@ -112,6 +148,10 @@ export async function runMonitoringJob(deadline: number, overrides: Partial<Moni
       const { patch, outcome } = await takeTurn(monitor, { ...depsFor(deadline), ...overrides })
       await finishTurn(row.id, patch)
       note(outcome)
+      // The page is done, so trouble with this email must not count as trouble with the page.
+      if (outcome === "quiet" || outcome === "audited" || outcome === "waiting") {
+        await warnIfLow(monitor, overrides.sendLow ?? sendLow).catch((error) => console.error("Low credits could not be checked:", error))
+      }
       // Something needs an audit there is no time for. The next job starts with it.
       if (outcome === "deferred") break
     } catch (error) {

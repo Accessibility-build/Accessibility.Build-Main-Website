@@ -22,8 +22,9 @@ import {
  * One turn for one monitored page. The scheduled job (lib/monitoring/job.ts) hands in the row and
  * everything that touches the outside world, so each path here can be tested without any of it.
  *
- * Order of a normal turn: light check, decide, hold credits, audit, save, weigh what is new, and
- * (30 minutes later, free) look again before anyone is emailed.
+ * Order of a normal turn: light check, then decide. With no audit due, take the price of the check.
+ * With one due, hold the price of an audit instead, audit, save, weigh what is new, and 30 minutes
+ * later look again before anyone is emailed. So a turn is charged once or not at all.
  */
 
 export interface Monitor {
@@ -61,7 +62,7 @@ export interface MonitorPatch {
   nextCheckAt?: Date
 }
 
-export type EventKind = "started" | "audited" | "alerted" | "not_confirmed" | "problem" | "paused" | "resumed"
+export type EventKind = "started" | "audited" | "alerted" | "not_confirmed" | "problem" | "paused" | "resumed" | "credits_low"
 
 export interface PageRun {
   title: string
@@ -89,6 +90,8 @@ export interface MonitorDeps {
   /** False when too little of the job's time is left for a browser audit. */
   canAudit: () => boolean
   lightCheck: (url: string, before: Fingerprint | null) => Promise<{ ok: true; fingerprint: Fingerprint } | ({ ok: false } & Failure)>
+  /** Takes the price of a daily check that worked. False when the account cannot pay. */
+  payCheck: (monitor: Monitor) => Promise<boolean>
   /** Holds the price of one audit. Null when the account cannot pay. */
   hold: (monitor: Monitor) => Promise<{ refund: (reason: string) => Promise<void> } | null>
   /** Throws a CheckError. */
@@ -98,7 +101,9 @@ export interface MonitorDeps {
   save: (monitor: Monitor, run: PageRun) => Promise<string>
   /** True when the message went out, or never can (no usable address). False is worth another try. */
   sendAlert: (monitor: Monitor, alert: { auditId: string; items: AlertItem[] }) => Promise<boolean>
-  sendPaused: (monitor: Monitor, reason: PauseReason, failure: Failure | null) => Promise<void>
+  /** Pauses the account's other pages when its credits run out, so it hears about it once. Returns how many. */
+  pauseOthers: (monitor: Monitor) => Promise<number>
+  sendPaused: (monitor: Monitor, reason: PauseReason, failure: Failure | null, others: number) => Promise<void>
   log: (monitor: Monitor, kind: EventKind, detail?: Record<string, unknown>, auditId?: string) => Promise<void>
 }
 
@@ -112,7 +117,7 @@ export async function takeTurn(monitor: Monitor, deps: MonitorDeps): Promise<Tur
 
 async function pause(monitor: Monitor, deps: MonitorDeps, reason: PauseReason, failure: Failure | null, patch: MonitorPatch = {}): Promise<TurnResult> {
   await deps.log(monitor, "paused", { reason, ...(failure ? { problem: failure.problem } : {}) })
-  await deps.sendPaused(monitor, reason, failure)
+  await deps.sendPaused(monitor, reason, failure, reason === "no_credits" ? await deps.pauseOthers(monitor) : 0)
   return { outcome: "paused", patch: { ...patch, status: "paused", pauseReason: reason, lastProblem: failure?.problem ?? null, blockedBy: failure?.block ?? null, failures: 0 } }
 }
 
@@ -140,7 +145,10 @@ async function regularTurn(monitor: Monitor, deps: MonitorDeps): Promise<TurnRes
   patch.changed = changed
 
   const due = auditDue({ cadence: monitor.cadence, lastAuditAt: monitor.lastAuditId ? monitor.lastAuditAt : null, changed, requested: monitor.requested, now })
-  if (!due) return { outcome: "quiet", patch: { ...patch, failures: 0, lastProblem: null, blockedBy: null, nextCheckAt: later(now, CHECK_EVERY_MS) } }
+  if (!due) {
+    if (!(await deps.payCheck(monitor))) return pause(monitor, deps, "no_credits", null, patch)
+    return { outcome: "quiet", patch: { ...patch, failures: 0, lastProblem: null, blockedBy: null, nextCheckAt: later(now, CHECK_EVERY_MS) } }
+  }
   // Not enough time left in this job: stay due, and keep what the light check learned.
   if (!deps.canAudit()) return { outcome: "deferred", patch: { ...patch, nextCheckAt: now } }
 
@@ -185,7 +193,7 @@ async function regularTurn(monitor: Monitor, deps: MonitorDeps): Promise<TurnRes
   }
 }
 
-/** Looks again at problems that seemed new. Free: it is our check on ourselves. */
+/** Looks again at problems that seemed new. Part of the price of the audit that found them. */
 async function secondLook(monitor: Monitor, pending: PendingAlert, deps: MonitorDeps): Promise<TurnResult> {
   const now = deps.now()
   let items = pending.items

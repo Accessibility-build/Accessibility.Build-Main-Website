@@ -109,16 +109,50 @@ export function confirmSuspects(items: AlertItem[], findings: AuditFinding[]): A
   return items.filter((item) => failing.has(item.ruleId))
 }
 
-/** What monitoring one page can cost, in credits, for the form that starts it. */
-export function costSentence(cadence: Cadence, credits: number): string {
-  const most = cadence === "weekly" ? "week" : "day"
-  return `The daily check is free. A full audit uses ${credits} credits. It runs when the page has changed, at most once a ${most}, and once a month even if nothing changed.`
+/** In credits. A day with a full audit is charged for the audit alone, and a check that fails is not charged. */
+export interface Prices {
+  check: number
+  audit: number
+}
+
+/** What these pages use in 30 days: if none of them changes, and if they all keep changing. Audits asked for come on top. */
+export function monthOfCredits(cadences: Cadence[], prices: Prices): { least: number; most: number } {
+  const month = (audits: number) => audits * prices.audit + (30 - audits) * prices.check
+  return {
+    least: cadences.length * month(1),
+    most: cadences.reduce((sum, cadence) => sum + month(Math.ceil((30 * DAY) / MIN_GAP_MS[cadence])), 0),
+  }
+}
+
+/** The most these pages can use in 7 days. An account with less than this is warned that it is running low. */
+export function weekOfCredits(cadences: Cadence[], prices: Prices): number {
+  return cadences.reduce((sum, cadence) => {
+    const audits = (7 * DAY) / MIN_GAP_MS[cadence]
+    return sum + audits * prices.audit + (7 - audits) * prices.check
+  }, 0)
+}
+
+/** A low balance is mentioned once in this long, so a daily check does not become a daily email. */
+export const WARN_AGAIN_AFTER_MS = 7 * DAY
+
+const credits = (n: number) => `${n.toLocaleString("en")} ${n === 1 ? "credit" : "credits"}`
+
+/** What monitoring costs, said before anyone starts. `cadence` is null where it has not been chosen yet. */
+export function costSentence(cadence: Cadence | null, prices: Prices): string {
+  const most = cadence === null ? "once a week or once a day, as you choose" : cadence === "weekly" ? "once a week" : "once a day"
+  return `Each daily check uses ${credits(prices.check)}, or ${prices.audit} on a day with a full audit. Full audits run when the page has changed, at most ${most}, and once a month even if nothing changed.`
+}
+
+/** The same in a month, which is how people think about a cost that repeats. */
+export function monthSentence(cadence: Cadence, prices: Prices): string {
+  const { least, most } = monthOfCredits([cadence], prices)
+  return `With ${cadence} audits, one page uses about ${least} to ${most} credits a month.`
 }
 
 /** Shown after the word "Paused", so it does not repeat it. */
 export const PAUSE_TEXT: Record<PauseReason, string> = {
   user: "You turned this off for now.",
-  no_credits: "There were not enough credits for the next audit.",
+  no_credits: "There were not enough credits for the next check.",
   blocked: "The site is keeping our bot out.",
   unreachable: "The page could not be checked three times in a row.",
 }

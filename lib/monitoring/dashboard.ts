@@ -17,7 +17,7 @@ type Account = Pick<User, "id" | "email" | "credits">
 
 export const accountView = (user: Account) => ({
   credits: user.credits,
-  auditCredits: getToolCreditCost("url_accessibility_auditor"),
+  prices: { check: getToolCreditCost("page_monitor_check"), audit: getToolCreditCost("url_accessibility_auditor") },
   email: isSyntheticEmail(user.email) ? null : user.email,
 })
 

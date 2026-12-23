@@ -43,7 +43,8 @@ const soon = () => Date.now() + 280_000
 const sent: string[] = []
 const fake = {
   sendAlert: async (_m: unknown, alert: { items: { ruleId: string }[] }) => (sent.push(`alert:${alert.items.map((item) => item.ruleId).join(",")}`), true),
-  sendPaused: async (_m: unknown, reason: string) => void sent.push(`paused:${reason}`),
+  sendPaused: async (_m: unknown, reason: string, _failure: unknown, others: number) => void sent.push(`paused:${reason}${others ? `:${others} more` : ""}`),
+  sendLow: async (_m: unknown, low: { credits: number; week: number; pages: number }) => (sent.push(`low:${low.credits} of ${low.week} for ${low.pages}`), true),
 }
 const row = async (id: string) => (await store.monitorOf(USER, id))!
 const balance = async () => (await db.select({ credits: users.credits }).from(users).where(eq(users.id, USER)))[0].credits
@@ -51,7 +52,7 @@ const step = (text: string) => console.log(`ok   ${text}`)
 
 try {
   await db.delete(users).where(eq(users.id, USER))
-  await db.insert(users).values({ id: USER, email: "monitor-test@example.org", credits: 12 })
+  await db.insert(users).values({ id: USER, email: "monitor-test@example.org", credits: 20 })
   const monitor = (await store.addMonitor({ userId: USER, url: PAGE, pageKey: pageKey(PAGE), cadence: "weekly" }))!
   assert.equal(await store.addMonitor({ userId: USER, url: `${PAGE}#x`, pageKey: pageKey(`${PAGE}#x`), cadence: "weekly" }), null)
   step("the same page cannot be added twice")
@@ -68,7 +69,8 @@ try {
   const first = (await loadAudit(USER, now.lastAuditId!))!
   assert.equal(first.status, "completed")
   assert.ok(first.extras, "full report saved")
-  assert.equal(await balance(), 7)
+  assert.equal(await balance(), 15)
+  assert.deepEqual(sent, [], "15 credits is more than a week of this page")
   assert.equal(now.lockedUntil, null)
   assert.ok(now.nextCheckAt.getTime() > Date.now() + 23 * 3_600_000)
   assert.equal(await loadAudit("someone_else", now.lastAuditId!), null)
@@ -78,8 +80,19 @@ try {
   assert.deepEqual((await runMonitoringJob(soon(), fake)), { handled: 0, outcomes: {} })
   await db.update(pageMonitors).set({ nextCheckAt: new Date() }).where(eq(pageMonitors.id, monitor.id))
   assert.deepEqual((await runMonitoringJob(soon(), fake)).outcomes, { quiet: 1 })
-  assert.equal(await balance(), 7)
-  step("next day, unchanged: a light check, no charge")
+  assert.equal(await balance(), 14)
+  const uses = await db.select({ tool: toolUsage.tool, credits: toolUsage.creditsUsed }).from(toolUsage).where(eq(toolUsage.userId, USER))
+  assert.deepEqual(uses.map((use) => `${use.tool}:${use.credits}`).sort(), ["page_monitor_check:1", "url_accessibility_auditor:5"])
+  step("next day, unchanged: a light check, 1 credit, listed apart from audits")
+
+  await db.update(users).set({ credits: 9 }).where(eq(users.id, USER))
+  await db.update(pageMonitors).set({ nextCheckAt: new Date() }).where(eq(pageMonitors.id, monitor.id))
+  await runMonitoringJob(soon(), { ...fake, sendLow: async () => false })
+  assert.equal((await store.eventsOf([monitor.id], 50)).some((event) => event.kind === "credits_low"), false, "an email that did not go out is not counted as sent")
+  await db.update(pageMonitors).set({ nextCheckAt: new Date() }).where(eq(pageMonitors.id, monitor.id))
+  await runMonitoringJob(soon(), fake)
+  assert.deepEqual([await balance(), sent.splice(0)], [7, ["low:7 of 11 for 1"]])
+  step("less than a week of credits left: warned while it is still running")
 
   // Pretend the page had been different, and that a serious problem is new since then.
   const old = new Date(Date.now() - 8 * 86_400_000)
@@ -92,7 +105,7 @@ try {
   now = await row(monitor.id)
   assert.equal(await balance(), 2)
   assert.deepEqual(now.changed, [])
-  assert.deepEqual(sent, [])
+  assert.deepEqual(sent, [], "and the warning is not repeated")
   const second = now.lastAuditId!
   assert.notEqual(second, first.auditId)
   step("page changed: audited and charged, and the new problem waits for a second look")
@@ -116,20 +129,37 @@ try {
   await db.update(pageMonitors).set({ nextCheckAt: new Date() }).where(eq(pageMonitors.id, monitor.id))
   assert.deepEqual((await runMonitoringJob(soon(), { ...fake, audit: async () => audit as never })).outcomes, { alerted: 1 })
   assert.deepEqual(sent, ["alert:made-up"])
-  assert.equal(await balance(), 2, "the second look is free")
+  assert.equal(await balance(), 2, "the second look is part of the audit")
   assert.equal((await store.auditsOf([monitor.id], 9)).length, 2, "and is not saved as another audit")
   now = await row(monitor.id)
   assert.equal(now.pending, null)
   assert.ok((now.knownRules as string[]).includes("made-up"))
-  step("still there 30 minutes later: one email, no charge")
+  step("still there 30 minutes later: one email, nothing more charged")
+
+  // A second page, and one its owner had already paused.
+  const later = new Date(Date.now() + 86_400_000)
+  const [other, off] = await Promise.all(["guides", "wcag"].map(async (path) => (await store.addMonitor({ userId: USER, url: `https://accessibility.build/${path}`, pageKey: pageKey(`https://accessibility.build/${path}`), cadence: "daily" }))!))
+  await db.update(pageMonitors).set({ nextCheckAt: later }).where(eq(pageMonitors.id, other.id))
+  await store.changeMonitor(USER, off.id, { status: "paused", pauseReason: "user" })
 
   await db.update(pageMonitors).set(change).where(eq(pageMonitors.id, monitor.id))
   assert.deepEqual((await runMonitoringJob(soon(), fake)).outcomes, { paused: 1 })
   now = await row(monitor.id)
   assert.deepEqual([now.status, now.pauseReason, await balance()], ["paused", "no_credits", 2])
-  assert.deepEqual(sent, ["alert:made-up", "paused:no_credits"])
+  assert.deepEqual(sent, ["alert:made-up", "paused:no_credits:1 more"])
+  assert.deepEqual([(await row(other.id)).pauseReason, (await row(off.id)).pauseReason], ["no_credits", "user"])
   assert.equal(await store.claimDue(new Date(Date.now() + 30 * 86_400_000)), null)
-  step("2 credits left: paused before auditing, told once, and never picked up again")
+  step("2 credits left: paused before auditing, told once for every page, and never picked up again")
+
+  assert.deepEqual(await store.resumeAfterCredits("someone_else", new Date()), [])
+  assert.deepEqual((await store.resumeAfterCredits(USER, later)).sort(), [monitor.id, other.id].sort())
+  assert.deepEqual([(await row(monitor.id)).status, (await row(other.id)).status, (await row(off.id)).status], ["active", "active", "paused"])
+  await db.update(users).set({ credits: 0 }).where(eq(users.id, USER))
+  await db.update(pageMonitors).set({ nextCheckAt: new Date(), lastAuditAt: new Date(), fingerprint: real.fingerprint, changed: [] }).where(eq(pageMonitors.id, monitor.id))
+  assert.deepEqual((await runMonitoringJob(soon(), { ...fake, lightCheck: async () => real })).outcomes, { paused: 1 })
+  assert.deepEqual([(await row(monitor.id)).pauseReason, await balance()], ["no_credits", 0])
+  for (const page of [other, off]) assert.equal(await store.removeMonitor(USER, page.id), true)
+  step("resuming turns back on what credits stopped, not what its owner paused; no credit means no daily check either")
 
   await db.update(users).set({ credits: 5 }).where(eq(users.id, USER))
   await db.update(pageMonitors).set({ ...change, status: "active", pauseReason: null }).where(eq(pageMonitors.id, monitor.id))

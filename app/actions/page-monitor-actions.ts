@@ -91,8 +91,8 @@ export async function startMonitor(input: { url: string; cadence: Cadence }): Pr
     if ((await store.countMonitors(user.id)) >= MAX_MONITORS) return { ok: false, error: `You can monitor up to ${MAX_MONITORS} pages. Remove one to add another.` }
 
     const start = await startingAudit(user.id, url)
-    const cost = getToolCreditCost("url_accessibility_auditor")
-    if (!start && user.credits < cost) return { ok: false, error: `The first audit uses ${cost} credits and you have ${user.credits}. Add credits to start.` }
+    const cost = getToolCreditCost(start ? "page_monitor_check" : "url_accessibility_auditor")
+    if (user.credits < cost) return { ok: false, error: `${start ? "The first daily check" : "The first audit"} uses ${cost} ${cost === 1 ? "credit" : "credits"} and you have ${user.credits}. Add credits to start.` }
 
     const row = await store.addMonitor({
       userId: user.id,
@@ -128,8 +128,13 @@ export async function updateMonitor(id: string, change: { cadence: Cadence } | {
       return { ok: true }
     }
     if (change.status !== "active") return { ok: false, error: TROUBLE }
-    const cost = getToolCreditCost("url_accessibility_auditor")
-    if (monitor.pauseReason === "no_credits" && user.credits < cost) return { ok: false, error: `The next audit uses ${cost} credits and you have ${user.credits}. Add credits, then resume.` }
+    if (monitor.status === "paused" && monitor.pauseReason === "no_credits") {
+      // Enough for whatever the next turn turns out to be, so it does not stop again at once.
+      const cost = getToolCreditCost("url_accessibility_auditor")
+      if (user.credits < cost) return { ok: false, error: `You need at least ${cost} credits to resume and you have ${user.credits}. Add credits first.` }
+      for (const page of await store.resumeAfterCredits(user.id, new Date())) await store.logEvent(page, "resumed")
+      return { ok: true }
+    }
     await store.changeMonitor(user.id, id, { status: "active", pauseReason: null, lastProblem: null, blockedBy: null, failures: 0, nextCheckAt: new Date() })
     await store.logEvent(id, "resumed")
     return { ok: true }
@@ -176,7 +181,7 @@ export async function auditNow(id: string): Promise<MonitorReply> {
     if (!monitor) return { ok: false, error: GONE }
     if (monitor.status !== "active") return { ok: false, error: "Monitoring is paused. Resume it first." }
     if (monitor.auditRequestedAt || !monitor.lastAuditId) return { ok: false, error: "An audit is already on its way." }
-    if (monitor.pending) return { ok: false, error: "We are about to look at this page again, at no charge. Ask for an audit after that." }
+    if (monitor.pending) return { ok: false, error: "We are about to look at this page again. Ask for an audit after that." }
     const cost = getToolCreditCost("url_accessibility_auditor")
     if (user.credits < cost) return { ok: false, error: `An audit uses ${cost} credits and you have ${user.credits}. Add credits first.` }
     if (!(await store.requestAudit(user.id, id, new Date()))) return { ok: false, error: BUSY }

@@ -1,10 +1,10 @@
 import "server-only"
-import { and, asc, count, desc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { pageMonitorEvents, pageMonitors, urlAccessibilityAudits, type PageMonitorRow } from "@/lib/db/schema"
 import type { ChangedPart, Fingerprint } from "./fingerprint"
 import type { EventKind, Monitor, MonitorPatch } from "./process"
-import { isCadence, type PendingAlert } from "./rules"
+import { isCadence, type Cadence, type PendingAlert } from "./rules"
 
 /** Longer than a job can run, so a row is free again only once its job is certainly over. */
 const LOCK_MS = 10 * 60 * 1000
@@ -90,6 +90,40 @@ export async function changeMonitor(userId: string, id: string, values: Partial<
   const rows = await db.update(pageMonitors).set({ ...values, updatedAt: new Date() }).where(owned(userId, id)).returning({ id: pageMonitors.id })
   return rows.length > 0
 }
+
+/** Out of credits: every other page this account has running stops too. Returns the ones that did. */
+export async function pauseOthers(userId: string, exceptId: string): Promise<string[]> {
+  const rows = await db
+    .update(pageMonitors)
+    .set({ status: "paused", pauseReason: "no_credits", lastProblem: null, blockedBy: null, failures: 0, updatedAt: new Date() })
+    .where(and(eq(pageMonitors.userId, userId), eq(pageMonitors.status, "active"), ne(pageMonitors.id, exceptId)))
+    .returning({ id: pageMonitors.id })
+  return rows.map((row) => row.id)
+}
+
+/** The pages that stopped together when credits ran out start together. */
+export async function resumeAfterCredits(userId: string, now: Date): Promise<string[]> {
+  const rows = await db
+    .update(pageMonitors)
+    .set({ status: "active", pauseReason: null, lastProblem: null, blockedBy: null, failures: 0, nextCheckAt: now, updatedAt: now })
+    .where(and(eq(pageMonitors.userId, userId), eq(pageMonitors.status, "paused"), eq(pageMonitors.pauseReason, "no_credits")))
+    .returning({ id: pageMonitors.id })
+  return rows.map((row) => row.id)
+}
+
+/** How often each running page of an account may be audited: what its credits have to cover. */
+export const runningCadences = async (userId: string): Promise<Cadence[]> =>
+  (await db.select({ cadence: pageMonitors.cadence }).from(pageMonitors).where(and(eq(pageMonitors.userId, userId), eq(pageMonitors.status, "active")))).map((row) => (isCadence(row.cadence) ? row.cadence : "weekly"))
+
+export const warnedOfLowCreditsSince = async (userId: string, since: Date): Promise<boolean> =>
+  (
+    await db
+      .select({ id: pageMonitorEvents.id })
+      .from(pageMonitorEvents)
+      .innerJoin(pageMonitors, eq(pageMonitors.id, pageMonitorEvents.monitorId))
+      .where(and(eq(pageMonitors.userId, userId), eq(pageMonitorEvents.kind, "credits_low"), gt(pageMonitorEvents.createdAt, since)))
+      .limit(1)
+  ).length > 0
 
 export async function removeMonitor(userId: string, id: string): Promise<boolean> {
   return (await db.delete(pageMonitors).where(owned(userId, id)).returning({ id: pageMonitors.id })).length > 0

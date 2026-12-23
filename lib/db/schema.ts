@@ -21,7 +21,8 @@ export const toolTypeEnum = pgEnum('tool_type', [
   'url_encoder_decoder',
   'pdf_accessibility_checker',
   'overlay_detector',
-  'alt_text_checker'
+  'alt_text_checker',
+  'page_monitor_check'
 ])
 export const auditStatusEnum = pgEnum('audit_status', ['pending', 'processing', 'completed', 'failed'])
 export const severityEnum = pgEnum('severity', ['critical', 'serious', 'moderate', 'minor'])
