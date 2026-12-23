@@ -18,6 +18,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
   const access = await getCourseAccess(slug)
   if (!access.viewer) return NextResponse.json({ error: "Sign in required" }, { status: 401, headers })
   if (!access.hasAccess) return NextResponse.json({ error: "No access to this course" }, { status: 403, headers })
+  if (access.preview) return NextResponse.json({ error: "Certificates are for licence holders. They are not part of a guest preview." }, { status: 403, headers })
   const body = await req.json().catch(() => null)
   const name = normalizeCertificateName(body?.name)
   if (!name) return NextResponse.json({ error: "Enter your name as you want it to appear, using 2 to 80 characters and no symbols such as < > / or @." }, { status: 400, headers })

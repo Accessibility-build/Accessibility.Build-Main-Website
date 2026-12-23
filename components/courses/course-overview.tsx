@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { ArrowRight, Award, BookOpen, ChartNoAxesCombined, CheckCircle2, Circle, ClipboardCheck, Layers, ListChecks, Timer, Users } from "lucide-react"
 import { CourseShell } from "@/components/courses/course-shell"
+import { PreviewNotice } from "@/components/courses/preview-notice"
 import { StudyPlan } from "@/components/courses/study-plan"
 import type { CourseConfig } from "@/lib/courses/config"
 import { buildOutline, formatMinutes, practiceSummary } from "@/lib/courses/outline"
@@ -11,8 +12,10 @@ import { cn } from "@/lib/utils"
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-blue-300 dark:focus-visible:ring-offset-slate-950"
 const primaryBtn = cn("inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 font-semibold text-white hover:bg-blue-800", ring)
 
-export function CourseOverview({ course, meta, progress, firstName, teamLicence, userId, examPassed = false, managedSeat = false }: {
+export function CourseOverview({ course, meta, progress, firstName, teamLicence, userId, examPassed = false, managedSeat = false, previewUntil = null }: {
   examPassed?: boolean
+  /** Set when the viewer reads the course through a guest preview link. */
+  previewUntil?: Date | null
   /** The viewer's seat belongs to someone else's Team licence, whose owner can see completion. */
   managedSeat?: boolean
   course: CourseConfig
@@ -43,6 +46,7 @@ export function CourseOverview({ course, meta, progress, firstName, teamLicence,
       <p className="mt-3 text-lg text-slate-700 dark:text-slate-300">
         {skills ? <>{outline.total} lessons{outline.totalMinutes ? ` (about ${formatMinutes(outline.totalMinutes)} of reading)` : ""}, {meta.activityCount ?? 0} design activities and interactive tools to try each idea. Finish every lesson and activity, then pass the final exam to earn your certificate. Edition {meta.edition}.</> : <>{outline.total} lessons{outline.totalMinutes ? ` (about ${formatMinutes(outline.totalMinutes)} of reading)` : ""}, {meta.questionCount} questions including two {mockTotal}-question {mockPlural}, {meta.flashcardCount} flashcards{meta.activityCount ? ` and ${meta.activityCount} guided ${skills ? "design activities" : "cases and labs"}` : ""}. Edition {meta.edition}.</>}
       </p>
+      {previewUntil ? <PreviewNotice until={previewUntil} className="mt-6" /> : null}
 
       <section aria-labelledby="continue-heading" className="mt-8 rounded-xl border border-blue-200 border-l-4 border-l-blue-700 bg-blue-50/60 p-5 dark:border-blue-900 dark:border-l-blue-400 dark:bg-blue-950/30 sm:p-6">
         <h2 id="continue-heading" className="flex items-center gap-2 text-sm font-semibold text-blue-800 dark:text-blue-200">

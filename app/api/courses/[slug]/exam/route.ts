@@ -15,6 +15,7 @@ async function gate(slug: string) {
   const access = await getCourseAccess(slug)
   if (!access.viewer) return { error: NextResponse.json({ error: "Sign in required" }, { status: 401, headers }) }
   if (!access.hasAccess) return { error: NextResponse.json({ error: "No access to this course" }, { status: 403, headers }) }
+  if (access.preview) return { error: NextResponse.json({ error: "The final exam is for licence holders. It is not part of a guest preview." }, { status: 403, headers }) }
   return { course, userId: access.viewer.userId }
 }
 

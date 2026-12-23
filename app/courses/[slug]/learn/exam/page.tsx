@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { CourseShell } from "@/components/courses/course-shell"
 import { ExamApp } from "@/components/courses/exam-app"
+import { PreviewNotice } from "@/components/courses/preview-notice"
 import { requireCourseAccess } from "@/lib/courses/access"
 import { getCourse } from "@/lib/courses/config"
 import { getCourseBank, getCourseMeta } from "@/lib/courses/content"
@@ -24,6 +25,13 @@ export default async function CourseExamPage({ params, searchParams }: { params:
   const access = await requireCourseAccess(slug, `${course.homeRoute}/exam`)
   const [meta, progress] = await Promise.all([getCourseMeta(slug), getCourseProgress(access.viewer.userId, slug)])
   if (!meta) notFound()
+  if (access.preview) {
+    return (
+      <CourseShell title={course.title} homeRoute={course.homeRoute} outline={buildOutline(meta, progress)} view="exam" hasTeam={false}>
+        <PreviewNotice until={access.preview.expiresAt} locked="exam" homeRoute={course.homeRoute} className="mx-auto max-w-3xl" />
+      </CourseShell>
+    )
+  }
   const renewalMode = sp.mode === "renewal" && Boolean(course.certificate)
   const [overview, renewal] = await Promise.all([getExamOverview(access.viewer.userId, course), renewalMode ? getRenewalOverview(access.viewer.userId, course) : Promise.resolve(null)])
   const status = certificateProgress(meta, progress)

@@ -40,5 +40,5 @@ export default async function CourseHomePage({ params }: { params: Promise<{ slu
     )
   }
   const teamLicence = access.ownedLicences.find((l) => l.licenceType === "team")
-  return <CourseOverview course={course} meta={meta} progress={progress} userId={access.viewer.userId} firstName={access.viewer.firstName ?? null} teamLicence={teamLicence ? { seats: teamLicence.seats } : null} examPassed={examPassed} managedSeat={access.ownedLicences.length === 0} />
+  return <CourseOverview course={course} meta={meta} progress={progress} userId={access.viewer.userId} firstName={access.viewer.firstName ?? null} teamLicence={teamLicence ? { seats: teamLicence.seats } : null} examPassed={examPassed} managedSeat={!access.preview && access.ownedLicences.length === 0} previewUntil={access.preview?.expiresAt ?? null} />
 }

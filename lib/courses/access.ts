@@ -1,6 +1,7 @@
 import "server-only"
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { currentUser } from "@clerk/nextjs/server"
+import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { cache } from "react"
 import { db } from "@/lib/db"
@@ -8,6 +9,7 @@ import { courseLicences, courseSeats, users } from "@/lib/db/schema"
 import { getOrCreateUserByClerkId } from "@/lib/credits"
 import { claimGuestProductOrders } from "@/lib/billing/claim-guest-orders"
 import { CourseLicenceType, getCourse, normalizeEmail } from "./config"
+import { previewCookieName, readPreviewToken, type PreviewPass } from "./preview-pass"
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -24,6 +26,12 @@ export interface CourseAccess {
   hasAccess: boolean
   /** Active licences this viewer owns (for the team page). */
   ownedLicences: Array<{ id: string; licenceType: string; seats: number }>
+  /**
+   * Set when access comes only from a guest preview link (no seat). Preview readers get the
+   * lessons, activities and toolkit; the final exam, certificate and purchases treat them as
+   * having no licence.
+   */
+  preview: PreviewPass | null
 }
 
 /** Signed-in viewer with verified email addresses, or null. Creates the users row if missing. */
@@ -77,7 +85,7 @@ async function claimSeats(viewer: CourseViewer) {
  */
 export const getCourseAccess = cache(async (slug: string): Promise<CourseAccess> => {
   const viewer = await loadViewer()
-  if (!viewer) return { viewer: null, hasAccess: false, ownedLicences: [] }
+  if (!viewer) return { viewer: null, hasAccess: false, ownedLicences: [], preview: null }
 
   const seatMatch = viewer.emails.length
     ? or(eq(courseSeats.userId, viewer.userId), inArray(courseSeats.email, viewer.emails))
@@ -101,8 +109,15 @@ export const getCourseAccess = cache(async (slug: string): Promise<CourseAccess>
       .where(and(eq(courseLicences.courseSlug, slug), ownerMatch, isNull(courseLicences.revokedAt))),
   ])
 
-  return { viewer, hasAccess: Boolean(seat), ownedLicences }
+  const preview = seat ? null : await readPreviewCookie(slug)
+  return { viewer, hasAccess: Boolean(seat) || Boolean(preview), ownedLicences, preview }
 })
+
+/** The guest preview pass stored by /courses/<slug>/preview/<token>, if it is still valid. */
+async function readPreviewCookie(slug: string): Promise<PreviewPass | null> {
+  const store = await cookies()
+  return readPreviewToken(slug, store.get(previewCookieName(slug))?.value)
+}
 
 /** For course pages: sign-in redirect for visitors, sales page for signed-in people without a seat. */
 export async function requireCourseAccess(slug: string, returnTo: string) {

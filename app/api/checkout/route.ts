@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     if (!viewer) return NextResponse.json({ error: "Sign in to renew your certificate." }, { status: 401 })
     const course = getCourse(item.renewal.slug)!
     const access = await getCourseAccess(course.slug)
-    if (!access.hasAccess) return NextResponse.json({ error: "No access to this course." }, { status: 403 })
+    if (!access.hasAccess || access.preview) return NextResponse.json({ error: "No access to this course." }, { status: 403 })
     const eligible = await renewalEligibility(viewer.userId, course)
     if (!eligible.ok) return NextResponse.json({ error: eligible.reason }, { status: 409 })
     const overview = await getRenewalOverview(viewer.userId, course)
@@ -41,7 +41,8 @@ export async function POST(req: NextRequest) {
   // Someone with course access does not need to buy an individual licence again.
   if (viewer && item.kind === "course" && item.course?.licence === "individual") {
     const access = await getCourseAccess(item.course.slug)
-    if (access.hasAccess) return NextResponse.json({ error: "You already have access to this course.", redirect: item.successPath }, { status: 409 })
+    // A guest preview is not a licence: someone previewing can still buy one.
+    if (access.hasAccess && !access.preview) return NextResponse.json({ error: "You already have access to this course.", redirect: item.successPath }, { status: 409 })
   }
   try {
     const guest = viewer ? null : createGuestCheckoutToken()

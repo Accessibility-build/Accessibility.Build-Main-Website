@@ -3,6 +3,7 @@ import { currentUser } from "@clerk/nextjs/server"
 import { notFound } from "next/navigation"
 import { CourseShell } from "@/components/courses/course-shell"
 import { CertificateClaim } from "@/components/courses/certificate-claim"
+import { PreviewNotice } from "@/components/courses/preview-notice"
 import { requireCourseAccess } from "@/lib/courses/access"
 import { getCourse } from "@/lib/courses/config"
 import { getCourseMeta } from "@/lib/courses/content"
@@ -24,6 +25,15 @@ export default async function CourseCertificatePage({ params }: { params: Promis
   const course = getCourse(slug)
   if (!course?.certificate) notFound()
   const access = await requireCourseAccess(slug, `${course.homeRoute}/certificate`)
+  if (access.preview) {
+    const [meta, progress] = await Promise.all([getCourseMeta(slug), getCourseProgress(access.viewer.userId, slug)])
+    if (!meta) notFound()
+    return (
+      <CourseShell title={course.title} homeRoute={course.homeRoute} outline={buildOutline(meta, progress)} view="certificate" hasTeam={false}>
+        <PreviewNotice until={access.preview.expiresAt} locked="certificate" homeRoute={course.homeRoute} className="mx-auto max-w-3xl" />
+      </CourseShell>
+    )
+  }
   const [meta, progress, existing, user, passed] = await Promise.all([getCourseMeta(slug), getCourseProgress(access.viewer.userId, slug), getUserCertificate(access.viewer.userId, slug), currentUser(), course.finalExam ? hasPassedExam(access.viewer.userId, slug) : Promise.resolve(true)])
   if (!meta) notFound()
   const outline = buildOutline(meta, progress)
