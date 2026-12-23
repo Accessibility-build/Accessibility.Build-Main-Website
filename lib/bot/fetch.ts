@@ -19,6 +19,8 @@ export interface BotFetchInit extends Omit<RequestInit, "headers"> {
   headers?: Record<string, string>
   /** Most redirects followed when redirect is not "manual". Default 5. */
   maxRedirects?: number
+  /** Asks robots.txt before following each redirect too. The first address is the caller's to check. */
+  robots?: RobotsScope
 }
 
 /**
@@ -26,7 +28,7 @@ export interface BotFetchInit extends Omit<RequestInit, "headers"> {
  * and its .url is the final address. Throws PublicUrlError if any hop resolves to a private address.
  */
 export async function botFetch(input: URL | string, init: BotFetchInit = {}): Promise<Response> {
-  const { headers = {}, maxRedirects = 5, redirect = "follow", ...rest } = init
+  const { headers = {}, maxRedirects = 5, redirect = "follow", robots, ...rest } = init
   let url = typeof input === "string" ? new URL(input) : input
   for (let hop = 0; ; hop += 1) {
     await assertPublicUrl(url)
@@ -37,6 +39,7 @@ export async function botFetch(input: URL | string, init: BotFetchInit = {}): Pr
     if (hop >= maxRedirects) throw new PublicUrlError("The website redirected too many times.", 502)
     await response.body?.cancel().catch(() => {})
     url = new URL(location, url)
+    if (robots) await assertRobotsAllow(url, robots)
   }
 }
 
@@ -49,9 +52,9 @@ const robotsCache = new Map<string, { at: number; groups: Promise<ReturnType<typ
  * (4xx) means no rules. An unreachable one (5xx, timeout) also means no rules for us: we load only
  * what a person asked for, and refusing because their server hiccuped would fail them for nothing.
  */
-async function robotsGroups(origin: string) {
+async function robotsGroups(origin: string, fresh = false) {
   const hit = robotsCache.get(origin)
-  if (hit && Date.now() - hit.at < ROBOTS_TTL_MS) return hit.groups
+  if (!fresh && hit && Date.now() - hit.at < ROBOTS_TTL_MS) return hit.groups
   const groups = (async () => {
     try {
       const response = await botFetch(`${origin}/robots.txt`, { signal: AbortSignal.timeout(4_000), headers: { Accept: "text/plain,*/*;q=0.5" } })
@@ -73,16 +76,18 @@ async function robotsGroups(origin: string) {
 /**
  * "requested": a page a person typed into one of our tools. Only robots.txt groups that name
  * AccessibilityBuildBot apply. "discovered": a page we found ourselves while crawling (the scope
- * checker); our group applies, or "*" when there is none.
+ * checker). "scheduled": a repeat visit for page monitoring, which nobody is waiting for and which
+ * the site's owner may not know about. For both, our group applies, or "*" when there is none.
  */
-export type RobotsScope = "requested" | "discovered"
+export type RobotsScope = "requested" | "discovered" | "scheduled"
 
-export async function robotsPolicy(url: URL, scope: RobotsScope = "requested"): Promise<RobotsPolicy> {
-  return policyFor(await robotsGroups(url.origin), BOT_NAME, { wildcard: scope === "discovered" })
+/** `fresh` reads the file again instead of using the copy from the last ten minutes. */
+export async function robotsPolicy(url: URL, scope: RobotsScope = "requested", { fresh = false } = {}): Promise<RobotsPolicy> {
+  return policyFor(await robotsGroups(url.origin, fresh), BOT_NAME, { wildcard: scope !== "requested" })
 }
 
-export async function robotsAllows(url: URL, scope: RobotsScope = "requested"): Promise<boolean> {
-  return isAllowedByPolicy(await robotsPolicy(url, scope), url)
+export async function robotsAllows(url: URL, scope: RobotsScope = "requested", options?: { fresh?: boolean }): Promise<boolean> {
+  return isAllowedByPolicy(await robotsPolicy(url, scope, options), url)
 }
 
 /** Throws a PublicUrlError the visitor can read when the site's robots.txt shuts us out of `url`. */
@@ -91,5 +96,6 @@ export async function assertRobotsAllow(url: URL, scope: RobotsScope = "requeste
   throw new PublicUrlError(
     `${url.hostname} asks our checker (${BOT_NAME}) not to load this page in its robots.txt, so we haven't. If it is your site, see ${BOT_INFO_URL} for how to allow it.`,
     403,
+    "robots",
   )
 }

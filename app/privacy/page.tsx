@@ -130,6 +130,11 @@ export default function PrivacyPage() {
             When you run the free scan without an account, we store the address you scanned, the scan results, your IP address, and your browser user agent. We use the IP address to limit free scans to one a day, and the stored result so that the remaining findings can be shown to you later. If you enter an email address to see every finding, we keep it with the scanned address and results, {company.legalOperator} is notified, and he may email you about that scan. We do not add that address to a newsletter. To have a scan record or your address deleted, email <a href={`mailto:${company.privacyEmail}`}>{company.privacyEmail}</a>.
           </p>
 
+          <h3>Page monitoring</h3>
+          <p>
+            If you turn on monitoring for a page, we store its address, hashes of the page that let us tell whether it changed, and a log of what each check found. We visit the page once a day unless the site asks our bot to stay away, save full audits in your account, and email your account address about new problems or when monitoring stops. These are alerts you turned on, not marketing. You can pause or remove a page at any time from your dashboard.
+          </p>
+
           <h2>5. Service providers and disclosures</h2>
           <p>Information may be processed by providers used for the following functions:</p>
           <ul>

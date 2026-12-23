@@ -56,5 +56,7 @@ export interface AuditHistory {
     minorCount?: number
     processingCompletedAt?: string
     createdAt: string
+    /** False for audits from before November 2026, which ran fewer checks: their scores do not compare with later ones. */
+    comparable: boolean
   }>
 }

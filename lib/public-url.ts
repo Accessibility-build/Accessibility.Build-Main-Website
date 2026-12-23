@@ -2,6 +2,7 @@ import "server-only"
 import { isIP } from "node:net"
 import { lookup } from "node:dns/promises"
 import { isBlockedHostname, normalizeInputUrl } from "@/lib/url-safety"
+import type { BlockKind } from "@/lib/bot/allow"
 import { BOT_USER_AGENT } from "@/lib/bot/identity"
 import { webBotAuthHeaders } from "@/lib/bot/web-bot-auth"
 
@@ -17,10 +18,13 @@ import { webBotAuthHeaders } from "@/lib/bot/web-bot-auth"
 
 export class PublicUrlError extends Error {
   readonly status: number
-  constructor(message: string, status = 400) {
+  /** Set when the site itself is keeping our bot out, which its owner can change (lib/bot/allow.ts). */
+  readonly block?: BlockKind
+  constructor(message: string, status = 400, block?: BlockKind) {
     super(message)
     this.name = "PublicUrlError"
     this.status = status
+    this.block = block
   }
 }
 

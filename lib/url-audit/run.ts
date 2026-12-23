@@ -2,6 +2,7 @@ import "server-only"
 import { AxePuppeteer } from "@axe-core/puppeteer"
 import type { AxeResults } from "axe-core"
 import type { Page } from "puppeteer-core"
+import type { RobotsScope } from "@/lib/bot/fetch"
 import { scrollThrough, withRenderedPage } from "@/lib/render/browser"
 import { runFocusOrder, type FocusRun } from "@/lib/focus-order/focus-run"
 import { OVERLAY_VENDORS } from "@/lib/overlay-vendors"
@@ -52,9 +53,9 @@ export interface AuditRun {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export async function runAudit(url: URL, { deadline }: { deadline: number }): Promise<AuditRun> {
+export async function runAudit(url: URL, { deadline, robots }: { deadline: number; robots?: RobotsScope }): Promise<AuditRun> {
   const started = Date.now()
-  return withRenderedPage(url, { viewport: { width: 1280, height: 800 }, settleMs: 1000, navigationTimeoutMs: 25_000 }, async ({ page, cdp, finalUrl, title }) => {
+  return withRenderedPage(url, { viewport: { width: 1280, height: 800 }, settleMs: 1000, navigationTimeoutMs: 25_000, robots }, async ({ page, cdp, finalUrl, title }) => {
     const checks: EngineCheck[] = []
     const findings: AuditFinding[] = []
     const timeLeft = () => deadline - Date.now()

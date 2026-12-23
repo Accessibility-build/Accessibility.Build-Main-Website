@@ -1,3 +1,5 @@
+import type { BlockKind } from '../bot/allow'
+
 export type EmailType =
   | 'welcome'
   | 'services_intro'
@@ -9,6 +11,8 @@ export type EmailType =
   | 'enquiry_acknowledgement'
   | 'scan_report_link'
   | 'owner_alert'
+  | 'monitor_alert'
+  | 'monitor_paused'
 
 /**
  * Marketing email carries an unsubscribe link and the List-Unsubscribe
@@ -107,6 +111,29 @@ export interface ScanReportLinkData {
   domain: string
   reportUrl: string
   findingCount: number
+}
+
+/** New problems on a page the account asked us to monitor. */
+export interface MonitorAlertData {
+  to: string
+  firstName?: string | null
+  url: string
+  monitorId: string
+  auditId: string
+  problems: { title: string; impact: string; elements: number | null }[]
+}
+
+/** Monitoring of a page has stopped and needs its owner. */
+export interface MonitorPausedData {
+  to: string
+  firstName?: string | null
+  url: string
+  monitorId: string
+  reason: 'no_credits' | 'blocked' | 'unreachable' | 'user'
+  /** What went wrong, in a sentence the owner can act on. */
+  problem: string | null
+  /** What is keeping our bot out, when that is the reason. */
+  block: BlockKind | null
 }
 
 /** A plain-text note to the owner about a billing or webhook problem. */

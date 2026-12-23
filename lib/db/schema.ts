@@ -928,3 +928,45 @@ export const invoices = pgTable('invoices', {
   issuedIdx: index('invoices_issued_idx').on(t.issuedOn),
 }))
 export type InvoiceRow = typeof invoices.$inferSelect
+
+// Page monitoring (lib/monitoring, /dashboard/monitoring). Migration 0024.
+export const pageMonitors = pgTable('page_monitors', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  url: text('url').notNull(),
+  pageKey: text('page_key').notNull(),
+  cadence: text('cadence').notNull().default('weekly'),
+  status: text('status').notNull().default('active'),
+  pauseReason: text('pause_reason'),
+  fingerprint: jsonb('fingerprint'),
+  changed: jsonb('changed').notNull().default([]),
+  knownRules: jsonb('known_rules').notNull().default([]),
+  pending: jsonb('pending'),
+  failures: integer('failures').notNull().default(0),
+  lastProblem: text('last_problem'),
+  blockedBy: text('blocked_by'),
+  lastCheckedAt: timestamp('last_checked_at'),
+  lastAuditId: uuid('last_audit_id').references(() => urlAccessibilityAudits.id, { onDelete: 'set null' }),
+  lastAuditAt: timestamp('last_audit_at'),
+  auditRequestedAt: timestamp('audit_requested_at'),
+  nextCheckAt: timestamp('next_check_at').defaultNow().notNull(),
+  lockedUntil: timestamp('locked_until'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+}, (t) => ({
+  userPageIdx: uniqueIndex('page_monitors_user_page_idx').on(t.userId, t.pageKey),
+  dueIdx: index('page_monitors_due_idx').on(t.nextCheckAt).where(sql`${t.status} = 'active'`),
+}))
+export type PageMonitorRow = typeof pageMonitors.$inferSelect
+
+export const pageMonitorEvents = pgTable('page_monitor_events', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  monitorId: uuid('monitor_id').notNull().references(() => pageMonitors.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  detail: jsonb('detail').notNull().default({}),
+  auditId: uuid('audit_id').references(() => urlAccessibilityAudits.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (t) => ({
+  monitorIdx: index('page_monitor_events_monitor_idx').on(t.monitorId, t.createdAt),
+  auditIdx: index('page_monitor_events_audit_idx').on(t.auditId),
+}))

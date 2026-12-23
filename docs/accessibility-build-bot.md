@@ -39,6 +39,9 @@ Signatures last 60 seconds. The directory response is signed with
 ### robots.txt policy (must match `/bot`)
 
 - A page a person typed into a tool obeys only groups naming `AccessibilityBuildBot`.
+- A monitored page (scope `"scheduled"`) obeys our group, else `*`. The file is read again before
+  every daily check, and a refusal pauses monitoring at once. This replaced proof of ownership, so
+  it must not be loosened: `lightCheck()` in `lib/monitoring/light-check.ts`.
 - Pages the scope checker discovers obey our group, else `*`, and Crawl-delay (capped at 10 s).
 - Missing or unreachable robots.txt means go ahead.
 
@@ -76,12 +79,24 @@ Where: Cloudflare dashboard, **Application security > BotBase > Submission form*
 | Bot name | AccessibilityBuildBot |
 | Bot documentation URL | https://accessibility.build/bot |
 | Operator | Accessibility.build (new operator) |
-| Short description (max 120 chars) | Accessibility checker. Loads a page only when a person asks one of our tools to check it. Signed with Web Bot Auth. |
-| Access type | Intermediary (every fetch is started by a visitor using our tools; we run the software). Direct was rejected on 2026-12-07: "The access level in this submission doesn't match what the bot's documentation page describes." Access type cannot be edited after submitting; cancel and resubmit instead |
+| Short description (max 120 chars) | Accessibility checker. Loads a page when a person asks, or daily while they monitor it, per robots.txt. Web Bot Auth. |
+| Access type | Intermediary (every fetch is started by a visitor using our tools, or while a user of ours monitors that page; we run the software). Direct was rejected on 2026-12-07: "The access level in this submission doesn't match what the bot's documentation page describes." Access type cannot be edited after submitting; cancel and resubmit instead |
 | Categories | SEO ("site auditing, and accessibility checks"), Agent (user-directed). The form has no separate Accessibility category |
 | Content use | Immediate (content used to answer the current request only) |
 | Identity attestation method | Web Bot Auth |
 | Signature URL | https://accessibility.build/.well-known/http-message-signatures-directory |
+
+**Page monitoring (added December 2026) changed the short description.** The form was filled in with
+"Loads a page only when a person asks one of our tools to check it", which stopped being the whole
+truth when monitoring shipped. Update the submission (or cancel and resubmit) with the description
+above on the same day monitoring goes live. Nobody has to prove that they own a monitored page;
+instead those visits obey robots.txt in full, `User-agent: *` included. See "Repeat visits" on `/bot`.
+
+### Helping a site let us in
+
+The steps (robots.txt, Cloudflare, any other firewall) are written once, in `lib/bot/allow.ts`, and
+shown on `/bot#allow`, in the monitoring dashboard when a site keeps us out, and in the email that
+says so. Check the Cloudflare names against its docs when they change.
 
 If any of these stop being true (for example a tool starts keeping fetched content), update the
 submission from Submission history and `/bot` together.

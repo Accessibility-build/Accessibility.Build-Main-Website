@@ -1,6 +1,6 @@
 "use client"
 
-import { forwardRef, useMemo, useState } from "react"
+import { forwardRef, useMemo, useState, type ReactNode } from "react"
 import { Braces, Download, ExternalLink, FileSpreadsheet, FileText, X } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
@@ -17,17 +17,20 @@ interface AuditReportProps {
   audit: UrlAuditResult
   /**
    * Takes the report off the page. It never deletes: a saved audit stays in History (where it can
-   * be deleted, with confirmation) and a stored free scan can be reopened.
+   * be deleted, with confirmation) and a stored free scan can be reopened. Left out where the
+   * report is a page of its own.
    */
-  onClose: () => void
+  onClose?: () => void
   /** "Close" when the result can be opened again, "Clear result" when it exists only on this page. */
   closeLabel?: string
   /** `emailed` is the address a link back to the report is being sent to, when one is. */
-  onUnlocked: (findings: AuditFinding[], emailed?: string | null) => void
+  onUnlocked?: (findings: AuditFinding[], emailed?: string | null) => void
+  /** The "What changed" section, for a saved audit. Anonymous scans are not kept, so they have none. */
+  changes?: ReactNode
 }
 
 /** The completed audit. The heading receives focus when a new result arrives (see UrlAuditor). */
-export const AuditReport = forwardRef<HTMLHeadingElement, AuditReportProps>(function AuditReport({ audit, onClose, closeLabel = "Close", onUnlocked }, headingRef) {
+export const AuditReport = forwardRef<HTMLHeadingElement, AuditReportProps>(function AuditReport({ audit, onClose, closeLabel = "Close", onUnlocked, changes }, headingRef) {
   const [scFilter, setScFilter] = useState<string | null>(null)
   const findings = useMemo(() => audit.findings ?? [], [audit.findings])
   const summary = parseSummary(audit.aiSummary)
@@ -38,6 +41,7 @@ export const AuditReport = forwardRef<HTMLHeadingElement, AuditReportProps>(func
 
   const sections = [
     { id: "audit-overview", label: "Overview" },
+    ...(changes ? [{ id: "audit-changes", label: "What changed" }] : []),
     { id: "audit-findings", label: "Findings" },
     ...(extras ? [{ id: "audit-coverage", label: "WCAG coverage" }, { id: "audit-structure", label: "Structure & keyboard" }, { id: "audit-manual", label: "Manual testing plan" }] : []),
   ]
@@ -105,9 +109,11 @@ export const AuditReport = forwardRef<HTMLHeadingElement, AuditReportProps>(func
                 </>
               )}
               {/* Closing never deletes. Deleting a saved audit is done from History, with confirmation. */}
-              <ActionButton onClick={onClose} icon={X} label={`${closeLabel} this report`}>
-                {closeLabel}
-              </ActionButton>
+              {onClose && (
+                <ActionButton onClick={onClose} icon={X} label={`${closeLabel} this report`}>
+                  {closeLabel}
+                </ActionButton>
+              )}
             </div>
           </div>
         </div>
@@ -125,6 +131,8 @@ export const AuditReport = forwardRef<HTMLHeadingElement, AuditReportProps>(func
           ))}
         </ul>
       </nav>
+
+      {changes}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <ScorePanel
@@ -173,7 +181,7 @@ export const AuditReport = forwardRef<HTMLHeadingElement, AuditReportProps>(func
           scFilter={scFilter}
           onClearSc={() => setScFilter(null)}
           totals={{ violation: audit.totalViolations ?? 0, review: audit.reviewCount ?? 0 }}
-          lockedNotice={audit.preview ? <FreeScanUnlock scanId={audit.preview.scanId} lockedCount={audit.preview.lockedCount} onUnlocked={onUnlocked} /> : undefined}
+          lockedNotice={audit.preview && onUnlocked ? <FreeScanUnlock scanId={audit.preview.scanId} lockedCount={audit.preview.lockedCount} onUnlocked={onUnlocked} /> : undefined}
         />
       </div>
 

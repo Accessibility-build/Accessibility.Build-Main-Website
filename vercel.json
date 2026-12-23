@@ -38,6 +38,16 @@
         },
         "app/api/tools/scope-checker/route.ts": {
             "maxDuration": 120
+        },
+        "app/api/cron/monitors/route.ts": {
+            "maxDuration": 300,
+            "memory": 1024
         }
-    }
+    },
+    "crons": [
+        {
+            "path": "/api/cron/monitors",
+            "schedule": "*/15 * * * *"
+        }
+    ]
 }

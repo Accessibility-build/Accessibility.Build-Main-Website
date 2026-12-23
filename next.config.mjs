@@ -12,6 +12,8 @@ const retiredBlogPosts = JSON.parse(
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     reactStrictMode: true,
+    // Page monitoring is on only where its job can run: see lib/monitoring/switch.ts.
+    env: { NEXT_PUBLIC_PAGE_MONITORING: process.env.CRON_SECRET ? 'on' : 'off' },
     logging: {
         browserToTerminal: true,
     },
@@ -42,9 +44,10 @@ const nextConfig = {
         // The site search index is built from the same file.
         '/search-index.json': ['./lib/assistant/site-index.json'],
         // Belt and braces for the axe-core source read from disk by @axe-core/puppeteer
-        // (URL auditor and mobile checker server actions, overlay detector route).
+        // (URL auditor and mobile checker server actions, overlay detector route, page monitoring).
         '/tools/**': ['./node_modules/axe-core/axe.js', './node_modules/axe-core/axe.min.js', './node_modules/axe-core/package.json'],
         '/api/tools/**': ['./node_modules/axe-core/axe.js', './node_modules/axe-core/axe.min.js', './node_modules/axe-core/package.json'],
+        '/api/cron/monitors': ['./node_modules/axe-core/axe.js', './node_modules/axe-core/axe.min.js', './node_modules/axe-core/package.json'],
     },
     compress: true,
     poweredByHeader: false,

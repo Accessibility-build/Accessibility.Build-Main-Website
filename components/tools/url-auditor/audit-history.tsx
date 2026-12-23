@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { Loader2, Trash2 } from "lucide-react"
 import {
   AlertDialog,
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { cn } from "@/lib/utils"
 import type { AuditHistory } from "@/lib/url-accessibility-auditor-types"
+import { pageKey } from "@/lib/url-audit/compare"
 import { hostOf, plural, scoreBand } from "./meta"
 
 interface AuditHistoryListProps {
@@ -24,6 +25,12 @@ interface AuditHistoryListProps {
   onDelete: (auditId: string, label: string) => Promise<boolean>
   /** Switches to the Audit tab, offered when there is nothing saved yet. */
   onStartAudit?: () => void
+  /** Runs a new audit of a saved page. Offered on each page's latest audit. */
+  onCheckAgain?: (url: string) => void
+  /** What that costs, for example "5 credits", or null when it is free. */
+  checkCost?: string | null
+  /** An audit is running, so another cannot start. */
+  busy?: boolean
 }
 
 interface PendingDelete {
@@ -40,7 +47,7 @@ const formatWhen = (date: Date) => date.toLocaleString("en-GB", { dateStyle: "me
  * audit is never deleted on one click: the bin button opens a dialog that names the audit and says
  * what is lost. Focus is put somewhere deliberate afterwards (see onCloseAutoFocus).
  */
-export function AuditHistoryList({ history, loading, onOpen, onDelete, onStartAudit }: AuditHistoryListProps) {
+export function AuditHistoryList({ history, loading, onOpen, onDelete, onStartAudit, onCheckAgain, checkCost, busy }: AuditHistoryListProps) {
   // The audit the dialog is about. It is kept after the dialog closes, so the wording does not
   // change while the dialog fades out; `confirming` is what opens and closes it.
   const [pending, setPending] = useState<PendingDelete | null>(null)
@@ -50,6 +57,22 @@ export function AuditHistoryList({ history, loading, onOpen, onDelete, onStartAu
   // The bin button that opened the dialog, and whether its audit was then deleted.
   const openerRef = useRef<HTMLButtonElement | null>(null)
   const deletedRef = useRef(false)
+
+  // The list is newest first. For each audit: the finished one before it on the same page, and
+  // whether it is that page's latest, which is where "Check again" belongs.
+  const runs = useMemo(() => {
+    const entries = history?.audits ?? []
+    const seen = new Set<string>()
+    return new Map(
+      entries.map((entry, index) => {
+        const key = pageKey(entry.url)
+        const latest = !seen.has(key)
+        seen.add(key)
+        const previous = entries.slice(index + 1).find((other) => other.status === "completed" && pageKey(other.url) === key)
+        return [entry.id, { latest, previous }] as const
+      }),
+    )
+  }, [history])
 
   const confirmDelete = async () => {
     if (!pending || !confirming || deleting) return
@@ -81,7 +104,9 @@ export function AuditHistoryList({ history, loading, onOpen, onDelete, onStartAu
         >
           Saved audits
         </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400">Reopening a saved audit is free.</p>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Reopening a saved audit is free.{onCheckAgain && checkCost ? ` Checking a page again uses ${checkCost}.` : ""}
+        </p>
       </div>
 
       {audits.length === 0 && (
@@ -151,19 +176,26 @@ export function AuditHistoryList({ history, loading, onOpen, onDelete, onStartAu
             const band = scoreBand(entry.overallScore ?? 0)
             const when = new Date(entry.processingCompletedAt ?? entry.createdAt)
             const label = entry.title && entry.title !== entry.url ? entry.title : hostOf(entry.url)
+            const { latest, previous } = runs.get(entry.id) ?? { latest: false, previous: undefined }
             const severe = [
               entry.criticalCount ? `${entry.criticalCount.toLocaleString("en")} critical` : "",
               entry.seriousCount ? `${entry.seriousCount.toLocaleString("en")} serious` : "",
             ].filter(Boolean).join(", ")
             return (
               // Phones: score, then the page with its result and date beneath, and the bin at the end of the first line.
-              // Wider screens: one line per audit in five aligned columns.
-              <li key={entry.id} className="grid grid-cols-[3.25rem_minmax(0,1fr)_2.5rem] items-start gap-x-4 gap-y-1 py-4 md:grid-cols-[4rem_minmax(0,1fr)_minmax(9rem,13rem)_minmax(9rem,11rem)_2.5rem] md:items-center md:gap-x-6">
+              // Wider screens: one line per audit in six aligned columns.
+              <li key={entry.id} className="grid grid-cols-[3.25rem_minmax(0,1fr)_2.5rem] items-start gap-x-4 gap-y-1 py-4 md:grid-cols-[4rem_minmax(0,1fr)_minmax(8rem,11rem)_minmax(9rem,10rem)_7.5rem_2.5rem] md:items-center md:gap-x-6">
                 <p className="row-span-3 md:row-span-1">
                   {finished && entry.overallScore !== undefined ? (
                     <>
                       <span className={cn("text-2xl font-semibold tabular-nums leading-none", band.text)}>{entry.overallScore}</span>
                       <span className="sr-only"> out of 100</span>
+                      {previous?.overallScore !== undefined && previous.comparable && entry.comparable && (
+                        <span className="mt-1 block text-xs tabular-nums text-slate-600 dark:text-slate-400">
+                          {previous.overallScore === entry.overallScore ? "same" : `was ${previous.overallScore}`}
+                          <span className="sr-only"> in the audit before</span>
+                        </span>
+                      )}
                     </>
                   ) : (
                     <>
@@ -189,6 +221,17 @@ export function AuditHistoryList({ history, loading, onOpen, onDelete, onStartAu
                 <p className="col-start-2 text-sm text-slate-600 dark:text-slate-400 md:col-start-4 md:row-start-1">
                   <time dateTime={when.toISOString()}>{formatWhen(when)}</time>
                 </p>
+                {onCheckAgain && latest && (
+                  <button
+                    type="button"
+                    onClick={() => onCheckAgain(entry.url)}
+                    disabled={busy}
+                    aria-label={`Check again: ${label}${checkCost ? `, uses ${checkCost}` : ""}`}
+                    className="col-start-2 inline-flex min-h-10 items-center justify-self-start rounded text-sm font-semibold text-teal-800 underline underline-offset-4 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 disabled:cursor-not-allowed disabled:opacity-60 dark:text-teal-300 md:col-start-5 md:row-start-1"
+                  >
+                    Check again
+                  </button>
+                )}
                 {/* Opens the confirmation dialog; nothing is deleted here. */}
                 <button
                   type="button"
@@ -200,7 +243,7 @@ export function AuditHistoryList({ history, loading, onOpen, onDelete, onStartAu
                   }}
                   aria-label={`Delete the audit of ${label}`}
                   aria-haspopup="dialog"
-                  className="col-start-3 row-start-1 inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-300 md:col-start-5"
+                  className="col-start-3 row-start-1 inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:text-slate-400 dark:hover:bg-red-950 dark:hover:text-red-300 md:col-start-6"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>

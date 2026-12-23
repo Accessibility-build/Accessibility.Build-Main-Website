@@ -16,6 +16,8 @@ export const LAST_SCAN_STORAGE_KEY = "a11y:last-free-scan"
  * scan handoff key in lib/free-scan.ts.
  */
 export const CONTACT_WEBSITE_STORAGE_KEY = "a11y:contact-website"
+/** sessionStorage: the page whose report sent someone to set up monitoring, so the form there opens with it filled in. */
+export const MONITOR_HANDOFF_STORAGE_KEY = "a11y:monitor-url"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 

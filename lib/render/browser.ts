@@ -2,7 +2,8 @@ import "server-only"
 import { existsSync } from "node:fs"
 import type { Browser, CDPSession, HTTPRequest, Page } from "puppeteer-core"
 import { PublicUrlError, assertPublicUrl, createHostGuard } from "@/lib/public-url"
-import { assertRobotsAllow } from "@/lib/bot/fetch"
+import { BOT_WALL_TITLE } from "@/lib/bot/allow"
+import { assertRobotsAllow, type RobotsScope } from "@/lib/bot/fetch"
 import { browserBotUserAgent } from "@/lib/bot/identity"
 import { webBotAuthHeaders } from "@/lib/bot/web-bot-auth"
 
@@ -69,6 +70,8 @@ export interface RenderOptions {
    * scheme silently drops reduced motion. Use mediaFeatures() when switching after load.
    */
   colorScheme?: "light" | "dark"
+  /** Whose rules apply in the site's robots.txt. Default "requested": a person asked for this page. */
+  robots?: RobotsScope
   /** Total navigation budget. Default 25 s, leaving the rest of a 60 s function for the work. */
   navigationTimeoutMs?: number
 }
@@ -91,7 +94,7 @@ const RETRY_STATUSES = new Set([404, 429, 500, 502, 503, 504])
  */
 export async function withRenderedPage<T>(url: URL, options: RenderOptions, work: (rendered: RenderedPage) => Promise<T>): Promise<T> {
   await assertPublicUrl(url)
-  await assertRobotsAllow(url)
+  await assertRobotsAllow(url, options.robots)
   const guard = createHostGuard()
   const browser = await launchBrowser().catch((error) => {
     console.error("Headless browser failed to launch:", error)
@@ -175,6 +178,7 @@ export async function withRenderedPage<T>(url: URL, options: RenderOptions, work
             ? `The site answered HTTP ${status} (not found). If the page opens for you, the site may be turning away automated browsers; try again in a minute.`
             : `The site returned an error (HTTP ${status}). Try again in a minute.`,
         502,
+        status === 403 || status === 429 ? "firewall" : undefined,
       )
     }
 
@@ -187,6 +191,7 @@ export async function withRenderedPage<T>(url: URL, options: RenderOptions, work
       throw new PublicUrlError(
         `The site showed our automated browser a bot check (${wall}) instead of the page, so the results would describe the check, not your page.`,
         502,
+        "firewall",
       )
     }
 
@@ -233,18 +238,17 @@ function navigationFailure(url: URL, code: string): PublicUrlError {
  */
 export async function detectBotWall(page: Page): Promise<string | null> {
   return page
-    .evaluate(() => {
-      const title = (document.title || "").toLowerCase()
+    .evaluate((wallTitle) => {
       const text = (document.body?.innerText || "").slice(0, 3000).toLowerCase()
       const links = document.querySelectorAll("a[href]").length
-      if (/just a moment|attention required|access denied|pardon our interruption|are you a robot|security check/.test(title)) return document.title
+      if (new RegExp(wallTitle, "i").test(document.title)) return document.title
       if (links < 5 && /verify you are (a )?human|checking your browser|enable javascript and cookies to continue|captcha|press (and|&) hold|try deleting your cookies/.test(text)) {
         return "a human verification page"
       }
       // A challenge that renders nothing at all: no links, no headings, almost no text.
       if (links < 2 && !document.querySelector("h1, h2, main, [role=main]") && text.trim().length < 60) return "an empty page"
       return null
-    })
+    }, BOT_WALL_TITLE.source)
     .catch(() => null)
 }
 

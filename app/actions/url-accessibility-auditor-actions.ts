@@ -7,18 +7,18 @@ import {
   prospects,
   users,
   urlAccessibilityAudits,
-  auditViolations,
   toolUsage
 } from "@/lib/db"
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, sql } from "drizzle-orm"
 import OpenAI from "openai"
 import { completeTrialUse, releaseTrialUse, reserveTrialUse } from "@/lib/trial-usage"
 import { isBlockedHostname, normalizeHostname } from "@/lib/url-safety"
-import { PublicUrlError } from "@/lib/public-url"
 import { UrlAuditResult, AuditHistory } from '@/lib/url-accessibility-auditor-types'
 import { runAudit, type AuditRun } from "@/lib/url-audit/run"
-import { countViolations, scFromTag, scoreFrom } from "@/lib/url-audit/report"
-import type { AiSummary, AuditExtras, AuditFinding, FindingCategory, Impact } from "@/lib/url-audit/types"
+import { compareRuns, type AuditChangesReply } from "@/lib/url-audit/compare"
+import { countViolations, scoreFrom } from "@/lib/url-audit/report"
+import { auditsOfPage, friendlyScanError, insertAudit, loadAudit, notByMonitoring, snapshotOf } from "@/lib/url-audit/store"
+import type { AiSummary, AuditExtras, AuditFinding } from "@/lib/url-audit/types"
 import { randomUUID } from 'node:crypto'
 import {
   isOpenRouterConfigured,
@@ -135,56 +135,6 @@ fixFirst has 2 to 4 items drawn from the violations, most severe first. quickWin
   } catch (error) {
     console.error("URL audit AI summary failed:", error)
     return undefined
-  }
-}
-
-/** Chromium's navigation errors are accurate and unreadable; say what happened instead. */
-function friendlyScanError(error: unknown): string {
-  if (error instanceof PublicUrlError) return error.message
-  const message = error instanceof Error ? error.message : ""
-  if (/ERR_NAME_NOT_RESOLVED/.test(message)) {
-    return "That address could not be found. Check the spelling and try again."
-  }
-  if (/ERR_CONNECTION_(REFUSED|RESET|CLOSED|TIMED_OUT)|ERR_ADDRESS_UNREACHABLE/.test(message)) {
-    return "The site did not respond. It may be down, or it may block automated visitors."
-  }
-  if (/ERR_CERT_|ERR_SSL_/.test(message)) {
-    return "The site's security certificate could not be verified, so the page was not loaded."
-  }
-  if (/timeout|timed out/i.test(message)) {
-    return "The page took too long to load and check, so the scan stopped. Try again, or try a lighter page."
-  }
-  if (/Target closed|Session closed|Protocol error/i.test(message)) {
-    return "The page closed our browser while it was being checked. Try again in a minute."
-  }
-  return "The scan could not finish. Try again in a minute."
-}
-
-/** The stored form of a finding: the columns audit_violations already has, plus the rest in tool_specific_data. */
-function findingRow(auditId: string, finding: AuditFinding) {
-  return {
-    auditId,
-    violationId: finding.ruleId,
-    description: finding.description,
-    impact: finding.impact,
-    helpUrl: finding.helpUrl,
-    wcagCriteria: finding.wcag,
-    wcagLevel: finding.wcagLevel,
-    selector: finding.nodes[0]?.selector ?? "",
-    html: finding.nodes[0]?.html ?? "",
-    target: finding.nodes.map((node) => node.selector),
-    detectedBy: [finding.source],
-    confidence: finding.outcome === "violation" ? 100 : 50,
-    fixSuggestion: finding.fix,
-    aiExplanation: "",
-    toolSpecificData: {
-      version: 2,
-      title: finding.title,
-      outcome: finding.outcome,
-      category: finding.category,
-      nodes: finding.nodes,
-      nodeCount: finding.nodeCount,
-    },
   }
 }
 
@@ -408,22 +358,7 @@ export async function runUrlAccessibilityAudit(
     let savedAuditId = ''
     try {
       await db.transaction(async (tx) => {
-        const [savedAudit] = await tx.insert(urlAccessibilityAudits).values({
-          userId: accountId,
-          url,
-          title: run.title,
-          status: 'completed',
-          creditsUsed: credits?.amount ?? 0,
-          ...counts,
-          overallScore,
-          aiSummary,
-          toolsUsed: ['axe-core', 'accessibility.build'],
-          axeCoreResults: run.extras,
-          processingStartedAt: scanStart,
-          processingCompletedAt: scanEnd,
-        }).returning({ id: urlAccessibilityAudits.id })
-
-        savedAuditId = savedAudit.id
+        savedAuditId = await insertAudit(tx, { userId: accountId, url, run, creditsUsed: credits?.amount ?? 0, aiSummary, startedAt: scanStart, finishedAt: scanEnd })
 
         // One row per run feeds Admin → Tools (usage, success rate, time, credits). A paid run's
         // row is written by settleCredits below; an unlimited-access run has no hold to settle,
@@ -434,14 +369,10 @@ export async function runUrlAccessibilityAudit(
             tool: TOOL,
             creditsUsed: 0,
             inputData: { url },
-            outputData: { auditId: savedAudit.id, overallScore, totalViolations: counts.totalViolations },
+            outputData: { auditId: savedAuditId, overallScore, totalViolations: counts.totalViolations },
             success: true,
             processingTime: scanEnd.getTime() - startTime.getTime(),
           })
-        }
-
-        if (run.findings.length > 0) {
-          await tx.insert(auditViolations).values(run.findings.map((finding) => findingRow(savedAudit.id, finding)))
         }
       })
     } catch (error) {
@@ -548,8 +479,9 @@ export async function getAuditHistory(): Promise<AuditHistory> {
     seriousCount: urlAccessibilityAudits.seriousCount,
     moderateCount: urlAccessibilityAudits.moderateCount,
     minorCount: urlAccessibilityAudits.minorCount,
+    engineVersion: sql<string | null>`${urlAccessibilityAudits.axeCoreResults}->>'version'`,
   }).from(urlAccessibilityAudits)
-    .where(eq(urlAccessibilityAudits.userId, user.id))
+    .where(and(eq(urlAccessibilityAudits.userId, user.id), notByMonitoring()))
     .orderBy(desc(urlAccessibilityAudits.createdAt))
     .limit(20)
 
@@ -567,6 +499,7 @@ export async function getAuditHistory(): Promise<AuditHistory> {
       seriousCount: r.seriousCount ?? 0,
       moderateCount: r.moderateCount ?? 0,
       minorCount: r.minorCount ?? 0,
+      comparable: r.engineVersion === "2",
     }))
   }
 }
@@ -593,86 +526,29 @@ export async function deleteAudit(auditId: string): Promise<{ success: boolean; 
   }
 }
 
-type StoredRow = typeof auditViolations.$inferSelect
-
-interface StoredFindingData {
-  version?: number
-  title?: string
-  outcome?: AuditFinding["outcome"]
-  category?: FindingCategory
-  nodes?: AuditFinding["nodes"]
-  nodeCount?: number
-}
-
-/** Rebuilds a finding from its row. Rows saved before November 2026 hold one axe violation and one element. */
-function findingFromRow(row: StoredRow): AuditFinding {
-  const data = (row.toolSpecificData ?? {}) as StoredFindingData
-  const rawCriteria = Array.isArray(row.wcagCriteria) ? (row.wcagCriteria as unknown[]) : []
-  const wcag = Array.from(
-    new Set(
-      rawCriteria
-        .map((entry) => (typeof entry === "string" ? entry : (entry as { criterion?: string })?.criterion ?? ""))
-        .map((entry) => (/^\d\.\d\.\d{1,2}$/.test(entry) ? entry : scFromTag(entry)))
-        .filter((entry): entry is string => !!entry),
-    ),
-  )
-  const sources = Array.isArray(row.detectedBy) ? (row.detectedBy as string[]) : []
-  const level = row.wcagLevel === "A" || row.wcagLevel === "AA" || row.wcagLevel === "AAA" || row.wcagLevel === "Best practice" ? row.wcagLevel : wcag.length ? "A" : "Best practice"
-  return {
-    id: row.id,
-    ruleId: row.violationId,
-    source: sources.includes("accessibility.build") ? "accessibility.build" : "axe-core",
-    outcome: data.outcome ?? "violation",
-    title: data.title || row.fixSuggestion || row.description,
-    description: row.description,
-    impact: row.impact as Impact,
-    category: data.category ?? "structure",
-    wcag,
-    wcagLevel: level,
-    helpUrl: row.helpUrl || "",
-    fix: row.fixSuggestion || "",
-    nodes: data.nodes ?? (row.selector || row.html ? [{ selector: row.selector || "", html: row.html || "" }] : []),
-    nodeCount: data.nodeCount ?? 1,
-  }
-}
-
 /** One of the current user's saved audits with its findings, or null. */
 export async function getAudit(auditId: string): Promise<UrlAuditResult | null> {
   const user = await currentUser()
-  if (!user) return null
+  return user && isScanId(auditId) ? loadAudit(user.id, auditId) : null
+}
 
-  const [audit] = await db.select().from(urlAccessibilityAudits).where(
-    and(
-      eq(urlAccessibilityAudits.id, auditId),
-      eq(urlAccessibilityAudits.userId, user.id)
-    )
-  ).limit(1)
-  if (!audit) return null
+/**
+ * One of the current user's saved audits compared with their previous finished audit of the same
+ * page. `changes` is null when there is no earlier one. Reads only: nothing is scanned or charged.
+ */
+export async function getAuditChanges(auditId: string): Promise<AuditChangesReply> {
+  try {
+    const user = await currentUser()
+    if (!user || !isScanId(auditId)) return { ok: false }
+    const current = await loadAudit(user.id, auditId)
+    if (!current || current.status !== "completed") return { ok: false }
 
-  const rows = await db.select().from(auditViolations).where(eq(auditViolations.auditId, auditId))
-  const findings = rows.map(findingFromRow)
-  const order: Record<Impact, number> = { critical: 0, serious: 1, moderate: 2, minor: 3 }
-  findings.sort((a, b) => (a.outcome === b.outcome ? 0 : a.outcome === "violation" ? -1 : 1) || order[a.impact] - order[b.impact] || b.nodeCount - a.nodeCount)
-  const extras = (audit.axeCoreResults as AuditExtras | null)?.version === 2 ? (audit.axeCoreResults as AuditExtras) : undefined
-
-  return {
-    auditId: audit.id,
-    status: audit.status as UrlAuditResult["status"],
-    url: audit.url,
-    title: audit.title || undefined,
-    createdAt: audit.createdAt.toISOString(),
-    processingStartedAt: audit.processingStartedAt?.toISOString(),
-    processingCompletedAt: audit.processingCompletedAt?.toISOString(),
-    aiSummary: audit.aiSummary || undefined,
-    overallScore: audit.overallScore ?? 0,
-    totalViolations: audit.totalViolations ?? 0,
-    criticalCount: audit.criticalCount ?? 0,
-    seriousCount: audit.seriousCount ?? 0,
-    moderateCount: audit.moderateCount ?? 0,
-    minorCount: audit.minorCount ?? 0,
-    reviewCount: findings.filter((finding) => finding.outcome === "review").length,
-    violationElements: findings.filter((finding) => finding.outcome === "violation").reduce((sum, finding) => sum + finding.nodeCount, 0),
-    findings,
-    extras,
+    const before = new Date(current.createdAt)
+    const match = (await auditsOfPage(user.id, current.url)).find((row) => row.id !== auditId && row.createdAt < before)
+    const previous = match ? await loadAudit(user.id, match.id) : null
+    return { ok: true, changes: previous ? compareRuns(snapshotOf(previous), snapshotOf(current)) : null }
+  } catch (error) {
+    console.error("Audit comparison failed:", error)
+    return { ok: false }
   }
 }

@@ -26,10 +26,13 @@ import { normalizeInputUrl } from "@/lib/url-safety"
 import type { AuditHistory } from "@/lib/url-accessibility-auditor-types"
 import type { AuditFinding } from "@/lib/url-audit/types"
 import { formatRemainingTime, getUnlimitedAccessRemainingTime, hasUnlimitedAccess } from "@/lib/unlimited-access"
+import { MONITORING_ON } from "@/lib/monitoring/switch"
 import { AuditProgress } from "./audit-progress"
+import { AuditChanges } from "./audit-changes"
 import { AuditReport } from "./audit-report"
 import { AuditHistoryList } from "./audit-history"
 import { hostOf } from "./meta"
+import { MonitorCta } from "./monitor-cta"
 
 /** What an audit costs a signed-in user, from the catalogue the charge is checked against. */
 const AUDIT_CREDITS = getToolBySlug("url-accessibility-auditor")?.credits ?? 5
@@ -176,7 +179,7 @@ export default function UrlAuditor() {
     headingRef.current?.focus()
   }, [focusKey])
 
-  const startAudit = async (rawUrl: string, source: "form" | "handoff") => {
+  const startAudit = async (rawUrl: string, source: "form" | "handoff" | "recheck") => {
     const normalized = normalizeInputUrl(rawUrl)
     if (!normalized) {
       setError("Enter a full public address, for example https://example.com")
@@ -485,6 +488,19 @@ export default function UrlAuditor() {
     }
   }
 
+  const loadChanges = async (auditId: string) => {
+    const { getAuditChanges } = await import("@/app/actions/url-accessibility-auditor-actions")
+    return getAuditChanges(auditId)
+  }
+
+  /** Shown on every "Check again" button, because pressing one starts a run that can be charged. */
+  const recheckCost = unlimitedAccess ? null : `${AUDIT_CREDITS} credits`
+  const checkAgain = (pageUrl: string) => {
+    if (!isRunning) void startAudit(pageUrl, "recheck")
+    // The button leaves the page with the report or the tab, so focus goes to the address field.
+    requestAnimationFrame(() => formAreaRef.current?.querySelector<HTMLInputElement>("input")?.focus())
+  }
+
   /**
    * Deletes a saved audit for good. Only the History list calls this, after its confirmation
    * dialog. Resolves to whether the audit is gone, so the list knows where to send focus.
@@ -676,15 +692,30 @@ export default function UrlAuditor() {
       )}
 
       {!isRunning && !restoring && audit?.status === "completed" && (
-        <AuditReport
-          ref={headingRef}
-          audit={audit}
-          // A saved audit stays in History and a stored free scan reopens from the button above, so
-          // those close. Only a result that exists nowhere else is "cleared".
-          closeLabel={isSignedIn || audit.scanId ? "Close" : "Clear result"}
-          onClose={closeCurrent}
-          onUnlocked={onUnlocked}
-        />
+        <>
+          <AuditReport
+            ref={headingRef}
+            audit={audit}
+            // A saved audit stays in History and a stored free scan reopens from the button above, so
+            // those close. Only a result that exists nowhere else is "cleared".
+            closeLabel={isSignedIn || audit.scanId ? "Close" : "Clear result"}
+            onClose={closeCurrent}
+            onUnlocked={onUnlocked}
+            changes={
+              isSignedIn && !audit.scanId && audit.auditId ? (
+                <AuditChanges
+                  key={audit.auditId}
+                  auditId={audit.auditId}
+                  load={loadChanges}
+                  onOpen={openFromHistory}
+                  checkAgain={{ onClick: () => checkAgain(audit.url), cost: recheckCost }}
+                />
+              ) : undefined
+            }
+          />
+          {/* The only mention of monitoring here. It has its own area under /dashboard/monitoring. */}
+          {MONITORING_ON && <MonitorCta key={audit.url} url={audit.url} signedIn={Boolean(isSignedIn)} />}
+        </>
       )}
     </div>
   )
@@ -748,7 +779,7 @@ export default function UrlAuditor() {
               {workspace}
             </TabsContent>
             <TabsContent value="history" className="mt-8">
-              <AuditHistoryList history={history} loading={historyLoading} onOpen={openFromHistory} onDelete={deleteById} onStartAudit={() => setTab("audit")} />
+              <AuditHistoryList history={history} loading={historyLoading} onOpen={openFromHistory} onDelete={deleteById} onStartAudit={() => setTab("audit")} onCheckAgain={checkAgain} checkCost={recheckCost} busy={isRunning} />
             </TabsContent>
           </Tabs>
         ) : (

@@ -1,3 +1,4 @@
+import { ALLOW_URL, SIGNATURE_NOTE, allowGuides, type BlockKind } from '../bot/allow'
 import { company, registeredBusinessAddress } from '../company'
 
 /**
@@ -563,6 +564,146 @@ export function renderScanReportLinkEmail(data: {
       noList,
       '',
       SENDER_NAME,
+      'Accessibility.build',
+    ].join('\n'),
+  }
+}
+
+const REASON_MONITORING = 'You are getting this email because you turned on monitoring for this page on Accessibility.build.'
+
+/** "example.com/checkout": short enough for a subject line, and never a clickable address there. */
+function pageName(url: string): string {
+  try {
+    const { hostname, pathname } = new URL(url)
+    const name = `${hostname.replace(/^www\./, '')}${pathname === '/' ? '' : pathname}`
+    return name.length > 60 ? `${name.slice(0, 57)}...` : name
+  } catch {
+    return 'your page'
+  }
+}
+
+/** New critical or serious problems on a monitored page, seen in two audits in a row. */
+export function renderMonitorAlertEmail(data: {
+  firstName?: string | null
+  url: string
+  reportUrl: string
+  manageUrl: string
+  problems: { title: string; impact: string; elements: number | null }[]
+}): { subject: string; html: string; text: string } {
+  const page = pageName(data.url)
+  const total = data.problems.length
+  const heading = total === 1 ? '1 new problem' : `${total} new problems`
+  const shown = data.problems.slice(0, 10)
+  const more = total - shown.length
+  const detail = (problem: { impact: string; elements: number | null }) => {
+    const impact = problem.impact.charAt(0).toUpperCase() + problem.impact.slice(1)
+    return problem.elements ? `${impact}, on ${problem.elements.toLocaleString('en-US')} ${problem.elements === 1 ? 'element' : 'elements'}` : impact
+  }
+  const intro = `We found ${total === 1 ? 'a new problem' : 'new problems'} on ${page}. We checked twice, about half an hour apart, and saw ${total === 1 ? 'it' : 'them'} both times.`
+  const limits = 'We email you only about new critical and serious problems. Automated checks cover part of WCAG, so no email does not mean the page is free of barriers.'
+
+  return {
+    subject: `${heading.charAt(0).toUpperCase()}${heading.slice(1)} on ${page}`,
+    html: emailLayout({
+      preheader: escapeHtml(shown.map((problem) => problem.title).join('. ').slice(0, 140)),
+      reason: REASON_MONITORING,
+      body: `
+        <h1>${escapeHtml(heading)} on ${escapeHtml(page)}</h1>
+        <p>${greetingFor(data.firstName)}</p>
+        <p>${escapeHtml(intro)}</p>
+        <ul style="margin:0 0 16px;padding-left:20px;color:#374151;font-size:15px;line-height:1.6">
+          ${shown.map((problem) => `<li style="margin-bottom:8px"><strong>${escapeHtml(problem.title)}</strong><br />${escapeHtml(detail(problem))}</li>`).join('\n          ')}
+        </ul>
+        ${more > 0 ? `<p>And ${more} more in the report.</p>` : ''}
+        <p><a href="${escapeHtml(data.reportUrl)}">Open the report to see where and how to fix ${total === 1 ? 'it' : 'them'}</a> (you may need to sign in).</p>
+        <p class="muted">${escapeHtml(limits)}</p>
+        <p class="muted"><a href="${escapeHtml(data.manageUrl)}">Change or stop monitoring</a></p>
+      `,
+    }),
+    text: [
+      data.firstName?.trim() ? `Hi ${data.firstName.trim()},` : 'Hi,',
+      '',
+      intro,
+      '',
+      ...shown.map((problem) => `- ${problem.title} (${detail(problem)})`),
+      ...(more > 0 ? [`And ${more} more in the report.`] : []),
+      '',
+      `Open the report (you may need to sign in): ${data.reportUrl}`,
+      '',
+      limits,
+      `Change or stop monitoring: ${data.manageUrl}`,
+      '',
+      'Accessibility.build',
+    ].join('\n'),
+  }
+}
+
+/** Monitoring stopped by itself. Says why and what turns it back on, with the steps when a site keeps our bot out. */
+export function renderMonitorPausedEmail(data: {
+  firstName?: string | null
+  url: string
+  manageUrl: string
+  reason: 'no_credits' | 'blocked' | 'unreachable' | 'user'
+  problem: string | null
+  block?: BlockKind | null
+}): { subject: string; html: string; text: string } {
+  const page = pageName(data.url)
+  const block = data.reason === 'blocked' ? (data.block ?? 'firewall') : null
+  const why = {
+    no_credits: 'Your account did not have enough credits for the next audit, so we have paused monitoring. Nothing was charged.',
+    blocked: `The site is keeping our bot out${block === 'firewall' ? ', and has done so three times in a row' : ''}. We have stopped checking the page.`,
+    unreachable: 'We could not check the page three times in a row, so we have paused monitoring.',
+    user: 'Monitoring is paused.',
+  }[data.reason]
+  const next = {
+    no_credits: 'Add credits, then open the page in your dashboard and press Resume.',
+    blocked: 'When that is done, open the page in your dashboard and press Check again.',
+    unreachable: 'When the page works again, open it in your dashboard and press Check again.',
+    user: 'Open the page in your dashboard and press Resume to start again.',
+  }[data.reason]
+  const said = (data.reason === 'unreachable' || block) && data.problem ? `What happened at the last check: ${data.problem}` : ''
+  const guides = block ? allowGuides(block, data.url) : []
+  const elsewhere = 'If someone else runs the site, send them these steps:'
+  const list = 'margin:0 0 16px;padding-left:20px;color:#374151;font-size:15px;line-height:1.6'
+  const code = 'margin:6px 0 0;padding:10px 12px;border:1px solid #d1d5db;border-radius:6px;background:#f9fafb;color:#111827;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word'
+
+  return {
+    subject: block ? `Monitoring stopped: ${page} is keeping our bot out` : `Monitoring paused for ${page}`,
+    html: emailLayout({
+      preheader: escapeHtml(why),
+      reason: REASON_MONITORING,
+      body: `
+        <h1>${block ? 'Monitoring stopped' : 'Monitoring paused'} for ${escapeHtml(page)}</h1>
+        <p>${greetingFor(data.firstName)}</p>
+        <p>${escapeHtml(why)}</p>
+        ${said ? `<p>${escapeHtml(said)}</p>` : ''}
+        ${guides.length ? '<h2 style="margin:24px 0 8px;font-size:18px;color:#111827">How to let our bot in</h2>' : ''}
+        ${guides
+          .map(
+            (guide) => `<h3 style="margin:16px 0 8px;font-size:15px;color:#111827">${escapeHtml(guide.title)}</h3>
+        <ol style="${list}">
+          ${guide.steps.map((step) => `<li style="margin-bottom:8px">${escapeHtml(step.text)}${step.copy ? `<pre style="${code}">${escapeHtml(step.copy.value)}</pre>` : ''}</li>`).join('\n          ')}
+        </ol>`,
+          )
+          .join('\n        ')}
+        ${block === 'firewall' ? `<p class="muted">${escapeHtml(SIGNATURE_NOTE)}</p>` : ''}
+        ${block ? `<p>${escapeHtml(elsewhere)} <a href="${ALLOW_URL}">${ALLOW_URL.replace('https://', '')}</a></p>` : ''}
+        <p>${escapeHtml(next)}</p>
+        <p><a href="${escapeHtml(data.manageUrl)}">Open this page in your dashboard</a></p>
+      `,
+    }),
+    text: [
+      data.firstName?.trim() ? `Hi ${data.firstName.trim()},` : 'Hi,',
+      '',
+      why,
+      ...(said ? [said] : []),
+      ...guides.flatMap((guide) => ['', `${guide.title}:`, ...guide.steps.flatMap((step, index) => [`${index + 1}. ${step.text}`, ...(step.copy ? step.copy.value.split('\n').map((line) => `     ${line}`) : [])])]),
+      ...(block === 'firewall' ? ['', SIGNATURE_NOTE] : []),
+      ...(block ? ['', `${elsewhere} ${ALLOW_URL}`] : []),
+      '',
+      next,
+      data.manageUrl,
+      '',
       'Accessibility.build',
     ].join('\n'),
   }

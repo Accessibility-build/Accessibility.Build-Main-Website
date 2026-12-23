@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { formatDistanceToNow } from "date-fns"
 import {
-  Activity, AlertCircle, ArrowDownLeft, ArrowRight, ArrowUpRight, BookOpen, BookOpenText,
+  Activity, AlertCircle, ArrowDownLeft, ArrowRight, ArrowUpRight, BellRing, BookOpen, BookOpenText,
   Check, ClipboardCheck, Coins, FileDown, FileText, History, LifeBuoy, Palette, ReceiptText,
   RefreshCw, ScanLine, Share2, SlidersHorizontal,
 } from "lucide-react"
@@ -12,6 +12,7 @@ import { planDashboard, type DashboardPlan, type StartAction } from "@/lib/dashb
 import { getToolHref, type ToolCatalogItem } from "@/lib/tool-catalog"
 import { ToolIcon } from "@/components/tools/tool-icon"
 import { cn } from "@/lib/utils"
+import { MONITORING_ON } from "@/lib/monitoring/switch"
 
 export interface DashboardStats {
   currentCredits: number
@@ -47,6 +48,7 @@ const courseNames = new Intl.ListFormat("en", { style: "long", type: "conjunctio
 )
 
 const resources = [
+  ...(MONITORING_ON ? [{ title: "Page monitoring", description: "Have your pages checked every day, and get an email when something new breaks.", href: "/dashboard/monitoring", icon: BellRing }] : []),
   { title: "Your purchases", description: "Open your courses and template downloads.", href: "/account/downloads", icon: FileDown },
   // The auditor keeps signed-in audits under its History tab; there is no separate page for them.
   { title: "Saved website audits", description: "Reopen an audit you have run from the History tab of the website audit tool.", href: "/tools/url-accessibility-auditor#history", icon: History },

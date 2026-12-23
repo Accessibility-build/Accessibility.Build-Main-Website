@@ -17,6 +17,7 @@ globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window)
 globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window)
 globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window)
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
+process.env.NEXT_PUBLIC_PAGE_MONITORING = "on"
 globalThis.fetch = async () => { throw new Error("Account UI checks must not make network requests") }
 globalThis.__accountTest = { clerkProps: {}, user: { id: "synthetic-viewer", firstName: "Alex" }, dbUser: { metadata: {} }, stats: null, statsCalls: 0, failStats: false }
 // Radix measures some controls; jsdom has no ResizeObserver.
@@ -24,7 +25,7 @@ globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {
 
 const fixtures = {
   "next/link": 'import {createElement,forwardRef} from "react"; export default forwardRef(function Link({href,children,prefetch,...rest},ref){return createElement("a",{...rest,href,ref},children)})',
-  "next/navigation": 'export function redirect(destination){throw new Error("redirect:"+destination)} export function useRouter(){return {push(){},refresh(){}}}',
+  "next/navigation": 'export function redirect(destination){throw new Error("redirect:"+destination)} export function useRouter(){return {push(){},refresh(){}}} export function usePathname(){return globalThis.__accountTest.pathname||"/dashboard"}',
   "@clerk/nextjs/server": 'export const currentUser = async () => globalThis.__accountTest.user;',
   "@/lib/credits": 'export async function getUserStats(){const state=globalThis.__accountTest;state.statsCalls++;if(state.failStats)throw new Error("Synthetic account data failure");return state.stats;} export async function getUser(){return globalThis.__accountTest.dbUser}',
   "@clerk/nextjs": `import {createElement as h} from "react";
@@ -315,6 +316,28 @@ try {
     assert(mount.querySelector('button[aria-label="Open account menu"]'))
     assert.equal(state.clerkProps.UserButton.afterSignOutUrl, "/")
     await structuralAxe()
+    const current = () => [...mount.querySelectorAll("nav a[aria-current]")].map((link) => [link.getAttribute("href"), link.getAttribute("aria-current")])
+    assert.deepEqual(current(), [["/dashboard", "page"]])
+    state.pathname = "/dashboard/monitoring"
+    await render(h(AccountHeader, { key: "home" }))
+    assert.deepEqual(current(), [["/dashboard/monitoring", "page"]])
+    state.pathname = "/dashboard/monitoring/new"
+    await render(h(AccountHeader, { key: "new" }))
+    assert.deepEqual(current(), [["/dashboard/monitoring", "true"]], "inside the section, not on its page")
+    delete state.pathname
+  })
+
+  await test("page monitoring is not mentioned where it is switched off", async () => {
+    const mentions = () => mount.querySelectorAll('a[href^="/dashboard/monitoring"]').length
+    await render(h(AccountHeader))
+    assert.equal(mentions(), 1)
+    process.env.NEXT_PUBLIC_PAGE_MONITORING = "off"
+    delete require.cache[require.resolve(join(temporary, "account.cjs"))]
+    const off = require(join(temporary, "account.cjs"))
+    await render(h(off.AccountHeader, { key: "off" }))
+    assert.equal(mentions(), 0)
+    assert(mount.querySelector('a[href="/dashboard"][aria-current="page"]'))
+    process.env.NEXT_PUBLIC_PAGE_MONITORING = "on"
   })
 
   await act(async () => root.unmount())

@@ -1,5 +1,6 @@
 import { company } from '@/lib/company'
 import { inboundProspectAdminUrl } from '@/lib/prospects/links'
+import { monitorPath, reportPath } from '@/lib/monitoring/view'
 import { isEmailServiceEnabled, isMarketingEmailEnabled } from './resend'
 import { deliverEmail, emailKeyPart, isSyntheticEmail, keepAlive, textKeyPart } from './send'
 import {
@@ -14,6 +15,8 @@ import {
   renderEnquiryAcknowledgementEmail,
   renderScanReportLinkEmail,
   renderOwnerAlertEmail,
+  renderMonitorAlertEmail,
+  renderMonitorPausedEmail,
 } from './templates'
 import { isMarketingSuppressed } from './unsubscribe'
 import { buildUnsubscribeLinks, canSignUnsubscribeLinks, listUnsubscribeHeaders } from './unsubscribe-token'
@@ -29,6 +32,8 @@ import type {
   EnquiryAcknowledgementData,
   ScanReportLinkData,
   OwnerAlertData,
+  MonitorAlertData,
+  MonitorPausedData,
 } from './types'
 
 export { isServiceLevelEmailError, isSyntheticEmail } from './send'
@@ -407,6 +412,49 @@ export function sendScanReportLink(data: ScanReportLinkData): Promise<EmailSendR
       replyTo: company.email,
       idempotencyKey: `scan-report/${emailKeyPart(to)}/${textKeyPart(data.reportUrl, String(data.findingCount))}`,
       emailType: 'scan_report_link',
+    })
+  })
+}
+
+const SITE_ORIGIN = 'https://accessibility.build'
+
+/**
+ * New problems on a page someone asked us to monitor. Transactional: it is the
+ * alert they turned on, with no marketing. One per audit.
+ */
+export function sendMonitorAlert(data: MonitorAlertData): Promise<EmailSendResult> {
+  return run('monitor_alert', async () => {
+    const blocked = transactionalGate(data.to)
+    if (blocked) return blocked
+    const to = data.to.trim()
+    return deliverEmail({
+      to,
+      ...renderMonitorAlertEmail({
+        firstName: data.firstName,
+        url: data.url,
+        reportUrl: `${SITE_ORIGIN}${reportPath(data.monitorId, data.auditId)}`,
+        manageUrl: `${SITE_ORIGIN}${monitorPath(data.monitorId)}`,
+        problems: data.problems,
+      }),
+      replyTo: company.email,
+      idempotencyKey: `monitor-alert/${data.auditId}/${emailKeyPart(to)}`,
+      emailType: 'monitor_alert',
+    })
+  })
+}
+
+/** Monitoring stopped by itself. One per page, reason and day. */
+export function sendMonitorPaused(data: MonitorPausedData): Promise<EmailSendResult> {
+  return run('monitor_paused', async () => {
+    const blocked = transactionalGate(data.to)
+    if (blocked) return blocked
+    const to = data.to.trim()
+    return deliverEmail({
+      to,
+      ...renderMonitorPausedEmail({ firstName: data.firstName, url: data.url, manageUrl: `${SITE_ORIGIN}${monitorPath(data.monitorId)}`, reason: data.reason, problem: data.problem, block: data.block }),
+      replyTo: company.email,
+      idempotencyKey: `monitor-paused/${data.monitorId}/${data.reason}/${new Date().toISOString().slice(0, 10)}`,
+      emailType: 'monitor_paused',
     })
   })
 }

@@ -1,7 +1,8 @@
 /**
  * Checks the pure decisions behind the URL tools: the Scope Checker's page cap, which signed-in
  * audits become leads, the refusal shapes the server actions return, the auditor's link fragment
- * and tab memory, what a stored free scan gives back, and the JSON export.
+ * and tab memory, what a stored free scan gives back, the JSON export, and the comparison of two
+ * audits of one page.
  *
  *   npx tsx --tsconfig tsconfig.json scripts/tools/test-url-tools.mts
  *
@@ -12,7 +13,8 @@
 import assert from "node:assert/strict"
 import net from "node:net"
 import type { UrlAuditResult } from "../../lib/url-accessibility-auditor-types"
-import type { AuditFinding } from "../../lib/url-audit/types"
+import type { AuditExtras, AuditFinding } from "../../lib/url-audit/types"
+import type { RunSnapshot } from "../../lib/url-audit/compare"
 
 // Nothing here may reach a database or the network.
 process.env.DATABASE_URL = "postgres://stub:stub@127.0.0.1:9/stub"
@@ -28,6 +30,8 @@ const refusals = await import("../../lib/tools/tool-refusals")
 const session = await import("../../lib/tools/auditor-session")
 const store = await import("../../lib/tools/free-scan-store")
 const { FREE_SCAN_VISIBLE_FINDINGS } = await import("../../lib/free-scan")
+const compare = await import("../../lib/url-audit/compare")
+const { CUSTOM_RULES } = await import("../../lib/url-audit/rules")
 const { auditToAxeJson } = await import("../../components/tools/url-auditor/export")
 
 let passed = 0
@@ -459,6 +463,125 @@ test("export: an audit with no findings exports empty lists", () => {
   const json = auditToAxeJson({ ...scanResult, findings: undefined, totalViolations: 0 })
   assert.deepEqual(json.violations, [])
   assert.deepEqual(json.incomplete, [])
+})
+
+// ---------------------------------------------------------------------------
+// What changed: two audits of the same page
+// ---------------------------------------------------------------------------
+
+function extras({ skipped = [], stops = 40, links = 60, finalUrl = "https://example.org/", axeVersion = "4.11.0", runningAnimations = 0 }: { skipped?: string[]; stops?: number; links?: number; finalUrl?: string; axeVersion?: string; runningAnimations?: number } = {}): AuditExtras {
+  const checks = ["axe", "dom", "motion", "keyboard", "text-spacing", "reflow"].map((id) => ({ id, label: id, status: skipped.includes(id) ? ("skipped" as const) : ("ok" as const), detail: "" }))
+  return {
+    version: 2,
+    facts: { finalUrl, links, buttons: 5, formFields: 2, images: 10, headingCount: 12, runningAnimations },
+    keyboard: { ran: !skipped.includes("keyboard"), stops: skipped.includes("keyboard") ? 0 : stops },
+    engine: { axeVersion, checks },
+  } as unknown as AuditExtras
+}
+
+function run(findings: AuditFinding[], options: Partial<RunSnapshot> = {}): RunSnapshot {
+  return { auditId: SCAN_ID, url: "https://example.org/", at: new Date(NOW).toISOString(), score: 80, findings, extras: extras(), ...options }
+}
+
+const ids = (items: { ruleId: string }[]) => items.map((entry) => entry.ruleId)
+
+test("changes: new, no longer found and still there are told apart, with element counts", () => {
+  const changes = compare.compareRuns(
+    run([finding(1), finding(2, { nodeCount: 20 })], { score: 62 }),
+    run([finding(2, { nodeCount: 12 }), finding(3, { impact: "critical" })], { score: 84 }),
+  )
+  assert.deepEqual([ids(changes.gone), ids(changes.added), ids(changes.same)], [["rule-1"], ["rule-3"], ["rule-2"]])
+  assert.deepEqual([changes.same[0].before, changes.same[0].after], [20, 12])
+  assert.deepEqual([changes.previous.score, changes.score], [62, 84])
+  assert.equal(changes.caution, null)
+  assert.equal(compare.changesHeadline(changes), "1 new problem, 1 no longer found and 1 still there.")
+})
+
+test("changes: the same rules on more or fewer elements is not reported as nothing changed", () => {
+  const headline = (before: number, after: number) => compare.changesHeadline(compare.compareRuns(run([finding(1, { nodeCount: before }), finding(2)]), run([finding(1, { nodeCount: after }), finding(2)])))
+  assert.equal(headline(3, 3), "Nothing changed: the same 2 problems are still there.")
+  assert.equal(headline(3, 9), "No new problems, but the same 2 are still there: 1 on more elements.")
+  assert.equal(headline(9, 3), "No new problems, but the same 2 are still there: 1 on fewer.")
+})
+
+test("changes: scores and element counts from before the November 2026 rebuild are not compared", () => {
+  assert.equal(compare.compareRuns(run([], { score: 96, extras: undefined }), run([], { score: 40 })).previous.score, null)
+  assert.equal(compare.compareRuns(run([], { score: 96 }), run([], { score: 40 })).previous.score, 96)
+})
+
+test("changes: a problem is not called gone when its check did not run again", () => {
+  const cases: [string, string][] = [["ab-focus-not-visible", "keyboard"], ["ab-keyboard-trap", "keyboard"], ["ab-reflow", "reflow"], ["ab-text-spacing", "text-spacing"], ["ab-motion-ignored", "motion"]]
+  for (const [ruleId, check] of cases) {
+    const before = run([finding(1, { ruleId, source: "accessibility.build" })])
+    const skipped = compare.compareRuns(before, run([], { extras: extras({ skipped: [check], runningAnimations: 3 }) }))
+    assert.deepEqual([ids(skipped.gone), ids(skipped.unchecked)], [[], [ruleId]], ruleId)
+    const ran = compare.compareRuns(before, run([]))
+    assert.deepEqual([ids(ran.gone), ids(ran.unchecked)], [[ruleId], []], ruleId)
+  }
+})
+
+test("changes: a page with no looping animation left answers the motion check", () => {
+  const changes = compare.compareRuns(run([finding(1, { ruleId: "ab-motion-ignored" })]), run([], { extras: extras({ skipped: ["motion"], runningAnimations: 0 }) }))
+  assert.deepEqual(ids(changes.gone), ["ab-motion-ignored"])
+})
+
+test("changes: a keyboard pass that stopped early proves nothing about later stops", () => {
+  const before = run([finding(1, { ruleId: "ab-focus-not-visible" }), finding(2)])
+  const changes = compare.compareRuns(before, run([], { extras: extras({ stops: 6 }) }))
+  assert.deepEqual([ids(changes.unchecked), ids(changes.gone)], [["ab-focus-not-visible"], ["rule-2"]])
+  assert.match(changes.unchecked[0].note ?? "", /6 stops this time, against 40/)
+})
+
+test("changes: a near-empty page or another address confirms nothing", () => {
+  const before = run([finding(1), finding(2)])
+  for (const later of [extras({ links: 1 }), extras({ finalUrl: "https://example.org/login" })]) {
+    // extras({ links: 1 }) still has 29 other things on it, so empty those too.
+    if (later.facts.links === 1) Object.assign(later.facts, { buttons: 1, formFields: 0, images: 0, headingCount: 1 })
+    const changes = compare.compareRuns(before, run([], { extras: later }))
+    assert.equal(changes.gone.length, 0)
+    assert.equal(changes.unchecked.length, 2)
+    assert.equal(compare.changesHeadline(changes), "We couldn’t compare this page this time.")
+    assert.ok(changes.caution)
+    assert.doesNotMatch(changes.caution ?? "", /[–—]/)
+  }
+  // Losing a third of its links is an ordinary edit.
+  assert.equal(compare.compareRuns(before, run([], { extras: extras({ links: 40 }) })).gone.length, 2)
+})
+
+test("changes: a violation that became an item to review is not gone, and the reverse is explained", () => {
+  const became = compare.compareRuns(run([finding(1)]), run([finding(1, { outcome: "review" })]))
+  assert.deepEqual([ids(became.gone), ids(became.unchecked)], [[], ["rule-1"]])
+  const confirmed = compare.compareRuns(run([finding(1, { outcome: "review" })]), run([finding(1)]))
+  assert.deepEqual(ids(confirmed.added), ["rule-1"])
+  assert.match(confirmed.added[0].note ?? "", /last time/)
+  // Items to review alone are never reported as changes.
+  assert.equal(compare.changesHeadline(compare.compareRuns(run([finding(1, { outcome: "review" })]), run([]))), "Nothing changed: no confirmed problems in either audit.")
+})
+
+test("changes: an audit from before our own checks existed does not make their findings new", () => {
+  const old = run([finding(1, { nodeCount: 1 }), finding(1, { nodeCount: 1 }), finding(1, { nodeCount: 1 })], { extras: undefined })
+  const changes = compare.compareRuns(old, run([finding(1, { nodeCount: 5 }), finding(2, { ruleId: "ab-reflow" }), finding(3)]))
+  assert.deepEqual([ids(changes.firstChecked), ids(changes.added)], [["ab-reflow"], ["rule-3"]])
+  assert.deepEqual([changes.same.length, changes.same[0].before, changes.same[0].after], [1, null, 5], "old rows held one example, not a count")
+  // So a rule that only looks as if it spread is not reported as spreading.
+  assert.equal(compare.changesHeadline(compare.compareRuns(old, run([finding(1, { nodeCount: 5 })]))), "Nothing changed: the same problem is still there.")
+})
+
+test("changes: an axe-core update between the runs is mentioned", () => {
+  assert.match(compare.compareRuns(run([]), run([], { extras: extras({ axeVersion: "4.12.0" }) })).engineNote ?? "", /4\.11\.0 to 4\.12\.0/)
+  assert.equal(compare.compareRuns(run([]), run([])).engineNote, null)
+})
+
+test("changes: every rule of ours belongs to a step the scan reports", () => {
+  const steps = new Set(["dom", "motion", "keyboard", "text-spacing", "reflow"])
+  for (const ruleId of Object.keys(CUSTOM_RULES)) assert.ok(steps.has(compare.checkForRule(ruleId)), ruleId)
+  assert.equal(compare.checkForRule("color-contrast"), "axe")
+})
+
+test("changes: the same page is recognised, and a different one is not", () => {
+  const key = compare.pageKey("https://example.org/shop")
+  for (const url of ["https://example.org/shop/", "http://example.org/shop#top", "https://EXAMPLE.org/shop"]) assert.equal(compare.pageKey(url), key, url)
+  for (const url of ["https://example.org/Shop", "https://example.org/shop?page=2", "https://shop.example.org/shop", "https://example.org/"]) assert.notEqual(compare.pageKey(url), key, url)
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)
