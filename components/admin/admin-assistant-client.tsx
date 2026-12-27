@@ -26,6 +26,7 @@ import { AssistantMarkdown } from "@/components/assistant/assistant-markdown"
 import { MODEL_PRICING_NOTE } from "@/lib/assistant/pricing"
 import { INTENT_LABELS, SERVICE_LABELS, TRIGGER_LABELS, type ServiceKey } from "@/lib/assistant/services"
 import type { AssistantLogEntry, AssistantStats, PeriodTotals } from "@/lib/assistant/admin-stats"
+import { isSitePath } from "@/lib/site-path"
 import { cn } from "@/lib/utils"
 
 type Stats = Extract<AssistantStats, { state: "ok" }>
@@ -530,9 +531,13 @@ export function AdminAssistantClient({
                 {stats.pages.map((page) => (
                   <tr key={page.path} className="border-b border-slate-100 dark:border-slate-800/70">
                     <th scope="row" className="max-w-xs py-2 pr-3 text-left font-normal">
-                      <Link href={page.path.startsWith("/") ? page.path : "/"} className="font-medium text-teal-800 underline underline-offset-2 dark:text-teal-300">
-                        {page.title}
-                      </Link>
+                      {isSitePath(page.path) ? (
+                        <Link href={page.path} className="font-medium text-teal-800 underline underline-offset-2 dark:text-teal-300">
+                          {page.title}
+                        </Link>
+                      ) : (
+                        <span className="font-medium">{page.title}</span>
+                      )}
                       <span className="block truncate font-mono text-xs text-slate-600 dark:text-slate-400">{page.path}</span>
                     </th>
                     {[page.questions, page.conversations, page.helpful, page.unhelpful, page.failed].map((value, i) => (

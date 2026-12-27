@@ -8,6 +8,7 @@ import { company } from "@/lib/company"
 import { sendAssistantLeadNotification } from "@/lib/email/service"
 import { isSameOriginRequest, recordAssistantEvent, requestFacts } from "@/lib/assistant/analytics"
 import { SERVICE_LABELS, SERVICE_KEYS } from "@/lib/assistant/services"
+import { cleanSitePath } from "@/lib/site-path"
 import { normaliseWebsite, prospectKey, upsertInboundProspect } from "@/lib/assistant/leads"
 
 // Contact requests from Curb's lead form. The AI verdict (services, urgency, what is driving it,
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
     // Sending the form is itself a request for help, so a lead never scores below the free-scan
     // baseline of 60; urgency and legal or procurement pressure lift it from there.
     const score = Math.max(60, verdict?.leadScore ?? 0)
-    const pagePath = verdict?.pagePath ?? body.pagePath?.split(/[?#]/)[0] ?? null
+    const pagePath = cleanSitePath(verdict?.pagePath) ?? cleanSitePath(body.pagePath)
     const facts = requestFacts(request)
 
     const [lead] = await db

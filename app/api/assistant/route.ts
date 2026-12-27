@@ -3,6 +3,7 @@ import { NextRequest, NextResponse, after } from "next/server"
 import { auth } from "@clerk/nextjs/server"
 import { streamText } from "ai"
 import { z } from "zod"
+import { cleanSitePath } from "@/lib/site-path"
 import { isOpenRouterConfigured } from "@/lib/openrouter"
 import { createRateLimit } from "@/lib/rate-limit"
 import {
@@ -139,8 +140,9 @@ export async function POST(request: NextRequest) {
   })
 
   let page: PageContext | null = null
-  if (body.page?.path?.startsWith("/")) {
-    const pathname = body.page.path.split(/[?#]/)[0].replace(/\/$/, "") || "/"
+  const sitePath = cleanSitePath(body.page?.path)
+  if (body.page && sitePath) {
+    const pathname = sitePath.replace(/\/$/, "") || "/"
     const indexed = findPage(pathname)
     const isPrivate = matchesPrefix(pathname, PRIVATE_ROUTE_PREFIXES)
     page = {

@@ -14,6 +14,7 @@ import { CONTACT_STATE_LABELS } from "@/lib/contact/states"
 import type { ContactRecord } from "@/lib/contact/queries"
 import { INBOUND_SOURCE_LABELS, type InboundEnquiry } from "@/lib/prospects/pipeline"
 import { AUDITOR_PATH, isScanId, scanFragment } from "@/lib/tools/auditor-session"
+import { isSitePath } from "@/lib/site-path"
 import { cn } from "@/lib/utils"
 
 const DATE_TIME = new Intl.DateTimeFormat("en-GB", {
@@ -28,10 +29,6 @@ const DATE_TIME = new Intl.DateTimeFormat("en-GB", {
 function formatDateTime(value: string) {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : `${DATE_TIME.format(date)} IST`
-}
-
-function isSitePath(value: string | undefined): value is string {
-  return typeof value === "string" && /^\/(?!\/)[^\s]*$/.test(value)
 }
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {

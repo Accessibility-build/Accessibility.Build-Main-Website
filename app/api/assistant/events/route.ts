@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { createRateLimit } from "@/lib/rate-limit"
+import { cleanSitePath } from "@/lib/site-path"
 import { ASSISTANT_EVENT_TYPES, isSameOriginRequest, recordAssistantEvent, requestFacts } from "@/lib/assistant/analytics"
 
 // Widget interactions for /admin/assistant: opening Curb, starter suggestions, link clicks and
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
     type: body.type,
     conversationId: body.conversationId || null,
     messageId: body.messageId ?? null,
-    pagePath: body.path?.split(/[?#]/)[0] || null,
+    pagePath: cleanSitePath(body.path),
     detail: body.detail || null,
     visitorHash,
     device,

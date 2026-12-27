@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react"
 import Link from "next/link"
+import { isSitePath } from "@/lib/site-path"
 
 // A deliberately small Markdown renderer for assistant answers. It builds React elements
 // (never HTML strings), so model output cannot inject markup, and it only links to site
@@ -9,7 +10,7 @@ import Link from "next/link"
 // an unclosed code fence simply runs to the end of the text.
 
 function safeHref(url: string): string | null {
-  if (url.startsWith("/") && !url.startsWith("//")) return url
+  if (isSitePath(url)) return url
   if (url.startsWith("#")) return url
   if (/^(https?:\/\/|mailto:)/i.test(url)) return url
   return null
