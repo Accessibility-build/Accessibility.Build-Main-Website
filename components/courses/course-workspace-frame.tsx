@@ -120,6 +120,7 @@ export function CourseWorkspaceFrame({ homeRoute, header, sections, outline, mob
           <button
             ref={desktopToggle}
             type="button"
+            data-exam-hide
             aria-expanded={desktopExpanded}
             aria-controls="desktop-course-outline"
             onClick={() => changeDesktopOutline(!desktopExpanded)}
@@ -131,6 +132,7 @@ export function CourseWorkspaceFrame({ homeRoute, header, sections, outline, mob
           <button
             ref={mobileToggle}
             type="button"
+            data-exam-hide
             aria-expanded={mobileExpanded}
             aria-controls="mobile-course-outline"
             onClick={() => setMobileExpanded((expanded) => !expanded)}
@@ -140,13 +142,14 @@ export function CourseWorkspaceFrame({ homeRoute, header, sections, outline, mob
             Course outline
             <ChevronDown aria-hidden="true" focusable="false" strokeWidth={1.75} className={cn("h-4 w-4", mobileExpanded && "rotate-180")} />
           </button>
-          {sections}
+          <div data-exam-hide className="contents">{sections}</div>
           <div className="ml-auto"><DisplaySettings /></div>
         </div>
       </header>
 
       <div
         id="mobile-course-outline"
+        data-exam-hide
         hidden={!mobileExpanded}
         onKeyDown={(event) => closeWithEscape(event, true)}
         onClick={followMobileLesson}
@@ -160,9 +163,10 @@ export function CourseWorkspaceFrame({ homeRoute, header, sections, outline, mob
         {mobileOutline}
       </div>
 
-      <div className={cn("min-w-0", desktopExpanded && "lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]")}>
+      <div data-exam-wide className={cn("min-w-0", desktopExpanded && "lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]")}>
         <div
           id="desktop-course-outline"
+          data-exam-hide
           hidden={!desktopExpanded}
           onKeyDown={(event) => closeWithEscape(event, false)}
           className={cn("min-w-0 border-r border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/40", desktopExpanded ? "hidden lg:block" : "hidden")}

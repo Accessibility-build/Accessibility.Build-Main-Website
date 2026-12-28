@@ -10,6 +10,19 @@ const stopWords = new Set("the and for that this with from which what when where
 const tokens = (text) => [...new Set((text.toLowerCase().match(/[a-z][a-z-]{2,}/g) ?? []).filter((word) => !stopWords.has(word)))]
 const prose = (value) => typeof value === "string" ? value : Array.isArray(value) ? value.map(prose).join(" ") : value && typeof value === "object" ? Object.values(value).map(prose).join(" ") : ""
 
+/**
+ * A link that opens the cited page of a PDF. `#page=` counts the file's own pages, while people cite the
+ * number printed on the page, so the source says how far apart they are (`pageOffset`: 9 for the CPACC Body
+ * of Knowledge, 8 for the WAS one). Text that does not start with a page number, such as "with detail from
+ * WCAG 2.2", gets a link to the document: a number inside it is not a page.
+ */
+export function pageLink({ url, pageOffset }, page) {
+  const first = String(page ?? "").match(/^\s*(\d+)/)?.[1]
+  if (!first) return url
+  if (!Number.isInteger(pageOffset)) throw new Error("examSource.pageOffset is required to link to a page: PDF page number minus printed page number")
+  return `${url}#page=${Number(first) + pageOffset}`
+}
+
 export function upgradeCourse(course, patch) {
   const result = structuredClone(course)
   const sectionRefs = new Set(course.sections.map((section) => section.ref))
@@ -17,14 +30,15 @@ export function upgradeCourse(course, patch) {
     const refs = value.match(/\bI{1,3}\.[A-Z]{1,2}(?:\.\d{1,2})?\b/g) ?? []
     return [...new Set(refs.flatMap((ref) => sectionRefs.has(ref) ? [ref] : course.sections.filter((section) => ref.startsWith(section.ref + ".") || section.ref.startsWith(ref + ".")).map((section) => section.ref)))]
   }
-  const source = patch.examSource
-  if (!source?.url || !source.title) throw new Error("Patch requires the verified exam source title and URL")
+  if (!patch.examSource?.url || !patch.examSource.title) throw new Error("Patch requires the verified exam source title and URL")
+  const { pageOffset, ...source } = patch.examSource
+  const linkTo = (page) => pageLink({ url: source.url, pageOffset }, page)
   result.edition = patch.edition ?? "1.1"
   result.built = patch.built ?? new Date().toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
   result.chapters = result.chapters.map((chapter) => {
     const {appendBlocks,...extra} = patch.chapters?.[chapter.key] ?? {}
     const refs = extra.objectiveRefs ?? chapter.objectiveRefs ?? refsFor(chapter.outlineRef)
-    const sources = extra.sources ?? chapter.sources ?? [{ ...source, ...(chapter.bokPages ? { url: source.url + "#page=" + String(chapter.bokPages).match(/\d+/)?.[0] } : {}) }]
+    const sources = extra.sources ?? chapter.sources ?? [{ ...source, url: linkTo(chapter.bokPages) }]
     const updated = { ...chapter, ...extra, objectiveRefs: refs, sources }
     if(appendBlocks?.length)updated.blocks=[...updated.blocks.filter((block)=>!appendBlocks.some((addition)=>addition.type===block.type&&addition.title&&addition.title===block.title)),...appendBlocks]
     if (!updated.outcomes?.length && refs.length) updated.outcomes = refs.map((ref) => `Explain and apply ${course.sections.find((section) => section.ref === ref)?.title ?? ref}.`)
@@ -52,8 +66,7 @@ export function upgradeCourse(course, patch) {
   result.questions = result.questions.map((question) => {
     const objectiveRefs = question.objectiveRefs ?? [question.sec]
     const chapter = patch.questionLessons?.[question.id] ? result.chapters.find((entry)=>entry.key===patch.questionLessons[question.id]) : questionChapter(question)
-    const page = question.page?.match(/\d+/)?.[0]
-    const sourceUrl = question.sourceUrl ?? source.url + (page ? `#page=${page}` : "")
+    const sourceUrl = question.sourceUrl ?? linkTo(question.page)
     const {lessonKey:_previousLesson,...existing}=question
     return { ...existing, version: hash([question.stem,question.code,question.options,question.answer,question.exp]), objectiveRefs, ...(chapter ? { lessonKey: chapter.key } : {}), sourceUrl, sources: question.sources ?? [{ ...source, url: sourceUrl }] }
   })

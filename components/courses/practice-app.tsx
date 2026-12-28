@@ -20,6 +20,8 @@ interface Props {
   flashcards: CourseFlashcard[]
   initial: CourseProgressData
   start?: PracticeStart
+  /** Where this practice area lives. Only the display test page sets it. */
+  path?: string
 }
 
 export function practiceQuery(start: PracticeStart = {}) {
@@ -36,7 +38,7 @@ type Engine = ReturnType<typeof mountPractice>
 type SaveController = ReturnType<typeof createPracticeSaveController>
 
 export function PracticeApp(props: Props) {
-  const { slug, userId, edition, courseTitle, exam, sections, questions, flashcards, initial, start } = props
+  const { slug, userId, edition, courseTitle, exam, sections, questions, flashcards, initial, start, path = `/courses/${encodeURIComponent(props.slug)}/learn/practice` } = props
   const router = useRouter()
   const rootRef = useRef<HTMLDivElement>(null)
   const engineRef = useRef<Engine | null>(null)
@@ -46,12 +48,14 @@ export function PracticeApp(props: Props) {
   const retryAttemptsRef = useRef<(() => Promise<void>) | null>(null)
   const routeRef = useRef(practiceQuery(start))
   const startRef = useRef(start)
-  startRef.current = start
   const [status, setStatus] = useState<PracticeSaveStatus | null>(null)
   const [pendingCount, setPendingCount] = useState(0)
   const [attemptStorageError, setAttemptStorageError] = useState(false)
   const [retrying, setRetrying] = useState(false)
   const query = practiceQuery(start)
+
+  // Declared first, so the effects below read the place this render asks for.
+  useEffect(() => { startRef.current = start })
 
   useEffect(() => {
     if (!rootRef.current) return
@@ -136,7 +140,7 @@ export function PracticeApp(props: Props) {
           const next = practiceQuery(destination)
           if (routeRef.current === next) return
           routeRef.current = next
-          router.push(`/courses/${encodeURIComponent(slug)}/learn/practice${next ? `?${next}` : ""}`, { scroll: false })
+          router.push(`${path}${next ? `?${next}` : ""}`, { scroll: false })
         },
       })
     }

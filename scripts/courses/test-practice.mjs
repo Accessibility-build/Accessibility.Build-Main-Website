@@ -87,7 +87,7 @@ try {
     assert(!button.disabled, `Disabled button: ${text}`)
     button.click()
   }
-  assert.equal(root.querySelectorAll(".card-heading svg").length, 6, "each practice activity has a matching SVG icon")
+  assert.equal(root.querySelectorAll(".card-heading svg").length, 7, "each practice activity has a matching SVG icon")
   for (const icon of root.querySelectorAll("svg")) {
     assert.equal(icon.namespaceURI, "http://www.w3.org/2000/svg")
     assert.equal(icon.getAttribute("aria-hidden"), "true", "decorative icons must not duplicate control names")
@@ -106,7 +106,9 @@ try {
   const firstSessionId = lastSave.session.id
   engine.navigate({})
   click("Set up Mock Exam A")
-  click("Start Mock Exam A")
+  assert.equal(root.querySelector('input[name="conditions"]:checked').value, "exam", "exam conditions are offered first")
+  root.querySelector('input[name="conditions"][value="open"]').checked = true
+  click("Continue")
   assert(root.querySelector("dialog").open, "starting another activity must ask how to preserve current work")
   engine.suspend()
   assert.equal(lastSave.session.id, firstSessionId, "new session is not created before a learner chooses")

@@ -66,13 +66,13 @@ export function LessonView({ slug, userId, lessonKey: key, course, meta, chapter
       {sections.length ? (
         <ul className="mt-5 flex flex-wrap gap-3" role="list">
           {sections.map((s) => (
-            <li key={s.ref}>
+            <li key={s.ref} className="min-w-0 max-w-full">
               <Link
                 href={`${course.homeRoute}/practice?topic=${encodeURIComponent(s.ref)}`}
                 className={cn("inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-blue-700 hover:border-blue-300 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-950 dark:text-blue-300 dark:hover:border-blue-700 dark:hover:bg-slate-900", ring)}
               >
                 <ClipboardCheck aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4 shrink-0" />
-                Practice questions: {s.title}
+                <span className="min-w-0 break-words">Practice questions: {s.title}</span>
               </Link>
             </li>
           ))}
@@ -99,7 +99,8 @@ export function LessonView({ slug, userId, lessonKey: key, course, meta, chapter
         <p className="text-sm font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">
           Lesson {i + 1} of {meta.chapters.length}
         </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 dark:text-white md:text-4xl">{chapter.title}</h1>
+        {/* A long word at 150% text is wider than a 320 px screen, so the size also follows the window. */}
+        <h1 className="mt-2 break-words text-[min(1.875rem,10vw)] font-bold leading-9 tracking-tight text-slate-950 dark:text-white md:text-4xl">{chapter.title}</h1>
         <ul className="mt-4 flex flex-wrap gap-2 text-sm" role="list" aria-label="About this lesson">
           {entry?.readingMinutes ? (
             <li className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">

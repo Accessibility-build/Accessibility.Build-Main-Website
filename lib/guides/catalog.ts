@@ -821,6 +821,58 @@ export const guideCategories: GuideCategory[] = [
       },
     ],
   },
+  {
+    slug: "certification",
+    label: "Certification",
+    blurb: "The IAAP CPACC and WAS exams: what they cost, when they run, who can apply and how to prepare.",
+    guides: [
+      {
+        href: "/guides/cpacc-certification",
+        title: "CPACC Certification, Explained",
+        description:
+          "Fees, all six 2027 exam sessions with their deadlines, who can apply, how the exam is scored, retakes, and an honest view of when it is worth the money.",
+        level: "Beginner",
+        minutes: 8,
+        topics: ["CPACC", "IAAP", "Certification", "Exam dates", "Cost", "Passing score"],
+      },
+      {
+        href: "/guides/was-certification",
+        title: "WAS Certification, Explained",
+        description:
+          "The Web Accessibility Specialist exam: the experience rule that stops many applications, fees, 2027 dates, what the questions ask of you, and scoring.",
+        level: "Intermediate",
+        minutes: 8,
+        topics: ["WAS", "IAAP", "Web Accessibility Specialist", "Certification", "CPWA"],
+      },
+      {
+        href: "/guides/cpacc-vs-was",
+        title: "CPACC or WAS: Which to Take First",
+        description:
+          "The two IAAP exams side by side: what each one tests, which fits your job, what both cost together and how they become the CPWA.",
+        level: "Beginner",
+        minutes: 5,
+        topics: ["CPACC", "WAS", "CPWA", "Comparison", "Career"],
+      },
+      {
+        href: "/guides/cpacc-study-guide",
+        title: "CPACC Study Guide",
+        description:
+          "What each of the three domains asks of you, the points people mix up, a six-week plan with hours, and how to use practice tests.",
+        level: "Beginner",
+        minutes: 9,
+        topics: ["CPACC", "Study plan", "Body of Knowledge", "Exam preparation"],
+      },
+      {
+        href: "/guides/was-study-guide",
+        title: "WAS Study Guide",
+        description:
+          "What each domain asks of you, six exercises on real pages, the points people mix up, and an eight-week plan that is half practice.",
+        level: "Intermediate",
+        minutes: 9,
+        topics: ["WAS", "Study plan", "WCAG 2.2", "ARIA", "Exam preparation"],
+      },
+    ],
+  },
 ]
 
 export const allGuides = guideCategories.flatMap((category) => category.guides)

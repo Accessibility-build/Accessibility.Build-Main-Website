@@ -4,6 +4,7 @@ import { GraduationCap } from "lucide-react"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { InDevelopmentBadge } from "@/components/courses/in-development-badge"
 import { clampDescription } from "@/lib/metadata"
+import { IAAP_EXAMS } from "@/lib/data/iaap-exams"
 import { courseProductList, earlyPriceNote, formatUsd, lowestLicence, lowestPrice } from "@/lib/products"
 
 const pageTitle = "Accessibility Courses"
@@ -17,6 +18,8 @@ export const metadata: Metadata = {
   openGraph: { title: pageTitle, description: pageDescription, url: "/courses", type: "website", images: [{ url: og, width: 1200, height: 630 }] },
   twitter: { card: "summary_large_image", title: pageTitle, description: pageDescription, images: [{ url: og, width: 1200, height: 630 }] },
 }
+
+const textLink = "font-semibold text-blue-700 underline underline-offset-4 hover:decoration-2 dark:text-blue-300"
 
 export default function CoursesPage() {
   return (
@@ -52,6 +55,22 @@ export default function CoursesPage() {
             </li>
           ))}
         </ul>
+        <section aria-labelledby="free-heading" className="mt-14">
+          <h2 id="free-heading" className="text-2xl font-bold text-slate-900 dark:text-white">Preparing for an IAAP exam? Start free</h2>
+          <ul className="mt-5 grid gap-6 md:grid-cols-2" role="list">
+            {[IAAP_EXAMS.CPACC, IAAP_EXAMS.WAS].map((exam) => (
+              <li key={exam.code} className="rounded-xl border border-slate-200 p-6 dark:border-slate-800">
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{exam.code}: {exam.name}</h3>
+                <ul className="mt-3 space-y-2 text-slate-700 dark:text-slate-300">
+                  <li><Link href={exam.practiceTest} className={textLink}>Free {exam.code} practice test</Link>, 25 questions with answers explained</li>
+                  <li><Link href={exam.studyGuide} className={textLink}>{exam.code} study guide</Link> with a week-by-week plan</li>
+                  <li><Link href={exam.guide} className={textLink}>{exam.code} cost, 2027 dates and requirements</Link></li>
+                </ul>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 text-slate-700 dark:text-slate-300">Not sure which one you need? <Link href="/guides/cpacc-vs-was" className={textLink}>Compare CPACC and WAS</Link>.</p>
+        </section>
         <p className="mt-10 text-sm text-slate-600 dark:text-slate-400">
           The CPACC and WAS crash courses are independent. They are not affiliated with, approved by or endorsed by IAAP. CPACC and WAS are certifications of the International Association of Accessibility Professionals. Courses tagged in development are still being finished, so their content may change.
         </p>
