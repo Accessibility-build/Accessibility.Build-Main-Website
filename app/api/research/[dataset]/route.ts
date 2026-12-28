@@ -25,6 +25,8 @@ import wad from "@/lib/data/wad-monitoring-2022-2024.json"
 import sebi from "@/lib/data/sebi-digital-accessibility-2026.json"
 import euRetail from "@/lib/data/wcag-2-2-eu-retail-2026.json"
 import { WEBAIM_LICENCE } from "@/lib/data/webaim-licence"
+import { buildCoverageTables, coverageExtra, extractedOn as automationCoverageExtractedOn } from "@/components/research/automation-coverage/coverage"
+import { data as componentLibraries, datasetTables as componentLibraryTables } from "@/components/research/component-benchmark/data"
 
 // Machine-readable access to every research dataset on the site.
 //
@@ -155,6 +157,36 @@ function build(): Record<string, Dataset> {
         ) as Row[],
       },
       extra: { notLegalAdvice: true },
+    },
+    "wcag-automation-coverage": {
+      name: "WCAG 2.2 success criteria and testing engine rules",
+      page: "https://accessibility.build/research/wcag-automation-coverage",
+      lastUpdated: automationCoverageExtractedOn,
+      licence: "https://accessibility.build/research/wcag-automation-coverage#licence",
+      tables: buildCoverageTables(),
+      extra: coverageExtra(),
+    },
+    "component-library-accessibility-2026": {
+      name: "Keyboard and ARIA checks on React component library documentation demos",
+      page: "https://accessibility.build/research/component-library-accessibility-2026",
+      lastUpdated: componentLibraries.testedBetween.to.slice(0, 10),
+      tables: componentLibraryTables(),
+      extra: {
+        measuredOn: componentLibraries.measuredOn,
+        testedBetween: componentLibraries.testedBetween,
+        runs: componentLibraries.runs,
+        tools: componentLibraries.tools,
+        basis: componentLibraries.basis,
+        preparation: componentLibraries.preparation,
+        outcomes: componentLibraries.outcomes,
+        patterns: componentLibraries.patterns,
+        libraries: componentLibraries.libraries,
+        optionalKeysNotTested: componentLibraries.optionalKeysNotTested,
+        limitations: componentLibraries.limitations,
+        sources: componentLibraries.sources,
+        corrections: componentLibraries.corrections,
+        scripts: "https://github.com/Accessibility-build/Accessibility.Build-Main-Website/tree/main/scripts/research/component-library-benchmark",
+      },
     },
     "section-508": {
       name: "Section 508 federal agency assessment",

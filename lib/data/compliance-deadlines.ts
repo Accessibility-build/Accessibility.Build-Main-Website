@@ -569,7 +569,7 @@ export const complianceDeadlines: ComplianceDeadline[] = [
     title: "119th Congress ends",
     appliesTo: "Pending federal accessibility bills",
     requirement:
-      "Bills not enacted lapse at noon, including H.R. 3417 and S. 3974 (Websites and Software Applications Accessibility Act).",
+      "Bills not enacted lapse when the Congress ends, including H.R. 3417 and S. 3974 (Websites and Software Applications Accessibility Act), H.R. 9539 (Online Accessibility Act) and H.R. 8396 (ACCESS Act of 2026).",
     status: "in-force",
     confidence: "verified",
     note: "A constitutional date, not a compliance deadline.",

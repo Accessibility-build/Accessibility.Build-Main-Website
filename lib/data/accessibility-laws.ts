@@ -46,6 +46,12 @@
 // Seyfarth counts; EAA row penalty text follows the EAA
 // penalties register; placeholder maxFineNumeric values for laws with no fixed maximum set to 0;
 // Japan row notes the April 1, 2024 reasonable accommodation duty for private businesses.
+// Re-reviewed December 28, 2026 (Australia only, for /compliance/australia): row rewritten from the
+// Disability Discrimination Act 1992 and AHRC Act 1986 compilations on legislation.gov.au, the AHRC's
+// April 2025 Guidelines (not binding, WCAG 2.2 AA minimum), and the Disability Standards for Accessible
+// Public Transport 2002, section 27.7 (WCAG 2.1 AA for new or substantially altered digital services
+// from October 13, 2026). Enforcement is by complaint and then a court application by the person
+// affected, so "government" was replaced with "private-lawsuit". The other rows were not re-read.
 // Not changed (only secondary or unconfirmed evidence): Israel penalty, Massachusetts remedies,
 // and the 2026 Missouri, Utah and Georgia laws on abusive website suits.
 
@@ -606,15 +612,15 @@ export const accessibilityLaws: AccessibilityLaw[] = [
     effectiveDate: "1993-03-01",
     appliesTo: ["government", "private", "education"],
     wcagVersion: "2.2 AA (recommended)",
-    enforcement: ["complaints", "government"],
+    enforcement: ["complaints", "private-lawsuit"],
     penalties: {
-      description: "Complaints to the AHRC, then the Federal Court. No statutory fine; courts order damages and compliance.",
-      maxFine: "No statutory fine (court remedies)",
+      description: "Complaint to the Australian Human Rights Commission and conciliation; if the complaint is terminated, an application to the Federal Court or the Federal Circuit and Family Court of Australia (Division 2) within 60 days or any further time the court allows. No fine for breaching section 24; the court may order a declaration, corrective action and damages by way of compensation (AHRC Act 1986, s 46PO(4)).",
+      maxFine: "No fine for breaching section 24 (court remedies)",
       maxFineNumeric: 0,
       currency: "AUD",
     },
     status: "active",
-    recentUpdate: "The DDA applies to goods, services and facilities offered online. The AHRC's World Wide Web Access advisory notes point to WCAG as the benchmark for accessible online services. The DDA itself does not name a WCAG version.",
+    recentUpdate: "The Act applies to goods, services and facilities and names no WCAG version. In April 2025 the Australian Human Rights Commission updated its World Wide Web Access advisory note (version 4.1, 2014) as the Guidelines on equal access to digital goods and services, which are not legally binding and recommend WCAG 2.2 at a minimum of Level AA. From 13 October 2026 the Disability Standards for Accessible Public Transport require WCAG 2.1 Level AA for online information about public transport services where the digital service is new or substantially altered. The Attorney-General's Department is reviewing the Act; consultation closed on 14 November 2025 and no outcome had been published as of 28 December 2026.",
     sourceUrl: "https://www.legislation.gov.au/C2004A04426/latest",
   },
   {

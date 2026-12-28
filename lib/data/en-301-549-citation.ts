@@ -4,8 +4,12 @@
 // so the status is corrected by editing this object and nothing else.
 //
 // Facts and where they were read:
-// - Not cited as of 11 December 2026: the eu-eaa row and the 12 December 2026
-//   review note in lib/data/accessibility-laws.ts.
+// - Not cited as of 28 December 2026: a query of the EU Publications Office
+//   database (Cellar SPARQL endpoint) on that day for harmonised-standards
+//   decisions dated from 1 September 2026 returned none for Directive (EU)
+//   2019/882; the newest was Implementing Decision (EU) 2026/2770 of 16 December
+//   2026, on radio equipment. Earlier check: the eu-eaa row and the 12 December
+//   2026 review note in lib/data/accessibility-laws.ts.
 // - Expected on 16 December 2026: Ireland's National Disability Authority, as
 //   recorded in the "eu-en-301-549-v4-oj-expected" row of
 //   lib/data/compliance-deadlines.ts (https://nda.ie/news/en301549-published).
@@ -49,8 +53,8 @@ export const EN_301_549_V4_CITATION = {
   expectedSourceUrl: "https://nda.ie/news/en301549-published",
 
   /** The last date on which the Official Journal was checked for a citation. */
-  checkedOn: "11 December 2026",
-  checkedIso: "2026-12-11",
+  checkedOn: "28 December 2026",
+  checkedIso: "2026-12-28",
 }
 
 const c = EN_301_549_V4_CITATION

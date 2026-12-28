@@ -1,0 +1,267 @@
+{
+  "operatingSystem": "macOS 27.3 (Apple silicon)",
+  "browsers": {
+    "chromium": {
+      "name": "Chromium",
+      "engine": "Chrome for Testing, headless. This is a newer build from the local Playwright cache, not the Chromium build that this Playwright version installs, so a fresh install will run a different Chromium",
+      "note": "Tab key sent as Tab."
+    },
+    "firefox": {
+      "name": "Firefox",
+      "engine": "The Firefox build that this Playwright version installs, headless. It is not a release build of Firefox",
+      "note": "Tab key sent as Tab."
+    },
+    "webkit": {
+      "name": "WebKit",
+      "engine": "The WebKit build that this Playwright version installs (the engine of Safari), headless. It is not Safari itself",
+      "note": "Tab key sent as Option+Tab. In this build, as in Safari on a Mac by default, a plain Tab skips buttons and links."
+    }
+  },
+  "outcomes": {
+    "pass": "The demo did what the check expects in that browser.",
+    "fail": "The demo did not do what the check expects. The result was the same in four runs, and the saved evidence was read to confirm that the behaviour comes from the demo's code and not from the documentation page or from our selector. A fail records what happened. It says nothing about whether the behaviour is intended.",
+    "documented deviation": "Used only for APG checks. The demo did not do what the APG pattern describes, in four runs, and the library's documentation states that default. Because the APG is guidance, a library may choose and document another design, and the result links to that documentation. A WCAG-tagged check that is not met is never recorded this way: it stays a fail, with the documentation linked, because documenting a default does not change what a keyboard user of the demo gets.",
+    "inconsistent": "The four runs did not agree. Recorded with the detail and never counted as a fail.",
+    "could not test": "The check could not be carried out, usually because an earlier step it depends on did not happen. The reason is given with the result.",
+    "not applicable": "The check does not apply to how the demo is built."
+  },
+  "libraries": {
+    "ark-ui": {
+      "npmLatest": "5.40.3",
+      "npmLatestCheckedAt": "2026-12-27T21:51:24.635Z",
+      "npmLatestSource": "https://registry.npmjs.org/@ark-ui%2Freact/latest",
+      "docsVersionShown": "v5.40.3 (in the navigation)"
+    },
+    "base-ui": {
+      "npmLatest": "1.10.0",
+      "npmLatestCheckedAt": "2026-12-27T21:51:23.808Z",
+      "npmLatestSource": "https://registry.npmjs.org/@base-ui%2Freact/latest",
+      "docsVersionShown": "1.10.0 (beside the npm link in the navigation)"
+    },
+    "chakra": {
+      "npmLatest": "3.38.0",
+      "npmLatestCheckedAt": "2026-12-27T21:51:25.473Z",
+      "npmLatestSource": "https://registry.npmjs.org/@chakra-ui%2Freact/latest",
+      "docsVersionShown": "3.38.0 (in the header)"
+    },
+    "headless-ui": {
+      "npmLatest": "2.2.10",
+      "npmLatestCheckedAt": "2026-12-27T21:51:24.365Z",
+      "npmLatestSource": "https://registry.npmjs.org/@headlessui%2Freact/latest",
+      "docsVersionShown": "v2.1 (in the header)"
+    },
+    "mantine": {
+      "npmLatest": "9.9.2",
+      "npmLatestCheckedAt": "2026-12-27T21:51:25.208Z",
+      "npmLatestSource": "https://registry.npmjs.org/@mantine%2Fcore/latest",
+      "docsVersionShown": "v9.9.2 (in the header)"
+    },
+    "mui": {
+      "npmLatest": "9.6.0",
+      "npmLatestCheckedAt": "2026-12-27T21:51:24.942Z",
+      "npmLatestSource": "https://registry.npmjs.org/@mui%2Fmaterial/latest",
+      "docsVersionShown": "v9.6.0"
+    },
+    "radix": {
+      "npmLatest": "1.10.1",
+      "npmLatestCheckedAt": "2026-12-27T21:51:23.526Z",
+      "npmLatestSource": "https://registry.npmjs.org/radix-ui/latest",
+      "docsVersionShown": null
+    },
+    "react-aria": {
+      "npmLatest": "1.23.0",
+      "npmLatestCheckedAt": "2026-12-27T21:51:24.104Z",
+      "npmLatestSource": "https://registry.npmjs.org/react-aria-components/latest",
+      "docsVersionShown": null
+    }
+  },
+  "limitations": [
+    "One demo per component. Each result is about the first example on one documentation page (for Ark UI, the first example shown with its code). Other examples on the page, other props and other versions were not tested.",
+    "A demo is not the library alone. It is the library plus the example code and styling that the documentation wraps around it, so a result describes that demo and not every use of the component.",
+    "This is not a conformance evaluation. The checks cover keyboard operation and ARIA roles, states and properties for six patterns. No screen reader, voice control, touch, zoom, reflow or contrast evaluation was done, and focus visibility (WCAG 2.4.7) was not measured.",
+    "A WCAG-tagged check is tied to a Level A success criterion, but a failed check is not a conformance finding. Whether an application fails the criterion depends on whether the same information or function is available another way.",
+    "For tooltips, only keyboard focus and Escape were tested. The pointer conditions of WCAG 1.4.13 (hoverable and persistent) were not. The Escape check requires the tooltip to stay shown for 1.5 seconds first, so a tooltip on a shorter timer would be reported as could not test.",
+    "Keys that the APG marks optional, or asks for only in some designs, were not tested, and the APG tooltip pattern is itself marked as work in progress without task force consensus.",
+    "Starting focus was placed by script (element.focus()) before the real key presses, as the method section describes. A component that behaves differently when focus arrives by Tab could differ. The six failed checks were separately re-checked by reaching the trigger with a real Tab press, in Chromium and Firefox, with the same results.",
+    "Popups and widgets are found by their role first. Where a dialog or menu lacks its role, the script looks for the element named by aria-controls or for new content on the page, and where a tab list lacks its role it uses the tabs' parent. A widget it still cannot find is reported as could not test, so a missing role could go unreported. No demo in this run needed these fallbacks.",
+    "The browsers are builds driven by Playwright, run headless on macOS, not release Safari, Firefox or Chrome. The Chromium build is newer than the one this Playwright version installs. A release browser, another operating system or a browser setting can behave differently.",
+    "In WebKit the script sent Option+Tab in place of Tab. A component that handles only a plain Tab key press could behave differently for a Safari user who has changed the Tab key settings.",
+    "A documentation site can run a build that differs from the latest npm release. Six of the eight sites show a version on the page (Headless UI shows only v2.1) and two, Radix Primitives and React Aria Components, show none, so for those the build under test is known only by the test date.",
+    "Headless UI renders its Dialog, Menu and Combobox examples with an internal demo switch that is not in the code shown to readers. The Menu and Combobox examples only start open, and were tested after one Escape closed them. The Dialog example was left out, because in a trial run the switch also changed its focus handling after it was closed and reopened.",
+    "The dialog check for modal state accepts aria-modal, a native modal dialog, or inert or aria-hidden on every outside branch. It does not test whether a screen reader can in fact reach the outside content.",
+    "axe-core ran only on the demo container and its open popup. Colour contrast depends on the theme an application uses, so those findings are listed separately and not counted.",
+    "Results can change with any release of a library or any edit to a documentation example. The dataset records when each demo was tested."
+  ],
+  "sources": [
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Dialog (Modal) Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Button Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/button/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Menu Button Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Menu and Menubar Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Combobox Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Tabs Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Accordion Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Tooltip Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "About the APG: an informative resource, not a normative standard",
+      "url": "https://www.w3.org/WAI/ARIA/apg/about/introduction/"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "2.1.1 Keyboard (Level A)",
+      "url": "https://www.w3.org/TR/WCAG22/#keyboard"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "2.1.2 No Keyboard Trap (Level A)",
+      "url": "https://www.w3.org/TR/WCAG22/#no-keyboard-trap"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "4.1.2 Name, Role, Value (Level A)",
+      "url": "https://www.w3.org/TR/WCAG22/#name-role-value"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "1.4.13 Content on Hover or Focus (Level AA)",
+      "url": "https://www.w3.org/TR/WCAG22/#content-on-hover-or-focus"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "Understanding 1.4.13, whose Additional Notes refer hover-only content to 2.1.1",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "Understanding 2.1.1 Keyboard",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "Failure technique F54: only pointing-device-specific event handlers for a function",
+      "url": "https://www.w3.org/WAI/WCAG22/Techniques/failures/F54"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "Conformance requirement 5.2.2: full pages",
+      "url": "https://www.w3.org/TR/WCAG22/#cc2"
+    },
+    {
+      "group": "Library documentation",
+      "label": "Ark UI components",
+      "url": "https://ark-ui.com/docs/components/dialog"
+    },
+    {
+      "group": "Library documentation",
+      "label": "Base UI components",
+      "url": "https://base-ui.com/react/components/dialog"
+    },
+    {
+      "group": "Library documentation",
+      "label": "Chakra UI components",
+      "url": "https://chakra-ui.com/docs/components/dialog"
+    },
+    {
+      "group": "Library documentation",
+      "label": "Headless UI",
+      "url": "https://headlessui.com/react/tabs"
+    },
+    {
+      "group": "Library documentation",
+      "label": "Mantine core components",
+      "url": "https://mantine.dev/core/modal/"
+    },
+    {
+      "group": "Library documentation",
+      "label": "MUI (Material UI) components",
+      "url": "https://mui.com/material-ui/react-dialog/"
+    },
+    {
+      "group": "Library documentation",
+      "label": "Radix Primitives components",
+      "url": "https://www.radix-ui.com/primitives/docs/components/dialog"
+    },
+    {
+      "group": "Library documentation",
+      "label": "React Aria Components",
+      "url": "https://react-aria.adobe.com/Modal"
+    },
+    {
+      "group": "Tools",
+      "label": "Playwright",
+      "url": "https://playwright.dev/"
+    },
+    {
+      "group": "Tools",
+      "label": "axe-core (Deque)",
+      "url": "https://github.com/dequelabs/axe-core"
+    },
+    {
+      "group": "Tools",
+      "label": "npm registry, latest version of each package",
+      "url": "https://registry.npmjs.org/"
+    },
+    {
+      "group": "Tools",
+      "label": "Apple, Safari keyboard shortcuts (Tab and Option-Tab)",
+      "url": "https://support.apple.com/guide/safari/keyboard-and-other-shortcuts-cpsh003/mac"
+    },
+    {
+      "group": "Tools",
+      "label": "W3C Accessible Name and Description Computation 1.2",
+      "url": "https://www.w3.org/TR/accname-1.2/"
+    }
+  ],
+  "axeNotes": {
+    "base-ui/menu/aria-command-name": "Rendered by the library: the four elements are its focus guards (data-base-ui-focus-guard), which only pass focus on to the menu or the button. axe-core reported them in WebKit and not in Chromium or Firefox.",
+    "mantine/dialog/button-name": "Rendered by the library: the close button of Modal. The example passes it no label.",
+    "ark-ui/dialog/button-name": "Written in the example: an icon-only close button with no label.",
+    "radix/tooltip/button-name": "Written in the example: an icon-only button with no label. The tooltip gives it a description, not a name.",
+    "headless-ui/combobox/label": "Written in the example: the text input has no label.",
+    "headless-ui/combobox/button-name": "Written in the example: the button that opens the list holds only an icon and has no label."
+  },
+  "basis": {
+    "WCAG": "The check is tied to a WCAG 2.2 Level A success criterion. A failed check records that the demo did not do the thing checked. Whether an application then fails the criterion depends on whether the same information or function is available to keyboard and assistive technology users in another way.",
+    "APG": "The check comes from the keyboard interaction or the roles, states and properties that the W3C's WAI-ARIA Authoring Practices Guide (APG) describes for the pattern. The APG calls itself an informative resource and not a normative standard. A component can differ from it and still be accessible."
+  },
+  "preparation": [
+    "Starting focus is placed with the script call element.focus() on the dialog and menu triggers, the combobox input, the selected tab and the accordion headers. Every key the checks are about is then a real key press. For the tooltip, focus is placed the same way and then moved off and back with real Shift+Tab and Tab presses, so it arrives by keyboard.",
+    "The demo is scrolled into the middle of the window before testing.",
+    "On mui.com the cookie notice's \"Essential only\" button is clicked by the script.",
+    "axe-core is injected into the page to scan the demo. For the dialog, menu, combobox and tooltip this happens while the popup is open, after its roles and attributes have been read and before the remaining key presses. For tabs and accordion it happens after all the checks.",
+    "A mouse click or hover is used only in two cases: to tell a demo that is not interactive from one that does not answer the keyboard, and to read the role and reference of a tooltip that does not appear on keyboard focus.",
+    "The Headless UI Menu and Combobox examples start open, so one Escape closes them before the checks begin."
+  ]
+}

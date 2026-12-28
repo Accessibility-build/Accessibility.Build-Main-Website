@@ -24,6 +24,9 @@ import wad from "@/lib/data/wad-monitoring-2022-2024.json"
 import sebi from "@/lib/data/sebi-digital-accessibility-2026.json"
 import euRetail from "@/lib/data/wcag-2-2-eu-retail-2026.json"
 import { lawsSummary } from "@/lib/data/accessibility-laws"
+import { STUDIES as yearInReviewStudies } from "@/lib/research/year-in-review-2026"
+import { thirdPartyUnion, totals as automationTotals } from "@/components/research/automation-coverage/coverage"
+import { testedTargets as componentBenchmarkTargets } from "@/components/research/component-benchmark/data"
 
 export const metadata: Metadata = {
   ...createMetadata({
@@ -208,6 +211,30 @@ const lawReports: Report[] = [
       "What each EU state's law says about EAA penalties, split by enforcement route, with the provision quoted and a plain label showing how far we verified it.",
     href: "/research/eaa-penalties",
     stat: { label: "States fully verified", value: "14 of 27" },
+  },
+  {
+    title: "WCAG 2.2 Criteria: Which Testing Engines Have a Rule",
+    description:
+      "Which WCAG 2.2 success criteria have a rule in axe-core, Lighthouse, WAVE, IBM Equal Access, HTML_CodeSniffer and Alfa, read from each engine's own rule metadata at pinned versions.",
+    href: "/research/wcag-automation-coverage",
+    stat: {
+      label: "Criteria with a default failure rule",
+      value: `${thirdPartyUnion.fail.total} of ${automationTotals.total}`,
+    },
+  },
+  {
+    title: "How Do React Component Library Demos Handle the Keyboard?",
+    description:
+      "The first documentation demo of six widgets in eight React component libraries, tested with real key presses in three browsers. No score and no ranking.",
+    href: "/research/component-library-accessibility-2026",
+    stat: { label: "Documentation demos tested", value: String(componentBenchmarkTargets.length) },
+  },
+  {
+    title: "Accessibility in 2026: Year in Review",
+    description:
+      "What we measured and recorded in 2026 on one dated page: every study restated with its sample, date and method, the year's law and standards timeline, and the dates already set for 2027.",
+    href: "/research/accessibility-2026-year-in-review",
+    stat: { label: "Studies restated", value: String(yearInReviewStudies.length) },
   },
 ]
 

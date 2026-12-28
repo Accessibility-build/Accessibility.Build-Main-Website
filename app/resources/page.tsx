@@ -433,6 +433,14 @@ const jobGroups: JobGroup[] = [
         ],
       },
       {
+        id: "plan-the-year",
+        title: "Find conferences and awareness days",
+        summary: "See the year's accessibility conferences, awareness days and legal deadlines in date order.",
+        tools: [],
+        pages: [sitePage("/resources/accessibility-calendar-2027"), sitePage("/compliance/deadlines")],
+        external: [],
+      },
+      {
         id: "ask-practitioners",
         title: "Ask other practitioners",
         summary: "Put a question to people who do this work.",

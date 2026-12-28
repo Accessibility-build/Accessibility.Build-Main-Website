@@ -56,6 +56,7 @@ const core: SiteRoute[] = [
   { route: "/courses/was-crash-course", label: "WAS Crash Course (online course and practice exams)", group: "Courses", lastModified: "2026-11-13", priority: 0.85 },
   { route: "/courses/accessible-design", label: "Accessible Design for Designers (online course)", group: "Courses", lastModified: "2026-11-25", priority: 0.85 },
   { route: "/resources/wcag-data", label: "WCAG 2.2 Data Download (CSV, Excel, JSON)", group: "Core", lastModified: "2026-11-11", priority: 0.8 },
+  { route: "/resources/accessibility-calendar-2027", label: "Accessibility Calendar 2027: Conferences, Awareness Days and Deadlines", group: "Core", lastModified: "2026-12-28", priority: 0.8, changeFrequency: "weekly" },
   { route: "/desktop", label: "Mac App", group: "Core", lastModified: "2026-11-20", priority: 0.7 },
   { route: "/desktop/privacy", label: "Mac App Privacy Policy", group: "Core", lastModified: "2026-10-29", priority: 0.3 },
   { route: "/android/review", label: "Android App Walkthrough", group: "Core", lastModified: "2026-12-16", priority: 0.4 },
@@ -79,6 +80,7 @@ const cases: SiteRoute[] = [
 
 const reference: SiteRoute[] = [
   { route: "/reference/aria", label: "ARIA Roles & Attributes Reference", group: "Reference", lastModified: "2026-12-13", priority: 0.96 },
+  { route: "/reference/screen-reader-commands", label: "Screen Reader Commands, Side by Side", group: "Reference", lastModified: "2026-12-28", priority: 0.95 },
   { route: "/reference/ada-website-case-law", label: "ADA Website Case Law by Circuit", group: "Reference", lastModified: "2026-09-03", priority: 0.94 },
   { route: "/glossary", label: "Web Accessibility Glossary", group: "Reference", lastModified: "2026-12-13", priority: 0.88 },
 ]
@@ -107,6 +109,9 @@ const tools: SiteRoute[] = [
   { route: "/tools/accessibility-code-generator", label: "AI Accessibility Code Generator", group: "Tools", lastModified: "2026-09-02", priority: 0.93 },
   { route: "/tools/overlay-detector", label: "Accessibility Overlay Detector", group: "Tools", lastModified: "2026-12-13", priority: 0.93 },
   { route: "/tools/eaa-scope-checker", label: "EAA Scope Checker", group: "Tools", lastModified: "2026-08-27", priority: 0.92 },
+  { route: "/tools/eaa-disproportionate-burden-assessment", label: "EAA Disproportionate Burden Assessment", group: "Tools", lastModified: "2026-12-28", priority: 0.92 },
+  { route: "/tools/accessibility-law-finder", label: "Accessibility Law Finder", group: "Tools", lastModified: "2026-12-28", priority: 0.92 },
+  { route: "/tools/social-media-accessibility-checker", label: "Social Media Accessibility Checker", group: "Tools", lastModified: "2026-12-28", priority: 0.95 },
   { route: "/tools/alt-text-generator", label: "AI Alt Text Generator", group: "Tools", lastModified: "2026-11-24", priority: 0.92 },
   { route: "/tools/pdf-accessibility-checker", label: "PDF Accessibility Checker", group: "Tools", lastModified: "2026-12-13", priority: 0.92 },
   { route: "/tools/url-accessibility-auditor", label: "URL Accessibility Auditor", group: "Tools", lastModified: "2026-09-21", priority: 0.91 },
@@ -139,6 +144,9 @@ const research: SiteRoute[] = [
   { route: "/research/accessibility-salary", label: "Digital Accessibility Salary Report", group: "Research", lastModified: "2026-12-12", priority: 0.94 },
   { route: "/research/european-accessibility-act", label: "European Accessibility Act Tracker", group: "Research", lastModified: "2026-12-12", priority: 0.94 },
   { route: "/research/eaa-penalties", label: "EAA Fines and Penalties by Country", group: "Research", lastModified: "2026-11-14", priority: 0.94 },
+  { route: "/research/wcag-automation-coverage", label: "WCAG 2.2 Criteria: Which Testing Engines Have a Rule", group: "Research", lastModified: "2026-12-28", priority: 0.94 },
+  { route: "/research/component-library-accessibility-2026", label: "React Component Libraries: Keyboard and ARIA Checks", group: "Research", lastModified: "2026-12-28", priority: 0.94 },
+  { route: "/research/accessibility-2026-year-in-review", label: "Accessibility in 2026: Year in Review", group: "Research", lastModified: "2026-12-30", priority: 0.95 },
   { route: "/research/accessibility-laws", label: "Accessibility Laws by Jurisdiction", group: "Research", lastModified: "2026-12-12", priority: 0.94 },
   { route: "/research/accessibility-lawsuits", label: "Accessibility Lawsuit Tracker", group: "Research", lastModified: "2026-12-12", priority: 0.93 },
 ]
@@ -157,6 +165,7 @@ const compliance: SiteRoute[] = [
   { route: "/compliance/eaa-ireland", label: "EAA Compliance in Ireland", group: "Compliance", lastModified: "2026-12-13", priority: 0.94 },
   { route: "/compliance/india", label: "India Web Accessibility Law (RPwD Act & IS 17802)", group: "Compliance", lastModified: "2026-10-19", priority: 0.94 },
   { route: "/compliance/canada", label: "Canada Web Accessibility Law (ACA, 2025 Rules, AODA)", group: "Compliance", lastModified: "2026-11-11", priority: 0.94 },
+  { route: "/compliance/australia", label: "Australia Web Accessibility Law (DDA 1992 & AHRC Guidelines)", group: "Compliance", lastModified: "2026-12-28", priority: 0.94 },
   { route: "/compliance/ai", label: "AI and Accessibility Law (EU AI Act, Colorado, California)", group: "Compliance", lastModified: "2026-11-11", priority: 0.92 },
   { route: "/compliance/deadlines", label: "Accessibility Compliance Deadlines Calendar", group: "Compliance", lastModified: "2026-12-13", priority: 0.94, changeFrequency: "weekly" },
 ]

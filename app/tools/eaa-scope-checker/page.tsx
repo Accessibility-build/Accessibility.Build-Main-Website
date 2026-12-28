@@ -193,6 +193,17 @@ export default function EaaScopeCheckerPage() {
               </Link>
               .
             </p>
+            <p className="text-slate-600 dark:text-slate-400 leading-relaxed mt-4">
+              To check the laws outside the EU as well, use the{" "}
+              <Link href="/tools/accessibility-law-finder" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                Accessibility Law Finder
+              </Link>
+              . If you are in scope and cannot meet a requirement, the{" "}
+              <Link href="/tools/eaa-disproportionate-burden-assessment" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                disproportionate burden assessment worksheet
+              </Link>{" "}
+              helps you document why.
+            </p>
           </section>
 
           <section aria-labelledby="next-steps-heading">

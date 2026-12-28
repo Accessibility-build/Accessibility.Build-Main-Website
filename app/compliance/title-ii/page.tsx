@@ -466,6 +466,14 @@ export default function TitleIIHubPage() {
               </table>
             </div>
 
+            <p className="mt-6 max-w-3xl leading-relaxed text-slate-700 dark:text-slate-300">
+              Posts made on or after your compliance date are covered. The free{" "}
+              <Link href="/tools/social-media-accessibility-checker" className="text-blue-700 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                Social Media Accessibility Checker
+              </Link>{" "}
+              checks a post&apos;s hashtags, emoji and image description before you publish.
+            </p>
+
             <h3 className="mt-12 text-xl font-semibold text-slate-900 dark:text-white">Other parts of the rule worth knowing</h3>
             <dl className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
               {OTHER_PROVISIONS.map((p) => (

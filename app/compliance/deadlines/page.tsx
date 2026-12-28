@@ -587,11 +587,18 @@ export default function ComplianceDeadlinesPage() {
               copy the download address and paste it into the app&apos;s option to add a calendar
               from a URL.
             </p>
+            <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
+              Planning the whole year? The{" "}
+              <Link href="/resources/accessibility-calendar-2027" className={linkClass}>
+                2027 accessibility calendar
+              </Link>{" "}
+              puts these deadlines beside the year&apos;s conferences and awareness days.
+            </p>
             <div
               tabIndex={0}
               role="region"
               aria-label="Calendar files by region"
-              className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="relative overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Calendar files by region</caption>
