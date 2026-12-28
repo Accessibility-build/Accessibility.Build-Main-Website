@@ -1,11 +1,14 @@
 "use client"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Award, CheckCircle2, Circle } from "lucide-react"
+import { COURSE_REFUND } from "@/lib/courses/config"
 import { cn } from "@/lib/utils"
 import { CredentialPage } from "@/components/courses/credential-page"
-import type { CertificateProgress } from "@/lib/courses/certificate-rules"
+import { certificateState, formatCertificateDate, formatUtcMoment, type CertificateProgress } from "@/lib/courses/certificate-rules"
+import { RefreshOnReturn } from "./refresh-on-return"
+import { SteadyButton } from "./steady-button"
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-blue-300 dark:focus-visible:ring-offset-slate-950"
 const btn = cn("inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-500 bg-white px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-slate-50 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800", ring)
@@ -18,8 +21,11 @@ interface Props {
   status: CertificateProgress
   suggestedName: string
   examPassed: boolean
-  renewal: { attemptsLeft: number; phase: "early" | "open" | "closed" | null; opensAt: string | null; closesAt: string | null; priceUsd: number; attemptsPerPurchase: number; questions: number; validityMonths: number } | null
-  certificate: { code: string; recipientName: string; issuedAt: string; revoked: boolean; revokedAt: string | null; expiresAt: string | null; summary: string; skills: string[] } | null
+  /** Set while the wait after the last attempt is running. */
+  examOpensAt: string | null
+  /** The optional update exam. Null without a certificate. */
+  renewal: { attemptsLeft: number; open: { expiresAt: string; timed: boolean; timeUp: boolean } | null; opens: { at: string; now: boolean }; priceUsd: number; attemptsPerPurchase: number; questions: number } | null
+  certificate: { code: string; recipientName: string; issuedAt: string; revokedAt: string | null; currentAsOf: string | null; summary: string; skills: string[] } | null
 }
 
 function Meter({ id, label, done, total }: { id: string; label: string; done: number; total: number }) {
@@ -32,35 +38,44 @@ function Meter({ id, label, done, total }: { id: string; label: string; done: nu
   )
 }
 
-export function CertificateClaim({ slug, homeRoute, courseTitle, status, suggestedName, certificate, examPassed, renewal }: Props) {
+export function CertificateClaim({ slug, homeRoute, courseTitle, status, suggestedName, certificate, examPassed, examOpensAt, renewal }: Props) {
   const router = useRouter()
   const [name, setName] = useState(suggestedName)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [refreshing, startRefresh] = useTransition()
   const inputRef = useRef<HTMLInputElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  /** Set when the learner has just asked for the certificate: focus then follows to it, because the form is gone. */
+  const asked = useRef(false)
+  useEffect(() => { if (certificate && asked.current) { asked.current = false; headingRef.current?.focus() } }, [certificate])
 
   async function claim(e: React.FormEvent) {
     e.preventDefault()
+    if (busy || refreshing) return
     setError("")
     if (name.trim().length < 2) { setError("Enter your name as you want it to appear on the certificate."); inputRef.current?.focus(); return }
     setBusy(true)
-    const res = await fetch(`/api/courses/${slug}/certificate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) })
-    const data = await res.json().catch(() => ({}))
+    const res = await fetch(`/api/courses/${slug}/certificate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null)
+    const data = res ? await res.json().catch(() => ({})) : { error: "Could not reach the server. Check your connection and try again." }
     setBusy(false)
-    if (!res.ok) { setError(data.error || "Your certificate could not be issued. Try again."); inputRef.current?.focus(); return }
-    router.refresh()
+    if (!res?.ok) { setError(data.error || "Your certificate could not be issued. Try again."); inputRef.current?.focus(); return }
+    asked.current = true
+    startRefresh(() => router.refresh())
   }
 
   if (certificate) {
+    const state = certificateState(certificate)
     return (
       <div className="mx-auto max-w-5xl space-y-8">
+        <RefreshOnReturn />
         <div>
           <p className="text-sm font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">Your certificate</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{certificate.revoked ? "This certificate has been revoked" : "Congratulations, you completed the course"}</h1>
-          <p className="mt-3 text-lg text-slate-700 dark:text-slate-300">{certificate.revoked ? "Contact us if you think this is a mistake." : "Download your certificate as a PDF, share your verification page or add it to LinkedIn."}</p>
+          <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-bold tracking-tight text-slate-900 focus-visible:outline-none dark:text-white">{state === "revoked" ? "This certificate has been revoked" : "Congratulations, you completed the course"}</h1>
+          <p className="mt-3 text-lg text-slate-700 dark:text-slate-300">{state === "revoked" ? "Contact us if you think this is a mistake." : "Your certificate does not expire. Download it as a PDF, share your verification page or add it to LinkedIn."}</p>
         </div>
-        <CredentialPage headingLevel={2} data={{ code: certificate.code, recipientName: certificate.recipientName, courseTitle, courseRoute: `/courses/${slug}`, summary: certificate.summary, skills: certificate.skills, issuedAt: certificate.issuedAt, revokedAt: certificate.revokedAt, expiresAt: certificate.expiresAt }} />
-        {!certificate.revoked && certificate.expiresAt && renewal ? <RenewalPanel slug={slug} homeRoute={homeRoute} expiresAt={certificate.expiresAt} renewal={renewal} /> : null}
+        <CredentialPage headingLevel={2} data={{ code: certificate.code, recipientName: certificate.recipientName, courseTitle, courseRoute: `/courses/${slug}`, summary: certificate.summary, skills: certificate.skills, issuedAt: certificate.issuedAt, revokedAt: certificate.revokedAt, currentAsOf: certificate.currentAsOf }} />
+        {state === "valid" && renewal ? <UpdateExamPanel slug={slug} homeRoute={homeRoute} currentAsOf={certificate.currentAsOf} renewal={renewal} /> : null}
         <p className="text-sm text-slate-600 dark:text-slate-400">
           <Link href={`/certificates/${certificate.code}`} className="font-semibold text-blue-800 underline underline-offset-2 dark:text-blue-300">Open your public verification page</Link>. Name spelled wrong? <Link href="/contact" className="underline underline-offset-2">Contact us</Link> with your credential ID ({certificate.code}) and we will correct it.
         </p>
@@ -70,10 +85,11 @@ export function CertificateClaim({ slug, homeRoute, courseTitle, status, suggest
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
+      <RefreshOnReturn />
       <div>
         <p className="text-sm font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">Your certificate</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{status.eligible && examPassed ? "Your certificate is ready" : "Earn your certificate"}</h1>
-        <p className="mt-3 text-lg text-slate-700 dark:text-slate-300">Three steps: complete every lesson, complete every design activity, then pass the final exam.</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{status.eligible && examPassed ? "Your certificate is ready" : examPassed ? "You passed the final exam" : "Earn your certificate"}</h1>
+        <p className="mt-3 text-lg text-slate-700 dark:text-slate-300">{!examPassed ? `Three steps: complete every lesson, complete every design activity, then pass the final exam.${examOpensAt ? ` You have used your attempts for now.${status.lessonsDone < status.lessonsTotal ? " Read again the lessons on the topics you missed; the rest of your progress is kept." : ""} You can take the exam again from ${formatUtcMoment(examOpensAt)}.` : ""}` : status.eligible ? "You have completed the course and passed the final exam." : "Your exam result is kept, and you do not have to take the exam again. To claim your certificate, complete what is listed below. A new edition of the course can open an activity again."}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Meter id="cert-lessons" label="Lessons completed" done={status.lessonsDone} total={status.lessonsTotal} />
@@ -83,7 +99,7 @@ export function CertificateClaim({ slug, homeRoute, courseTitle, status, suggest
       {status.eligible && !examPassed ? (
         <div className="rounded-xl border-2 border-blue-700 bg-blue-50 p-5 dark:border-blue-400 dark:bg-blue-950 sm:p-6">
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">Next: pass the final exam</h2>
-          <p className="mt-2 text-slate-700 dark:text-slate-300">You have completed the course. Pass the final exam to issue your certificate.</p>
+          <p className="mt-2 text-slate-700 dark:text-slate-300">You have completed the course. {examOpensAt ? `You can take the final exam again from ${formatUtcMoment(examOpensAt)}.` : "Pass the final exam to issue your certificate."}</p>
           <Link href={`${homeRoute}/exam`} className={cn(primary, "mt-4")}>Go to the final exam</Link>
         </div>
       ) : status.eligible ? (
@@ -94,7 +110,7 @@ export function CertificateClaim({ slug, homeRoute, courseTitle, status, suggest
           <input ref={inputRef} id="cert-name" name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-describedby={error ? "cert-name-hint cert-name-error" : "cert-name-hint"} aria-invalid={Boolean(error)}
             className={cn("mt-2 block min-h-11 w-full max-w-md rounded-lg border border-slate-500 bg-white px-3 py-2 text-base text-slate-950 dark:bg-slate-900 dark:text-white", ring)} />
           {error ? <p id="cert-name-error" className="mt-2 text-sm font-medium text-red-800 dark:text-red-300">{error}</p> : null}
-          <button type="submit" disabled={busy} className={cn(primary, "mt-4")}><Award aria-hidden="true" className="h-4 w-4" />{busy ? "Issuing your certificate…" : "Issue my certificate"}</button>
+          <SteadyButton type="submit" off={busy || refreshing} className={cn(primary, "mt-4 aria-disabled:opacity-60")}><Award aria-hidden="true" className="h-4 w-4" />{busy || refreshing ? "Issuing your certificate…" : "Issue my certificate"}</SteadyButton>
         </form>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
@@ -122,48 +138,47 @@ export function CertificateClaim({ slug, homeRoute, courseTitle, status, suggest
   )
 }
 
-const dateText = (iso: string) => new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
-
-/** Validity and renewal: when renewal opens, buying it, taking the renewal exam, or starting again. */
-function RenewalPanel({ slug, homeRoute, expiresAt, renewal }: { slug: string; homeRoute: string; expiresAt: string; renewal: NonNullable<Props["renewal"]> }) {
+/** The optional update exam: from when it can be taken, buying it, and taking it. */
+function UpdateExamPanel({ slug, homeRoute, currentAsOf, renewal }: { slug: string; homeRoute: string; currentAsOf: string | null; renewal: NonNullable<Props["renewal"]> }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  const expired = new Date(expiresAt).getTime() <= Date.now()
   async function buy() {
     setBusy(true); setError("")
-    const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item: `renewal:${slug}` }) })
-    const data = await res.json().catch(() => ({}))
-    if (res.status === 409 && data.redirect) { window.location.href = data.redirect; return }
-    if (!res.ok || !data.url) { setError(data.error || "Could not open checkout. Try again."); setBusy(false); return }
+    const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item: `renewal:${slug}` }) }).catch(() => null)
+    const data = res ? await res.json().catch(() => ({})) : { error: "Could not reach the server. Check your connection and try again." }
+    if (res?.status === 409 && data.redirect) { window.location.href = data.redirect; return }
+    if (!res?.ok || !data.url) { setError(data.error || "Could not open checkout. Try again."); setBusy(false); return }
     window.location.href = data.url
   }
-  const years = renewal.validityMonths / 12
   const price = `$${renewal.priceUsd}`
+  const { attemptsLeft, open, opens } = renewal
+  const attempts = `${attemptsLeft} ${attemptsLeft === 1 ? "attempt" : "attempts"}`
+  const text = "mt-2 max-w-[46rem] text-slate-700 dark:text-slate-300"
   return (
-    <section aria-labelledby="renewal-heading" className="rounded-xl border border-slate-200 p-5 dark:border-slate-800 sm:p-6">
-      <h2 id="renewal-heading" className="text-xl font-bold text-slate-900 dark:text-white">Validity and renewal</h2>
-      <p className="mt-2 text-slate-700 dark:text-slate-300">Your certificate {expired ? "expired on" : "is valid until"} <strong>{dateText(expiresAt)}</strong>.{expired ? "" : ` Certificates last ${years} years, so they reflect current guidance.`}</p>
-      {renewal.phase === "early" && renewal.opensAt ? (
-        <p className="mt-2 text-slate-700 dark:text-slate-300">Renewal opens on {dateText(renewal.opensAt)}. You can then take a {renewal.questions}-question renewal exam to extend your certificate by {years} years.</p>
-      ) : renewal.phase === "open" ? (
-        renewal.attemptsLeft > 0 ? (
-          <div className="mt-4">
-            <p className="text-slate-700 dark:text-slate-300">You have {renewal.attemptsLeft} renewal {renewal.attemptsLeft === 1 ? "attempt" : "attempts"}. Pass the {renewal.questions}-question renewal exam to extend your certificate by {years} years, keeping the same credential ID.</p>
-            <Link href={`${homeRoute}/exam?mode=renewal`} className={cn(primary, "mt-4")}>Take the renewal exam</Link>
-          </div>
-        ) : (
-          <div className="mt-4">
-            <p className="text-slate-700 dark:text-slate-300">Renew for <strong>{price}</strong>. It includes {renewal.attemptsPerPurchase} attempts at a {renewal.questions}-question renewal exam. Passing extends your certificate by {years} years {expired ? "from the day you pass" : "from its current expiry date"}, with the same credential ID.{renewal.closesAt ? ` Renewal stays open until ${dateText(renewal.closesAt)}.` : ""}</p>
-            <button type="button" onClick={buy} disabled={busy} className={cn(primary, "mt-4")}>{busy ? "Opening secure checkout…" : `Renew for ${price}`}</button>
-            {error ? <p role="alert" className="mt-2 text-sm font-medium text-red-800 dark:text-red-300">{error}</p> : null}
-          </div>
-        )
-      ) : renewal.phase === "closed" ? (
-        <div className="mt-4">
-          <p className="text-slate-700 dark:text-slate-300">The renewal window closed{renewal.closesAt ? ` on ${dateText(renewal.closesAt)}` : ""}. To hold a current certificate again, complete the course and pass the final exam again. Your notes and written work are kept.</p>
-          <Link href={`${homeRoute}/exam`} className={cn(btn, "mt-4")}>Start the course again</Link>
-        </div>
-      ) : null}
+    <section aria-labelledby="update-heading" className="rounded-xl border border-slate-200 p-5 dark:border-slate-800 sm:p-6">
+      <h2 id="update-heading" className="text-xl font-bold text-slate-900 dark:text-white">Optional: show that your knowledge is current</h2>
+      <p className={text}>
+        {currentAsOf ? <>Your certificate says <strong>Current as of {formatCertificateDate(currentAsOf)}</strong>. You can bring that date up to date by passing the update exam again.</> : <>Your certificate shows the date it was issued. If you also want it to say “Current as of” with a later date, pass the update exam.</>} It has {renewal.questions} questions from the edition of the course that is current when you take it. If you do nothing, or do not pass, your certificate stays as it is.
+      </p>
+      {open ? (
+        <>
+          <p className={text}>{open.timeUp ? "Time is up on your update exam. Open it to have your saved answers marked and see your result." : <>You have an update exam in progress. {open.timed ? "It ends on" : "It has no timer and stays open until"} {formatUtcMoment(open.expiresAt)}.</>}</p>
+          <Link href={`${homeRoute}/exam?mode=renewal`} className={cn(primary, "mt-4")}>{open.timeUp ? "See your result" : "Resume the update exam"}</Link>
+        </>
+      ) : !opens.now ? (
+        <p className={text}>You can take it from <strong>{formatCertificateDate(opens.at)}</strong>, a year after your {currentAsOf ? "last update" : "certificate was issued"}.{attemptsLeft ? ` You have ${attempts} left, kept for then.` : ` It costs ${price}.`}</p>
+      ) : attemptsLeft ? (
+        <>
+          <p className={text}>You have {attempts}.</p>
+          <Link href={`${homeRoute}/exam?mode=renewal`} className={cn(primary, "mt-4")}>Take the update exam</Link>
+        </>
+      ) : (
+        <>
+          <p className={text}><strong>{price}</strong> covers up to {renewal.attemptsPerPurchase} attempts and one new date. If you pass before you have used them all, the others end. You can have a full refund within {COURSE_REFUND.days} days if you have not started an attempt (see our <Link href="/refund#courses" className="font-semibold text-blue-800 underline underline-offset-2 dark:text-blue-300">refund policy</Link>).</p>
+          <SteadyButton type="button" off={busy} onClick={buy} className={cn(primary, "mt-4 aria-disabled:opacity-60")}>{busy ? "Opening secure checkout…" : `Buy the update exam for ${price}`}</SteadyButton>
+          {error ? <p role="alert" className="mt-2 text-sm font-medium text-red-800 dark:text-red-300">{error}</p> : null}
+        </>
+      )}
     </section>
   )
 }

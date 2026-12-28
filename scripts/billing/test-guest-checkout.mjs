@@ -76,6 +76,7 @@ const bundled = await build({
     b.onResolve({ filter: /.*/ }, (args) => {
       if (args.path === "server-only") return { path: "server-only", namespace: "boundary" }
       if (args.path === "@clerk/nextjs/server") return { path: "clerk", namespace: "boundary" }
+      if (args.path === "next/headers") return { path: "next-headers", namespace: "boundary" }
       const resolved = args.path.startsWith("@/") ? args.path.slice(2)
         : args.path.startsWith(".") ? path.relative(root, path.resolve(args.resolveDir, args.path)).replace(/\.ts$/, "") : ""
       return replacements.has(resolved) ? { path: resolved, namespace: "boundary" } : undefined
@@ -83,6 +84,8 @@ const bundled = await build({
     b.onLoad({ filter: /.*/, namespace: "boundary" }, (args) => ({ contents: args.path === "server-only" ? ""
       : args.path === "clerk" ? `export const currentUser = async () => globalThis.__guestCheckoutTest.user;
         export const auth = async () => ({userId:globalThis.__guestCheckoutTest.user?.id ?? null,sessionClaims:{}});`
+      // This visitor has no guest preview link. Next.js answers cookies() only inside a real request.
+      : args.path === "next-headers" ? "export const cookies = async () => ({ get: () => undefined }); export const headers = async () => new Headers();"
       : replacements.get(args.path), loader: "js" }))
   } }],
 })
@@ -98,7 +101,7 @@ const rollback = new Error("ROLL_BACK_GUEST_TEST")
 let passed = false
 try {
   await drizzle(client, { schema: app.schema }).transaction(async (tx) => {
-    const tables = ["users", "billing_orders", "credit_transactions", "dodo_webhook_events", "billing_funnel_events", "course_licences", "course_seats", "product_entitlements", "product_files"]
+    const tables = ["users", "billing_orders", "credit_transactions", "dodo_webhook_events", "billing_funnel_events", "course_licences", "course_seats", "product_entitlements", "product_files", "course_certificates", "course_exam_status", "course_exam_attempts"]
     for (const table of tables) await tx.execute(sql.raw(`CREATE TEMP TABLE ${table} (LIKE public.${table} INCLUDING ALL) ON COMMIT DROP`))
     await tx.execute(sql.raw("SET LOCAL search_path = pg_temp, public"))
     const migration = fs.readFileSync(path.join(root, "drizzle/0020_guest_product_checkout.sql"), "utf8").replaceAll("billing_orders", "pg_temp.billing_orders")
@@ -154,7 +157,7 @@ try {
       assert.equal(order.metadata.buyerEmail, "buyer@example.test")
       assert.equal(state.emails.length, emailCount + 1, "One receipt per fulfilled order")
       assert.deepEqual(state.emails.at(-1).to, ["buyer@example.test"])
-      assert.match(state.emails.at(-1).html, /Sign in with this email address/)
+      assert.match(state.emails.at(-1).html, key.startsWith("course:") ? /Sign in or create a free account with this email address/ : /Sign in with this email address/)
       const entitlement = key.startsWith("course:") ? courseLicences : productEntitlements
       assert.equal((await tx.select().from(entitlement)).length, 1, "Duplicate events grant no extra access")
       const confirmed = await (await status(order.id, cookie)).json()
@@ -220,6 +223,44 @@ try {
     assert.equal((await tx.select().from(users).where(eq(users.id, viewer.userId)))[0].credits, before + 50)
     await app.processDodoWebhook("credits_refund", webhook("refund.succeeded", creditOrder, { amount: creditOrder.amountTotal, is_partial: false }))
     assert.equal((await tx.select().from(users).where(eq(users.id, viewer.userId)))[0].credits, before)
+
+    // The update exam is sold only to a signed-in holder of a certificate that is old enough, is not revoked and has nothing left to use.
+    const { courseCertificates, courseExamStatus, courseSeats } = app.schema
+    const slug = "accessible-design", update = `renewal:${slug}`
+    const sells = async (expected, text) => {
+      const before = state.sessions.length, res = await app.checkout(request(update, "192.0.2.50")), body = await res.json()
+      assert.equal(res.status, expected, JSON.stringify(body))
+      if (text) assert.match(body.error, text)
+      assert.equal(state.sessions.length - before, expected === 200 ? 1 : 0, "a refusal opens no checkout")
+      return body
+    }
+    state.user = null
+    await sells(401, /Sign in/)
+    state.user = clerkUser("test_certificate_holder", "holder@example.test", true)
+    const holder = await app.getCourseViewer()
+    await sells(403, /No access/)
+    const [licence] = await tx.insert(courseLicences).values({ courseSlug: slug, licenceType: "individual", seats: 1, ownerUserId: holder.userId, ownerEmail: holder.email, source: "admin" }).returning()
+    await tx.insert(courseSeats).values({ licenceId: licence.id, email: holder.email, userId: holder.userId, claimedAt: new Date() })
+    await sells(409, /need a certificate/)
+    const daysAgo = (n) => new Date(Date.now() - n * 864e5), setCertificate = (values) => tx.update(courseCertificates).set(values)
+    await tx.insert(courseCertificates).values({ code: "AB-TEST-2345", userId: holder.userId, courseSlug: slug, recipientName: "Test Holder", recipientEmail: holder.email, edition: "1.2", source: "earned", issuedAt: daysAgo(300) })
+    await sells(409, /You can take the update exam from/)
+    await setCertificate({ issuedAt: daysAgo(400), revokedAt: new Date() })
+    await sells(409, /no longer active/)
+    await setCertificate({ revokedAt: null, history: [{ at: daysAgo(30).toISOString(), by: "system", action: "marked-current" }] })
+    await sells(409, /You can take the update exam from/)
+    await setCertificate({ history: [] })
+    const sale = await orderRow((await sells(200)).orderId)
+    assert.equal(sale.amountTotal, 2900)
+    const bought = webhook("payment.succeeded", sale)
+    await app.processDodoWebhook("update_paid", bought)
+    await app.processDodoWebhook("update_paid_again", bought)
+    const attempts = async () => (await tx.select().from(courseExamStatus))[0].renewalAttemptsLeft
+    assert.equal(await attempts(), 3, "one payment gives three attempts, however often it is delivered")
+    assert.equal((await sells(409, /already have attempts/)).redirect, "/courses/accessible-design/learn/certificate", "where the attempts are used")
+    await app.processDodoWebhook("update_refunded", webhook("refund.succeeded", sale, { amount: sale.amountTotal, is_partial: false, refund_id: "update_refund" }))
+    assert.equal(await attempts(), 0)
+    console.log("PASS update exam sold only when it can be taken, granted once and taken back by a refund")
 
     state.user = null
     state.failCheckout = true

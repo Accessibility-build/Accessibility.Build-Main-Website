@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { AdminAccessError, requireAdminApi } from "@/lib/admin-auth"
+import { logAdminAction } from "@/lib/admin-utils"
 import { EMAIL_RE, getCourse, normalizeEmail } from "@/lib/courses/config"
 import { findUserIdByEmail } from "@/lib/courses/certificates"
 import { adminExamAction, adminExamLookup } from "@/lib/courses/exam"
@@ -29,13 +30,13 @@ export async function GET(req: NextRequest) {
     await requireAdminApi()
     const r = await resolve(req.nextUrl.searchParams.get("email"), req.nextUrl.searchParams.get("course"))
     if ("error" in r) return NextResponse.json({ error: r.error }, { status: 400, headers })
-    return NextResponse.json({ email: r.email, exam: r.course.finalExam, ...(await adminExamLookup(r.userId, r.course.slug)) }, { headers })
+    return NextResponse.json({ email: r.email, exam: r.course.finalExam, updateAttempts: r.course.certificate?.renewal.attemptsPerPurchase ?? 3, ...(await adminExamLookup(r.userId, r.course.slug)) }, { headers })
   } catch (e) {
     return fail(e)
   }
 }
 
-/** POST { action: "grant-attempt" | "clear-cooldown" | "grant-renewal", email, courseSlug, reason } */
+/** POST { action: "grant-attempt" | "clear-cooldown" | "grant-renewal", email, courseSlug, reason, request } */
 export async function POST(req: NextRequest) {
   try {
     const admin = await requireAdminApi()
@@ -45,7 +46,9 @@ export async function POST(req: NextRequest) {
     if (!reason) return NextResponse.json({ error: "Add a reason; it is kept in the learner's exam history" }, { status: 400, headers })
     const r = await resolve(body.email, body.courseSlug)
     if ("error" in r) return NextResponse.json({ error: r.error }, { status: 400, headers })
-    const status = await adminExamAction(r.userId, r.course.slug, body.action, admin.emailAddresses[0]?.emailAddress || admin.id, reason, r.course.certificate?.renewal.attemptsPerPurchase ?? 3)
+    const request = /^[\w-]{8,64}$/.test(String(body.request)) ? String(body.request) : undefined
+    const { status, applied } = await adminExamAction(r.userId, r.course, body.action, admin.emailAddresses[0]?.emailAddress || admin.id, reason, r.course.certificate?.renewal.attemptsPerPurchase ?? 3, request)
+    if (applied) await logAdminAction(admin.id, `course_exam_${body.action.replaceAll("-", "_")}`, { targetUserId: r.userId, email: r.email, courseSlug: r.course.slug, reason })
     return NextResponse.json({ status }, { headers })
   } catch (e) {
     return fail(e)

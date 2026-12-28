@@ -61,7 +61,15 @@ export default function TermsPage() {
             Prices, currency, included scope, payment milestones, and applicable taxes are shown before purchase or in the relevant proposal. Digital credits are not currency, cannot be transferred unless we approve it, and may be used only for eligible platform features. GST and other applicable tax particulars are shown on valid invoices where required.
           </p>
           <p>
-            Refund eligibility and processing are described in our <Link href="/refund">Cancellation and Refund Policy</Link>. Payment processors may apply their own terms and processing times.
+            Refund eligibility and processing, for credits, courses and services, are described in our <Link href="/refund">Cancellation and Refund Policy</Link>. Payment processors may apply their own terms and processing times.
+          </p>
+
+          <h3>Online courses</h3>
+          <p>
+            A course licence is personal. An Individual licence is for one person. A Team licence is for up to the number of people shown at checkout, in one organization, and each person uses their own account. Access does not expire, and new editions replace the old one at no extra charge. You may use the downloads (the annotation kit, the checklist, the case study template and the capstone screens) in your own and your team&apos;s projects, and publish your own version of the capstone screens. You may not share your account, republish lessons, or share exam questions or the capstone solution.
+          </p>
+          <p>
+            A course certificate shows that a person completed the course, and the date it was issued. It does not expire. An optional paid exam can add a later “Current as of” date. A certificate is not a professional certification or a statement that a product is accessible. We may revoke a certificate that was obtained by sharing answers or by someone else taking the exam.
           </p>
 
           <h2>7. Acceptable use</h2>

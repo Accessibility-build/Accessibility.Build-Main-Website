@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Square, Volume2 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { wButton, wLabel } from "./ui"
+import { wButton, wLabel, wPair } from "./ui"
 
 const FIXES = [
   { id: "heading", label: "Appointment name is marked up as a heading (level 2)" },
@@ -50,28 +50,30 @@ export function ScreenReaderPreview({ idPrefix }: { idPrefix: string }) {
     }
     next(0)
   }
-  function stop() { cancelled.current = true; window.speechSynthesis.cancel(); setSpeaking(null) }
+  function stop() { cancelled.current = true; if (canSpeak) window.speechSynthesis.cancel(); setSpeaking(null) }
+  /** A fix changes the list, so reading stops: the voice would go on with the old one while the page shows the new one. */
+  function apply(next: Record<FixId, boolean>) { stop(); setOn(next) }
 
   const ringFor = (part: string) => (highlight === part ? "outline outline-[3px] outline-offset-2 outline-amber-500" : "")
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div role="img" aria-label={`Fernhill Clinic app appointment card: photo of the Fernhill Riverside entrance with a bell button in its corner, the title Flu shot, Friday, March 6 in large bold text, a decorative leaf divider, the time 9:00 AM next to 8:30 AM struck through and a red Changed tag, and a navy button labelled ${on.cta ? "Check in" : "Click here"}.`} className="rounded-lg border border-slate-300 bg-white p-4 text-slate-900">
+      <div className={wPair}>
+        <div role="img" aria-label={`Fernhill Clinic app appointment card: photo of the Fernhill Riverside entrance with a bell button in its corner, the title Flu shot, Friday, March 6 in large bold text, a decorative leaf divider, the time 9:00 AM next to 8:30 AM struck through and a red Changed tag, and a navy button labeled ${on.cta ? "Check in" : "Click here"}.`} className="min-w-0 rounded-lg border border-slate-300 bg-white p-4 text-slate-900">
           <div aria-hidden="true">
             <div className={cn("relative h-36 rounded-md bg-gradient-to-br from-teal-200 to-[#0F766E]", ringFor("photo"))}>
               <span className={cn("absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-white", ringFor("wishlist"))}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#12263F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" /></svg></span>
             </div>
             <p className={cn("mt-3 text-xl font-bold", ringFor("title"))}>Flu shot, Friday, March 6</p>
             <p className={cn("my-2 text-center text-slate-500", ringFor("divider"))}>~ ~ ~</p>
-            <p className={cn("flex items-center gap-2", ringFor("price"))}><span className="text-lg font-bold">9:00 AM</span><span className="text-slate-600 line-through">8:30 AM</span><span className="rounded bg-red-700 px-2 py-0.5 text-xs font-bold text-white">Changed</span></p>
+            <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", ringFor("price"))}><span className="text-lg font-bold">9:00 AM</span><span className="text-slate-600 line-through">8:30 AM</span><span className="rounded bg-red-700 px-2 py-0.5 text-xs font-bold text-white">Changed</span></p>
             <p className={cn("mt-3 inline-block rounded-md bg-[#12263F] px-4 py-2 text-sm font-semibold text-white", ringFor("cta"))}>{on.cta ? "Check in" : "Click here"}</p>
           </div>
         </div>
-        <div className="rounded-lg border border-slate-300 bg-slate-950 p-4 text-slate-100">
+        <div className="min-w-0 rounded-lg border border-slate-300 bg-slate-950 p-4 text-slate-100">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">What a screen reader announces, in order</p>
           <ol className="mt-3 space-y-2 font-mono text-sm">
             {items.map((a, i) => (
-              <li key={`${a.part}-${i}`} className={cn("rounded px-2 py-1", speaking === i ? "bg-amber-400 text-slate-950" : a.problem ? "bg-slate-800" : "")}>
+              <li key={`${a.part}-${i}`} className={cn("rounded px-2 py-1 [overflow-wrap:anywhere]", speaking === i ? "bg-amber-400 text-slate-950" : a.problem ? "bg-slate-800" : "")}>
                 <span className="sr-only">{a.problem ? "Problem: " : "Clear: "}</span>“{a.text}”{a.problem ? <span aria-hidden="true" className="ml-2 text-amber-300">⚠</span> : null}
               </li>
             ))}
@@ -80,21 +82,21 @@ export function ScreenReaderPreview({ idPrefix }: { idPrefix: string }) {
       </div>
       <fieldset>
         <legend className={wLabel}>Design fixes ({fixed} of {FIXES.length} applied)</legend>
-        <div className="mt-2 grid gap-1 sm:grid-cols-2">
+        <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-1">
           {FIXES.map((f) => (
             <label key={f.id} className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
-              <input type="checkbox" id={`${idPrefix}-${f.id}`} className="mt-0.5 h-5 w-5 shrink-0 accent-blue-700" checked={on[f.id]} onChange={(e) => setOn((p) => ({ ...p, [f.id]: e.target.checked }))} />{f.label}
+              <input type="checkbox" id={`${idPrefix}-${f.id}`} className="mt-0.5 h-5 w-5 shrink-0 accent-blue-700 dark:accent-blue-400 dark:[color-scheme:dark]" checked={on[f.id]} onChange={(e) => apply({ ...on, [f.id]: e.target.checked })} /><span className="min-w-0 break-words">{f.label}</span>
             </label>
           ))}
         </div>
       </fieldset>
       <div className="flex flex-wrap gap-3">
         <button type="button" className={wButton} onClick={speaking === null ? speak : stop} disabled={!canSpeak}>{speaking === null ? <Volume2 aria-hidden="true" className="h-4 w-4" /> : <Square aria-hidden="true" className="h-4 w-4" />}{speaking === null ? "Read it aloud" : "Stop"}</button>
-        <button type="button" className={wButton} onClick={() => setOn({ heading: true, alt: true, divider: true, price: true, wishlist: true, cta: true })}>Apply all fixes</button>
-        <button type="button" className={wButton} onClick={() => setOn({ heading: false, alt: false, divider: false, price: false, wishlist: false, cta: false })}>Remove all fixes</button>
+        <button type="button" className={wButton} onClick={() => apply({ heading: true, alt: true, divider: true, price: true, wishlist: true, cta: true })}>Apply all fixes</button>
+        <button type="button" className={wButton} onClick={() => apply({ heading: false, alt: false, divider: false, price: false, wishlist: false, cta: false })}>Remove all fixes</button>
       </div>
       <p aria-live="polite" className="sr-only">{fixed} of {FIXES.length} fixes applied. {items.length} announcements.</p>
-      <p className="text-sm text-slate-600 dark:text-slate-400">{canSpeak ? "Read aloud uses your browser's synthesized voice, not a real screen reader. " : "Your browser does not offer speech, so read the list instead. "}Real screen readers word things differently (NVDA, JAWS, VoiceOver and TalkBack each have their own phrasing), but the problems are the same: a missing name, a missing heading or a jumbled price cannot be fixed by the screen reader. Each fix here is something a designer specifies in the annotations.</p>
+      <p className="text-sm text-slate-600 dark:text-slate-400">{canSpeak ? "Read aloud uses your browser's synthesized voice, not a real screen reader. " : "Your browser does not offer speech, so read the list instead. "}Real screen readers word things differently (NVDA, JAWS, VoiceOver and TalkBack each have their own phrasing), but the problems are the same: a missing name, a missing heading or a jumbled time cannot be fixed by the screen reader. Each fix here is something a designer specifies in the annotations.</p>
     </div>
   )
 }

@@ -8,8 +8,8 @@ export const maxDuration = 60
 
 // Rendered PDFs, kept in memory per server instance so that a repeat download does not launch Chrome
 // again. Only the bytes are cached, never the decision to serve them: every request reads the
-// certificate from the database first and is refused if it is missing, revoked or expired. The key
-// holds the certificate's updated_at, which every rename, revocation, reinstatement and renewal
+// certificate from the database first and is refused if it is missing or revoked. The key
+// holds the certificate's updated_at, which every rename, revocation, reinstatement and new mark
 // moves, so a certificate that has changed in any way is rendered afresh.
 const PDF_CACHE_MAX = 24
 const pdfCache = new Map<string, Buffer>()
@@ -82,7 +82,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
   const cert = await getCertificateByCode(code)
   if (!cert) return NextResponse.json({ error: "Certificate not found" }, { status: 404 })
   if (cert.revokedAt) return NextResponse.json({ error: "This certificate has been revoked" }, { status: 410 })
-  if (cert.expiresAt && cert.expiresAt.getTime() <= Date.now()) return NextResponse.json({ error: "This certificate has expired. Renew it to download a current copy." }, { status: 410 })
 
   const updatedAt = cert.updatedAt.getTime()
   const etag = `"${cert.code}-${updatedAt}-${BUILD}"`

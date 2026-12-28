@@ -8,12 +8,11 @@ const btn = cn("inline-flex min-h-11 items-center justify-center gap-2 rounded-l
 const primary = cn(btn, "border-blue-700 bg-blue-700 text-white hover:bg-blue-800 dark:border-blue-400 dark:bg-blue-400 dark:text-slate-950 dark:hover:bg-blue-300")
 
 /** Download the PDF, copy the verification link, or add the credential to LinkedIn. */
-export function CredentialActions({ code, courseTitle, issuedAt, expiresAt }: { code: string; courseTitle: string; issuedAt: string; expiresAt?: string | null }) {
+export function CredentialActions({ code, courseTitle, issuedAt }: { code: string; courseTitle: string; issuedAt: string }) {
   const [status, setStatus] = useState("")
   const url = `https://accessibility.build/certificates/${code}`
   const issued = new Date(issuedAt)
-  const expiry = expiresAt ? new Date(expiresAt) : null
-  const linkedIn = `https://www.linkedin.com/profile/add?${new URLSearchParams({ startTask: "CERTIFICATION_NAME", name: courseTitle, organizationName: "Accessibility.build", issueYear: String(issued.getUTCFullYear()), issueMonth: String(issued.getUTCMonth() + 1), ...(expiry ? { expirationYear: String(expiry.getUTCFullYear()), expirationMonth: String(expiry.getUTCMonth() + 1) } : {}), certUrl: url, certId: code })}`
+  const linkedIn = `https://www.linkedin.com/profile/add?${new URLSearchParams({ startTask: "CERTIFICATION_NAME", name: courseTitle, organizationName: "Accessibility.build", issueYear: String(issued.getUTCFullYear()), issueMonth: String(issued.getUTCMonth() + 1), certUrl: url, certId: code })}`
   return (
     <div>
       <div className="flex flex-wrap gap-3">

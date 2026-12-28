@@ -136,6 +136,8 @@ try {
     await page.evaluate((key) => { localStorage.removeItem(key); document.documentElement.removeAttribute("data-course-text") }, STORAGE_KEY)
     await page.reload({ waitUntil: "domcontentloaded" })
     const opener = await page.waitForSelector("xpath/.//button[normalize-space()='Display settings']")
+    // On a busy computer the button is on the page before it works.
+    await page.waitForFunction((b) => Object.keys(b).some((k) => k.startsWith("__reactProps")), {}, opener)
     await opener.focus()
     await page.keyboard.press("Enter")
     await page.waitForSelector('[role="dialog"]')
@@ -179,6 +181,44 @@ try {
     if (!cleared) fail(where, "Reset left a setting applied")
     await page.keyboard.press("Escape")
     console.log(`Passed: ${where}`)
+  }
+
+  // A window as small as a laptop at 400% zoom, with the largest text: every control in the dialog can still be reached and seen.
+  {
+    const where = "dialog at 320 by 256"
+    await page.setViewport({ width: 320, height: 256 })
+    await open(fixture(lessons[0]))
+    await apply(scenarios["strongest, light"])
+    const opener = await page.waitForSelector("xpath/.//button[normalize-space()='Display settings']")
+    await page.waitForFunction((b) => Object.keys(b).some((k) => k.startsWith("__reactProps")), {}, opener)
+    await opener.focus(); await page.keyboard.press("Enter"); await page.waitForSelector('[role="dialog"]')
+    const hidden = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] button, [role="dialog"] input')].flatMap((el) => {
+      const target = el.closest("label") ?? el
+      target.scrollIntoView({ block: "center" })
+      const box = target.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2
+      const top = y > 0 && y < innerHeight ? document.elementFromPoint(x, y) : null
+      return top && target.contains(top) ? [] : [target.textContent.trim().slice(0, 40)]
+    }))
+    if (hidden.length) fail(where, `cannot be reached: ${hidden.join(", ")}`)
+    // Tab all the way round and back: the control with focus is always in view.
+    for (const [width, height] of [[320, 256], [1280, 650], [1280, 900]]) {
+      await page.setViewport({ width, height })
+      const seen = new Set()
+      for (const back of [false, true]) for (let i = 0; i < 9; i++) {
+        if (back) await page.keyboard.down("Shift")
+        await page.keyboard.press("Tab")
+        if (back) await page.keyboard.up("Shift")
+        const at = await page.evaluate(() => {
+          const el = document.activeElement, box = (el.closest("label") ?? el).getBoundingClientRect()
+          return { name: `${el.name ?? ""} ${(el.closest("label") ?? el).textContent.trim().slice(0, 40)}`.trim(), inDialog: Boolean(el.closest('[role="dialog"]')), inView: box.top >= 0 && box.bottom <= innerHeight + 1 }
+        })
+        seen.add(at.name)
+        if (!at.inDialog || !at.inView) fail(`dialog at ${width} by ${height}`, `${back ? "Shift+Tab" : "Tab"} moves focus to "${at.name}", which is ${at.inDialog ? "off screen" : "outside the dialog"}`)
+      }
+      if (seen.size < 7) fail(`dialog at ${width} by ${height}`, `Tab reached only ${[...seen].join(", ")}`)
+    }
+    await page.keyboard.press("Escape")
+    console.log(`Checked: ${where}, and Tab all the way round it in three window sizes`)
   }
 
   // Nothing leaks onto public pages, even with every setting saved and the attributes still on <html>.

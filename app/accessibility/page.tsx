@@ -166,6 +166,7 @@ export default function AccessibilityPage() {
                 <ul className="mt-4 space-y-3 leading-7 text-muted-foreground">
                   <li>public pages, research, guides, checklists, and WCAG references;</li>
                   <li>free and account-based accessibility tools;</li>
+                  <li>online courses, including lessons, interactive tools, exams, and certificates;</li>
                   <li>sign-in, onboarding, dashboard, billing, and profile journeys we control;</li>
                   <li>contact, support, and professional-service enquiry routes;</li>
                   <li>downloadable resources produced and maintained by Accessibility.build.</li>
@@ -177,6 +178,7 @@ export default function AccessibilityPage() {
                 <ul className="mt-4 space-y-3 leading-7 text-muted-foreground">
                   <li>hosted authentication, payment, email, analytics, and form services;</li>
                   <li>linked third-party websites and external documents;</li>
+                  <li>third-party videos in course lessons, which each have captions and a written summary beside them;</li>
                   <li>user-submitted websites, images, files, code, and other content;</li>
                   <li>browser extensions and unsupported browser or assistive-technology versions.</li>
                 </ul>

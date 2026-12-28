@@ -1,7 +1,8 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
+import { SteadyButton } from "./steady-button"
 
 interface Seat {
   id: string
@@ -13,17 +14,41 @@ interface Seat {
 export function TeamSeats({ slug, licenceId, seats: initialSeats, limit }: { slug: string; licenceId: string; seats: Seat[]; limit: number }) {
   const router = useRouter()
   const [seats, setSeats] = useState<Seat[]>(initialSeats)
+  // The list follows the server's whenever that is read again, so it is right even after an answer that was lost.
+  const [fromServer, setFromServer] = useState(initialSeats)
+  if (fromServer !== initialSeats) { setFromServer(initialSeats); setSeats(initialSeats) }
   const [email, setEmail] = useState("")
   const [error, setError] = useState("")
+  const [removeError, setRemoveError] = useState("")
+  /** Set when no answer came back: the person may or may not have been added. */
+  const [unsure, setUnsure] = useState("")
   const [status, setStatus] = useState("")
   const [busy, setBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  /** Focus goes here when the field it would go to is not on the page: a full licence has no form. */
+  const addHeadingRef = useRef<HTMLHeadingElement>(null)
+  /** Set while a removal is unconfirmed: if the person is gone from the list after all, so is the button that had focus. */
+  const removing = useRef(false)
+  useEffect(() => {
+    if (!removing.current) return
+    removing.current = false
+    if (document.activeElement === document.body) addHeadingRef.current?.focus()
+  }, [seats])
   const full = seats.length >= limit
   const fid = `seat-email-${licenceId.slice(0, 8)}`
+  // The form goes away once every seat is used. If the keyboard was in it, focus moves to the heading above it.
+  const wasFull = useRef(full)
+  useEffect(() => {
+    if (full && !wasFull.current && document.activeElement === document.body) addHeadingRef.current?.focus()
+    wasFull.current = full
+  }, [full])
 
   async function add(e: React.FormEvent) {
     e.preventDefault()
+    if (busy) return
     setError("")
+    setRemoveError("")
+    setUnsure("")
     setStatus("")
     if (!email.trim()) {
       setError("Enter an email address.")
@@ -42,21 +67,30 @@ export function TeamSeats({ slug, licenceId, seats: initialSeats, limit }: { slu
       body: JSON.stringify({ licenceId, email }),
     }).catch(() => null)
     setBusy(false)
-    const data = await res?.json().catch(() => ({}))
-    if (!res || !res.ok) {
-      setError(data?.error || "Could not add that person. Try again.")
-      inputRef.current?.focus()
+    const data = await res?.json().catch(() => null)
+    if (!res || (res.ok && !data?.seatId)) {
+      setUnsure(`We could not confirm that ${email.trim()} was added. Check the list above before you try again.`)
+      router.refresh()
       return
     }
-    setSeats((list) => [...list, { id: data.seatId, email: data.email, claimed: false, isOwner: false }])
+    if (!res.ok) {
+      setError(data?.error || "Could not add that person. Try again.")
+      inputRef.current?.focus()
+      router.refresh()
+      return
+    }
+    setSeats((list) => [...list.filter((x) => x.id !== data.seatId), { id: data.seatId, email: data.email, claimed: false, isOwner: false }])
     setStatus(`${data.email} added. We have emailed them an invitation.`)
     setEmail("")
+    if (seats.length + 1 >= limit) addHeadingRef.current?.focus()
     router.refresh()
   }
 
   async function remove(seat: Seat) {
     if (!window.confirm(`Remove ${seat.email} from this licence? They will lose access to the course.`)) return
     setError("")
+    setRemoveError("")
+    setUnsure("")
     setStatus("")
     const res = await fetch(`/api/courses/${slug}/seats`, {
       method: "DELETE",
@@ -65,12 +99,15 @@ export function TeamSeats({ slug, licenceId, seats: initialSeats, limit }: { slu
     }).catch(() => null)
     if (!res || !res.ok) {
       const data = await res?.json().catch(() => ({}))
-      setError(data?.error || "Could not remove that person. Try again.")
+      setRemoveError(data?.error || (res ? `Could not remove ${seat.email}. Try again.` : `We could not confirm that ${seat.email} was removed. Check the list above before you try again.`))
+      removing.current = true
+      router.refresh()
       return
     }
     setSeats((list) => list.filter((x) => x.id !== seat.id))
     setStatus(`${seat.email} removed.`)
-    inputRef.current?.focus()
+    if (inputRef.current) inputRef.current.focus()
+    else addHeadingRef.current?.focus()
     router.refresh()
   }
 
@@ -95,7 +132,7 @@ export function TeamSeats({ slug, licenceId, seats: initialSeats, limit }: { slu
                   type="button"
                   onClick={() => remove(s)}
                   aria-label={`Remove ${s.email}`}
-                  className="min-h-[44px] rounded-lg border-2 border-slate-400 px-4 py-2 font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="min-h-[44px] rounded-lg border-2 border-slate-500 px-4 py-2 font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-500 dark:text-slate-200 dark:hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                 >
                   Remove
                 </button>
@@ -103,10 +140,12 @@ export function TeamSeats({ slug, licenceId, seats: initialSeats, limit }: { slu
             </li>
           ))}
         </ul>
+        {removeError ? <p role="alert" className="mt-2 font-medium text-red-800 dark:text-red-300">{removeError}</p> : null}
       </section>
 
       <section aria-labelledby={`${fid}-add`}>
-        <h2 id={`${fid}-add`} className="text-xl font-semibold text-slate-900 dark:text-white">Add a colleague</h2>
+        <h2 ref={addHeadingRef} tabIndex={-1} id={`${fid}-add`} className="rounded text-xl font-semibold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-white">Add a colleague</h2>
+        {unsure ? <p role="alert" className="mt-2 font-medium text-red-800 dark:text-red-300">{unsure}</p> : null}
         {full ? (
           <p className="mt-2 text-slate-700 dark:text-slate-300">All {limit} seats are in use. Remove someone to add another person.</p>
         ) : (
@@ -123,17 +162,17 @@ export function TeamSeats({ slug, licenceId, seats: initialSeats, limit }: { slu
                 onChange={(e) => setEmail(e.target.value)}
                 aria-describedby={error ? `${fid}-hint ${fid}-error` : `${fid}-hint`}
                 aria-invalid={error ? true : undefined}
-                className="mt-2 w-full max-w-md min-h-[44px] rounded-lg border-2 border-slate-400 bg-white px-3 py-2 text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                className="mt-2 w-full max-w-md min-h-[44px] rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-slate-900 dark:border-slate-500 dark:bg-slate-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
               />
-              {error ? <p id={`${fid}-error`} className="mt-2 font-medium text-red-800 dark:text-red-300">{error}</p> : null}
+              {error ? <p id={`${fid}-error`} role="alert" className="mt-2 font-medium text-red-800 dark:text-red-300">{error}</p> : null}
             </div>
-            <button
+            <SteadyButton
               type="submit"
-              disabled={busy}
-              className="min-h-[44px] rounded-lg bg-blue-700 px-5 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+              off={busy}
+              className="min-h-[44px] rounded-lg bg-blue-700 px-5 py-2.5 font-semibold text-white hover:bg-blue-800 aria-disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
             >
               {busy ? "Adding..." : "Add and send invitation"}
-            </button>
+            </SteadyButton>
           </form>
         )}
       </section>

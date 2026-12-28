@@ -27,16 +27,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Card checkout is not available right now. Please buy by invoice through the contact page." }, { status: 503 })
   }
   const viewer = await getCourseViewer()
-  // Renewals belong to a signed-in learner whose certificate is inside its renewal window.
+  // The update exam belongs to a signed-in learner who holds a certificate old enough to be marked again.
   if (item.kind === "renewal" && item.renewal) {
-    if (!viewer) return NextResponse.json({ error: "Sign in to renew your certificate." }, { status: 401 })
+    if (!viewer) return NextResponse.json({ error: "Sign in to buy the update exam." }, { status: 401 })
     const course = getCourse(item.renewal.slug)!
     const access = await getCourseAccess(course.slug)
     if (!access.hasAccess || access.preview) return NextResponse.json({ error: "No access to this course." }, { status: 403 })
+    // First, because it marks an attempt whose time ran out, which may pass and mark the certificate.
+    const overview = await getRenewalOverview(viewer.userId, course)
     const eligible = await renewalEligibility(viewer.userId, course)
     if (!eligible.ok) return NextResponse.json({ error: eligible.reason }, { status: 409 })
-    const overview = await getRenewalOverview(viewer.userId, course)
-    if (overview.attemptsLeft > 0) return NextResponse.json({ error: "You already have renewal attempts to use.", redirect: item.successPath }, { status: 409 })
+    if (overview.open || overview.attemptsLeft > 0) return NextResponse.json({ error: overview.open ? "You have an update exam in progress." : "You already have attempts to use.", redirect: item.successPath }, { status: 409 })
   }
   // Someone with course access does not need to buy an individual licence again.
   if (viewer && item.kind === "course" && item.course?.licence === "individual") {

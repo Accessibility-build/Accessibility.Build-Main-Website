@@ -148,7 +148,8 @@ for (const file of walk(BUILD_DIR).sort()) {
   if (/<meta name="robots" content="[^"]*noindex/i.test(html)) continue
   const route = routeFor(file, html)
   if (EXCLUDED_PREFIXES.some((p) => route === p || route.startsWith(`${p}/`))) continue
-  if (/^\/courses\/[^/]+\/learn(?:\/|$)/.test(route)) continue
+  // Paid lessons, and the free sample of one, stay out of the index: the index is committed to a public repository.
+  if (/^\/courses\/[^/]+\/(?:learn|sample)(?:\/|$)/.test(route)) continue
   if (seenRoutes.has(route)) continue
   seenRoutes.add(route)
 

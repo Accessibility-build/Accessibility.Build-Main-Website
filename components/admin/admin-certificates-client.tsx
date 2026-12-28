@@ -1,8 +1,10 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { currentAsOf } from "@/lib/courses/certificate-rules"
 import { cn } from "@/lib/utils"
 import { AdminExamSupport } from "@/components/admin/admin-exam-support"
+import { SteadyButton } from "@/components/courses/steady-button"
 
 interface HistoryEntry { at: string; by: string; action: string; detail?: string }
 interface Certificate {
@@ -14,7 +16,6 @@ interface Certificate {
   edition: string
   source: string
   issuedAt: string
-  expiresAt: string | null
   renewalCount: number
   revokedAt: string | null
   revokedReason: string | null
@@ -23,11 +24,12 @@ interface Certificate {
 type Action = { kind: "rename" | "revoke" | "reinstate" | "history"; cert: Certificate }
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
-const field = cn("mt-1 w-full min-h-[44px] rounded-lg border-2 border-slate-400 bg-white px-3 py-2 text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white", ring)
+const field = cn("mt-1 w-full min-h-[44px] rounded-lg border-2 border-slate-500 bg-white px-3 py-2 text-slate-900 dark:border-slate-500 dark:bg-slate-900 dark:text-white", ring)
 const label = "block font-medium text-slate-900 dark:text-white"
-const btn = cn("min-h-[44px] rounded-lg border-2 border-slate-400 px-3 py-1.5 font-semibold text-slate-900 hover:bg-slate-50 dark:border-slate-600 dark:text-white dark:hover:bg-slate-800", ring)
-const primary = cn("min-h-[44px] rounded-lg bg-blue-700 px-5 py-2.5 font-semibold text-white hover:bg-blue-800", ring)
-const danger = cn("min-h-[44px] rounded-lg bg-red-700 px-5 py-2.5 font-semibold text-white hover:bg-red-800", ring)
+const btn = cn("min-h-[44px] rounded-lg border-2 border-slate-500 px-3 py-1.5 font-semibold text-slate-900 hover:bg-slate-50 dark:border-slate-500 dark:text-white dark:hover:bg-slate-800", ring)
+const primary = cn("aria-disabled:opacity-60 min-h-[44px] rounded-lg bg-blue-700 px-5 py-2.5 font-semibold text-white hover:bg-blue-800", ring)
+const danger = cn("aria-disabled:opacity-60 min-h-[44px] rounded-lg bg-red-700 px-5 py-2.5 font-semibold text-white hover:bg-red-800", ring)
+const marked = (c: Certificate) => currentAsOf(c)
 const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
 
 export function AdminCertificatesClient() {
@@ -36,6 +38,9 @@ export function AdminCertificatesClient() {
   const [filters, setFilters] = useState({ q: "", course: "", status: "" })
   const [form, setForm] = useState({ courseSlug: "", email: "", name: "", note: "" })
   const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  /** The newest search, so a slower earlier one cannot replace its results. */
+  const search = useRef(0)
   const [msg, setMsg] = useState("")
   const [err, setErr] = useState("")
   const [action, setAction] = useState<Action | null>(null)
@@ -44,13 +49,16 @@ export function AdminCertificatesClient() {
   const [actionErr, setActionErr] = useState("")
   const dialogRef = useRef<HTMLDialogElement>(null)
   const returnFocus = useRef<HTMLElement | null>(null)
+  const listRef = useRef<HTMLDivElement>(null)
 
   const load = useCallback(async (f = filters) => {
-    setLoading(true)
-    const res = await fetch(`/api/admin/certificates?${new URLSearchParams(f)}`, { cache: "no-store" })
-    const data = await res.json().catch(() => ({}))
+    const mine = ++search.current
+    setLoading(true); setErr("")
+    const res = await fetch(`/api/admin/certificates?${new URLSearchParams(f)}`, { cache: "no-store" }).catch(() => null)
+    const data = await res?.json().catch(() => null)
+    if (mine !== search.current) return
     setLoading(false)
-    if (!res.ok) return setErr(data.error || "Could not load certificates")
+    if (!res?.ok || !data) return setErr(data?.error || "The list could not be loaded. Check your connection and search again.")
     setRows(data.certificates)
     setCourses(data.courses)
     setForm((x) => (x.courseSlug || !data.courses[0] ? x : { ...x, courseSlug: data.courses[0].slug }))
@@ -60,16 +68,20 @@ export function AdminCertificatesClient() {
   useEffect(() => { load() }, [])
 
   async function post(body: Record<string, unknown>) {
-    const res = await fetch("/api/admin/certificates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-    return { ok: res.ok, data: await res.json().catch(() => ({})) }
+    setBusy(true)
+    const res = await fetch("/api/admin/certificates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null)
+    const data = await res?.json().catch(() => ({}))
+    setBusy(false)
+    return { ok: Boolean(res?.ok), data: res ? data : { error: "We could not confirm that. Search the list again before you retry." } }
   }
 
   async function issue(e: React.FormEvent) {
     e.preventDefault()
+    if (busy) return
     setMsg(""); setErr("")
     const { ok, data } = await post({ action: "issue", ...form })
     if (!ok) return setErr(data.error || "Could not issue the certificate")
-    setMsg(data.created ? `Issued ${data.certificate.code} to ${data.certificate.recipientName}.` : `That account already has certificate ${data.certificate.code}; nothing new was issued.`)
+    setMsg(data.created ? `Issued ${data.certificate.code} to ${data.certificate.recipientName}.` : `That person already has certificate ${data.certificate.code}; nothing new was issued.`)
     setForm((f) => ({ ...f, email: "", name: "", note: "" }))
     load()
   }
@@ -88,6 +100,7 @@ export function AdminCertificatesClient() {
 
   async function submitAction(e: React.FormEvent) {
     e.preventDefault()
+    if (busy) return
     if (!action || action.kind === "history") return close()
     setActionErr("")
     const { ok, data } = await post({ action: action.kind, id: action.cert.id, name: actionName, reason: actionReason })
@@ -95,7 +108,9 @@ export function AdminCertificatesClient() {
     const verb = { rename: "Renamed", revoke: "Revoked", reinstate: "Reinstated" }[action.kind]
     setMsg(`${verb} ${action.cert.code}.`)
     close()
-    load()
+    await load()
+    // The row may no longer match the filters, and its button went with it.
+    requestAnimationFrame(() => { if (document.activeElement === document.body) listRef.current?.focus() })
   }
 
   const titleOf = (slug: string) => courses.find((c) => c.slug === slug)?.title ?? slug
@@ -105,7 +120,7 @@ export function AdminCertificatesClient() {
     <div className="space-y-10">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Certificates and final exams</h1>
-        <p className="mt-1 max-w-3xl text-slate-600 dark:text-slate-400">Learners get a certificate automatically when they finish every lesson and activity of a skills course. Use this page to correct a name, revoke or reinstate a certificate, or issue one manually. Every change is kept in the certificate&apos;s history.</p>
+        <p className="mt-1 max-w-3xl text-slate-600 dark:text-slate-400">Learners can claim a certificate once they finish every lesson and activity of a skills course and pass its final exam. Use this page to correct a name, revoke or reinstate a certificate, or issue one manually. Every change is kept in the certificate&apos;s history.</p>
       </div>
       <p role="status" className="font-medium text-emerald-800 dark:text-emerald-300">{msg}</p>
       {err ? <p role="alert" className="font-medium text-red-800 dark:text-red-300">{err}</p> : null}
@@ -131,23 +146,23 @@ export function AdminCertificatesClient() {
         <button type="submit" className={primary}>Search</button>
       </form>
 
-      <div role="region" aria-labelledby="cert-cap" tabIndex={0} className={cn("overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800", ring)}>
+      <div ref={listRef} role="region" aria-labelledby="cert-cap" tabIndex={0} className={cn("relative overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800", ring)}>
         <table className="w-full text-left text-sm">
           <caption id="cert-cap" className="p-3 text-left font-semibold text-slate-900 dark:text-white">{loading ? "Loading certificates…" : `Certificates (${rows.length}${rows.length === 300 ? ", showing the newest 300" : ""})`}</caption>
           <thead className="bg-slate-100 text-slate-900 dark:bg-slate-900 dark:text-white">
-            <tr>{["Recipient", "Credential ID", "Course", "Issued", "Valid until", "Source", "Status", "Actions"].map((h) => <th key={h} scope="col" className="p-3">{h}</th>)}</tr>
+            <tr>{["Recipient", "Credential ID", "Course", "Issued", "Current as of", "Source", "Status", "Actions"].map((h) => <th key={h} scope="col" className="p-3">{h}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-slate-200 text-slate-700 dark:divide-slate-800 dark:text-slate-300">
             {!loading && !rows.length ? <tr><td colSpan={8} className="p-4">No certificates match.</td></tr> : null}
             {rows.map((c) => (
               <tr key={c.id} className="align-top">
                 <th scope="row" className="p-3 font-medium text-slate-900 dark:text-white"><span className="block">{c.recipientName}</span><span className="block break-all font-normal text-slate-600 dark:text-slate-400">{c.recipientEmail}</span></th>
-                <td className="p-3"><a href={`/certificates/${c.code}`} target="_blank" rel="noopener noreferrer" className="font-mono text-blue-800 underline underline-offset-2 dark:text-blue-300">{c.code}<span className="sr-only"> (opens the public certificate in a new tab)</span></a>{!c.revokedAt && !(c.expiresAt && new Date(c.expiresAt).getTime() <= Date.now()) ? <a href={`/certificates/${c.code}/pdf`} download className="ml-3 text-blue-800 underline underline-offset-2 dark:text-blue-300">PDF<span className="sr-only"> for {c.code}</span></a> : null}</td>
+                <td className="p-3"><a href={`/certificates/${c.code}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center font-mono text-blue-800 underline underline-offset-2 dark:text-blue-300">{c.code}<span className="sr-only"> (opens the public certificate in a new tab)</span></a>{!c.revokedAt ? <a href={`/certificates/${c.code}/pdf`} download className="ml-3 inline-flex min-h-6 items-center text-blue-800 underline underline-offset-2 dark:text-blue-300">PDF<span className="sr-only"> for {c.code}</span></a> : null}</td>
                 <td className="p-3">{titleOf(c.courseSlug)}</td>
                 <td className="p-3 whitespace-nowrap">{day(c.issuedAt)}</td>
-                <td className="p-3 whitespace-nowrap">{c.expiresAt ? day(c.expiresAt) : "No expiry"}{c.renewalCount ? <span className="block text-slate-600 dark:text-slate-400">Renewed {c.renewalCount}×</span> : null}</td>
+                <td className="p-3 whitespace-nowrap">{marked(c) ? day(marked(c)!.toISOString()) : "Not marked"}{c.renewalCount > 1 ? <span className="block text-slate-600 dark:text-slate-400">Marked {c.renewalCount} times</span> : null}</td>
                 <td className="p-3">{c.source === "admin" ? "Manual" : "Earned"}</td>
-                <td className="p-3">{c.revokedAt ? <span className="font-semibold text-red-800 dark:text-red-300">Revoked {day(c.revokedAt)}</span> : c.expiresAt && new Date(c.expiresAt).getTime() <= Date.now() ? <span className="font-semibold text-amber-800 dark:text-amber-300">Expired</span> : <span className="font-semibold text-emerald-800 dark:text-emerald-300">Valid</span>}</td>
+                <td className="p-3">{c.revokedAt ? <span className="font-semibold text-red-800 dark:text-red-300">Revoked {day(c.revokedAt)}</span> : <span className="font-semibold text-emerald-800 dark:text-emerald-300">Valid</span>}</td>
                 <td className="p-3">
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={btn} onClick={(e) => open("rename", c, e.currentTarget)}>Rename<span className="sr-only"> {c.recipientName}</span></button>
@@ -182,7 +197,7 @@ export function AdminCertificatesClient() {
         <label className={label}>Reason (kept in the history)
           <input className={field} required value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
         </label>
-        <div className="md:col-span-2"><button type="submit" className={primary}>Issue certificate</button></div>
+        <div className="md:col-span-2"><SteadyButton type="submit" off={busy} className={primary}>Issue certificate</SteadyButton></div>
       </form>
 
       <dialog ref={dialogRef} aria-labelledby="cert-dialog-title" onClose={() => { setAction(null); returnFocus.current?.focus() }} className="w-[min(36rem,calc(100vw-2rem))] rounded-xl border border-slate-300 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/50 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
@@ -216,9 +231,9 @@ export function AdminCertificatesClient() {
             )}
             <div className="flex flex-wrap justify-end gap-3 pt-2">
               <button type="button" className={btn} onClick={close}>{action.kind === "history" ? "Close" : "Cancel"}</button>
-              {action.kind === "rename" ? <button type="submit" className={primary}>Save name</button> : null}
-              {action.kind === "revoke" ? <button type="submit" className={danger}>Revoke certificate</button> : null}
-              {action.kind === "reinstate" ? <button type="submit" className={primary}>Reinstate certificate</button> : null}
+              {action.kind === "rename" ? <SteadyButton type="submit" off={busy} className={primary}>Save name</SteadyButton> : null}
+              {action.kind === "revoke" ? <SteadyButton type="submit" off={busy} className={danger}>Revoke certificate</SteadyButton> : null}
+              {action.kind === "reinstate" ? <SteadyButton type="submit" off={busy} className={primary}>Reinstate certificate</SteadyButton> : null}
             </div>
           </form>
         ) : null}

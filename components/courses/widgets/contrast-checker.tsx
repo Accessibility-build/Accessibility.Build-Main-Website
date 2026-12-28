@@ -1,10 +1,10 @@
 "use client"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { ArrowLeftRight, Wand2 } from "lucide-react"
-import { contrast, formatRatio, parseHex, suggest } from "./color"
+import { contrast, formatRatio, luminance, parseHex, suggest } from "./color"
 import { useAnnouncer } from "./use-announcer"
 import { Verdict } from "./verdict"
-import { wButton, wInput, wLabel, wPanel } from "./ui"
+import { wButton, wInput, wLabel, wPair, wPanel, wRing } from "./ui"
 
 function ColorField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
   const [text, setText] = useState(value)
@@ -12,9 +12,9 @@ function ColorField({ id, label, value, onChange }: { id: string; label: string;
   if (shown !== value) { setShown(value); setText(value) }
   const valid = Boolean(parseHex(text))
   return (
-    <div>
+    <div className="min-w-0 flex-[1_1_14rem]">
       <label htmlFor={`${id}-hex`} className={wLabel}>{label}</label>
-      <div className="mt-1 flex items-center gap-2">
+      <div className="mt-1 flex flex-wrap items-center gap-2">
         <input type="color" aria-label={`${label}, color picker`} value={parseHex(value) ? value : "#000000"} onChange={(e) => onChange(e.target.value)} className="h-11 w-14 shrink-0 cursor-pointer rounded-md border border-slate-500 bg-white p-1 dark:bg-slate-900" />
         <input
           id={`${id}-hex`}
@@ -24,7 +24,7 @@ function ColorField({ id, label, value, onChange }: { id: string; label: string;
           aria-invalid={!valid}
           aria-describedby={valid ? undefined : `${id}-err`}
           onChange={(e) => { setText(e.target.value); const v = e.target.value.trim(); if (parseHex(v)) onChange(v.startsWith("#") ? v : `#${v}`) }}
-          className={wInput + " mt-0 font-mono"}
+          className={wInput + " mt-0 min-w-0 flex-[1_1_8rem] font-mono"}
         />
       </div>
       {!valid ? <p id={`${id}-err`} className="mt-1 text-sm font-medium text-red-800 dark:text-red-300">Enter a hex color such as #1a1a1a or #fff.</p> : null}
@@ -53,10 +53,13 @@ export function ContrastChecker({ preset, idPrefix }: { preset?: Record<string, 
     ["UI components and graphics, AA", "1.4.11", 3],
   ]
   const spoken = useAnnouncer(`Contrast ${formatRatio(ratio)}. Normal text AA ${ratio >= 4.5 ? "passes" : "fails"}. Large text and graphics ${ratio >= 3 ? "pass" : "fail"}.`)
+  /** Focus goes here when the suggestion is taken, because its button goes away with the problem. */
+  const ratioRef = useRef<HTMLDivElement>(null)
   const fix = ratio < 4.5 ? suggest(fg, bg, 4.5) : null
+  const darker = fix !== null && luminance(parseHex(fix)!) < luminance(parseHex(fg)!)
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
+      <div className="flex flex-wrap items-end gap-4">
         <ColorField id={`${idPrefix}-fg`} label="Text or graphic color" value={fg} onChange={setFg} />
         <button type="button" className={wButton} onClick={() => { setFg(bg); setBg(fg) }}><ArrowLeftRight aria-hidden="true" focusable="false" className="h-4 w-4" />Swap</button>
         <ColorField id={`${idPrefix}-bg`} label="Background color" value={bg} onChange={setBg} />
@@ -66,12 +69,12 @@ export function ContrastChecker({ preset, idPrefix }: { preset?: Record<string, 
         <div className="mt-2 flex flex-wrap gap-2">
           {FERNHILL_PAIRS.map((p) => (
             <button key={p.label} type="button" className={wButton} onClick={() => { setFg(p.fg); setBg(p.bg) }}>
-              <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-sm border border-slate-500 text-xs font-bold" style={{ background: p.bg, color: p.fg }}>A</span>{p.label}
+              <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border border-slate-500 text-xs font-bold" style={{ background: p.bg, color: p.fg }}>A</span>{p.label}
             </button>
           ))}
         </div>
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className={wPair}>
         <div className="overflow-hidden rounded-lg border border-slate-300 dark:border-slate-700">
           <svg role="img" aria-label={`Preview of ${fg} text, a large heading, an outlined button and a search icon on ${bg}. The ratio and results are listed next to it.`} viewBox="0 0 320 170" className="block h-auto w-full">
             <rect width="320" height="170" fill={bg} />
@@ -85,27 +88,25 @@ export function ContrastChecker({ preset, idPrefix }: { preset?: Record<string, 
             <g fill="none" stroke={fg} strokeWidth="2.5" transform="translate(172 116)"><circle cx="13" cy="13" r="9" /><path d="m30 30-10-10" /></g>
           </svg>
         </div>
-        <div className={wPanel}>
+        <div ref={ratioRef} role="group" aria-label="Contrast ratio" tabIndex={-1} className={`${wPanel} ${wRing}`}>
           <p className="text-sm font-semibold">Contrast ratio</p>
-          <p className="text-4xl font-bold tabular-nums">{formatRatio(ratio)}</p>
+          <p className="whitespace-nowrap text-4xl font-bold tabular-nums">{formatRatio(ratio)}</p>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Shown to two decimals, never rounded up: 4.49:1 fails a 4.5:1 requirement.</p>
         </div>
       </div>
-      <div role="region" aria-label="Contrast results" tabIndex={0} className="overflow-x-auto rounded-lg border border-slate-300 dark:border-slate-700">
-        <table className="w-full text-left text-sm">
-          <caption className="sr-only">Results for {fg} on {bg}</caption>
-          <thead className="bg-slate-100 dark:bg-slate-800"><tr><th scope="col" className="p-3">Use</th><th scope="col" className="hidden p-3 sm:table-cell">Success criterion</th><th scope="col" className="p-3">Needs</th><th scope="col" className="p-3">Result</th></tr></thead>
-          <tbody>
-            {rows.map(([use, sc, need]) => (
-              <tr key={use} className="border-t border-slate-200 dark:border-slate-800"><th scope="row" className="p-3 font-medium">{use}<span className="block text-xs font-normal text-slate-600 dark:text-slate-400 sm:hidden">{sc}</span></th><td className="hidden p-3 sm:table-cell">{sc}</td><td className="p-3 tabular-nums">{need}:1</td><td className="p-3"><Verdict pass={ratio >= need} /></td></tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {/* A list, not a table: with large text on a phone the result goes under its use instead of off to the side. */}
+      <ul role="list" aria-label={`Contrast results for ${fg} on ${bg}`} className="divide-y divide-slate-200 rounded-lg border border-slate-300 text-sm dark:divide-slate-800 dark:border-slate-700">
+        {rows.map(([use, sc, need]) => (
+          <li key={use} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-3">
+            <span className="min-w-0 break-words"><span className="font-medium">{use}</span> <span className="block text-slate-600 dark:text-slate-400">Needs {need}:1 ({sc})</span></span>
+            <Verdict pass={ratio >= need} />
+          </li>
+        ))}
+      </ul>
       {fix ? (
         <p className="flex flex-wrap items-center gap-3 text-sm">
-          <span>Closest text color that reaches 4.5:1 on this background: <code className="font-mono font-semibold">{fix}</code>.</span>
-          <button type="button" className={wButton} onClick={() => setFg(fix)}><Wand2 aria-hidden="true" focusable="false" className="h-4 w-4" />Use {fix}</button>
+          <span>{darker ? "Darkened" : "Lightened"} just enough to reach 4.5:1 on this background, the text color becomes <code className="font-mono font-semibold">{fix}</code>.</span>
+          <button type="button" className={wButton} onClick={() => { ratioRef.current?.focus(); setFg(fix) }}><Wand2 aria-hidden="true" focusable="false" className="h-4 w-4" />Use {fix}</button>
         </p>
       ) : null}
       <p className="text-sm text-slate-600 dark:text-slate-400">Large text means at least 18 point (about 24 CSS pixels) regular, or 14 point (about 18.66 CSS pixels) bold. A passing ratio is one check, not proof that text is readable in every state.</p>

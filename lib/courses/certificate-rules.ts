@@ -48,7 +48,40 @@ export function formatCertificateDate(date: Date | string) {
   return new Date(date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
 }
 
-// ── Validity and renewal ──
+/** A date and time, written in UTC on the server and in the browser alike, so the two agree. */
+export function formatUtcMoment(date: Date | string) {
+  return `${new Date(date).toLocaleString("en-US", { year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" })} UTC`
+}
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+/** "3 lessons and 1 activity are left", or "1 lesson is left" when only one thing is. */
+export function leftText({ lessons, activities }: { lessons: number; activities: number }) {
+  const parts = [...(lessons ? [count(lessons, "lesson", "lessons")] : []), ...(activities ? [count(activities, "activity", "activities")] : [])]
+  return `${parts.join(" and ")} ${lessons + activities === 1 ? "is" : "are"} left`
+}
+
+// ── State, and the optional "current" mark ──
+//
+// A certificate does not expire. Its holder may later take a paid update exam on the edition of the course that
+// is current then; passing adds "Current as of" and the date. In code, stored data and product keys the exam
+// is called a renewal, its first name.
+
+export type CertificateState = "valid" | "revoked"
+
+export function certificateState(cert: { revokedAt: Date | string | null }): CertificateState {
+  return cert.revokedAt ? "revoked" : "valid"
+}
+
+/** The history entry that puts the mark on a certificate. `on` is the day the exam was passed. */
+export const MARKED_CURRENT = "marked-current"
+
+/** The date of the newest mark, or null. It is read from the certificate's history, which is only ever added to. */
+export function currentAsOf(cert: { history: unknown }): Date | null {
+  if (!Array.isArray(cert.history)) return null
+  const marks = (cert.history as Array<{ action?: string; at?: string; on?: string }>).filter((h) => h?.action === MARKED_CURRENT)
+  const times = marks.map((h) => Date.parse(h.on ?? h.at ?? "")).filter(Number.isFinite)
+  return times.length ? new Date(Math.max(...times)) : null
+}
 
 /** Adds calendar months in UTC, clamping to the month's last day (31 Jan + 1 month = 28 or 29 Feb). */
 export function addMonthsUtc(date: Date, months: number) {
@@ -61,31 +94,13 @@ export function addMonthsUtc(date: Date, months: number) {
   return d
 }
 
-export type CertificateState = "valid" | "expired" | "revoked"
-
-export function certificateState(cert: { revokedAt: Date | string | null; expiresAt: Date | string | null }, now = new Date()): CertificateState {
-  if (cert.revokedAt) return "revoked"
-  if (cert.expiresAt && new Date(cert.expiresAt).getTime() <= now.getTime()) return "expired"
-  return "valid"
-}
-
-export interface RenewalWindow {
-  opensAt: Date
-  closesAt: Date
-  /** early: not yet open; open: can renew now; closed: too late, the full course and exam are needed. */
-  phase: "early" | "open" | "closed"
-}
-
-export function renewalWindow(expiresAt: Date | string, rules: { opensDaysBefore: number; closesMonthsAfter: number }, now = new Date()): RenewalWindow {
-  const expiry = new Date(expiresAt)
-  const opensAt = new Date(expiry.getTime() - rules.opensDaysBefore * 24 * 60 * 60 * 1000)
-  const closesAt = addMonthsUtc(expiry, rules.closesMonthsAfter)
-  const t = now.getTime()
-  return { opensAt, closesAt, phase: t < opensAt.getTime() ? "early" : t >= closesAt.getTime() ? "closed" : "open" }
-}
-
-/** Renewing early adds time to the current expiry; renewing after expiry starts from the renewal date. */
-export function renewedExpiry(expiresAt: Date | string, months: number, now = new Date()) {
-  const base = new Date(Math.max(new Date(expiresAt).getTime(), now.getTime()))
-  return addMonthsUtc(base, months)
+/**
+ * From when the update exam can be taken: some months after the certificate was issued or last marked, because a
+ * mark with nearly the same date says nothing new. From the start of that day (UTC), so the date given is a day
+ * on which it is open.
+ */
+export function updateExamOpens(cert: { issuedAt: Date | string; history: unknown }, months: number) {
+  const opens = addMonthsUtc(new Date(Math.max(new Date(cert.issuedAt).getTime(), currentAsOf(cert)?.getTime() ?? 0)), months)
+  opens.setUTCHours(0, 0, 0, 0)
+  return opens
 }

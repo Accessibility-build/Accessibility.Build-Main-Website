@@ -791,8 +791,9 @@ export const courseCertificates = pgTable('course_certificates', {
   edition: text('edition').notNull(),
   source: text('source').notNull(), // earned | admin
   issuedAt: timestamp('issued_at').defaultNow().notNull(),
-  /** Null means the certificate does not expire. Renewal moves it forward. */
+  /** Not used since 29 December 2026: certificates do not expire. */
   expiresAt: timestamp('expires_at'),
+  /** How many times it was marked as current. The dates are in `history`. */
   renewalCount: integer('renewal_count').notNull().default(0),
   revokedAt: timestamp('revoked_at'),
   revokedReason: text('revoked_reason'),
@@ -814,7 +815,7 @@ export const courseExamStatus = pgTable('course_exam_status', {
   round: integer('round').notNull().default(1),
   attemptsUsed: integer('attempts_used').notNull().default(0),
   extraAttempts: integer('extra_attempts').notNull().default(0),
-  /** Renewal exam attempts bought and not yet used. */
+  /** Attempts at the update exam bought and not yet used. */
   renewalAttemptsLeft: integer('renewal_attempts_left').notNull().default(0),
   cooldownUntil: timestamp('cooldown_until'),
   passedAt: timestamp('passed_at'),
@@ -843,7 +844,7 @@ export const courseExamAttempts = pgTable('course_exam_attempts', {
   total: integer('total').notNull(),
   passed: boolean('passed'),
   sectionScores: jsonb('section_scores'),
-  endReason: text('end_reason'), // submitted | time_expired
+  endReason: text('end_reason'), // submitted | time_expired | voided (from an earlier edition; not counted)
 }, (t) => ({
   ownerIdx: index('course_exam_attempts_owner_idx').on(t.userId, t.courseSlug, t.startedAt),
 }))

@@ -3,7 +3,7 @@ import { randomInt } from "node:crypto"
 import { and, desc, eq, ilike, isNotNull, isNull, or, sql } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { courseCertificates, users, type CourseCertificate } from "@/lib/db/schema"
-import { CERTIFICATE_CODE_RE, addMonthsUtc } from "./certificate-rules"
+import { CERTIFICATE_CODE_RE, MARKED_CURRENT } from "./certificate-rules"
 
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 
@@ -12,7 +12,7 @@ export function newCertificateCode() {
   return `AB-${part()}-${part()}`
 }
 
-export type HistoryEntry = { at: string; by: string; action: "issued" | "renamed" | "revoked" | "reinstated" | "renewed"; detail?: string }
+export type HistoryEntry = { at: string; by: string; action: "issued" | "renamed" | "revoked" | "reinstated" | typeof MARKED_CURRENT; detail?: string; on?: string }
 
 const entry = (by: string, action: HistoryEntry["action"], detail?: string): HistoryEntry => ({ at: new Date().toISOString(), by, action, ...(detail ? { detail } : {}) })
 const append = (e: HistoryEntry) => sql`${courseCertificates.history} || ${JSON.stringify([e])}::jsonb`
@@ -30,9 +30,13 @@ export async function getUserCertificate(userId: string, slug: string): Promise<
 }
 
 /** Inserts with a fresh code, retrying on the rare code collision. Returns the existing row if one already exists. */
-export async function issueCertificate(input: { userId: string | null; slug: string; name: string; email: string; edition: string; source: "earned" | "admin"; by: string; note?: string; validityMonths?: number }) {
+export async function issueCertificate(input: { userId: string | null; slug: string; name: string; email: string; edition: string; source: "earned" | "admin"; by: string; note?: string }) {
   if (input.userId) {
     const existing = await getUserCertificate(input.userId, input.slug)
+    if (existing) return { certificate: existing, created: false }
+  } else {
+    // Issued by hand to an address without an account: a second press must not print a second credential.
+    const [existing] = await db.select().from(courseCertificates).where(and(isNull(courseCertificates.userId), eq(courseCertificates.courseSlug, input.slug), eq(courseCertificates.recipientEmail, input.email.toLowerCase()), isNull(courseCertificates.revokedAt))).limit(1)
     if (existing) return { certificate: existing, created: false }
   }
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -44,7 +48,6 @@ export async function issueCertificate(input: { userId: string | null; slug: str
       recipientEmail: input.email.toLowerCase(),
       edition: input.edition,
       source: input.source,
-      expiresAt: input.validityMonths ? addMonthsUtc(new Date(), input.validityMonths) : null,
       history: [entry(input.by, "issued", input.note)],
     }).onConflictDoNothing().returning()
     if (rows[0]) return { certificate: rows[0], created: true }
@@ -56,7 +59,10 @@ export async function issueCertificate(input: { userId: string | null; slug: str
   throw new Error("Could not create a certificate code; try again")
 }
 
-export async function listCertificates(filters: { q?: string; slug?: string; status?: "active" | "revoked" }) {
+export const CERTIFICATE_FILTERS = ["active", "revoked"] as const
+export type CertificateFilter = (typeof CERTIFICATE_FILTERS)[number]
+
+export async function listCertificates(filters: { q?: string; slug?: string; status?: CertificateFilter }) {
   const conds = []
   if (filters.slug) conds.push(eq(courseCertificates.courseSlug, filters.slug))
   if (filters.status === "active") conds.push(isNull(courseCertificates.revokedAt))
@@ -89,8 +95,8 @@ export async function findUserIdByEmail(email: string) {
   return u?.id ?? null
 }
 
-/** Moves a certificate's expiry forward after a passed renewal exam. */
-export async function renewCertificateExpiry(id: string, expiresAt: Date, by: string, detail: string, tx: Pick<typeof db, "update"> = db) {
-  const [row] = await tx.update(courseCertificates).set({ expiresAt, renewalCount: sql`${courseCertificates.renewalCount} + 1`, updatedAt: new Date(), history: append(entry(by, "renewed", detail)) }).where(eq(courseCertificates.id, id)).returning()
+/** Adds "Current as of" and a date after a passed update exam. `on` is the day it was passed. */
+export async function markCertificateCurrent(id: string, on: Date, by: string, detail: string, tx: Pick<typeof db, "update"> = db) {
+  const [row] = await tx.update(courseCertificates).set({ renewalCount: sql`${courseCertificates.renewalCount} + 1`, updatedAt: new Date(), history: append({ ...entry(by, MARKED_CURRENT, detail), on: on.toISOString() }) }).where(eq(courseCertificates.id, id)).returning()
   return row ?? null
 }

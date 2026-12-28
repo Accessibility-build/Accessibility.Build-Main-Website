@@ -67,16 +67,19 @@ async function coursePurchaseEmail(orderId: string): Promise<void> {
       `${course.title}: you are in`,
       `Your ${course.title} access is ready.`,
       `<h1>You are in</h1><p>${user.firstName ? `Hi ${esc(user.firstName)},` : "Hi,"}</p>
-<p>Thank you for buying the ${esc(course.title)} (${esc(licence.name)} licence). Your access is ready now. Sign in with this email address to start.</p>
+<p>Thank you for buying ${esc(named(course))} (${esc(licence.name)} licence). Your access is ready now. Sign in or create a free account with this email address to start.</p>
 <p><a class="b" href="${SITE}${course.homeRoute}">Open the course</a></p>${teamLine}
 <p class="m">Amount paid: ${esc(amount)}. Order ID: ${esc(order.id)}.</p>
-<p class="m">This is an independent study course. It is not affiliated with, approved by or endorsed by IAAP.</p>`
+${course.kind === "exam-prep" ? `<p class="m">This is an independent study course. It is not affiliated with, approved by or endorsed by IAAP.</p>` : ""}`
     )
     await send(user.email, `Your ${course.title} access is ready`, html, `course_purchase_${order.id}`)
   } catch (err) {
     console.error("[email:course] purchase email failed", err instanceof Error ? err.message : String(err))
   }
 }
+
+/** The course's name inside a sentence: "the CPACC Crash Course", but "Accessible Design for Designers". */
+const named = (course: { kind: string; title: string }) => course.kind === "exam-prep" ? `the ${course.title}` : course.title
 
 /** Invitation to a team seat. Never throws. */
 export function sendCourseSeatInviteEmail(input: { to: string; courseSlug: string; inviterName: string | null; seatId: string }): Promise<void> {
@@ -88,15 +91,45 @@ async function courseSeatInviteEmail(input: { to: string; courseSlug: string; in
   if (!course) return
   const who = input.inviterName ? esc(input.inviterName) : "A colleague"
   const html = layout(
-    `You have a seat on the ${course.title}`,
-    `${who} added you to the ${course.title}.`,
-    `<h1>You have a seat on the ${esc(course.title)}</h1>
-<p>${who} added you to their team licence for the ${esc(course.title)} on Accessibility.build.</p>
+    `You have a seat on ${named(course)}`,
+    `${who} added you to ${named(course)}.`,
+    `<h1>You have a seat on ${esc(named(course))}</h1>
+<p>${who} added you to their team licence for ${esc(named(course))} on Accessibility.build.</p>
 <p>Sign in or create a free account with <strong>${esc(input.to)}</strong>, then open the course.</p>
 <p><a class="b" href="${SITE}${course.homeRoute}">Open the course</a></p>
 <p class="m">If you were not expecting this, you can ignore this email.</p>`
   )
-  await send(input.to, `You have a seat on the ${course.title}`, html, `course_seat_${input.seatId}`)
+  await send(input.to, `You have a seat on ${named(course)}`, html, `course_seat_${input.seatId}`)
+}
+
+/** Sent once, when a certificate is first issued. Never throws. */
+export function sendCertificateIssuedEmail(input: { to: string; slug: string; name: string; code: string }): Promise<void> {
+  const course = getCourse(input.slug)
+  if (!course) return Promise.resolve()
+  const url = `${SITE}/certificates/${input.code}`
+  const html = layout(
+    `Your ${course.title} certificate`,
+    `Credential ID ${input.code}.`,
+    `<h1>Your certificate is ready</h1><p>${esc(input.name)}, you passed the final exam and completed ${esc(named(course))}. Congratulations.</p>
+<p><a class="b" href="${url}">Open your certificate</a></p>
+<p>That page is public, so you can share it. From it you can download the PDF or add the certificate to LinkedIn.</p>
+<p class="m">Credential ID: ${esc(input.code)}. It does not expire.</p>`
+  )
+  return keepAlive(send(input.to, `Your ${course.title} certificate`, html, `course_certificate_${input.code}`))
+}
+
+/** When the wait after a failed round of the final exam is over. Never throws. */
+export function sendExamRetakeEmail(input: { to: string; userId: string; slug: string; round: number }): Promise<void> {
+  const course = getCourse(input.slug)
+  if (!course?.finalExam) return Promise.resolve()
+  const html = layout(
+    `You can take the ${course.title} exam again`,
+    `${course.finalExam.attemptsPerRound} new attempts, at no extra cost.`,
+    `<h1>You can take the final exam again</h1><p>The waiting time after your last attempt is over. You have ${course.finalExam.attemptsPerRound} new attempts at the ${esc(course.title)} final exam, at no extra cost.</p>
+<p>The lessons on the topics you missed were marked as unread, and the exam opens once you have read them again. The exam page shows what is left.</p>
+<p><a class="b" href="${SITE}${course.homeRoute}/exam">Open the exam page</a></p>`
+  )
+  return keepAlive(send(input.to, `You can take the ${course.title} exam again`, html, `course_retake_${input.slug}_${input.round}_${input.userId}`))
 }
 
 /** Receipt and download link after a template purchase. Never throws. */

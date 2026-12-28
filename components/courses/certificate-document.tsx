@@ -9,8 +9,8 @@ export interface CertificateView {
   skills: string[]
   issuedAt: Date | string
   verifyUrl: string
-  /** Null or absent: the certificate does not expire. */
-  expiresAt?: Date | string | null
+  /** The day its holder last passed the optional update exam. */
+  currentAsOf?: Date | string | null
   revoked?: boolean
 }
 
@@ -87,7 +87,7 @@ export function CertificateDocument({ cert, headingLevel = 1 }: { cert: Certific
             <Logo className="h-10 w-10" foreground={ACCENT} background="#ffffff" />
             <div><p className="text-[16px] font-bold" style={{ color: INK }}>Accessibility.build</p><p className="text-[13px]" style={{ color: MUTED }}>Issuer</p></div>
           </div>
-          <p className="text-right text-[13px]" style={{ color: MUTED }}>Completed on<br /><span className="text-[16px] font-bold" style={{ color: INK }}>{issued}</span></p>
+          <p className="text-right text-[13px]" style={{ color: MUTED }}>Issued on<br /><span className="text-[16px] font-bold" style={{ color: INK }}>{issued}</span></p>
         </div>
       </div>
 
@@ -104,7 +104,7 @@ export function CertificateDocument({ cert, headingLevel = 1 }: { cert: Certific
         <dl className="relative space-y-3.5 text-[13px] leading-snug">
           <div><dt className="font-semibold uppercase tracking-[0.18em] text-[#c7d2fe]">Credential ID</dt><dd className="mt-1 font-mono text-[17px] font-semibold tracking-wider">{cert.code}</dd></div>
           <div><dt className="font-semibold uppercase tracking-[0.18em] text-[#c7d2fe]">Issued</dt><dd className="mt-1 text-[15px] font-semibold">{issued}</dd></div>
-          {cert.expiresAt ? <div><dt className="font-semibold uppercase tracking-[0.18em] text-[#c7d2fe]">Valid until</dt><dd className="mt-1 text-[15px] font-semibold">{formatCertificateDate(cert.expiresAt)}</dd></div> : null}
+          {cert.currentAsOf ? <div><dt className="font-semibold uppercase tracking-[0.18em] text-[#c7d2fe]">Current as of</dt><dd className="mt-1 text-[15px] font-semibold">{formatCertificateDate(cert.currentAsOf)}</dd></div> : null}
           <div><dt className="font-semibold uppercase tracking-[0.18em] text-[#c7d2fe]">Verify</dt><dd className="mt-1 text-[13px] font-medium">{cert.verifyUrl.replace(/^https?:\/\//, "").replace(/\/[^/]+$/, "/")}<br /><span className="font-mono">{cert.verifyUrl.split("/").pop()}</span></dd></div>
         </dl>
       </div>

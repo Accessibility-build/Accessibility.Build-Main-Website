@@ -7,12 +7,13 @@ import { getCourseChapter } from "@/lib/courses/content"
 import { getCourseProgress } from "@/lib/courses/progress"
 import { toolkitToken } from "@/lib/courses/toolkit-token"
 import { launchBrowser } from "@/lib/render/browser"
+import { caseStudySvg } from "../case-study"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
 
-/** Buyer-only downloads: the annotation sticker sheet (SVG), the design review checklist (tagged PDF) and the capstone design files (SVG). */
+/** Buyer-only downloads: the annotation sticker sheet (SVG), the design review checklist (tagged PDF), the capstone design files (SVG) and a case study template (SVG). */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string; file: string }> }) {
   const { slug, file } = await params
   const course = getCourse(slug)
@@ -25,17 +26,22 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   if (file === "annotation-kit.svg") {
     return new NextResponse(annotationKitSvg(course.title), { headers: { ...headers, "Content-Type": "image/svg+xml; charset=utf-8", "Content-Disposition": 'attachment; filename="accessibility-annotation-kit.svg"' } })
   }
+  if (file === "case-study-template.svg") {
+    if (!course.capstone) return NextResponse.json({ error: "Not found" }, { status: 404 })
+    return new NextResponse(caseStudySvg(course.title), { headers: { ...headers, "Content-Type": "image/svg+xml; charset=utf-8", "Content-Disposition": 'attachment; filename="accessibility-case-study-template.svg"' } })
+  }
   if (file === "capstone-screens.svg" || file === "capstone-solution.svg") {
     if (!course.capstone) return NextResponse.json({ error: "Not found" }, { status: 404 })
     const solution = file === "capstone-solution.svg"
     const [chapter, progress] = await Promise.all([getCourseChapter(slug, course.capstone.chapterKey), solution ? getCourseProgress(access.viewer.userId, slug) : null])
-    const screens: AuditScreen[] = (chapter?.blocks ?? []).flatMap((block) => (block.type === "audit" ? [{ title: block.title.replace(/^Audit:\s*/i, ""), canvas: block.canvas, elements: block.elements }] : []))
+    // The corrections and the model annotations are read only for the solution, so the working file cannot carry them.
+    const screens: AuditScreen[] = (chapter?.blocks ?? []).flatMap((block) => (block.type === "audit" ? [{ title: block.title.replace(/^Audit:\s*/i, ""), canvas: block.canvas, elements: block.elements, ...(solution ? { fixedCanvas: block.fixedCanvas, fixedExtra: block.fixedExtra, annotations: block.annotations } : {}) }] : []))
     if (!screens.length) return NextResponse.json({ error: "Not found" }, { status: 404 })
     // The marked solution opens once the learner has done the work, so it is a check and not a shortcut.
     if (solution && !progress?.study?.activities?.[course.capstone.activityId]?.completedAt) return NextResponse.json({ error: "Complete the capstone activity to open the marked solution." }, { status: 403 })
     const svg = auditScreensSvg({
       heading: solution ? "Capstone project: marked solution" : "Capstone project: screens to audit, fix and annotate",
-      note: solution ? `${course.title} · Accessibility.build · Each numbered outline is a finding; the notes under each screen name the success criterion and the fix.` : `${course.title} · Accessibility.build · Every element is a named layer. Fix the issues you find, then annotate the booking form for handoff.`,
+      note: solution ? `${course.title} · Accessibility.build · Each screen before and after, with the findings listed underneath, then the booking form annotated for handoff.` : `${course.title} · Accessibility.build · Every element is a named layer. Hide the build note markers while you work. Fix the issues you find, then annotate the booking form.`,
       screens,
       solution,
     })

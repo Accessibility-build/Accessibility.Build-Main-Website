@@ -135,6 +135,17 @@ export default function PrivacyPage() {
             If you turn on monitoring for a page, we store its address, hashes of the page that let us tell whether it changed, and a log of what each check found. We visit the page once a day unless the site asks our bot to stay away, save full audits in your account, and email your account address about new problems or when monitoring stops. These are alerts you turned on, not marketing. You can pause or remove a page at any time from your dashboard.
           </p>
 
+          <h3>Online courses</h3>
+          <p>
+            For a course we store the email address the licence belongs to, the lessons and activities you complete, your notes, bookmarks and written answers, your exam attempts with the answers you chose and the results, and any certificate. We use them to run the course, save your place and issue the certificate. A certificate has a public page that shows your name, the course, the dates and the credential ID to anyone who has its address; ask us if you want it taken down.
+          </p>
+          <p>
+            If your seat is part of a team licence, the person who manages the licence can see how many lessons and activities you have completed, whether you have passed the final exam, and your certificate. They cannot see your notes, your written answers, your exam answers or your scores. We email you about your purchase or seat, your certificate, and when you can take an exam again. These are service messages, not marketing.
+          </p>
+          <p>
+            When you ask the study coach in a lesson a question, we send the question and excerpts from that lesson to OpenRouter, which passes them to an Anthropic Claude model to write the answer. Your notes, answers and exam are not sent. Course videos are hosted by YouTube and load, in its privacy-enhanced mode, only when you press play; YouTube then receives your IP address and browser details.
+          </p>
+
           <h2>5. Service providers and disclosures</h2>
           <p>Information may be processed by providers used for the following functions:</p>
           <ul>

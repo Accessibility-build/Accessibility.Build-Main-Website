@@ -33,7 +33,8 @@ export function buildOutline(meta: CourseMeta, progress: CourseProgressData): Co
     total,
     doneCount,
     percent: total ? Math.round((doneCount / total) * 100) : 0,
-    next: meta.chapters.find((c) => c.key === progress.study?.lastLocation?.chapterKey) ?? meta.chapters.find((c) => !done.has(c.key)) ?? null,
+    // Where the reader stopped, while that lesson is unfinished; after that the first unread one, or none.
+    next: meta.chapters.find((c) => c.key === progress.study?.lastLocation?.chapterKey && !done.has(c.key)) ?? meta.chapters.find((c) => !done.has(c.key)) ?? null,
     totalMinutes: meta.chapters.reduce((n, c) => n + (c.readingMinutes ?? 0), 0),
   }
 }
@@ -69,6 +70,22 @@ export function lessonSections(outlineRef: string | string[], meta: CourseMeta):
     for (const s of list) found.set(s.ref, s.title)
   }
   return [...found].map(([ref, title]) => ({ ref, title }))
+}
+
+/**
+ * The lesson that teaches an exam section. "Start here" explains the course and shares the first section's
+ * reference, so it is never the answer.
+ */
+export function lessonForSection<T extends { key: string; outlineRef?: string; objectiveRefs?: string[] }>(chapters: T[], ref: string): T | undefined {
+  const lessons = chapters.filter((c) => c.key !== "start-here")
+  return lessons.find((c) => c.outlineRef === ref || c.outlineRef?.startsWith(`${ref}.`))
+    ?? lessons.find((c) => c.objectiveRefs?.length === 1 && c.objectiveRefs[0] === ref)
+}
+
+/** The lessons that teach these exam topics, each once, in the order of the course. */
+export function lessonsForSections(chapters: Array<{ key: string; outlineRef?: string; objectiveRefs?: string[] }>, refs: string[]): string[] {
+  const keys = new Set(refs.map((ref) => lessonForSection(chapters, ref)?.key))
+  return chapters.filter((c) => keys.has(c.key)).map((c) => c.key)
 }
 
 export interface PracticeSummary {

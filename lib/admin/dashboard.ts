@@ -1,13 +1,12 @@
 import "server-only"
 import { cache } from "react"
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm"
+import { and, count, desc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm"
 import type { AnyPgColumn } from "drizzle-orm/pg-core"
 import { db } from "@/lib/db"
 import {
   assistantLeads,
   billingFunnelEvents,
   billingOrders,
-  courseCertificates,
   dodoWebhookEvents,
   prospects,
   toolUsage,
@@ -41,7 +40,6 @@ export const ORDER_WINDOW_DAYS = 30
  * which the handler takes over a claim (lib/billing/dodo-service.ts). */
 const WEBHOOK_STUCK_MS = WEBHOOK_STUCK_AFTER_MS
 const ASSISTANT_LEAD_WINDOW_DAYS = 90
-export const CERTIFICATE_WINDOW_DAYS = 60
 const ROW_CAP = 50
 
 export type Loaded<T> = { ok: true; data: T } | { ok: false }
@@ -433,48 +431,6 @@ async function getAssistantLeadQueue(): Promise<AssistantLeadQueue> {
   }
 }
 
-// ── Certificates ──────────────────────────────────────────────────────────────────────────────
-
-export interface ExpiringCertificate {
-  code: string
-  recipientName: string
-  courseSlug: string
-  expiresAt: Date
-}
-
-export interface ExpiringCertificates {
-  total: number
-  capped: boolean
-  next: ExpiringCertificate[]
-}
-
-/** Certificates that are still valid, not revoked, and expire within CERTIFICATE_WINDOW_DAYS. */
-async function getExpiringCertificates(): Promise<ExpiringCertificates> {
-  const now = new Date()
-  const until = new Date(now.getTime() + CERTIFICATE_WINDOW_DAYS * DAY)
-  const rows = await db
-    .select({
-      code: courseCertificates.code,
-      recipientName: courseCertificates.recipientName,
-      courseSlug: courseCertificates.courseSlug,
-      expiresAt: courseCertificates.expiresAt,
-    })
-    .from(courseCertificates)
-    .where(and(isNull(courseCertificates.revokedAt), gte(courseCertificates.expiresAt, now), lt(courseCertificates.expiresAt, until)))
-    .orderBy(asc(courseCertificates.expiresAt))
-    .limit(ROW_CAP + 1)
-
-  const capped = rows.length > ROW_CAP
-  const expiring = rows.slice(0, ROW_CAP)
-  return {
-    total: expiring.length,
-    capped,
-    next: expiring
-      .slice(0, 3)
-      .flatMap((row) => (row.expiresAt ? [{ code: row.code, recipientName: row.recipientName, courseSlug: row.courseSlug, expiresAt: row.expiresAt }] : [])),
-  }
-}
-
 // ── Accounts, revenue and scans ───────────────────────────────────────────────────────────────
 
 export interface AccountCounts {
@@ -554,7 +510,6 @@ export interface TodayData {
   webhooks: Loaded<WebhookProblems>
   tools: Loaded<ToolFailures>
   assistantLeads: Loaded<AssistantLeadQueue>
-  certificates: Loaded<ExpiringCertificates>
   accounts: Loaded<AccountCounts>
   paidThisMonth: Loaded<PaidTotal[]>
   scansThisMonth: Loaded<ScanCounts>
@@ -563,14 +518,13 @@ export interface TodayData {
 /** Everything the dashboard shows, loaded in parallel. Never throws. */
 export async function getTodayData(): Promise<TodayData> {
   const month = currentMonth()
-  const [prospectQueue, inboundRecent, orders, webhooks, tools, leads, certificates, accounts, paidThisMonth, scansThisMonth] = await Promise.all([
+  const [prospectQueue, inboundRecent, orders, webhooks, tools, leads, accounts, paidThisMonth, scansThisMonth] = await Promise.all([
     settle("prospect queue", getProspectQueue),
     settle("recent inbound leads", getRecentInboundLeads),
     settle("order queue", getOrderQueue),
     settle("webhook problems", getWebhookProblems),
     settle("tool failures", getToolFailures),
     settle("assistant leads", getAssistantLeadQueue),
-    settle("expiring certificates", getExpiringCertificates),
     settle("account counts", () => getAccountCounts(month.start)),
     settle("paid orders this month", () => getPaidThisMonth(month.start)),
     settle("scans this month", () => getScansThisMonth(month.start)),
@@ -584,7 +538,6 @@ export async function getTodayData(): Promise<TodayData> {
     webhooks,
     tools,
     assistantLeads: leads,
-    certificates,
     accounts,
     paidThisMonth,
     scansThisMonth,

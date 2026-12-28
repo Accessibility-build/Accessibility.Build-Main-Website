@@ -117,12 +117,13 @@ function validateSettings(input: unknown) {
 
 function validateActivity(input: unknown): ActivityState {
   const v = object(input, "Activity")
-  keysOnly(v, ["answers", "checked", "code", "reflection", "criteria", "manual", "transfer", "confidence", "completedAt", "version"])
+  keysOnly(v, ["answers", "checked", "code", "reflection", "fields", "criteria", "manual", "transfer", "confidence", "completedAt", "version"])
   dictionary(v.answers, "Activity answers", 100, (answer) => { string(answer, 4000, "Activity answer") })
   strings(v.checked, "Checked steps", 100).forEach(key)
   strings(v.criteria, "Criteria", 100, 240)
   strings(v.manual, "Manual checks", 100, 240)
   string(v.reflection, 8000, "Reflection")
+  if (v.fields !== undefined) dictionary(v.fields, "Written fields", 20, (text) => { string(text, 2000, "Written field") })
   string(v.version, 80, "Activity version")
   if (v.code !== undefined) string(v.code, 24000, "Lab code")
   if (v.transfer !== undefined) string(v.transfer, 8000, "Transfer response")
@@ -266,18 +267,15 @@ export function applyChapterChange(current: CourseProgressData, chapterKey: unkn
 }
 
 /**
- * After a final-exam round is used up, the learner works through the course again. Lesson completion
- * and activity completion (decisions, checks, attestations, transfer, confidence) are cleared; the
- * learner's own notes, bookmarks, written explanations and code are kept. Each activity's revision is
- * bumped so an open tab cannot silently restore the old completed state.
+ * After a final-exam round is used up, the lessons on the topics the learner missed are unread again. Every other
+ * lesson, every activity, and all notes, bookmarks and written answers stay as they are.
  */
-export function applyCompletionReset(current: CourseProgressData): CourseProgressData {
-  const study: CourseStudyProgress = structuredClone(current.study ?? {})
-  const revisions = { ...study.revisions }
-  const activities: NonNullable<CourseStudyProgress["activities"]> = {}
-  for (const [key, state] of Object.entries(study.activities ?? {})) {
-    activities[key] = { version: state.version, answers: {}, checked: [], reflection: state.reflection ?? "", criteria: [], manual: [], ...(state.code !== undefined ? { code: state.code } : {}) }
-    revisions[`activity:${key}`] = (revisions[`activity:${key}`] ?? 0) + 1
-  }
-  return { ...current, chaptersDone: [], study: { ...study, activities, revisions } }
+export function applyUnreadLessons(current: CourseProgressData, keys: string[]): CourseProgressData {
+  const unread = new Set(keys)
+  const next = { ...current, chaptersDone: (current.chaptersDone ?? []).filter((chapter) => !unread.has(chapter)) }
+  const place = current.study?.lastLocation
+  // They are to read these lessons again, so "Continue where you left off" must not open one half way down.
+  if (!place || !unread.has(place.chapterKey)) return next
+  const { lastLocation: _place, ...study } = current.study!
+  return { ...next, study }
 }

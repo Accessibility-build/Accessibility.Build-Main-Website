@@ -4,7 +4,7 @@ import { createHash } from "node:crypto"
 import { cache } from "react"
 import { db } from "@/lib/db"
 import { courseContent } from "@/lib/db/schema"
-import type { CourseChapter, CourseFlashcard, CourseMeta, CourseQuestion } from "./types"
+import type { CourseActivity, CourseChapter, CourseFlashcard, CourseMeta, CourseQuestion } from "./types"
 
 export const getCourseMeta = cache(async (slug: string): Promise<CourseMeta | null> => {
   const [row] = await db
@@ -26,6 +26,13 @@ export async function getCourseChapter(slug: string, key: string): Promise<Cours
 
 function withVersion(q: CourseQuestion): CourseQuestion {
   return { ...q, version: q.version ?? createHash("sha256").update(JSON.stringify([q.stem, q.code, q.options, q.answer, q.exp])).digest("hex").slice(0, 16) }
+}
+
+/** One activity by id, reading only the lesson it belongs to. */
+export async function findCourseActivity(slug: string, id: string): Promise<CourseActivity | null> {
+  const lesson = (await getCourseMeta(slug))?.chapters.find((c) => c.activityIds?.includes(id))
+  const chapter = lesson ? await getCourseChapter(slug, lesson.key) : null
+  return chapter?.activities?.find((a) => a.id === id) ?? null
 }
 
 /** One lesson's inline checks, without loading the whole question bank. Same order and versions as getCourseBank. */

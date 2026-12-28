@@ -4,6 +4,7 @@ import { z } from "zod"
 import { getCourseAccess } from "@/lib/courses/access"
 import { getCourse } from "@/lib/courses/config"
 import { getCourseChapter, getCourseMeta } from "@/lib/courses/content"
+import { hasOpenAttempt } from "@/lib/courses/exam"
 import { getCourseProgress } from "@/lib/courses/progress"
 import { COURSE_TUTOR_PROMPT, tutorEvidence } from "@/lib/courses/tutor-context"
 import { ASSISTANT_MODEL, NO_REASONING, openrouterFor } from "@/lib/assistant/model"
@@ -32,11 +33,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   let input
   try { input = bodySchema.parse(JSON.parse(text)) } catch { return json({ error: "Enter a question about this lesson." }, 400) }
   let loaded
-  try { loaded = await Promise.all([getCourseChapter(slug, input.chapterKey), getCourseMeta(slug), getCourseProgress(access.viewer.userId, slug)]) }
+  try { loaded = await Promise.all([getCourseChapter(slug, input.chapterKey), getCourseMeta(slug), getCourseProgress(access.viewer.userId, slug), hasOpenAttempt(access.viewer.userId, slug)]) }
   catch { return json({ error: "Lesson data is temporarily unavailable. Please retry." }, 503) }
-  const [chapter, meta, progress] = loaded
+  const [chapter, meta, progress, examOpen] = loaded
   if (!chapter || !meta) return json({ error: "Lesson not found" }, 404)
   if (progress.session?.mode === "exam") return json({ error: "Finish your active mock exam before using study help. Your exam progress is preserved." }, 409)
+  if (examOpen) return json({ error: "The study coach is paused while you have an exam attempt open. The lessons stay available." }, 409)
   if (!isOpenRouterConfigured()) return json({ error: "The study coach is temporarily unavailable. Use the lesson sources and worked examples below." }, 503)
   const evidence = tutorEvidence(chapter, input.question)
   if (!evidence.length) return json({ error: "There is not enough source material in this lesson. Use the course search or report your question." }, 422)

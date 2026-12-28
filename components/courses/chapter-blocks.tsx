@@ -1,6 +1,9 @@
 import { Fragment, type ReactNode } from "react"
 import { AlertTriangle, CalendarClock, Check, Lightbulb, MousePointerClick, PenLine, Target, X, type LucideIcon } from "lucide-react"
 import dynamic from "next/dynamic"
+import Link from "next/link"
+import { Drawing } from "@/components/courses/drawing"
+import { drawingScale } from "@/lib/courses/drawing-scale"
 import { CourseWidget } from "@/components/courses/widgets/course-widget"
 
 const LessonVideo = dynamic(() => import("@/components/courses/lesson-video").then((m) => m.LessonVideo), { loading: () => <p className="text-sm">Loading the video…</p> })
@@ -10,12 +13,21 @@ import type { CourseBlock } from "@/lib/courses/types"
 
 const URL_RE = /(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g
 
-/** Inline markup used in course text: **bold** and bare URLs. Everything else is plain text. */
+/** Inline markup used in course text: **bold**, `code`, bare URLs and [[href|lesson title]] links. Everything else is plain text. */
 export function Inline({ text }: { text: string }) {
   const out: ReactNode[] = []
-  text.split(/(\*\*[^*]+\*\*)/g).forEach((part, i) => {
+  text.split(/(\*\*[^*]+\*\*|`[^`\n]+`|\[\[[^|\]]+\|[^\]]+\]\])/g).forEach((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-      out.push(<strong key={i} className="font-semibold text-slate-900 dark:text-white">{part.slice(2, -2)}</strong>)
+      out.push(<strong key={i} className="font-semibold text-slate-900 dark:text-white"><Inline text={part.slice(2, -2)} /></strong>)
+      return
+    }
+    if (part.length > 2 && part.startsWith("`") && part.endsWith("`")) {
+      out.push(<code key={i} className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.9em] text-slate-900 [overflow-wrap:anywhere] dark:bg-slate-800 dark:text-slate-100">{part.slice(1, -1)}</code>)
+      return
+    }
+    const lesson = /^\[\[([^|\]]+)\|([^\]]+)\]\]$/.exec(part)
+    if (lesson) {
+      out.push(<Link key={i} href={lesson[1]} className="underline underline-offset-2 text-blue-700 hover:decoration-2 dark:text-blue-400">{lesson[2]}</Link>)
       return
     }
     part.split(URL_RE).forEach((seg, j) => {
@@ -41,16 +53,11 @@ const CALLOUT: Record<string, { label: string; cls: string; icon: LucideIcon; ic
   today: { label: "Since the Body of Knowledge was written", icon: CalendarClock, cls: "border-purple-300 bg-purple-50 dark:border-purple-800 dark:bg-purple-950/60", iconCls: "text-purple-700 dark:text-purple-300" },
 }
 
-/** Course SVG is validated at seed time; it is decorative to assistive technology, which reads the alt text on the wrapper. */
-function svgMarkup(svg: string) {
-  return { __html: svg.trim().replace(/^<svg\b/, '<svg aria-hidden="true" focusable="false"') }
-}
-
 /** Text keeps a comfortable line length; figures, tables, tools and audits use the full column. */
 const MEASURE = "max-w-[46rem]"
-const WIDE = "max-w-[72rem]"
 
-export function ChapterBlocks({ blocks, idPrefix, startIndex = 0, skills = false }: { blocks: CourseBlock[]; idPrefix: string; startIndex?: number; skills?: boolean }) {
+/** `owner` is the signed-in reader, for what an exercise keeps in this browser. */
+export function ChapterBlocks({ blocks, idPrefix, startIndex = 0, skills = false, owner }: { blocks: CourseBlock[]; idPrefix: string; startIndex?: number; skills?: boolean; owner?: string }) {
   return (
     <div className="space-y-5 text-[1.0625rem] leading-[1.75] text-slate-800 dark:text-slate-200">
       {blocks.map((b, i) => {
@@ -68,27 +75,28 @@ export function ChapterBlocks({ blocks, idPrefix, startIndex = 0, skills = false
             return <ol key={i} className="max-w-[46rem] list-decimal space-y-2 pl-6 marker:font-semibold marker:text-slate-600 dark:marker:text-slate-400">{b.items.map((t, j) => <li key={j}><Inline text={t} /></li>)}</ol>
           case "table":
             return (
-              <Fragment key={i}>
-              {/* Phones: each row becomes a card of labelled values, so nothing hides off to the side. */}
-              <section aria-labelledby={`${id}-cards`} className="space-y-3 md:hidden">
-                <h3 id={`${id}-cards`} className="text-base font-semibold text-slate-900 dark:text-white"><Inline text={b.caption} /></h3>
+              <div key={i} className="[container-type:inline-size]">
+              {/* Phones, and larger text in a narrow column: each row becomes a card of labelled values, so nothing hides off to the side. */}
+              <section aria-labelledby={`${id}-cards`} className="space-y-3 md:[@container_(min-width:36rem)]:hidden">
+                <p id={`${id}-cards`} className="text-base font-semibold text-slate-900 dark:text-white"><Inline text={b.caption} /></p>
                 <ul role="list" className="space-y-3">
                   {b.rows.map((r, j) => (
                     <li key={j} className="rounded-lg border border-slate-300 p-4 dark:border-slate-700">
                       <p className="font-semibold text-slate-900 dark:text-white"><Inline text={r[0]} /></p>
                       <dl className="mt-2 space-y-2 text-base">
-                        {r.slice(1).map((c, k) => (
+                        {/* A cell left empty in the table has nothing to label here. */}
+                        {r.slice(1).map((c, k) => (c.trim() ? (
                           <div key={k}>
                             <dt className="text-sm font-semibold text-slate-600 dark:text-slate-400"><Inline text={b.headers[k + 1]} /></dt>
                             <dd><Inline text={c} /></dd>
                           </div>
-                        ))}
+                        ) : null))}
                       </dl>
                     </li>
                   ))}
                 </ul>
               </section>
-              <div role="region" aria-labelledby={`${id}-cap`} tabIndex={0} className="hidden max-w-[72rem] overflow-x-auto rounded-lg md:block border border-slate-300 dark:border-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+              <div role="region" aria-labelledby={`${id}-cap`} tabIndex={0} className="hidden max-w-[72rem] overflow-x-auto rounded-lg md:[@container_(min-width:36rem)]:block border border-slate-300 dark:border-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
                 <table className="w-full text-left text-sm">
                   <caption id={`${id}-cap`} className="px-3 py-2 text-left font-semibold text-slate-900 dark:text-white"><Inline text={b.caption} /></caption>
                   <thead className="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white">
@@ -99,13 +107,13 @@ export function ChapterBlocks({ blocks, idPrefix, startIndex = 0, skills = false
                       <tr key={j} className="border-t border-slate-200 dark:border-slate-800 align-top">
                         {r.map((c, k) => k === 0
                           ? <th key={k} scope="row" className="p-3 font-semibold text-slate-900 dark:text-white min-w-[8rem]"><Inline text={c} /></th>
-                          : <td key={k} className="p-3 min-w-[10rem]"><Inline text={c} /></td>)}
+                          : <td key={k} className={cn("p-3", skills && r.length >= 5 ? "min-w-[7rem]" : "min-w-[10rem]")}><Inline text={c} /></td>)}
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              </Fragment>
+              </div>
             )
           case "keyterms":
             return (
@@ -113,7 +121,7 @@ export function ChapterBlocks({ blocks, idPrefix, startIndex = 0, skills = false
                 <h2 id={id} className="scroll-mt-4 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Key terms</h2>
                 <dl className="mt-4 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                   {b.items.map((t, j) => (
-                    <div key={j} className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900">
+                    <div key={j} className="min-w-0 break-words rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900">
                       <dt className="font-semibold text-slate-900 dark:text-white"><Inline text={t.term} /></dt>
                       <dd className="mt-1 text-base leading-relaxed text-slate-700 dark:text-slate-300"><Inline text={t.def} /></dd>
                     </div>
@@ -152,6 +160,16 @@ export function ChapterBlocks({ blocks, idPrefix, startIndex = 0, skills = false
             )
           }
           case "code":
+            // The skills course's samples are short CSS and plain sentences, which lose nothing by wrapping, so
+            // nobody has to scroll sideways to read them (1.4.10). Exam prep code keeps its lines and scrolls.
+            if (skills) {
+              return (
+                <figure key={i} className="max-w-[72rem] space-y-2">
+                  <figcaption className="text-sm font-semibold text-slate-900 dark:text-white"><Inline text={b.caption} /></figcaption>
+                  <pre className="whitespace-pre-wrap rounded-lg border border-slate-300 bg-slate-50 p-4 text-sm leading-relaxed text-slate-900 [overflow-wrap:anywhere] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"><code>{b.text}</code></pre>
+                </figure>
+              )
+            }
             return (
               <figure key={i} className="max-w-[72rem] space-y-2">
                 <figcaption id={`${id}-cap`} className="text-sm font-semibold text-slate-900 dark:text-white"><Inline text={b.caption} /></figcaption>
@@ -166,15 +184,17 @@ export function ChapterBlocks({ blocks, idPrefix, startIndex = 0, skills = false
           case "figure":
             return (
               <figure key={i} className="max-w-[72rem] overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700">
-                <div role="img" aria-label={b.alt} className="bg-white p-3 sm:p-5 [&>svg]:mx-auto [&>svg]:block [&>svg]:h-auto [&>svg]:w-full [&>svg]:max-w-4xl" dangerouslySetInnerHTML={svgMarkup(b.svg)} />
+                <Drawing svg={b.svg} alt={b.alt} label={b.caption} className="bg-white p-3 sm:p-5 [&>svg]:mx-auto [&>svg]:block [&>svg]:h-auto [&>svg]:w-full [&>svg]:max-w-4xl" />
                 <figcaption className="border-t border-slate-200 bg-slate-50 px-4 py-3 text-base leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"><Inline text={b.caption} /></figcaption>
               </figure>
             )
-          case "compare":
+          case "compare": {
+            // Wide drawings go one under the other: side by side, their smallest words would fall under 9 px.
+            const wide = b.items.some((item) => drawingScale(item.svg).width > 480)
             return (
-              <figure key={i} aria-labelledby={`${id}-cap`} className="max-w-[72rem] space-y-3">
+              <figure key={i} aria-labelledby={`${id}-cap`} className={cn("space-y-3", wide ? "max-w-[46rem]" : "max-w-[72rem]")}>
                 <figcaption id={`${id}-cap`} className="text-base font-semibold text-slate-900 dark:text-white"><Inline text={b.caption} /></figcaption>
-                <ul role="list" className={cn("grid gap-4", b.items.length > 1 && "md:grid-cols-2")}>
+                <ul role="list" className={cn("grid gap-4", b.items.length > 1 && !wide && "grid-cols-[repeat(auto-fit,minmax(min(100%,max(17rem,calc(50%_-_0.5rem))),1fr))]")}>
                   {b.items.map((item, j) => {
                     const avoid = item.verdict === "avoid"
                     const Icon = avoid ? X : Check
@@ -184,7 +204,7 @@ export function ChapterBlocks({ blocks, idPrefix, startIndex = 0, skills = false
                           <Icon aria-hidden="true" focusable="false" strokeWidth={2.5} className="h-4 w-4 shrink-0" />
                           <span>{avoid ? "Avoid" : "Prefer"}<span className="font-semibold">: <Inline text={item.label} /></span></span>
                         </p>
-                        <div role="img" aria-label={item.alt} className="bg-white p-3 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={svgMarkup(item.svg)} />
+                        <Drawing svg={item.svg} alt={item.alt} label={`${avoid ? "Avoid" : "Prefer"}: ${item.label}`} className="bg-white p-3 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full" />
                         <p className="flex-1 border-t border-slate-200 px-4 py-3 text-base leading-relaxed dark:border-slate-800"><Inline text={item.note} /></p>
                       </li>
                     )
@@ -192,6 +212,7 @@ export function ChapterBlocks({ blocks, idPrefix, startIndex = 0, skills = false
                 </ul>
               </figure>
             )
+          }
           case "widget":
             return (
               <section key={i} aria-labelledby={id} className="max-w-[72rem] rounded-xl border border-blue-300 bg-blue-50/40 p-4 dark:border-blue-800 dark:bg-blue-950/30 sm:p-6">
@@ -206,7 +227,7 @@ export function ChapterBlocks({ blocks, idPrefix, startIndex = 0, skills = false
           case "video":
             return <LessonVideo key={i} headingId={id} title={b.title} videoId={b.videoId} duration={b.duration} credit={b.credit} license={b.license} url={b.url} sourceUrl={b.sourceUrl} summary={b.summary} />
           case "audit":
-            return <DesignAudit key={i} headingId={id} title={b.title} intro={b.intro} alt={b.alt} canvas={b.canvas} elements={b.elements} />
+            return <DesignAudit key={i} headingId={id} title={b.title} intro={b.intro} alt={b.alt} canvas={b.canvas} elements={b.elements} owner={owner} />
           default:
             return null
         }

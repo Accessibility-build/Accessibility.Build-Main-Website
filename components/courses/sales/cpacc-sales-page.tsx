@@ -6,6 +6,7 @@ import { RelatedContent } from "@/components/seo/related-content"
 import { BuyBox } from "@/components/products/buy-box"
 import { InDevelopmentBadge } from "@/components/courses/in-development-badge"
 import { AccessNotice } from "@/components/products/access-notice"
+import { COURSE_REFUND } from "@/lib/courses/config"
 import { clampDescription } from "@/lib/metadata"
 import { formatUsd, lowestPrice, productJsonLd, products } from "@/lib/products"
 
@@ -132,7 +133,7 @@ const faqs = [
   {
     question: "What is the refund policy?",
     answer:
-      "Because access is given instantly, please read the sample question on this page and the list of what you get before buying. See our refund policy for the full terms.",
+      `You can have a full refund within ${COURSE_REFUND.days} days of buying if no more than ${COURSE_REFUND.lessons} lessons are marked as read and no mock exam has been started. Our refund policy has the details. Before you buy, please read the sample question on this page and the list of what you get.`,
   },
 ]
 

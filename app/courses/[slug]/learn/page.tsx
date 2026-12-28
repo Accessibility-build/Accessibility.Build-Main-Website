@@ -6,7 +6,7 @@ import { requireCourseAccess } from "@/lib/courses/access"
 import { getCourse } from "@/lib/courses/config"
 import { getCourseMeta } from "@/lib/courses/content"
 import { getCourseProgress } from "@/lib/courses/progress"
-import { hasPassedExam } from "@/lib/courses/exam"
+import { getExamStanding } from "@/lib/courses/exam"
 
 export const dynamic = "force-dynamic"
 
@@ -23,11 +23,9 @@ export default async function CourseHomePage({ params }: { params: Promise<{ slu
   const metaP = getCourseMeta(slug)
   metaP.catch(() => {})
   const access = await requireCourseAccess(slug, course.homeRoute)
-  const [meta, progress, examPassed] = await Promise.all([
-    metaP,
-    getCourseProgress(access.viewer.userId, slug),
-    course.finalExam ? hasPassedExam(access.viewer.userId, slug) : false,
-  ])
+  // Before progress is read, because it marks an attempt whose time ran out, which may make lessons unread.
+  const standing = course.finalExam && !access.preview ? await getExamStanding(access.viewer.userId, course) : null
+  const [meta, progress] = await Promise.all([metaP, getCourseProgress(access.viewer.userId, slug)])
   if (!meta) {
     return (
       <div className="min-h-dvh w-full bg-white dark:bg-slate-950">
@@ -40,5 +38,5 @@ export default async function CourseHomePage({ params }: { params: Promise<{ slu
     )
   }
   const teamLicence = access.ownedLicences.find((l) => l.licenceType === "team")
-  return <CourseOverview course={course} meta={meta} progress={progress} userId={access.viewer.userId} firstName={access.viewer.firstName ?? null} teamLicence={teamLicence ? { seats: teamLicence.seats } : null} examPassed={examPassed} managedSeat={!access.preview && access.ownedLicences.length === 0} previewUntil={access.preview?.expiresAt ?? null} />
+  return <CourseOverview course={course} meta={meta} progress={progress} userId={access.viewer.userId} firstName={access.viewer.firstName ?? null} teamLicence={teamLicence ? { seats: teamLicence.seats } : null} standing={standing} managedSeat={access.managedSeat} previewUntil={access.preview?.expiresAt ?? null} />
 }

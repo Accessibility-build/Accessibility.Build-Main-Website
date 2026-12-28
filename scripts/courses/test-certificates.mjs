@@ -13,7 +13,7 @@ try {
   await build({ entryPoints: ["lib/courses/certificate-rules.ts"], outfile: out, bundle: true, platform: "node", format: "esm" })
   const routesOut = path.join(temp, "routes.mjs")
   await build({ entryPoints: ["lib/courses/routes.ts"], outfile: routesOut, bundle: true, platform: "node", format: "esm" })
-  const { certificateProgress, normalizeCertificateName, CERTIFICATE_CODE_RE, addMonthsUtc, certificateState, renewalWindow, renewedExpiry } = await import(pathToFileURL(out).href)
+  const { certificateProgress, normalizeCertificateName, CERTIFICATE_CODE_RE, MARKED_CURRENT, addMonthsUtc, certificateState, currentAsOf, leftText, updateExamOpens } = await import(pathToFileURL(out).href)
   const { isCertificatePrintPath, isCourseLearningPath } = await import(pathToFileURL(routesOut).href)
 
   const meta = {
@@ -64,35 +64,40 @@ try {
   for (const evil of ['<svg viewBox="0 0 1 1"><script>alert(1)</script></svg>', '<svg viewBox="0 0 1 1" onload="x()"></svg>', '<svg viewBox="0 0 1 1"><a href="https://x.test"><rect/></a></svg>', '<svg viewBox="0 0 1 1"><foreignObject/></svg>', '<div>not svg</div>'])
     assert.ok(validateCourse(svgCourse(evil)).length > 0, `rejects ${evil}`)
 
-  // Validity: two years, clamped month ends, states and the renewal window.
+  // A certificate does not expire: only revoking ends it, even if an old row still holds an expiry date.
   const d = (iso) => new Date(iso)
-  assert.equal(addMonthsUtc(d("2026-11-21T10:00:00Z"), 24).toISOString(), "2028-11-21T10:00:00.000Z")
-  assert.equal(addMonthsUtc(d("2028-02-29T00:00:00Z"), 24).toISOString(), "2030-02-28T00:00:00.000Z", "leap day clamps to 28 February")
-  assert.equal(addMonthsUtc(d("2026-01-31T00:00:00Z"), 1).toISOString(), "2026-02-28T00:00:00.000Z")
-  const now = d("2027-06-01T00:00:00Z")
-  assert.equal(certificateState({ revokedAt: null, expiresAt: "2028-01-01T00:00:00Z" }, now), "valid")
-  assert.equal(certificateState({ revokedAt: null, expiresAt: "2027-05-31T00:00:00Z" }, now), "expired")
-  assert.equal(certificateState({ revokedAt: "2027-01-01T00:00:00Z", expiresAt: "2027-05-31T00:00:00Z" }, now), "revoked", "revoked wins over expired")
-  assert.equal(certificateState({ revokedAt: null, expiresAt: null }, now), "valid", "no expiry means valid")
-  const rules = { opensDaysBefore: 60, closesMonthsAfter: 12 }
-  const expiry = "2027-08-01T00:00:00Z"
-  assert.equal(renewalWindow(expiry, rules, d("2027-05-01T00:00:00Z")).phase, "early")
-  assert.equal(renewalWindow(expiry, rules, d("2027-06-15T00:00:00Z")).phase, "open", "opens 60 days before expiry")
-  assert.equal(renewalWindow(expiry, rules, d("2028-07-31T00:00:00Z")).phase, "open", "still open 12 months after")
-  assert.equal(renewalWindow(expiry, rules, d("2028-08-01T00:00:00Z")).phase, "closed")
-  assert.equal(renewedExpiry(expiry, 24, d("2027-07-01T00:00:00Z")).toISOString(), "2029-08-01T00:00:00.000Z", "early renewal keeps the remaining time")
-  assert.equal(renewedExpiry(expiry, 24, d("2028-03-10T00:00:00Z")).toISOString(), "2030-03-10T00:00:00.000Z", "late renewal starts from the renewal date")
+  assert.equal(certificateState({ revokedAt: null }), "valid")
+  assert.equal(certificateState({ revokedAt: null, expiresAt: "2020-01-01T00:00:00Z" }), "valid", "a stored expiry date is ignored")
+  assert.equal(certificateState({ revokedAt: "2027-01-01T00:00:00Z" }), "revoked")
 
-  // The renewal product: signed-in only, priced from config, listed for the Dodo sync.
+  // The optional mark: the newest one counts, the day the exam was passed is used, and nothing else in the history is a mark.
+  const issued = { action: "issued", at: "2026-11-21T10:00:00Z", by: "system" }
+  const mark = (at, on) => ({ action: MARKED_CURRENT, at, by: "system", ...(on ? { on } : {}) })
+  assert.equal(currentAsOf({ history: [issued] }), null); assert.equal(currentAsOf({ history: null }), null); assert.equal(currentAsOf({ history: [{ action: "renamed", at: "2028-01-01T00:00:00Z" }] }), null)
+  assert.equal(currentAsOf({ history: [issued, mark("2028-03-05T00:00:00Z", "2028-03-01T12:00:00Z")] }).toISOString(), "2028-03-01T12:00:00.000Z", "the day it was passed, not the day it was written down")
+  assert.equal(currentAsOf({ history: [mark("2030-01-01T00:00:00Z"), mark("2028-01-01T00:00:00Z")] }).toISOString(), "2030-01-01T00:00:00.000Z", "the newest, in any order")
+  assert.equal(currentAsOf({ history: [mark("not a date")] }), null)
+
+  // From when the update exam can be taken: a year after the certificate or its last mark, from the start of that day.
+  assert.equal(addMonthsUtc(d("2026-11-21T10:00:00Z"), 24).toISOString(), "2028-11-21T10:00:00.000Z")
+  assert.equal(addMonthsUtc(d("2028-02-29T00:00:00Z"), 12).toISOString(), "2029-02-28T00:00:00.000Z", "leap day clamps to 28 February")
+  assert.equal(addMonthsUtc(d("2026-01-31T00:00:00Z"), 1).toISOString(), "2026-02-28T00:00:00.000Z")
+  const opens = (history, issuedAt = "2026-11-21T10:00:00Z") => updateExamOpens({ issuedAt, history }, 12).toISOString()
+  assert.equal(opens([issued]), "2027-11-21T00:00:00.000Z")
+  assert.equal(opens([issued, mark("2029-06-10T23:30:00Z")]), "2030-06-10T00:00:00.000Z", "counted from the last mark")
+  assert.deepEqual([[1, 0], [0, 1], [1, 1], [2, 3]].map(([lessons, activities]) => leftText({ lessons, activities })), ["1 lesson is left", "1 activity is left", "1 lesson and 1 activity are left", "2 lessons and 3 activities are left"])
+
+  // The update exam as a product (its key still says renewal): signed-in only, priced from config, listed for the Dodo sync.
   const sellOut = path.join(temp, "sell.mjs")
   await build({ entryPoints: ["lib/billing/sellables.ts"], outfile: sellOut, bundle: true, platform: "node", format: "esm", alias: { "@": process.cwd() } })
   const sell = await import(pathToFileURL(sellOut).href)
   const renewalItem = sell.getSellable("renewal:accessible-design")
   assert.equal(renewalItem.kind, "renewal"); assert.equal(renewalItem.priceUsdCents, 2900); assert.deepEqual(renewalItem.renewal, { slug: "accessible-design", attempts: 3 })
-  assert.equal(sell.getSellable("renewal:was-crash-course"), null, "courses without certificates have no renewal")
+  assert.match(renewalItem.name, /update exam/); assert.match(renewalItem.description, /Optional exam/); assert.doesNotMatch(renewalItem.name + renewalItem.description, /renew|extend|expir|valid/i, "nothing suggests that a certificate runs out")
+  assert.equal(sell.getSellable("renewal:was-crash-course"), null, "courses without certificates have no update exam")
   assert.ok(sell.listSellableKeys().includes("renewal:accessible-design"))
 
-  console.log("Certificate checks passed: completion gate, activity versions, name validation, credential codes, print route, validity and renewal window, renewal product, skills-course validation and SVG safety.")
+  console.log("Certificate checks passed: completion gate, activity versions, name validation, credential codes, print route, no expiry, the mark and when it can be renewed, the update exam product, skills-course validation and SVG safety.")
 } finally {
   fs.rmSync(temp, { recursive: true, force: true })
 }

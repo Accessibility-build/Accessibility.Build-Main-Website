@@ -57,7 +57,7 @@ const KIND_OPTIONS = [
   { value: 'credits', label: 'Credit packs' },
   { value: 'course', label: 'Course licences' },
   { value: 'template', label: 'Templates' },
-  { value: 'renewal', label: 'Certificate renewals' },
+  { value: 'renewal', label: 'Certificate update exams' },
 ] as const
 
 const DIALOG_TITLES: Record<DialogMode, string> = {
@@ -602,7 +602,7 @@ function SettleForm({ order, detail, backLabel, onBack, onDone }: FormProps) {
   const providerName = order.provider === 'dodo' ? 'Dodo' : order.provider === 'razorpay' ? 'Razorpay' : 'Provider'
   const emailNote =
     order.product.kind === 'renewal'
-      ? 'No email is sent for a renewal; the attempts appear on the certificate page.'
+      ? 'No email is sent for an update exam; the attempts appear on the certificate page.'
       : 'The buyer gets the usual purchase email.'
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {

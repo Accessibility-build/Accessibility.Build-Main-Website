@@ -22,6 +22,30 @@ try {
   assert(helpers.activityCompletionIssues(activity,empty,[]).length>=6,"Unfinished work must not count as completed")
   const complete={...empty,answers:{identify:"yes"},checked:["identify","code","transfer"],code:activity.solutionCode,manual:["0"],criteria:["0"],reflection:"I inspected the field and recorded its associated accessible name.",transfer:"0",confidence:"high"}
   assert.deepEqual(helpers.activityCompletionIssues(activity,complete,passed),[])
+  // Skills courses: improving a finished activity keeps it finished; a wrong decision does not.
+  const done = "2026-12-28T10:00:00.000Z"
+  assert.equal(helpers.completionAfterEdit(activity,{...complete,reflection:"Shorter now"},done),done,"editing the written answer keeps completion")
+  assert.equal(helpers.completionAfterEdit(activity,{...complete,criteria:[]},done),done)
+  assert.equal(helpers.completionAfterEdit(activity,{...complete,answers:{identify:"no"}},done),undefined,"a wrong decision reopens it")
+  assert.equal(helpers.completionAfterEdit(activity,{...complete,version:"0"},done),undefined)
+  assert.equal(helpers.completionAfterEdit(activity,complete,undefined),undefined,"an edit never finishes an activity")
+  // A held-down key is not an explanation.
+  assert.equal(helpers.isWrittenAnswer("x".repeat(60)),false)
+  assert.equal(helpers.isWrittenAnswer("word ".repeat(20)),false)
+  assert.equal(helpers.isWrittenAnswer("The label sits above the field and stays visible once someone types."),true)
+  // Chinese, Japanese and Thai have no spaces between words.
+  assert.equal(helpers.isWrittenAnswer("标签始终显示在输入框上方，这样用户在输入时也不会忘记这个字段的用途。"),true)
+  assert.equal(helpers.isWrittenAnswer("ラベルは入力欄の上に置き、入力中も消えないようにして、何を書く欄か分かるようにした。"),true)
+  assert.equal(helpers.isWrittenAnswer("ป้ายกำกับอยู่เหนือช่องกรอกข้อมูลและยังมองเห็นได้เมื่อผู้ใช้เริ่มพิมพ์"),true)
+  assert.equal(helpers.isWrittenAnswer("Метка стоит над полем и остаётся видимой, когда человек начинает печатать."),true)
+  assert.equal(helpers.isWrittenAnswer("好".repeat(60)),false,"one character held down is still not an explanation")
+  assert.equal(helpers.isWrittenAnswer("标签在上方"),false,"too short")
+  // Written fields replace the single answer.
+  const withFields={...activity,reflection:{...activity.reflection,fields:[{id:"title",label:"Page title",example:"Book an appointment"},{id:"order",label:"Focus order",example:"Name, date, email"}]}}
+  const partly={...complete,reflection:"",fields:{title:"Book an appointment, step 2"}}
+  assert(helpers.activityCompletionIssues(withFields,partly,passed).some(issue=>issue.includes("Focus order")&&!issue.includes("Page title")),"names the field that is empty")
+  assert.deepEqual(helpers.activityCompletionIssues(withFields,{...partly,fields:{...partly.fields,order:"Name, then date, then email"}},passed),[])
+  assert(helpers.activityPortfolio(withFields,partly).includes("Book an appointment, step 2"),"the practice record holds each field")
   const { confidence: _confidence, ...unrated } = complete
   assert(helpers.activityCompletionIssues(activity,unrated,passed).length>0,"Exam-prep courses still require a confidence rating")
   assert.deepEqual(helpers.activityCompletionIssues(activity,unrated,passed,false),[],"Skills courses complete without a confidence rating")
@@ -30,7 +54,12 @@ try {
   assert(helpers.activityCompletionIssues(activity,{...complete,manual:[]},passed).length>0)
   assert(helpers.activityCompletionIssues(activity,{...complete,checked:complete.checked.filter(x=>x!=="code")},passed).length>0)
   assert(helpers.activityCompletionIssues(activity,{...complete,version:"old"},passed).length>0)
-  assert.equal(helpers.initialActivityState(activity,{...complete,version:"old"}).completedAt,undefined)
+  // A new edition restarts the decisions but never throws away what the learner wrote.
+  const revised=helpers.initialActivityState(activity,{...complete,version:"old",fields:{title:"Mine"},completedAt:done})
+  assert.equal(revised.completedAt,undefined); assert.equal(revised.version,activity.version)
+  assert.deepEqual([revised.answers,revised.checked,revised.criteria,revised.manual],[{},[],[],[]])
+  assert.equal(revised.reflection,complete.reflection); assert.equal(revised.code,complete.code); assert.deepEqual(revised.fields,{title:"Mine"})
+  assert(helpers.activityPortfolio(withFields,{...partly,reflection:"What I wrote before"}).includes("What I wrote before"),"the practice record keeps an answer from an earlier edition")
   assert(helpers.activityPortfolio(activity,complete).includes("learner attestation"))
   assert(helpers.activityPortfolio(activity,complete).includes("Keep association"))
   assert(helpers.activityPortfolio(activity,empty).includes("Not answered"))

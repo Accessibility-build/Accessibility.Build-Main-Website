@@ -4,7 +4,7 @@ import { GraduationCap } from "lucide-react"
 import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { InDevelopmentBadge } from "@/components/courses/in-development-badge"
 import { clampDescription } from "@/lib/metadata"
-import { courseProductList, formatUsd, lowestPrice } from "@/lib/products"
+import { courseProductList, earlyPriceNote, formatUsd, lowestLicence, lowestPrice } from "@/lib/products"
 
 const pageTitle = "Accessibility Courses"
 const pageDescription = "Online accessibility courses from Accessibility.build: accessible design for designers, and independent crash courses and practice exams for the IAAP CPACC and WAS certifications."
@@ -48,6 +48,7 @@ export default function CoursesPage() {
               {p.audience ? <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">{p.audience}</p> : null}
               <p className="text-slate-700 dark:text-slate-300 flex-1">{p.tagline}</p>
               <p className="mt-4 font-semibold text-slate-900 dark:text-white">From {formatUsd(lowestPrice(p))}</p>
+              {earlyPriceNote(p, lowestLicence(p)) ? <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{earlyPriceNote(p, lowestLicence(p))}</p> : null}
             </li>
           ))}
         </ul>

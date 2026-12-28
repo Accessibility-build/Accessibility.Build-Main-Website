@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { BadgeCheck, Download, FileText, PencilRuler, Sticker } from "lucide-react"
+import { BadgeCheck, Download, FileText, PencilRuler, Presentation, Sticker } from "lucide-react"
 import { CourseShell } from "@/components/courses/course-shell"
 import { requireCourseAccess } from "@/lib/courses/access"
 import { getCourse } from "@/lib/courses/config"
@@ -70,7 +70,7 @@ export default async function ToolkitPage({ params }: { params: Promise<{ slug: 
               <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950"><BadgeCheck aria-hidden="true" className="h-6 w-6 text-blue-700 dark:text-blue-300" /></span>
               <h3 className="mt-4 text-xl font-semibold text-slate-900 dark:text-white">Marked solution</h3>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">SVG, opens in Figma, Penpot, Sketch and Illustrator</p>
-              <p className="mt-3 flex-1 leading-relaxed text-slate-700 dark:text-slate-300">The same screens with every finding outlined and numbered, and a note for each one naming the success criterion and the fix. Compare it with your own file to see what you caught and what you missed.</p>
+              <p className="mt-3 flex-1 leading-relaxed text-slate-700 dark:text-slate-300">Each screen before and after, with every finding outlined, numbered and explained by its success criterion and fix, and the booking form annotated for handoff. Compare it with your own file to see what you caught and what you missed.</p>
               {capstoneDone ? (
                 <a href={`/api/courses/${slug}/toolkit/capstone-solution.svg`} download className={`mt-5 inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-lg border border-blue-700 bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:border-blue-400 dark:bg-blue-400 dark:text-slate-950 dark:hover:bg-blue-300 ${ring}`}>
                   <Download aria-hidden="true" className="h-4 w-4" />Download marked solution
@@ -78,6 +78,15 @@ export default async function ToolkitPage({ params }: { params: Promise<{ slug: 
               ) : (
                 <p className="mt-5 rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">This opens when you complete the capstone activity, so it works as a check and not a shortcut. <Link href={capstoneLesson} className={`rounded font-semibold text-blue-700 underline underline-offset-2 hover:decoration-2 dark:text-blue-300 ${ring}`}>Go to the capstone activity</Link>.</p>
               )}
+            </li>
+            <li className="flex flex-col rounded-xl border border-slate-200 p-6 dark:border-slate-800">
+              <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-950"><Presentation aria-hidden="true" className="h-6 w-6 text-blue-700 dark:text-blue-300" /></span>
+              <h3 className="mt-4 text-xl font-semibold text-slate-900 dark:text-white">Case study template</h3>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">SVG, opens in Figma, Penpot, Sketch and Illustrator</p>
+              <p className="mt-3 flex-1 leading-relaxed text-slate-700 dark:text-slate-300">A one-page layout for presenting your capstone: the problem, what you reviewed, three findings, before and after, the annotated form and what still needs testing. Type over the prompts and add your own screens.</p>
+              <a href={`/api/courses/${slug}/toolkit/case-study-template.svg`} download className={`mt-5 inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-lg border border-blue-700 bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 dark:border-blue-400 dark:bg-blue-400 dark:text-slate-950 dark:hover:bg-blue-300 ${ring}`}>
+                <Download aria-hidden="true" className="h-4 w-4" />Download case study template
+              </a>
             </li>
           </ul>
         </section>

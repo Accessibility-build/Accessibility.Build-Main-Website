@@ -6,10 +6,11 @@ import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import Link from "next/link"
 import { company, legalLastUpdated, registeredBusinessAddress, businessLocation } from "@/lib/company"
+import { COURSE_REFUND } from "@/lib/courses/config"
 
 export const metadata: Metadata = {
   title: "Cancellation & Refund Policy | Accessibility.build",
-  description: "Cancellation and refund terms for Accessibility.build credit purchases and professional accessibility services.",
+  description: "Cancellation and refund terms for Accessibility.build credit purchases, online courses and professional accessibility services.",
   keywords: [
     "cancellation policy",
     "refund policy",
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: "Cancellation & Refund Policy - Accessibility.build",
-    description: "Clear refund terms for platform credits and professional accessibility services.",
+    description: "Clear refund terms for platform credits, online courses and professional accessibility services.",
     type: "website",
     url: "https://accessibility.build/refund",
     images: [
@@ -70,6 +71,7 @@ export default function RefundPage() {
           <AlertDescription>
             <strong>Quick Summary:</strong> We offer a 30-day money-back guarantee on all credit purchases. 
             Unused credits can be refunded in full, and approved refunds reverse the related purchased credits. 
+            Online courses have a {COURSE_REFUND.days}-day full refund if they have been lightly used (section 2.2).
             Free services and promotional credits are non-refundable.
           </AlertDescription>
         </Alert>
@@ -152,7 +154,22 @@ export default function RefundPage() {
               <li><strong>Manual Review:</strong> If your available balance is lower than the reversal amount, your account may be temporarily placed on hold until support review is completed</li>
             </ul>
 
-            <h3 className="text-xl font-semibold mb-3 mt-6">2.2 Non-Refundable Items</h3>
+            <h3 id="courses" className="scroll-mt-24 text-xl font-semibold mb-3 mt-6">2.2 Online Courses</h3>
+            <p className="mb-4">
+              This applies to the CPACC Crash Course, the WAS Crash Course and Accessible Design for Designers. You can have a <strong>full refund within {COURSE_REFUND.days} days of purchase</strong> if both of these are true when you ask:
+            </p>
+            <ul className="list-disc pl-6 mb-4 space-y-2">
+              <li>no more than {COURSE_REFUND.lessons} lessons are marked as read; and</li>
+              <li>no mock exam or final exam has been started.</li>
+            </ul>
+            <p className="mb-4">
+              For a Team licence, both must be true for every person who has a seat. Practice questions in lessons, topic drills, quizzes and the readiness check do not count as an exam. Access to the course ends when the refund is made. The optional update exam for certificate holders can be refunded in full within {COURSE_REFUND.days} days if you have not started an attempt.
+            </p>
+            <p className="mb-4">
+              Outside these limits we do not refund courses, except for a duplicate charge, or a fault on our side that keeps you from using the course and that we cannot fix. If the law where you live gives you more, such as a longer right to withdraw, that still applies.
+            </p>
+
+            <h3 className="text-xl font-semibold mb-3 mt-6">2.3 Non-Refundable Items</h3>
             <p>The following are not eligible for refunds:</p>
             <ul>
               <li><strong>Free Credits:</strong> The 100 free credits provided upon signup are promotional and non-refundable</li>
@@ -163,7 +180,7 @@ export default function RefundPage() {
               <li><strong>Violation of Terms:</strong> No refunds will be provided if your account is terminated due to violation of our Terms of Service</li>
             </ul>
 
-            <h3 className="text-xl font-semibold mb-3 mt-6">2.3 Professional Services Engagements</h3>
+            <h3 className="text-xl font-semibold mb-3 mt-6">2.4 Professional Services Engagements</h3>
             <p>
               Audits, remediation, training, design reviews, user testing, compliance documentation, and PDF remediation are not sold as credits. Each engagement is governed by its statement of work (SOW), which sets out the scope, delivery schedule, payment terms, and any deposit. Where the SOW and this page differ, the SOW applies.
             </p>

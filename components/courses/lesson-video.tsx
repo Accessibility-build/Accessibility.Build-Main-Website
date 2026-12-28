@@ -26,7 +26,8 @@ export function LessonVideo({ headingId, title, videoId, duration, credit, licen
   useEffect(() => { if (playing) frame.current?.focus() }, [playing])
   return (
     <figure aria-labelledby={headingId} className="max-w-4xl overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700">
-      <div className="relative aspect-video w-full bg-slate-950">
+      {/* At least 16:9. It grows when large text needs more room, so the button is never cut off. */}
+      <div className="relative grid aspect-video w-full bg-slate-950">
         {playing ? (
           <iframe
             ref={frame}
@@ -38,7 +39,7 @@ export function LessonVideo({ headingId, title, videoId, duration, credit, licen
             className="absolute inset-0 h-full w-full border-0"
           />
         ) : (
-          <button type="button" onClick={() => setPlaying(true)} className={`absolute inset-0 flex h-full w-full flex-col items-center justify-center gap-3 p-4 text-center text-white hover:bg-slate-900 ${ring}`}>
+          <button type="button" onClick={() => setPlaying(true)} className={`flex w-full min-w-0 flex-col items-center justify-center gap-3 p-4 text-center text-white hover:bg-slate-900 ${ring}`}>
             <span className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-white bg-blue-700"><Play aria-hidden="true" focusable="false" className="h-7 w-7 translate-x-0.5" fill="currentColor" /></span>
             <span className="text-lg font-semibold">Play video: {title}<span className="sr-only">. </span></span>
             <span className="text-sm text-slate-200">{duration}. Playing loads the video from YouTube, with captions turned on.</span>

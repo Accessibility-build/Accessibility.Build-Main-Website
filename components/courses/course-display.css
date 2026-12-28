@@ -9,13 +9,16 @@ html[data-course-text="115"]:has([data-course-workspace]) { font-size: 115%; }
 html[data-course-text="130"]:has([data-course-workspace]) { font-size: 130%; }
 html[data-course-text="150"]:has([data-course-workspace]) { font-size: 150%; }
 
-/* Wider text spacing: more room between lines, words and letters, and after paragraphs. */
-html[data-course-spacing="wide"] [data-course-workspace] :not(svg, svg *) {
+/* Wider text spacing: more room between lines, words and letters, and after paragraphs. A sample that
+   demonstrates exact spacing values (data-own-spacing) keeps them. */
+html[data-course-spacing="wide"] [data-course-workspace] :not(svg, svg *, [data-own-spacing], [data-own-spacing] *) {
   line-height: 1.8 !important;
   letter-spacing: 0.06em !important;
   word-spacing: 0.12em !important;
 }
 html[data-course-spacing="wide"] [data-course-workspace] p { margin-bottom: 1.25em; }
+/* Drawings would inherit the wider letters, and their labels are placed by hand: they would run into each other. */
+html[data-course-spacing="wide"] [data-course-workspace] svg { letter-spacing: normal !important; word-spacing: normal !important; }
 
 /* With larger text or wider spacing, a long word such as a web address may break rather than push
    the page sideways. Text set to nowrap (the brand name) is unaffected. */
