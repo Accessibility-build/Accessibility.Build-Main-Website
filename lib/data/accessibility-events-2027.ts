@@ -1318,8 +1318,9 @@ function deadlineRow(row: ComplianceDeadline): CalendarRow {
     confidenceLabel: LEGAL_CONFIDENCE_LABEL[row.confidence],
     sourceLabel: row.sourceLabel,
     sourceUrl: row.sourceUrl,
-    verifiedOn: DEADLINES_REVIEWED_ISO,
-    verifiedOnLabel: formatCalendarDate(DEADLINES_REVIEWED_ISO),
+    // A row added or re-read after the last full review carries its own date.
+    verifiedOn: row.checkedOn ?? DEADLINES_REVIEWED_ISO,
+    verifiedOnLabel: formatCalendarDate(row.checkedOn ?? DEADLINES_REVIEWED_ISO),
     sequence: 0,
     icsHref: null,
     detailsHref: `/compliance/deadlines#${row.id}`,

@@ -357,9 +357,9 @@ function build(): Record<string, Dataset> {
       },
     },
     "accessibility-statements": {
-      name: "Accessibility statements of UK councils and the FTSE 100, 2026",
+      name: "Accessibility statements of UK councils and FTSE 100 company websites, 2026",
       page: "https://accessibility.build/research/accessibility-statements-2026",
-      lastUpdated: statements.measuredOn,
+      lastUpdated: statements.corrections[statements.corrections.length - 1]?.date ?? statements.measuredOn,
       tables: {
         councils: statements.groups.councils.sites as Row[],
         ftse100: statements.groups.ftse100.sites as Row[],

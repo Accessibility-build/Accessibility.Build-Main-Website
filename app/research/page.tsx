@@ -96,10 +96,10 @@ const originalReports: (Report & { Illustration: typeof AgentTreeIllustration })
   {
     title: "State of Accessibility Statements 2026",
     description:
-      "Our statement checker run over every UK local authority and the FTSE 100: who publishes a statement, how many carry every mandatory element, and which elements are most often missing.",
+      `Our statement checker run over ${statementsStudy.groups.councils.checked} UK local authority home pages and ${statementsStudy.groups.ftse100.checked} websites of current and former FTSE 100 companies: who publishes a statement, how many carry every mandatory element, and which elements are most often missing.`,
     href: "/research/accessibility-statements-2026",
     stat: {
-      label: "Organisations checked",
+      label: "Websites checked",
       value: String(statementsStudy.groups.councils.checked + statementsStudy.groups.ftse100.checked),
     },
     Illustration: StatementIllustration,

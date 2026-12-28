@@ -212,7 +212,7 @@ const FAQS = [
   },
   {
     question: "How many accessibility lawsuits were filed in 2025?",
-    answer: "3,117 website accessibility lawsuits were filed in US federal courts in 2025 according to Seyfarth Shaw's manually reviewed series, up 27% on 2024. Counts that include state courts run higher: UsableNet counted 4,928 for 2025 and projects about 6,176 for 2026. The two series should not be mixed.",
+    answer: "3,117 website accessibility lawsuits were filed in US federal courts in 2025 according to Seyfarth Shaw's manually reviewed series, up 27% on 2024. Counts that include state courts run higher: UsableNet counted 5,114 for 2025 and projects about 6,176 for 2026. The two series should not be mixed.",
   },
   {
     question: "What is the most common web accessibility failure?",

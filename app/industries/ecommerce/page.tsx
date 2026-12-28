@@ -33,7 +33,7 @@ if (!retailShare || !newYorkFilings) {
   throw new Error("ecommerce page: lawsuit-statistics.ts is missing the E-Commerce & Retail or New York row")
 }
 
-// About 3,450: the retail share applied to UsableNet's combined 2025 count, to the nearest 50.
+// About 3,600: the retail share applied to UsableNet's combined 2025 count, to the nearest 50.
 const retailSuitsApprox = (
   Math.round((lawsuitSummary.combinedFederalStateTotal2025 * retailShare.percentage) / 100 / 50) * 50
 ).toLocaleString("en-US")

@@ -46,6 +46,7 @@ const { extractJsonObject, readIssueAnalysis } = await import("../../lib/tools/a
 const { createToolRunner, readIdempotencyKey, ToolRefusalError } = await import("../../lib/tools/tool-run-core")
 const { analyzePdfStructure, summarizeChecks, makeCheck, base64ByteLength } = await import("../../lib/tools/pdf-analysis")
 const { fitWithin, dataUrlByteLength, compressionPlan, canUploadUnchanged, formatFileSize } = await import("../../lib/image-compression")
+const { PLATFORM_LIMITS, checkPlatformCompatibility } = await import("../../lib/alt-text-quality")
 
 let passed = 0
 let failed = 0
@@ -1006,6 +1007,40 @@ await test("pdf: bytes that are not a PDF are an error, not a result", async () 
     threw = true
   }
   assert.equal(threw, true)
+})
+
+await test("alt text: a platform limit is enforced only where the platform states one", () => {
+  // X (1,000) and Pinterest (500) state a limit on their help pages. LinkedIn states 4,086 for an
+  // API field only. Instagram's and Facebook's help pages give no number.
+  assert.equal(PLATFORM_LIMITS.twitter.max, 1000)
+  assert.equal(PLATFORM_LIMITS.pinterest.max, 500)
+  assert.equal(PLATFORM_LIMITS.linkedin.max, 4086)
+  assert.equal(PLATFORM_LIMITS.instagram.max, Infinity)
+  assert.equal(PLATFORM_LIMITS.facebook.max, Infinity)
+
+  const row = (text: string, platform: string) => {
+    const found = checkPlatformCompatibility(text).find((p) => p.platform === platform)
+    return { status: found?.status ?? "missing", message: found?.message ?? "" }
+  }
+  const long = "a".repeat(2500)
+  assert.equal(row(long, "Twitter/X").status, "error")
+  assert.equal(row(long, "Pinterest").status, "error")
+  assert.equal(row(long, "Instagram").status, "warning")
+  assert.equal(row(long, "Facebook").status, "warning")
+  assert.equal(row(long, "LinkedIn").status, "warning")
+  assert.equal(row("a".repeat(4087), "LinkedIn").status, "error")
+  assert.equal(row("a".repeat(1000), "Twitter/X").status, "warning")
+  assert.equal(row("a".repeat(1001), "Twitter/X").status, "error")
+
+  const short = "A shot of espresso with a light brown crema in a white mug."
+  assert.equal(row(short, "Twitter/X").status, "ok")
+  assert.equal(row(short, "Twitter/X").message.includes("X allows up to 1,000 characters."), true)
+  assert.equal(row(short, "Pinterest").message.includes("Pinterest allows up to 500 characters."), true)
+  assert.equal(row(short, "Instagram").message.includes("gives no limit"), true)
+  assert.equal(row(short, "Facebook").message.includes("gives no limit"), true)
+  assert.equal(row(short, "LinkedIn").message.includes("Its API allows up to 4,086 characters."), true)
+  // The suggested length is ours, never presented as the platform's.
+  assert.equal(row(long, "Instagram").message.startsWith("Longer than the 125 characters we suggest"), true)
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

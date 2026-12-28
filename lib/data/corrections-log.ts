@@ -25,6 +25,97 @@ export const correctionsLog: CorrectionEntry[] = [
   /* ---------------- 28 December 2026: errors found while building new pages and checking old ones against the sources ---------------- */
   {
     date: "2026-12-28",
+    route: "/research/accessibility-lawsuits",
+    page: "Accessibility lawsuit tracker",
+    change:
+      "UsableNet's count for November 2026 was given as 405; its tracker now shows 424 as the final figure. Its 2025 total was given as 4,928; UsableNet has restated it to 5,114 (3,210 in federal courts and 1,904 in New York and California state courts). The page also said the monthly count covers federal courts plus New York and California state courts; the tracker now names New York, California and Florida state courts and select federal district courts, so the page no longer presents November as a like for like fall from October. Source: UsableNet's lawsuit tracker, read on 28 December 2026.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/research/web-accessibility-statistics",
+    page: "Web accessibility statistics 2026",
+    change:
+      "The answer on 2025 lawsuits gave UsableNet's combined federal and state count as 4,928. UsableNet has since restated it to 5,114, and the page now says so. Source: UsableNet's lawsuit tracker, read on 28 December 2026.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/industries/ecommerce",
+    page: "Ecommerce accessibility",
+    change:
+      "The page said retail and e-commerce drew around 3,450 of the 4,928 lawsuits UsableNet counted for 2025. UsableNet has since restated the total to 5,114, so the page now says around 3,600 of 5,114 (70% of the total, to the nearest 50). Its note on the EAA exemption now says a micro-enterprise needs to meet only one of the two money tests.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/industries/finance",
+    page: "Finance accessibility",
+    change:
+      "UsableNet's combined federal and state lawsuit count for 2025 was given as 4,928. UsableNet has since restated it to 5,114, and the page now uses that figure.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/compliance/ada",
+    page: "ADA compliance",
+    change:
+      "UsableNet's combined federal and state lawsuit count for 2025 was given as 4,928. UsableNet has since restated it to 5,114, and the page now uses that figure.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/compliance/california",
+    page: "California accessibility law",
+    change:
+      "UsableNet's combined federal and state lawsuit count for 2025 was given as 4,928. UsableNet has since restated it to 5,114, and the page now uses that figure.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/guides/fashion-nova-accessibility-settlement",
+    page: "Fashion Nova accessibility settlement",
+    change:
+      "UsableNet's combined federal and state lawsuit count for 2025 was given as 4,928. UsableNet has since restated it to 5,114, and the page now uses that figure.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/guides/accessibility-overlays",
+    page: "Accessibility overlays",
+    change:
+      "The guide quoted UsableNet's November 2026 count as 405 lawsuits. The tracker's final figure is 424, and the guide now quotes that. The 2025 total it cites is now UsableNet's restated 5,114.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/compliance/title-ii",
+    page: "ADA Title II web accessibility hub",
+    change:
+      "The date finder told every state government its date was 26 April 2027 because every state has more than 50,000 people. The rule counts American Samoa and the Northern Mariana Islands as States (42 U.S.C. 12103(2), 28 CFR 35.104), and their 2020 Census counts were 49,710 and 47,329, so their date is 26 April 2028 under 28 CFR 35.200(b)(2). The finder now asks a state or territory for its population.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/research/accessibility-laws",
+    page: "Accessibility laws by jurisdiction",
+    change:
+      "The dataset cited the CVAA as 47 U.S.C. 255 and 617 to 619. Section 255 comes from the Telecommunications Act of 1996, and the video provisions were missing. It now reads 47 U.S.C. 303(u), (z), (aa), (bb); 613; 617 to 620, checked against the United States Code.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/tools/alt-text-generator",
+    page: "AI alt text generator",
+    change:
+      "The platform check enforced alt text limits of 2,200 characters for Instagram, 500 for Facebook and 300 for LinkedIn. None of those comes from the platforms: the Instagram, Facebook and LinkedIn help pages give no number, and LinkedIn states 4,086 characters only for a field of its API. The check now enforces a limit only where the platform states one (X 1,000, Pinterest 500, LinkedIn's API 4,086) and labels its suggested lengths as our own.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/research/accessibility-statements-2026",
+    page: "State of Accessibility Statements 2026",
+    change:
+      "The second sample was called FTSE 100 constituents. It is 127 websites that Wikidata lists for current and former FTSE 100 companies: some companies appear more than once, and eleven of the 53 statements found belong to companies that were not in the index on 2 September 2026, by FTSE Russell's record of additions and deletions. The group has been renamed and the figures are unchanged, because the published data cannot be split by company; they are not a rate for the FTSE 100.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/cases/maguire-v-socog",
+    page: "Maguire v. Sydney Organising Committee for the Olympic Games",
+    change:
+      "The section on what came after stopped at the Commission's 2010 advisory notes and said no version read mentions the case. The Australian Human Rights Commission's Guidelines on equal access to digital goods and services, published in April 2025 as an update of those notes, summarise Maguire (No 2) in their first chapter, and the page now says so.",
+  },
+  {
+    date: "2026-12-28",
     route: "/tools/eaa-scope-checker",
     page: "EAA Scope Checker",
     change:

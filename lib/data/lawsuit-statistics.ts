@@ -93,10 +93,26 @@ export const lawsuitsByYear: LawsuitYearData[] = [
 // the September 28 summary judgment motion. UsableNet still at October 2026; no new Seyfarth figures;
 // no DOJ or HHS Federal Register document and nothing at OIRA. Fashion Nova and Merrell unchanged as far
 // as the public dockets show, so their "as of November 14" wording is kept.
+// Re-verified December 28, 2026: UsableNet's tracker now gives 424 filings for November 2026 under
+// "Final Numbers" (405 on December 12; 76 repeat defendants, now labelled federal courts only, and
+// 120 with a widget are unchanged; its by-state bars are New York 236, California 93, Florida 55,
+// Illinois 25, others 15). Its FAQ and its 2025 blog post now put 2025 at 5,114 (3,210 in federal
+// district courts in 13 states and Washington, D.C., plus 1,904 in New York and California state
+// courts); the FAQ said 4,928 until at least November 8, 2026 (Wayback Machine copy). The tracker's
+// monthly coverage sentence changed over the same period, from "state courts in New York and
+// California, as well as federal courts" to "state courts in New York, California, and Florida, as
+// well as select federal district courts", so November may not be like for like with October.
+// NFB v. DOJ: Dkt 20 (November 25) is still the last entry on CourtListener, whose copy was last
+// refreshed December 1, so a later order could be missing. Merrell: the entries after Dkt 171 run
+// to Dkt 180 (December 22) and are discovery letter briefs, a referral to a magistrate judge for
+// discovery, a status report and a December 14 deadlines entry whose text CourtListener does not
+// show. No DOJ rule or proposed rule on Title II in the Federal Register since December 10; no
+// Seyfarth post after December 11; the Fashion Nova settlement site mentions no final approval.
+// The "as of December 11" and "as of November 14" wording in the items below is kept.
 // proSeFederalShare2025 renamed proSeFederalGrowth2025: Seyfarth's 40% is year-on-year growth in
 // federal pro se Title III filings, not a share of filings.
 export const may2026RegulatorySnapshot = {
-  asOfDate: "2026-12-12",
+  asOfDate: "2026-12-28",
   items: [
     {
       label: "HHS Section 504 deadline extended to May 11, 2027",
@@ -123,9 +139,9 @@ export const may2026RegulatorySnapshot = {
       tone: "info" as const,
     },
     {
-      label: "UsableNet counted 405 filings in November 2026",
+      label: "UsableNet counted 424 filings in November 2026",
       detail:
-        "UsableNet's monthly tracker reports 405 new digital accessibility lawsuits for November 2026, down from 431 in October and up from 360 in September. 76 defendants had been sued before, and 120 were running a third-party accessibility widget when sued. UsableNet counts federal courts plus New York and California state courts, and includes claims about websites, mobile apps and video, so this monthly figure belongs with its 2025 total of 4,928, not with the federal website series.",
+        "UsableNet's monthly tracker reports 424 new digital accessibility lawsuits for November 2026, a figure it labels final (it showed 405 when we checked on December 12, 2026). It published 431 for October and 360 for September. 76 federal-court defendants had been sued before, and 120 defendants were running a third-party accessibility widget when sued. The tracker now says it follows state courts in New York, California and Florida plus select federal district courts; in early November it named only New York and California state courts plus federal courts, so the months may not be counted the same way. It includes claims about websites, mobile apps and video, so this monthly figure belongs with UsableNet's 2025 total of 5,114 (3,210 in federal courts and 1,904 in New York and California state courts), not with the federal website series.",
       tone: "info" as const,
     },
     {
@@ -282,8 +298,10 @@ export const lawsuitSummary = {
   latestYearTotal: 3117,
   yearOverYearChange: 27.1,
   // Combined federal + NY/CA state-court filings reported by UsableNet for 2025 (its tracker FAQ,
-  // checked October 14, 2026). Previously rounded to 5,000.
-  combinedFederalStateTotal2025: 4928,
+  // checked December 28, 2026): 3,210 in federal district courts in 13 states and Washington, D.C.,
+  // plus 1,904 in New York and California state courts. UsableNet restated this: the same FAQ said
+  // 4,928 when checked on October 14, 2026, and before that this file rounded it to 5,000.
+  combinedFederalStateTotal2025: 5114,
   averageSettlement: 30000,
   mostTargetedIndustry: "E-Commerce & Retail",
   mostTargetedIndustryShare: 70,

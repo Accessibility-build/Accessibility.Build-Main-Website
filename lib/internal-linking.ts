@@ -73,7 +73,7 @@ const INTERNAL_LINKS: InternalLink[] = [
   {
     url: '/research/accessibility-statements-2026',
     title: 'State of Accessibility Statements 2026',
-    description: 'How many UK councils and FTSE 100 companies publish a statement, and which mandatory elements are missing',
+    description: 'How many UK councils and websites of current and former FTSE 100 companies publish a statement, and which mandatory elements are missing',
     type: 'resource',
     keywords: ['accessibility statement', 'psbar', 'eaa', 'compliance', 'public sector', 'gds', 'study'],
     priority: 9

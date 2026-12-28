@@ -187,7 +187,7 @@ export const accessibilityLaws: AccessibilityLaw[] = [
     jurisdiction: "US Federal",
     region: "us-federal",
     lawName: "CVAA (21st Century Communications)",
-    citation: "47 U.S.C. \u00A7\u00A7 255, 617\u2013619",
+    citation: "47 U.S.C. \u00A7\u00A7 303(u), (z), (aa), (bb); 613; 617 to 620",
     yearEnacted: 2010,
     effectiveDate: "2013-10-08",
     appliesTo: ["private"],

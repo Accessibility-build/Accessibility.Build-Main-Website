@@ -57,6 +57,11 @@ const sources = {
     "https://web.archive.org/web/19991105063055/http://www.hreoc.gov.au:80/disability_rights/standards/www_3/www_3.html",
   advisory40:
     "https://web.archive.org/web/20101202221048/http://www.humanrights.gov.au/disability_rights/standards/www_3/www_3.html",
+  // Read on 28 December 2026. Chapter 1 carries a summary of Maguire (No 2) [2000] HREOCA 31.
+  guidelines2025:
+    "https://humanrights.gov.au/resource-hub/by-resource-type/guidelines-and-standards/guides-and-standards-disability-rights/guidelines-equal-access-digital-goods-and-services",
+  guidelines2025Ch1:
+    "https://humanrights.gov.au/resource-hub/by-resource-type/pages-missing-assets/chapter-1-legal-and-human-rights-obligations",
   wcag10: "https://www.w3.org/TR/WAI-WEBCONTENT/",
   sportsJune: "https://web.archive.org/web/20000618123340/http://www.olympics.com:80/eng/sports/home.html",
   sportsOctober: "https://web.archive.org/web/20001008023322/http://www.olympics.com:80/eng/sports/home.html",
@@ -858,7 +863,13 @@ export default async function MaguireSocogCasePage() {
                     standard against which accessibility could be measured. Later versions endorsed WCAG more clearly in
                     2002, and version 4.0 in October 2010 recommended WCAG 2.0 Level AA and described the
                     government&apos;s National Transition Strategy, which required federal, state and territory sites to
-                    reach WCAG 2.0 Level A by the end of 2012. None of the versions we read mentions the Olympics case.
+                    reach WCAG 2.0 Level A by the end of 2012. None of the versions of the notes we read mentions the
+                    Olympics case. Their successor does. In April 2025 the Commission published its{" "}
+                    <Ext href={sources.guidelines2025}>Guidelines on equal access to digital goods and services</Ext>,
+                    which it describes as an update of version 4.1 of the notes (2014) and as not legally binding.{" "}
+                    <Ext href={sources.guidelines2025Ch1}>Chapter 1</Ext> summarises Maguire (No 2): providing
+                    information on the website was a service under the Act, SOCOG discriminated directly, and its
+                    claim of unjustifiable hardship failed.
                   </p>
                   <p>
                     Compare the American cases on this site. In the{" "}
@@ -894,6 +905,8 @@ export default async function MaguireSocogCasePage() {
                     <li><Ext href={sources.wcag10}>W3C, Web Content Accessibility Guidelines 1.0 (5 May 1999)</Ext></li>
                     <li><Ext href={sources.advisory31}>HREOC, World Wide Web Access: DDA Advisory Notes, version 3.1 (May 1999, archived)</Ext></li>
                     <li><Ext href={sources.advisory40}>Advisory Notes, version 4.0 (October 2010, archived)</Ext></li>
+                    <li><Ext href={sources.guidelines2025}>Australian Human Rights Commission, Guidelines on equal access to digital goods and services (April 2025)</Ext></li>
+                    <li><Ext href={sources.guidelines2025Ch1}>The same Guidelines, Chapter 1: Legal and human rights obligations</Ext></li>
                   </ul>
                   <h3 className="mt-8 text-lg font-semibold text-slate-900 dark:text-white">Archive</h3>
                   <ul>
