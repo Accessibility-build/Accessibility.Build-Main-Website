@@ -56,7 +56,7 @@ export const NEXT_YEAR = "2027"
 export const YEAR_IN_REVIEW_ROUTE = "/research/accessibility-2026-year-in-review"
 
 /** First publication date of the page. */
-export const PUBLISHED_ISO = "2026-12-30"
+export const PUBLISHED_ISO = "2026-12-28"
 
 /**
  * The day the sources behind the timeline and the dated rows for next year

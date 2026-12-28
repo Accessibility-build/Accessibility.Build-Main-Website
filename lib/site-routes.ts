@@ -146,7 +146,7 @@ const research: SiteRoute[] = [
   { route: "/research/eaa-penalties", label: "EAA Fines and Penalties by Country", group: "Research", lastModified: "2026-11-14", priority: 0.94 },
   { route: "/research/wcag-automation-coverage", label: "WCAG 2.2 Criteria: Which Testing Engines Have a Rule", group: "Research", lastModified: "2026-12-28", priority: 0.94 },
   { route: "/research/component-library-accessibility-2026", label: "React Component Libraries: Keyboard and ARIA Checks", group: "Research", lastModified: "2026-12-28", priority: 0.94 },
-  { route: "/research/accessibility-2026-year-in-review", label: "Accessibility in 2026: Year in Review", group: "Research", lastModified: "2026-12-30", priority: 0.95 },
+  { route: "/research/accessibility-2026-year-in-review", label: "Accessibility in 2026: Year in Review", group: "Research", lastModified: "2026-12-28", priority: 0.95 },
   { route: "/research/accessibility-laws", label: "Accessibility Laws by Jurisdiction", group: "Research", lastModified: "2026-12-28", priority: 0.94 },
   { route: "/research/accessibility-lawsuits", label: "Accessibility Lawsuit Tracker", group: "Research", lastModified: "2026-12-28", priority: 0.93 },
 ]

@@ -29,7 +29,7 @@ import {
   longDate,
 } from "@/lib/research/year-in-review-2026"
 
-// Annual review, published 30 December 2026. The page restates what this site
+// Annual review, published 28 December 2026. The page restates what this site
 // measured and recorded in the year. It measures nothing itself: every figure,
 // date and label below is read from the data file behind the page it links to,
 // through lib/research/year-in-review-2026.ts. Do not type a number into this

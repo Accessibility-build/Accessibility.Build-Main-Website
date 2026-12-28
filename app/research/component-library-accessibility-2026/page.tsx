@@ -46,7 +46,7 @@ import {
 
 const ROUTE = "/research/component-library-accessibility-2026"
 // Publication date. The test date is separate and comes from the dataset (data.measuredOn).
-const PUBLISHED = "2026-12-30"
+const PUBLISHED = "2026-12-28"
 const pageTitle = "React Component Libraries: Keyboard and ARIA Checks"
 const nLibraries = numberWord(libraries.length)
 const nBrowsers = numberWord(data.tools.browsers.length)
