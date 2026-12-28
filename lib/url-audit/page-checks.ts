@@ -4,7 +4,15 @@
 // labels, personal-data fields without autocomplete, video without captions, and so on.
 //
 // `collectPageChecks` is passed to page.evaluate, so it is serialised and must be self-contained:
-// every helper lives inside it, and it may only use its arguments and the DOM.
+// every helper lives inside it, and it may only use its arguments and the DOM. The same goes for
+// the three probes after it.
+//
+// Two decisions are made outside the page, from facts the page code only collects, so that they can
+// be tested without a browser: whether an asterisk on a label is worth a person's look
+// (requiredMarkerCheck), and whether a text field's text cursor is its focus indicator
+// (caretVerdict, countTextCursors).
+
+import type { FocusProblem, FocusStop, FocusSummary } from "@/lib/focus-order/types"
 
 export interface RawCheckNode {
   selector: string
@@ -45,9 +53,25 @@ export interface RawPageFacts {
   runningAnimations: number
 }
 
+/** A visible form field whose label has an asterisk in it. */
+export interface RawAsteriskField {
+  selector: string
+  html: string
+  /** The text of the field's label elements, spaces collapsed, at most 200 characters. */
+  label: string
+  /** The field has the required attribute or aria-required="true". */
+  required: boolean
+  /** How many of the page's `asteriskNotes` come before the field in reading order. */
+  notesBefore: number
+}
+
 export interface RawPageChecks {
   checks: RawCheck[]
   facts: RawPageFacts
+  /** Read only for requiredMarkerCheck. */
+  asteriskFields: RawAsteriskField[]
+  /** Short passages outside labels that mention an asterisk, in reading order: where a form says what its asterisk means. */
+  asteriskNotes: string[]
 }
 
 export interface OverlaySignature {
@@ -304,6 +328,7 @@ export function collectPageChecks(maxNodes: number, overlays: OverlaySignature[]
   // ---------- forms ----------
 
   const TEXT_TYPES = new Set(["text", "email", "tel", "url", "search", "password", "number", ""])
+  const asteriskFields: { el: Element; label: string; required: boolean }[] = []
   const PERSONAL = /(^|[\s_.\-[\]])(e-?mail|phone|tel|mobile|first.?name|last.?name|given.?name|family.?name|surname|full.?name|fname|lname|zip|postal|post.?code|postcode|address|street|city|town|country|username|user.?name|birthday|dob|organi[sz]ation|company)([\s_.\-[\]]|$)/i
   for (const field of formFields) {
     if (hiddenFromAT(field)) continue
@@ -330,13 +355,33 @@ export function collectPageChecks(maxNodes: number, overlays: OverlaySignature[]
       }
     }
 
-    // A visual "required" marker that is not exposed to assistive technology.
-    const required = field.hasAttribute("required") || field.getAttribute("aria-required") === "true"
-    if (!required) {
-      const labelText = Array.from((field as HTMLInputElement).labels ?? [])
-        .map((label) => label.textContent || "")
-        .join(" ")
-      if (/\*|\(required\)|\brequired\b/i.test(labelText) && isVisible(field)) add("ab-required-not-exposed", field, `Label "${labelText.replace(/\s+/g, " ").trim().slice(0, 60)}" marks it required`)
+    // An asterisk on the label. Only the facts are read here: requiredMarkerCheck decides.
+    const labelText = Array.from((field as HTMLInputElement).labels ?? [])
+      .map((label) => label.textContent || "")
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim()
+    if (labelText.includes("*") && isVisible(field) && asteriskFields.length < 60) {
+      asteriskFields.push({ el: field, label: labelText.slice(0, 200), required: field.hasAttribute("required") || field.getAttribute("aria-required") === "true" })
+    }
+  }
+
+  // Where the page says what an asterisk means: short passages outside labels that mention one.
+  // A passage is the text around the asterisk, up to a block that holds no field and no label.
+  const asteriskNotes: { node: Node; text: string }[] = []
+  if (asteriskFields.length > 0) {
+    const squash = (text: string | null) => (text || "").replace(/\s+/g, " ").trim()
+    const seen = new Set<Element>()
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node && asteriskNotes.length < 30; node = walker.nextNode()) {
+      if (!/\*|ast[eé]ris/i.test(node.textContent || "")) continue
+      let block = node.parentElement
+      if (!block || block.closest("label, script, style, noscript, template, select, textarea")) continue
+      for (let up = block.parentElement; up && up !== document.body && squash(up.textContent).length <= 240 && !up.querySelector("input, select, textarea, label"); up = up.parentElement) block = up
+      if (seen.has(block) || hiddenFromAT(block) || !isVisible(block)) continue
+      seen.add(block)
+      const whole = squash(block.textContent)
+      asteriskNotes.push({ node, text: whole.length <= 240 ? whole : squash(node.textContent).slice(0, 240) })
     }
   }
 
@@ -414,7 +459,239 @@ export function collectPageChecks(maxNodes: number, overlays: OverlaySignature[]
     if (siblingBullet(next) && !siblingBullet(prev) && !hiddenFromAT(p) && isVisible(p)) add("ab-fake-list", p, `"${(p.textContent || "").trim().slice(0, 50)}"`)
   }
 
-  return { checks: Object.values(results), facts }
+  return {
+    checks: Object.values(results),
+    facts,
+    asteriskFields: asteriskFields.map(({ el, label, required }) => ({
+      selector: selectorFor(el),
+      html: snippet(el),
+      label,
+      required,
+      notesBefore: asteriskNotes.filter((entry) => (el.compareDocumentPosition(entry.node) & Node.DOCUMENT_POSITION_PRECEDING) !== 0).length,
+    })),
+    asteriskNotes: asteriskNotes.map((entry) => entry.text),
+  }
+}
+
+// ---------- asterisks on labels (W3C technique H90, WCAG 3.3.2) ----------
+
+/**
+ * An asterisk that marks a label: "Email *", "Email*", "* Email", "Email (*)". Not one inside
+ * other text, such as the symbols a password may contain.
+ */
+const ASTERISK_MARKER = /(?:^|[\s([])\*+(?=[\s)\]:]|$)|[\p{L}\p{N}:)\]]\*+(?=[\s:)\]]|$)|^\*+(?=\p{L})/u
+
+/** "Required" in words, in English and the languages most of the audited sites are written in. */
+const SAYS_REQUIRED =
+  /\b(?:required|mandatory|compulsory|must be (?:completed|filled|answered|provided)|obligatoires?|obligatori[oa]s?|requerid[oa]s?|pflichtfeld(?:er)?|pflichtangaben?|erforderlich|verplicht|obbligatori[oae]?|obrigat[oó]ri[oa]s?)\b/i
+
+const explainsAsterisk = (text: string) => /\*|ast[eé]ris/i.test(text) && SAYS_REQUIRED.test(text)
+
+/**
+ * What to tell a person about one field whose label has an asterisk, or null when there is nothing
+ * to look at. H90 lists two ways to mark a required field in its label, and both are left alone:
+ * the word itself ("First name (required)"), and a symbol whose meaning the page gives before the
+ * first field that uses it. A field with required or aria-required is left alone too, because
+ * assistive technology is told directly. What remains is an asterisk nobody explained, which a
+ * machine cannot settle: the explanation may be in an image or in words this does not recognise.
+ */
+export function requiredMarkerNote(field: Pick<RawAsteriskField, "label" | "required" | "notesBefore">, notes: string[]): string | null {
+  if (field.required) return null
+  if (!ASTERISK_MARKER.test(field.label)) return null
+  if (SAYS_REQUIRED.test(field.label)) return null
+  if (notes.slice(0, field.notesBefore).some(explainsAsterisk)) return null
+  const label = `Label "${field.label.slice(0, 60)}"`
+  return notes.slice(field.notesBefore).some(explainsAsterisk)
+    ? `${label}: the asterisk is explained only after this field`
+    : `${label}: no explanation of the asterisk was found before this field`
+}
+
+/** The ab-required-not-exposed check, from the facts collectPageChecks read. Null when no field needs a look. */
+export function requiredMarkerCheck(fields: RawAsteriskField[], notes: string[], maxNodes: number): RawCheck | null {
+  const nodes: RawCheckNode[] = []
+  let count = 0
+  for (const field of fields) {
+    const note = requiredMarkerNote(field, notes)
+    if (!note) continue
+    count += 1
+    if (nodes.length < maxNodes) nodes.push({ selector: field.selector, html: field.html, note })
+  }
+  return count > 0 ? { id: "ab-required-not-exposed", count, nodes } : null
+}
+
+// ---------- the text cursor as a focus indicator (WCAG 2.4.7) ----------
+
+/** What decides whether a focused element shows a text cursor, read from the page. */
+export interface RawCaretFacts {
+  /** A text-entry input (text, search, email, url, tel, password, number), a textarea, an editable region, or anything else. */
+  kind: "text-input" | "textarea" | "editable" | "other"
+  readOnly: boolean
+  /** Opacity of the cursor's colour as the page sets it, 0 to 1. With caret-color: auto it is the text colour's. */
+  caretAlpha: number
+  /** The cursor has exactly the field's own solid background colour. */
+  caretIsBackground: boolean
+  /** Computed font size and text-indent in CSS pixels, and the field's inner width. */
+  fontSize: number
+  textIndent: number
+  width: number
+}
+
+/**
+ * Run after the keyboard pass, for the stops whose screenshots showed no change on focus. The
+ * keyboard pass hides every text cursor with a stylesheet (`freezeCss`), because a blinking cursor
+ * would make its screenshots differ by chance. That rule is lifted here while the page's own cursor
+ * colour is read, then put back. Null when a selector no longer leads to one element, or to several
+ * that differ.
+ */
+export function probeTextCarets(selectors: string[], freezeCss: string, helpersKey: string): (RawCaretFacts | null)[] {
+  const TEXT_INPUTS = new Set(["text", "search", "email", "url", "tel", "password", "number"])
+  // The numbers of a computed colour: "rgba(0, 0, 0, 0)", "rgb(0 0 0 / 50%)", "color(display-p3 1 0 0)".
+  const channels = (colour: string): number[] => {
+    const inside = colour.slice(colour.indexOf("(") + 1).replace(/^\s*[a-z][\w-]*\s+/i, "")
+    return (inside.match(/-?\d*\.?\d+%?/g) ?? []).map((part) => parseFloat(part) / (part.endsWith("%") ? 100 : 1))
+  }
+  const alpha = (colour: string): number => {
+    if (colour === "transparent") return 0
+    if (!colour.includes("(")) return 1
+    const parts = channels(colour)
+    return parts.length >= 4 ? parts[3] : 1
+  }
+  const sameColour = (a: string, b: string) => {
+    const [x, y] = [channels(a), channels(b)]
+    return x.length >= 3 && y.length >= 3 && x[0] === y[0] && x[1] === y[1] && x[2] === y[2]
+  }
+
+  // The keyboard pass's own stylesheet, recognised by its whole text, so nothing of the page's is touched.
+  const lifted: { style: CSSStyleDeclaration; cssText: string }[] = []
+  try {
+    const textOf = (sheet: CSSStyleSheet) => Array.from(sheet.cssRules).map((rule) => rule.cssText).join("\n")
+    const reference = new CSSStyleSheet()
+    reference.replaceSync(freezeCss)
+    const wanted = textOf(reference)
+    for (const sheet of document.adoptedStyleSheets) {
+      if (textOf(sheet) !== wanted) continue
+      for (const rule of Array.from(sheet.cssRules)) {
+        const style = (rule as CSSStyleRule).style
+        if (!style || !style.getPropertyValue("caret-color")) continue
+        lifted.push({ style, cssText: style.cssText })
+        style.removeProperty("caret-color")
+      }
+    }
+  } catch {
+    // No constructed stylesheets here, so the keyboard pass could not add its own either.
+  }
+
+  const read = (el: Element): RawCaretFacts => {
+    const style = getComputedStyle(el)
+    const kind = el instanceof HTMLTextAreaElement ? "textarea" : el instanceof HTMLInputElement ? (TEXT_INPUTS.has(el.type) ? "text-input" : "other") : el instanceof HTMLElement && el.isContentEditable ? "editable" : "other"
+    return {
+      kind,
+      readOnly: (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.readOnly,
+      caretAlpha: alpha(style.caretColor),
+      caretIsBackground: alpha(style.backgroundColor) === 1 && style.backgroundImage === "none" && sameColour(style.caretColor, style.backgroundColor),
+      fontSize: parseFloat(style.fontSize) || 0,
+      textIndent: parseFloat(style.textIndent) || 0,
+      width: el.clientWidth,
+    }
+  }
+
+  const visited: Element[] = (window as unknown as Record<string, { stops?: Element[] } | undefined>)[helpersKey]?.stops ?? []
+  const find = (selector: string): Element[] => {
+    let root: Document | ShadowRoot = document
+    const parts = selector.split(" >>> ")
+    for (let i = 0; i < parts.length - 1; i += 1) {
+      const hosts: Element[] = Array.from(root.querySelectorAll(parts[i]))
+      const shadow = hosts.length === 1 ? hosts[0].shadowRoot : null
+      if (!shadow) return []
+      root = shadow
+    }
+    const found = Array.from(root.querySelectorAll(parts[parts.length - 1]))
+    const stops = found.filter((el) => visited.includes(el))
+    return stops.length > 0 ? stops : found
+  }
+
+  try {
+    return selectors.map((selector) => {
+      try {
+        const facts = find(selector).map(read)
+        if (facts.length === 0) return null
+        const first = JSON.stringify(facts[0])
+        return facts.every((entry) => JSON.stringify(entry) === first) ? facts[0] : null
+      } catch {
+        return null
+      }
+    })
+  } finally {
+    // The whole rule is written back, so the stylesheet is exactly as the keyboard pass left it.
+    for (const entry of lifted) entry.style.cssText = entry.cssText
+  }
+}
+
+export type CaretVerdict =
+  /** A text field that shows its cursor: that cursor is its focus indicator. */
+  | { caret: "shows" }
+  /** A text field whose cursor cannot be seen. `why` finishes the failure's note. */
+  | { caret: "hidden"; why: string }
+  /** A text field where a person has to look. `why` is the whole note. */
+  | { caret: "unsure"; why: string }
+  /** Not a control that has a text cursor: a link, button, checkbox, radio button, select and so on. */
+  | { caret: "none" }
+
+/**
+ * Understanding 2.4.7 gives a text field that shows "a vertical bar ... indicating that the user
+ * can insert text" as its first example of a visible focus indicator, and technique G149 gives the
+ * browser's blinking bar in a text input. So an editable text field needs nothing more, as long as
+ * the bar can be seen. The cases where it cannot were measured in Chrome (December 2026, real Tab
+ * presses): a transparent cursor, a cursor in the field's own background colour, a font size of 0,
+ * and a negative text-indent. On an input every negative indent tried, from 1 pixel up, hid the
+ * bar. On a textarea and an editable region a small one did not and one wider than the field did,
+ * so the values in between are left to a person. Chrome also draws the bar in a read-only field,
+ * where nobody can insert text, so that is left to a person too.
+ */
+export function caretVerdict(facts: RawCaretFacts): CaretVerdict {
+  if (facts.kind === "other") return { caret: "none" }
+  if (facts.caretAlpha === 0) return { caret: "hidden", why: "Its text cursor does not show either: the cursor's colour is transparent." }
+  if (facts.caretIsBackground) return { caret: "hidden", why: "Its text cursor does not show either: it is the same colour as the field's background." }
+  if (facts.fontSize === 0) return { caret: "hidden", why: "Its text cursor does not show either: the field's font size is 0." }
+  if (facts.textIndent < 0) {
+    if (facts.kind === "text-input" || facts.textIndent <= -facts.width) return { caret: "hidden", why: "Its text cursor does not show either: a negative text-indent moves it out of the field." }
+    return { caret: "unsure", why: "A text field with no change on focus except, at most, its text cursor, and a negative text-indent may move that cursor out of view. Check it by hand." }
+  }
+  if (facts.readOnly) {
+    return { caret: "unsure", why: "A read-only text field with no change on focus except its text cursor. WCAG's example of the cursor as a focus indicator is a field the user can type in, so check this one by hand." }
+  }
+  return { caret: "shows" }
+}
+
+/** The sentence lib/focus-order adds to a typing control with no indicator. The auditor does count the cursor, so it is taken off. */
+const CURSOR_NOT_COUNTED = " The blinking text cursor is not counted."
+
+const NOT_FOUND_AGAIN = "A text field with no change on focus except, at most, its text cursor. We could not find the field again to confirm that the cursor shows, so check it by hand."
+
+/** What the keyboard pass itself recorded says this is a text field (used only when the page could not be asked again). */
+const looksLikeTextField = (stop: Pick<FocusStop, "tag" | "role">) => stop.tag === "textarea" || (stop.tag === "input" && /^(textbox|searchbox|spinbutton|combobox)$/i.test(stop.role))
+
+/**
+ * Applies caretVerdict to a finished keyboard pass. `carets` holds what probeTextCarets read, by
+ * stop number, for the stops with a "no-indicator" problem. A field that shows its cursor loses the
+ * problem, an unsure one is handed to a person (ab-focus-uncertain), and every other stop keeps its
+ * failure. Stops of any other kind are returned as they were.
+ */
+export function countTextCursors<Run extends { stops: FocusStop[]; summary: FocusSummary }>(run: Run, carets: ReadonlyMap<number, RawCaretFacts | null>): Run {
+  const stops = run.stops.map((stop): FocusStop => {
+    const at = stop.problems.findIndex((problem) => problem.kind === "no-indicator")
+    if (at === -1) return stop
+    const problem = stop.problems[at]
+    const facts = carets.get(stop.index) ?? null
+    const verdict: CaretVerdict = facts ? caretVerdict(facts) : looksLikeTextField(stop) ? { caret: "unsure", why: NOT_FOUND_AGAIN } : { caret: "none" }
+    const swapped = (next: FocusProblem | null) => [...stop.problems.slice(0, at), ...(next ? [next] : []), ...stop.problems.slice(at + 1)]
+    if (verdict.caret === "shows") return { ...stop, indicator: "visible", problems: swapped(null) }
+    if (verdict.caret === "unsure") return { ...stop, indicator: "uncertain", problems: swapped({ kind: "indicator-uncertain", severity: "info", criterion: "2.4.7", message: verdict.why }) }
+    const message = problem.message.replace(CURSOR_NOT_COUNTED, "")
+    return { ...stop, problems: swapped({ ...problem, message: verdict.caret === "hidden" ? `${message} ${verdict.why}` : message }) }
+  })
+  const having = (kind: string) => stops.filter((stop) => stop.problems.some((problem) => problem.kind === kind)).length
+  return { ...run, stops, summary: { ...run.summary, noIndicator: having("no-indicator"), uncertain: having("indicator-uncertain") } }
 }
 
 /**

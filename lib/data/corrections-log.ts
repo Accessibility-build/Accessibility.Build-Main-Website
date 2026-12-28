@@ -25,6 +25,20 @@ export const correctionsLog: CorrectionEntry[] = [
   /* ---------------- 28 December 2026: errors found while building new pages and checking old ones against the sources ---------------- */
   {
     date: "2026-12-28",
+    route: "/tools/url-accessibility-auditor",
+    page: "URL Accessibility Auditor",
+    change:
+      "The auditor failed any field whose label had an asterisk or the word required but no required attribute, and said screen readers do not announce it. A label that says required is read with its field, and W3C technique H90 accepts it for WCAG 3.3.2, so the check now reports only an asterisk the form does not explain, for review. The keyboard pass also no longer fails a text field whose only focus indicator is its text cursor, which W3C's Understanding document for 2.4.7 gives as an example of a visible indicator.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/tools/focus-order-checker",
+    page: "Focus Order Checker",
+    change:
+      "The checker failed a text field whose only focus indicator is its text cursor and said the cursor is not counted. W3C's Understanding document for 2.4.7 gives that cursor as an example of a visible focus indicator, so a text field that shows its cursor now passes. A cursor that is transparent or moved out of the field still fails, and a read-only field is left for a person to check.",
+  },
+  {
+    date: "2026-12-28",
     route: "/research/accessibility-lawsuits",
     page: "Accessibility lawsuit tracker",
     change:

@@ -289,8 +289,10 @@ export default function FocusOrderCheckerPage() {
                   focus, captures again, and restores focus. Chrome keeps the keyboard focus style when
                   focus is restored by script after a key press, so both captures are of the real
                   keyboard state. Transitions and animations are switched off first, so indicators are
-                  captured in their final state, and the text cursor is hidden so it cannot pass for
-                  an indicator.
+                  captured in their final state, and the text cursor is hidden while the captures are
+                  compared. A text field that shows nothing else on focus is then looked at again: if
+                  its text cursor can be seen, it counts as having visible focus, because W3C&apos;s
+                  guidance for 2.4.7 gives that cursor as an example of a focus indicator.
                 </p>
                 <p>
                   When something changed, a third capture checks that the area is not changing on its

@@ -33,25 +33,6 @@ export const AUDITOR_ADJUSTMENTS = [
       },
     ],
   },
-  {
-    rule: "ab-required-not-exposed",
-    criteria: ["3.3.2"],
-    to: "review",
-    reason: "The check fails a field whose label says it is required. W3C technique H90 lists that pattern as a sufficient way to meet 3.3.2.",
-    evidence: [
-      {
-        kind: "code",
-        file: "lib/url-audit/page-checks.ts",
-        quote: 'if (/\\*|\\(required\\)|\\brequired\\b/i.test(labelText) && isVisible(field)) add("ab-required-not-exposed"',
-      },
-      {
-        kind: "w3c",
-        url: "https://www.w3.org/WAI/WCAG22/Techniques/html/H90",
-        quote: "This technique relates to 3.3.2 Labels or Instructions (Sufficient when used with G131: Providing descriptive labels).",
-        checked: "2026-12-28",
-      },
-    ],
-  },
 ]
 
 // Rules that keep the outcome the code gives them, with a condition the reader has to know.
@@ -59,26 +40,44 @@ export const AUDITOR_ADJUSTMENTS = [
 export const AUDITOR_CAVEATS = [
   {
     rule: "ab-reflow",
-    text: "A violation only when the page overflows a 320 pixel window by more than {n} pixels and text causes it. Otherwise the auditor reports it for review.",
+    text: "A violation only when the page overflows a 320 pixel window by more than {n} pixels and a link, a control, an image or an element with more than three characters of text sticks out. Otherwise the auditor reports it for review.",
     evidence: [
       {
         kind: "code",
         file: "lib/url-audit/run.ts",
-        quote: 'outcome: reflow.textual && overflow > 20 ? "violation" : "review",',
-        pattern: "reflow\\.textual && overflow > (\\d+) \\? \"violation\" : \"review\"",
+        quote: "const fails = reflow.textual && overflow > 20",
+        pattern: "const fails = reflow\\.textual && overflow > (\\d+)",
       },
+      { kind: "code", file: "lib/url-audit/run.ts", quote: 'outcome: fails ? "violation" : "review",' },
+      { kind: "code", file: "lib/url-audit/page-checks.ts", quote: 'const textual = innermost.some((el) => (el.textContent || "").trim().length > 3 || el.matches("a, button, input, select, textarea, img"))' },
     ],
   },
   {
     rule: "ab-focus-not-visible",
-    text: "The check does not count the blinking text cursor as a focus indicator, although WCAG's own examples for 2.4.7 accept it in a text field. A text field with no other indicator is reported as a violation.",
+    text: "Decided by comparing screenshots with and without focus. The text cursor is hidden while they are taken, so the check never sees the cursor itself. A text field with no other indicator is taken to show its cursor, which WCAG's own examples for 2.4.7 accept, and is not reported. It is still reported as a violation when the cursor cannot show: its colour is transparent or the same as the field's background, the font size is 0, or a negative text-indent moves it out of the field. A read-only field, and any field where this cannot be told, is reported for review.",
     evidence: [
-      { kind: "code", file: "lib/focus-order/focus-run.ts", quote: '(typing ? " The blinking text cursor is not counted." : "")' },
       { kind: "code", file: "lib/focus-order/page-helpers.ts", quote: "caret-color: transparent !important;" },
+      { kind: "code", file: "lib/url-audit/run.ts", quote: "focus = await withTextCursors(page, focus)" },
+      { kind: "code", file: "lib/url-audit/page-checks.ts", quote: "export function caretVerdict(facts: RawCaretFacts): CaretVerdict {" },
+      { kind: "code", file: "lib/url-audit/page-checks.ts", quote: 'if (verdict.caret === "shows") return { ...stop, indicator: "visible", problems: swapped(null) }' },
       {
         kind: "w3c",
         url: "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html",
         quote: "When text fields receive focus, a vertical bar is displayed in the field, indicating that the user can insert text, OR all of the text is highlighted, indicating that the user can type over the text.",
+        checked: "2026-12-28",
+      },
+    ],
+  },
+  {
+    rule: "ab-required-not-exposed",
+    text: "Reports for review a field whose label has an asterisk when the field has no required or aria-required attribute and no text before it says what the asterisk means. A label that says required in words is not reported. W3C technique H90, which is sufficient for 3.3.2 together with descriptive labels, marks a required field by text or a symbol in its label, and asks for a symbol's meaning to be given before the first field that uses it.",
+    evidence: [
+      { kind: "code", file: "lib/url-audit/page-checks.ts", quote: "if (SAYS_REQUIRED.test(field.label)) return null" },
+      { kind: "code", file: "lib/url-audit/page-checks.ts", quote: "if (notes.slice(0, field.notesBefore).some(explainsAsterisk)) return null" },
+      {
+        kind: "w3c",
+        url: "https://www.w3.org/WAI/WCAG22/Techniques/html/H90",
+        quote: "This technique relates to 3.3.2 Labels or Instructions (Sufficient when used with G131: Providing descriptive labels).",
         checked: "2026-12-28",
       },
     ],

@@ -306,7 +306,7 @@ function FocusResults({ result }: { result: FocusResult }) {
             <p>
               Also noted:{" "}
               {[
-                summary.uncertain && `${plural(summary.uncertain, "stop")} we could not judge because the area moves`,
+                summary.uncertain && `${plural(summary.uncertain, "stop")} we could not judge (the note on each says why)`,
                 summary.partlyObscured && `${plural(summary.partlyObscured, "stop")} partly covered (AAA)`,
                 summary.backwardJumps && `${plural(summary.backwardJumps, "jump")} back up the page`,
                 summary.frames && `${plural(summary.frames, "embedded frame")} not inspected`,

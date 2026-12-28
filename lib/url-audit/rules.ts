@@ -36,7 +36,7 @@ export const CUSTOM_RULES: Record<string, CustomRule> = {
   },
   "ab-focus-not-visible": {
     title: "No visible focus indicator",
-    description: "We pressed Tab to each control and compared screenshots with and without focus. These controls look identical either way, so sighted keyboard users cannot see where they are.",
+    description: "We pressed Tab to each control and compared screenshots with and without focus. These controls look identical either way, so sighted keyboard users cannot see where they are. A text field that shows its text cursor is not listed: W3C's guidance for 2.4.7 gives that cursor as an example of a visible focus indicator.",
     fix: "Add a clear :focus-visible style, for example outline: 2px solid currentColor; outline-offset: 2px. Never remove the outline without replacing it.",
     impact: "serious",
     outcome: "violation",
@@ -56,7 +56,7 @@ export const CUSTOM_RULES: Record<string, CustomRule> = {
   },
   "ab-focus-uncertain": {
     title: "Focus indicator could not be confirmed",
-    description: "These controls sit in an area that changes on its own (video, animation, carousel), so the screenshot comparison could not tell whether focus is visible.",
+    description: "The screenshot comparison could not tell whether focus is visible on these controls. Either the control sits in an area that changes on its own (video, animation, carousel), or it is a text field whose text cursor is the only thing that could show focus and we could not confirm that it does. The note on each one gives the reason.",
     fix: "Tab to each one yourself and confirm a visible indicator appears.",
     impact: "moderate",
     outcome: "review",
@@ -200,14 +200,18 @@ export const CUSTOM_RULES: Record<string, CustomRule> = {
     wcag: ["1.3.5"],
     level: "AA",
   },
+  // The id is older than the check. It now reports only an asterisk nobody explained, for review.
+  // W3C technique H90 (sufficient for 3.3.2 together with descriptive labels, G131) marks a
+  // required field by the word in its label, or by a symbol whose meaning is given before the
+  // first field that uses it, so neither is reported.
   "ab-required-not-exposed": {
-    title: "Required fields not announced as required",
-    description: "The label shows an asterisk or the word \"required\", but the field has no required or aria-required attribute, so screen readers do not announce it as required.",
-    fix: "Add the required attribute (or aria-required=\"true\") to each required field, and explain what the asterisk means at the top of the form.",
+    title: "Asterisk on a form label is not explained",
+    description: "These fields have an asterisk in their label and no required or aria-required attribute, and we found no text before them that says what the asterisk means. An asterisk usually marks a required field. W3C technique H90 accepts it when its meaning is explained before the first field that uses it, so check the form: the explanation may be in an image, or in words this check does not recognise. A label that says \"required\" in words is not listed.",
+    fix: "Say what the asterisk means before the first field, for example \"Required fields are marked with an asterisk (*)\", or write \"(required)\" in each label. Adding the required attribute (or aria-required=\"true\") also tells assistive technology directly.",
     impact: "moderate",
-    outcome: "violation",
+    outcome: "review",
     category: "forms",
-    wcag: ["1.3.1", "3.3.2"],
+    wcag: ["3.3.2"],
     level: "A",
   },
 

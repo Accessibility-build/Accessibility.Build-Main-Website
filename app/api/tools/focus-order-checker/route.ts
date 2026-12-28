@@ -4,6 +4,7 @@ import { withRenderedPage } from "@/lib/render/browser"
 import { recordUrlToolRun, toolErrorResponse, urlToolRateLimit } from "@/lib/render/route"
 import { runFocusOrder } from "@/lib/focus-order/focus-run"
 import { runTargetSize } from "@/lib/focus-order/targets-run"
+import { withTextCursors } from "@/lib/url-audit/text-cursors"
 import type { CheckMode, CheckResult, TargetDevice } from "@/lib/focus-order/types"
 
 export const runtime = "nodejs"
@@ -53,7 +54,8 @@ export async function POST(request: NextRequest) {
       async (rendered) => {
         const run =
           mode === "focus"
-            ? await runFocusOrder(rendered.page, await rendered.cdp(), { deadline: started + RUN_BUDGET_MS - SCREENSHOT_RESERVE_MS })
+            ? // A text field that shows its text cursor has a visible focus indicator (Understanding 2.4.7).
+              await withTextCursors(rendered.page, await runFocusOrder(rendered.page, await rendered.cdp(), { deadline: started + RUN_BUDGET_MS - SCREENSHOT_RESERVE_MS }))
             : { ...(await runTargetSize(rendered.page)), device }
         return { ...run, url: target.toString(), finalUrl: rendered.finalUrl, title: rendered.title, durationMs: Date.now() - started }
       },
