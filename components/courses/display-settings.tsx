@@ -69,6 +69,7 @@ export function DisplaySettings() {
   const [saved, setSaved] = useState(true)
   const { theme, setTheme } = useTheme()
   const opener = useRef<HTMLButtonElement>(null)
+  const byPointer = useRef(false)
 
   useEffect(() => {
     // The inline boot script has already applied saved preferences to a fresh page. Applying them
@@ -100,7 +101,15 @@ export function DisplaySettings() {
       </button>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/30" />
-        <Dialog.Content onCloseAutoFocus={(event) => { event.preventDefault(); opener.current?.focus() }} className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-300 bg-white text-slate-900 shadow-xl focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
+        {/* When Tab goes round from the last button to the first, or back, the dialog moves focus without scrolling to it.
+            Not while a pointer is used: scrolling during a press would move the button away from it. :focus-visible cannot
+            tell the two apart here, because after a click Safari does not match it when a script moves focus. */}
+        <Dialog.Content
+          onCloseAutoFocus={(event) => { event.preventDefault(); opener.current?.focus() }}
+          onPointerDownCapture={() => { byPointer.current = true }}
+          onKeyDownCapture={() => { byPointer.current = false }}
+          onFocus={({ target }) => { if (!byPointer.current) (target.closest("label") ?? target).scrollIntoView({ block: "nearest" }) }}
+          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col overflow-y-auto border-l border-slate-300 bg-white text-slate-900 shadow-xl focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
           <div className="flex items-start justify-between gap-4 border-b border-slate-200 p-5 dark:border-slate-800">
             <div className="min-w-0">
               <Dialog.Title className="text-xl font-bold text-slate-950 dark:text-white">Display settings</Dialog.Title>
@@ -108,12 +117,13 @@ export function DisplaySettings() {
                 Changes apply straight away and are kept in this browser for every course page.
               </Dialog.Description>
             </div>
-            <Dialog.Close className={control}>
+            <Dialog.Close className={cn(control, "scroll-my-5")}>
               <X aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-5 w-5" />
               <span className="sr-only">Close display settings</span>
             </Dialog.Close>
           </div>
-          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
+          {/* On a short window (or at 400% zoom) the whole panel scrolls, or large text would leave no room for the options. */}
+          <div className="flex-1 space-y-6 p-5 [@media(min-height:45rem)]:min-h-0 [@media(min-height:45rem)]:overflow-y-auto">
             <Choice name="course-text-size" legend="Text size" options={textSizes} value={prefs.textSize} onChange={(textSize) => change({ textSize })} />
             <Choice name="course-spacing" legend="Text spacing" options={spacings} value={prefs.spacing} onChange={(spacing) => change({ spacing })} />
             <Choice name="course-contrast" legend="Contrast" options={contrasts} value={prefs.contrast} onChange={(contrast) => change({ contrast })} />
@@ -122,11 +132,11 @@ export function DisplaySettings() {
             <p className="text-sm text-slate-700 dark:text-slate-300">Your browser and device settings for zoom, reduced motion, high contrast and color filters work on these pages too.</p>
           </div>
           <div className="flex flex-wrap justify-between gap-3 border-t border-slate-200 p-5 dark:border-slate-800">
-            <button type="button" onClick={reset} className={control}>
+            <button type="button" onClick={reset} className={cn(control, "scroll-my-5")}>
               <RotateCcw aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" />
               Reset to default
             </button>
-            <Dialog.Close className={cn("inline-flex min-h-[44px] items-center rounded-lg bg-blue-700 px-5 font-semibold text-white hover:bg-blue-800", ring)}>Done</Dialog.Close>
+            <Dialog.Close className={cn("inline-flex min-h-[44px] scroll-my-5 items-center rounded-lg bg-blue-700 px-5 font-semibold text-white hover:bg-blue-800", ring)}>Done</Dialog.Close>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

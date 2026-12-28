@@ -33,6 +33,8 @@ export function CourseWorkspaceFrame({ homeRoute, header, sections, outline, mob
   // placeholder; the header and outline stay put. Cleared once the new page is in place.
   const [pendingFrom, setPendingFrom] = useState<string | null>(null)
   const pending = pendingFrom !== null && pendingFrom === location
+  // Arrived: forget it now, or going back to that address would hide the page again.
+  if (pendingFrom !== null && !pending) setPendingFrom(null)
 
   useEffect(() => {
     if (pendingFrom === null) return

@@ -7,13 +7,15 @@ import { CourseTutor } from "@/components/courses/course-tutor"
 import { CourseShell } from "@/components/courses/course-shell"
 import { MarkDoneButton } from "@/components/courses/mark-done-button"
 import type { CourseConfig } from "@/lib/courses/config"
+import { withoutAuditSolutions } from "@/lib/courses/audit-svg"
+import { linkLessonReferences } from "@/lib/courses/lesson-links"
 import { buildOutline, formatMinutes, lessonHeadings, lessonSections } from "@/lib/courses/outline"
 import type { CourseChapter, CourseMeta, CourseProgressData, CourseQuestion } from "@/lib/courses/types"
 import { cn } from "@/lib/utils"
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-300 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
 
-export function LessonView({ slug, userId, lessonKey: key, course, meta, chapter, progress, hasTeam, questions }: {
+export function LessonView({ slug, userId, lessonKey: key, course, meta, chapter: stored, progress, hasTeam, questions }: {
   slug: string
   userId: string
   lessonKey: string
@@ -24,6 +26,9 @@ export function LessonView({ slug, userId, lessonKey: key, course, meta, chapter
   hasTeam: boolean
   questions: CourseQuestion[]
 }) {
+  const skills = course.kind === "skills"
+  // Client components receive the lesson as page data, so the capstone solution must not be in it.
+  const chapter: CourseChapter = { ...stored, blocks: linkLessonReferences(withoutAuditSolutions(stored.blocks), meta.chapters, `${course.homeRoute}/chapters`, key) }
   const outline = buildOutline(meta, progress)
   const i = meta.chapters.findIndex((c) => c.key === key)
   const entry = meta.chapters[i]
@@ -32,7 +37,6 @@ export function LessonView({ slug, userId, lessonKey: key, course, meta, chapter
   const done = (progress.chaptersDone ?? []).includes(key)
   const idPrefix = `c${chapter.number}`
   const headings = lessonHeadings(chapter.blocks, idPrefix)
-  const skills = course.kind === "skills"
   // Skills courses have no practice area: their checks sit in the lesson workspace below.
   const sections = skills ? [] : lessonSections(chapter.objectiveRefs ?? chapter.outlineRef, meta)
 
@@ -47,6 +51,35 @@ export function LessonView({ slug, userId, lessonKey: key, course, meta, chapter
       ))}
     </ol>
   ) : null
+
+  const finish = (
+    <section aria-labelledby="finish-heading" className="mt-12 min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900/50">
+      <h2 id="finish-heading" className="text-xl font-semibold tracking-tight text-slate-950 dark:text-white">
+        {done ? "You have completed this lesson" : "Finished this lesson?"}
+      </h2>
+      <p className="mt-2 text-slate-600 dark:text-slate-400">
+        Mark it complete to track your progress{sections.length ? ", then test yourself on its section" : skills ? `. ${chapter.activities?.length ? "The activity above is recorded separately. " : ""}Every lesson and design activity must be complete before the final exam opens` : ""}.
+      </p>
+      <div className="mt-4">
+        <MarkDoneButton slug={slug} chapterKey={key} initialDone={done} practice={course.kind !== "skills"} />
+      </div>
+      {sections.length ? (
+        <ul className="mt-5 flex flex-wrap gap-3" role="list">
+          {sections.map((s) => (
+            <li key={s.ref}>
+              <Link
+                href={`${course.homeRoute}/practice?topic=${encodeURIComponent(s.ref)}`}
+                className={cn("inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-blue-700 hover:border-blue-300 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-950 dark:text-blue-300 dark:hover:border-blue-700 dark:hover:bg-slate-900", ring)}
+              >
+                <ClipboardCheck aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4 shrink-0" />
+                Practice questions: {s.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  )
 
   return (
     <CourseShell title={course.title} homeRoute={course.homeRoute} outline={outline} view="lesson" lessonKey={key} hasTeam={hasTeam}>
@@ -111,7 +144,7 @@ export function LessonView({ slug, userId, lessonKey: key, course, meta, chapter
 
       <div className={cn("mt-8 min-w-0", toc && "xl:grid xl:grid-cols-[minmax(0,1fr)_13rem] xl:gap-10")}>
         <article className="min-w-0 w-full">
-          <LessonReading key={`${chapter.key}:${meta.edition}`} blocks={chapter.blocks} idPrefix={idPrefix} skills={skills} />
+          <LessonReading key={`${chapter.key}:${meta.edition}`} blocks={chapter.blocks} idPrefix={idPrefix} skills={skills} owner={userId} />
           <CourseSources sources={chapter.sources} slug={slug} item={chapter.key} />
         </article>
         {toc ? (
@@ -124,34 +157,11 @@ export function LessonView({ slug, userId, lessonKey: key, course, meta, chapter
         ) : null}
       </div>
 
-      <section aria-labelledby="finish-heading" className="mt-12 min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900/50">
-        <h2 id="finish-heading" className="text-xl font-semibold tracking-tight text-slate-950 dark:text-white">
-          {done ? "You have completed this lesson" : "Finished this lesson?"}
-        </h2>
-        <p className="mt-2 text-slate-600 dark:text-slate-400">
-          Mark it complete to track your progress{sections.length ? ", then test yourself on its section" : skills ? ". Every lesson and design activity must be complete before the final exam opens" : ""}.
-        </p>
-        <div className="mt-4">
-          <MarkDoneButton slug={slug} chapterKey={key} initialDone={done} />
-        </div>
-        {sections.length ? (
-          <ul className="mt-5 flex flex-wrap gap-3" role="list">
-            {sections.map((s) => (
-              <li key={s.ref}>
-                <Link
-                  href={`${course.homeRoute}/practice?topic=${encodeURIComponent(s.ref)}`}
-                  className={cn("inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-blue-700 hover:border-blue-300 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-950 dark:text-blue-300 dark:hover:border-blue-700 dark:hover:bg-slate-900", ring)}
-                >
-                  <ClipboardCheck aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4 shrink-0" />
-                  Practice questions: {s.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </section>
+      {/* Skills courses put the checks and the activity first, so nobody marks a lesson done before reaching them. */}
+      {skills ? null : finish}
 
       <LessonWorkspace key={`${userId}:${slug}:${chapter.key}:${meta.edition}`} skills={course.kind === "skills"} slug={slug} userId={userId} chapter={chapter} edition={meta.edition} initial={progress.study} questions={questions} />
+      {skills ? finish : null}
       <CourseTutor key={`${slug}:${chapter.key}`} slug={slug} chapterKey={chapter.key} />
 
       <nav aria-label="Lesson navigation" className="mt-8 grid min-w-0 gap-4 sm:grid-cols-2">

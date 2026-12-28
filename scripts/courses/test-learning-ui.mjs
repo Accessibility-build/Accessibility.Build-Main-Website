@@ -36,6 +36,8 @@ await build({
   plugins: [{ name: "shared-react-runtime", setup(build) {
     build.onResolve({ filter: /^(react|react-dom)(\/.*)?$/ }, (args) => ({ path: require.resolve(args.path), external: true }))
   } }, { name: "link-dom-fixture", setup(build) {
+    build.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: "next/navigation", namespace: "router" }))
+    build.onLoad({ filter: /.*/, namespace: "router" }, () => ({ loader: "js", contents: "const router = { refresh() {}, push() {} }; export const useRouter = () => router" }))
     // Link destinations are verified; Next router behavior is covered by practice route tests.
     build.onResolve({ filter: /^next\/link$/ }, () => ({ path: "next/link", namespace: "fixture" }))
     build.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ resolveDir: process.cwd(), loader: "js", contents: 'import {createElement,forwardRef} from "react"; export default forwardRef(function Link({href,children,prefetch,...rest},ref){return createElement("a",{...rest,href,ref},children)})' }))
@@ -167,6 +169,10 @@ try {
     await click(byText("button", "Next section"))
     await settle(750)
     const savedAnchor = serverStudy.lastLocation.anchor
+    // The skip link changes the address too, but it is not a place in the lesson.
+    await act(async () => { window.location.hash = "#course-content"; window.dispatchEvent(new window.HashChangeEvent("hashchange")) })
+    await settle(750)
+    assert.equal(serverStudy.lastLocation.anchor, savedAnchor, "the skip link must not replace the reader's place")
     await act(async () => root.unmount())
     root = createRoot(mount)
     await act(async () => { window.location.hash = savedAnchor })
@@ -174,6 +180,14 @@ try {
     await settle(40)
     await click(mount.querySelector('input[type="checkbox"]'))
     assert(document.getElementById("c1-2"), "Reopening the saved URL must select its section")
+    // "Lesson read" refreshes the page's data. The reader is at the end of the lesson and must stay there.
+    const scroll = window.HTMLElement.prototype.scrollIntoView
+    let scrolled = 0
+    window.HTMLElement.prototype.scrollIntoView = () => { scrolled += 1 }
+    await render(LessonReading, { blocks: structuredClone(introduction), idPrefix: "c1" }); await settle(40)
+    assert.equal(scrolled, 0, "the same address is not followed again"); assert(document.getElementById("c1-2"))
+    await act(async () => window.dispatchEvent(new window.HashChangeEvent("hashchange"))); await settle(40)
+    assert.equal(scrolled, 1, "a changed address is"); window.HTMLElement.prototype.scrollIntoView = scroll
     assert.equal(document.getElementById("c1-0"), null)
     await structuralAxe()
   })
@@ -247,6 +261,22 @@ try {
     for (const field of ["answers", "checked", "criteria", "manual", "transfer", "confidence"]) assert(text.includes(`"${field}"`), `Export omitted ${field}`)
     assert(text.includes("self-assessed"))
     await structuralAxe()
+  })
+
+  await test("a skills course's library never points to a practice area, and exports answers given in parts", async () => {
+    const work = { version: "1", answers: {}, checked: [], reflection: "", fields: { "date-error": "Say what is wrong and how to fix it.", "focus-order": " " }, criteria: [], manual: [] }
+    const progress = { study: { activities: { "case-one": work, "case-two": { ...work, fields: {} }, "checks-lesson-one": { ...work, fields: undefined } } } }
+    await render(CourseLibrary, { slug: "accessible-design", meta, progress })
+    assert.equal(mount.querySelector('a[href*="/practice"]'), null)
+    assert.doesNotMatch(mount.textContent, /practi[cs]e this|mock exam|syllabus|fictional public service/i)
+    assert.match(document.getElementById("course-search").placeholder, /target size/)
+    await click(byText("button", "Download my learning record"))
+    const text = await downloads.at(-1).text()
+    assert(text.includes("Date error: Say what is wrong and how to fix it.")); assert(!text.includes("Focus order:"))
+    assert.equal(text.match(/No written answer recorded/g).length, 1, "only for the activity without an answer, not for the lesson questions")
+    await structuralAxe()
+    await render(CourseLibrary, { slug: "example", meta, progress })
+    assert(mount.querySelector('a[href*="/practice"]'), "an exam course still links to practice")
   })
 
   await test("study settings save and warn when reading exceeds available time", async () => {

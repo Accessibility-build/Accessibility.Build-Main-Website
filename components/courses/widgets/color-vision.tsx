@@ -1,15 +1,17 @@
 "use client"
 import { useState } from "react"
-import { cn } from "@/lib/utils"
-import { wLabel } from "./ui"
+import { wLabel, wPair } from "./ui"
 
-// Widely used linear approximations (Viénot/Brettel style). Real color vision varies; this is a design aid only.
+// Machado, Oliveira and Fernandes (2009), severity 1.0, applied in linear RGB: the same matrices Chrome and
+// Firefox use in their own color vision simulators, so this tool agrees with the browser's. The last one is
+// relative luminance. Do not swap in the "ColorMatrix" set (0.625 0.375 ...): its author called it inaccurate,
+// and it shows red and green as clearly different. Real color vision varies; this is a design aid only.
 const MODES = [
   { id: "none", label: "Typical color vision", matrix: null },
-  { id: "protanopia", label: "Protanopia (no red cones)", matrix: "0.567 0.433 0 0 0 0.558 0.442 0 0 0 0 0.242 0.758 0 0 0 0 0 1 0" },
-  { id: "deuteranopia", label: "Deuteranopia (no green cones)", matrix: "0.625 0.375 0 0 0 0.7 0.3 0 0 0 0 0.3 0.7 0 0 0 0 0 1 0" },
-  { id: "tritanopia", label: "Tritanopia (no blue cones)", matrix: "0.95 0.05 0 0 0 0 0.433 0.567 0 0 0 0.475 0.525 0 0 0 0 0 1 0" },
-  { id: "achromatopsia", label: "Achromatopsia (no color)", matrix: "0.299 0.587 0.114 0 0 0.299 0.587 0.114 0 0 0.299 0.587 0.114 0 0 0 0 0 1 0" },
+  { id: "protanopia", label: "Protanopia (no red cones)", matrix: "0.152286 1.052583 -0.204868 0 0 0.114503 0.786281 0.099216 0 0 -0.003882 -0.048116 1.051998 0 0 0 0 0 1 0" },
+  { id: "deuteranopia", label: "Deuteranopia (no green cones)", matrix: "0.367322 0.860646 -0.227968 0 0 0.280085 0.672501 0.047413 0 0 -0.011820 0.042940 0.968881 0 0 0 0 0 1 0" },
+  { id: "tritanopia", label: "Tritanopia (no blue cones)", matrix: "1.255528 -0.076749 -0.178779 0 0 -0.078411 0.930809 0.147602 0 0 0.004733 0.691367 0.303900 0 0 0 0 0 1 0" },
+  { id: "achromatopsia", label: "Achromatopsia (no color)", matrix: "0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 1 0" },
 ] as const
 
 const SCENES = {
@@ -91,23 +93,23 @@ export function ColorVision({ preset, idPrefix }: { preset?: Record<string, stri
       <svg aria-hidden="true" focusable="false" className="absolute h-0 w-0">
         <defs>{MODES.filter((m) => m.matrix).map((m) => <filter key={m.id} id={fid(m.id)} colorInterpolationFilters="linearRGB"><feColorMatrix type="matrix" values={m.matrix!} /></filter>)}</defs>
       </svg>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={wPair}>
         <fieldset>
           <legend className={wLabel}>Simulate</legend>
           <div className="mt-2 space-y-1">
             {MODES.filter((m) => m.matrix).map((m) => (
               <label key={m.id} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-                <input type="radio" name={`${idPrefix}-mode`} value={m.id} checked={mode === m.id} disabled={all} onChange={() => setMode(m.id)} className="h-5 w-5 accent-blue-700" />{m.label}
+                <input type="radio" name={`${idPrefix}-mode`} value={m.id} checked={mode === m.id} disabled={all} onChange={() => setMode(m.id)} className="h-5 w-5 shrink-0 accent-blue-700 dark:accent-blue-400 dark:[color-scheme:dark]" />{m.label}
               </label>
             ))}
           </div>
         </fieldset>
         <div className="space-y-1">
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={cues} onChange={(e) => setCues(e.target.checked)} className="h-5 w-5 accent-blue-700" />Add non-color cues (text, icons, patterns, underlines)</label>
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} className="h-5 w-5 accent-blue-700" />Show all simulations side by side</label>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={cues} onChange={(e) => setCues(e.target.checked)} className="h-5 w-5 shrink-0 accent-blue-700 dark:accent-blue-400 dark:[color-scheme:dark]" />Add non-color cues (text, icons, patterns, underlines)</label>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} className="h-5 w-5 shrink-0 accent-blue-700 dark:accent-blue-400 dark:[color-scheme:dark]" />Show all simulations side by side</label>
         </div>
       </div>
-      <ul role="list" className={cn("grid gap-4", shown.length > 1 && "sm:grid-cols-2")} aria-label={`${SCENES[scene]}, ${cues ? "with" : "without"} non-color cues`}>
+      <ul role="list" className={wPair} aria-label={`${SCENES[scene]}, ${cues ? "with" : "without"} non-color cues`}>
         {shown.map((m) => (
           <li key={m.id} className="overflow-hidden rounded-lg border border-slate-300 dark:border-slate-700">
             <p className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold dark:border-slate-800 dark:bg-slate-900">{m.label}</p>

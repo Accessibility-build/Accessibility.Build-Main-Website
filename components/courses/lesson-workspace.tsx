@@ -15,13 +15,21 @@ export function LessonWorkspace({ skills = false, slug, userId, chapter, edition
   const [checksOpen, setChecksOpen] = useState(false)
   const change = useRef(state.change)
   useEffect(() => { change.current = state.change }, [state.change])
+  const savedPlace = useRef(initial?.lastLocation?.chapterKey)
   useEffect(() => {
     if (state.recovery) return
-    const save = () => change.current({ kind: "location", chapterKey: chapter.key, anchor: window.location.hash.slice(1) || undefined })
+    // Only a section of this lesson is a place to come back to. The skip link also changes the address, and moves nobody.
+    const section = new RegExp(`^c${chapter.number}-\\d+$`)
+    const save = () => {
+      const hash = window.location.hash.slice(1)
+      if (hash && !section.test(hash) && savedPlace.current === chapter.key) return
+      savedPlace.current = chapter.key
+      change.current({ kind: "location", chapterKey: chapter.key, anchor: section.test(hash) ? hash : undefined })
+    }
     save()
     window.addEventListener("hashchange", save)
     return () => window.removeEventListener("hashchange", save)
-  }, [chapter.key, state.recovery])
+  }, [chapter.key, chapter.number, state.recovery])
   const checkKey = `checks-${chapter.key}`
   const empty: ActivityState = { version: edition, answers: {}, checked: [], reflection: "", criteria: [], manual: [] }
   const saved = state.study.activities?.[checkKey]
@@ -40,12 +48,13 @@ export function LessonWorkspace({ skills = false, slug, userId, chapter, edition
           return <div key={q.id} className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
             <fieldset><legend className="font-semibold leading-relaxed text-slate-950 dark:text-white">{i + 1}. {q.stem}</legend>
               {q.code ? <pre tabIndex={0} aria-label={`Code for check ${i + 1}`} className="my-3 overflow-auto rounded bg-slate-100 p-3 text-sm dark:bg-slate-900"><code>{q.code}</code></pre> : null}
-              <div className="mt-4 space-y-2">{q.options.map((option, j) => <label key={j} className={cn("flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm leading-relaxed", check.answers[q.id] === String(j) ? "border-blue-700 bg-blue-50 text-slate-950 dark:border-blue-400 dark:bg-blue-950 dark:text-white" : "border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900")}><input type="radio" name={`check-${q.id}`} value={j} className="mt-1 h-4 w-4 shrink-0 accent-blue-700 dark:accent-blue-400 dark:[color-scheme:dark]" checked={check.answers[q.id] === String(j)} onChange={() => updateCheck({ ...check, answers: { ...check.answers, [q.id]: String(j) }, checked: check.checked.filter((id) => id !== q.id), completedAt: undefined })} /><span>{option}</span></label>)}</div>
+              <div className="mt-4 space-y-2">{q.options.map((option, j) => <label key={j} className={cn("flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm leading-relaxed", check.answers[q.id] === String(j) ? "border-blue-700 bg-blue-50 text-slate-950 dark:border-blue-400 dark:bg-blue-950 dark:text-white" : "border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-900")}><input type="radio" name={`check-${q.id}`} value={j} className="mt-1 h-4 w-4 shrink-0 accent-blue-700 dark:accent-blue-400 dark:[color-scheme:dark]" checked={check.answers[q.id] === String(j)} onChange={() => updateCheck({ ...check, answers: { ...check.answers, [q.id]: String(j) }, checked: check.checked.filter((id) => id !== q.id), completedAt: undefined })} /><span className="min-w-0 break-words">{option}</span></label>)}</div>
             </fieldset>
             {skills ? null : <><label htmlFor={`confidence-${q.id}`} className="mt-3 block text-sm font-medium">How confident are you?</label>
             <select id={`confidence-${q.id}`} className="mt-2 min-h-[44px] max-w-full rounded-lg border border-slate-500 bg-white px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-300 dark:border-slate-500 dark:bg-slate-950" value={check.answers[`${q.id}:confidence`] ?? "low"} onChange={(e) => updateCheck({ ...check, answers: { ...check.answers, [`${q.id}:confidence`]: e.target.value } })}><option value="low">Unsure or guessing</option><option value="medium">Somewhat confident</option><option value="high">Confident and can explain why</option></select></>}
             <div className="mt-3"><button type="button" disabled={check.answers[q.id] === undefined} className={cn(studyButton, "gap-2")} onClick={() => checkAnswer(q)}><Check aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4 shrink-0" />Check answer</button></div>
-            {checked ? <div role="status" className="mt-4 space-y-2 border-t border-slate-200 pt-4 leading-relaxed dark:border-slate-800"><p className={cn("flex items-center gap-2 font-semibold", correct ? "text-emerald-700 dark:text-emerald-300" : "text-slate-950 dark:text-white")}>{correct ? <CircleCheck aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4 shrink-0" /> : null}{correct ? "Correct" : "Review this distinction"}</p><p>{q.exp}</p><p className="text-sm">Answer: {q.options[q.answer]}</p>{!skills && check.answers[`${q.id}:confidence`] !== "high" ? <p className="text-sm">Revisit this concept after a delay, even if your answer was correct.</p> : null}</div> : null}
+            {/* Always on the page, because screen readers announce what changes in a status, not one that arrives with its text. */}
+            <div role="status">{checked ? <div className="mt-4 space-y-2 border-t border-slate-200 pt-4 leading-relaxed dark:border-slate-800"><p className={cn("flex items-center gap-2 font-semibold", correct ? "text-emerald-700 dark:text-emerald-300" : "text-slate-950 dark:text-white")}>{correct ? <CircleCheck aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4 shrink-0" /> : null}{correct ? "Correct" : "Review this distinction"}</p><p>{q.exp}</p><p className="text-sm">Answer: {q.options[q.answer]}</p>{!skills && check.answers[`${q.id}:confidence`] !== "high" ? <p className="text-sm">Revisit this concept after a delay, even if your answer was correct.</p> : null}</div> : null}</div>
             {checked ? <CourseSources sources={q.sources} slug={slug} item={q.id} /> : null}
           </div>
         })
@@ -55,7 +64,7 @@ export function LessonWorkspace({ skills = false, slug, userId, chapter, edition
     <h2 id="lesson-work-heading" className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-950 dark:text-white"><NotebookPen aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-5 w-5 shrink-0 text-blue-700 dark:text-blue-300" />Your learning workspace</h2>
     <StudySaveStatus state={state} />
     <fieldset disabled={state.recovery} className="min-w-0 space-y-6">
-      <legend className="sr-only">Save your notes and practise this lesson</legend>
+      <legend className="sr-only">Save your notes and practice this lesson</legend>
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900/50">
         <button type="button" aria-pressed={bookmarked} className={cn(studyButton, "gap-2 bg-white dark:bg-slate-950", bookmarked && "border-blue-700 text-blue-700 dark:border-blue-400 dark:text-blue-300")} onClick={() => state.change({ kind: "bookmark", key: chapter.key, bookmarked: !bookmarked })}>{bookmarked ? <BookmarkCheck aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4 shrink-0" /> : <Bookmark aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4 shrink-0" />}Bookmark this lesson</button>
         <label htmlFor="lesson-notes" className="mt-5 block font-semibold text-slate-950 dark:text-white">Your notes</label>

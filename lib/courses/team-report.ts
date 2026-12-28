@@ -15,7 +15,7 @@ export async function getTeamReport(slug: string, meta: CourseMeta, seats: Array
   const [progressRows, examRows, certRows] = await Promise.all([
     db.select({ userId: courseProgress.userId, data: courseProgress.data }).from(courseProgress).where(and(eq(courseProgress.courseSlug, slug), inArray(courseProgress.userId, ids))),
     withExam ? db.select({ userId: courseExamStatus.userId, passedAt: courseExamStatus.passedAt }).from(courseExamStatus).where(and(eq(courseExamStatus.courseSlug, slug), inArray(courseExamStatus.userId, ids))) : Promise.resolve([]),
-    withExam ? db.select({ userId: courseCertificates.userId, code: courseCertificates.code, issuedAt: courseCertificates.issuedAt, expiresAt: courseCertificates.expiresAt, revokedAt: courseCertificates.revokedAt }).from(courseCertificates).where(and(eq(courseCertificates.courseSlug, slug), inArray(courseCertificates.userId, ids))) : Promise.resolve([]),
+    withExam ? db.select({ userId: courseCertificates.userId, code: courseCertificates.code, issuedAt: courseCertificates.issuedAt, history: courseCertificates.history, revokedAt: courseCertificates.revokedAt }).from(courseCertificates).where(and(eq(courseCertificates.courseSlug, slug), inArray(courseCertificates.userId, ids))) : Promise.resolve([]),
   ])
   const progress = new Map(progressRows.map((r) => [r.userId, r.data as CourseProgressData]))
   const exam = new Map(examRows.map((r) => [r.userId, r.passedAt]))

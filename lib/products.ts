@@ -12,6 +12,8 @@ export interface ProductLicence {
   id: string
   name: string
   price: number
+  /** What it will cost once the course is released. Only for a course in development; see earlyPriceNote. */
+  releasePrice?: number
   who: string
 }
 
@@ -142,23 +144,24 @@ export const products = {
     name: "Accessible Design for Designers",
     inDevelopment: true,
     audience: "For UI, UX, product and visual designers",
-    tagline:
-      "A practical online course for designers: color and contrast, typography, layout and reflow, focus states, target size, keyboard and navigation, motion, components, forms, mobile apps, cognitive accessibility, media, data visualization and annotating designs for developers. Illustrated do and don't examples, interactive tools to try each rule, videos of assistive technology in use, hands-on design activities in the key lessons, a capstone project, a final exam and a certificate of completion, all mapped to WCAG 2.2 Level AA.",
+    tagline: "Learn the design decisions that let disabled people use what you make, and how to hand them to developers so they get built.",
     format: "Online course on Accessibility.build",
-    version: "1.1",
-    updated: "25 November 2026",
-    updatedIso: "2026-11-25",
+    version: "1.2",
+    updated: "28 December 2026",
+    updatedIso: "2026-12-28",
     licences: [
       {
         id: "individual",
         name: "Individual",
         price: 79,
+        releasePrice: 149,
         who: "One designer.",
       },
       {
         id: "team",
         name: "Team",
         price: 399,
+        releasePrice: 749,
         who: "Up to 10 people in one organisation, for example a design team or a design system team.",
       },
     ],
@@ -177,8 +180,20 @@ export function formatUsd(n: number): string {
   return `$${n.toLocaleString("en-US")}`
 }
 
+export function lowestLicence(p: Product): ProductLicence {
+  return p.licences.reduce((lowest, l) => (l.price < lowest.price ? l : lowest))
+}
+
 export function lowestPrice(p: Product): number {
-  return Math.min(...p.licences.map((l) => l.price))
+  return lowestLicence(p).price
+}
+
+/**
+ * What a course in development says beside its price, or null. It is a promise, so at release `price` becomes
+ * `releasePrice`. The release price is never shown crossed out: nobody has been charged it.
+ */
+export function earlyPriceNote(p: Product, l: ProductLicence): string | null {
+  return p.inDevelopment && l.releasePrice ? `Early price. It goes up to ${formatUsd(l.releasePrice)} when the course is released.` : null
 }
 
 /** Product JSON-LD with one Offer per licence. No ratings or review counts: there are none yet. */

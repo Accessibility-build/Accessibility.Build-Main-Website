@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import { AdminAccessError, requireAdminApi } from "@/lib/admin-auth"
+import { logAdminAction } from "@/lib/admin-utils"
 import { COURSES, EMAIL_RE, getCourse, normalizeEmail } from "@/lib/courses/config"
 import { getCourseMeta } from "@/lib/courses/content"
 import { normalizeCertificateName } from "@/lib/courses/certificate-rules"
-import { findUserIdByEmail, issueCertificate, listCertificates, reinstateCertificate, renameCertificate, revokeCertificate } from "@/lib/courses/certificates"
+import { CERTIFICATE_FILTERS, findUserIdByEmail, issueCertificate, listCertificates, reinstateCertificate, renameCertificate, revokeCertificate } from "@/lib/courses/certificates"
 
 export const dynamic = "force-dynamic"
 const headers = { "Cache-Control": "no-store" }
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
     await requireAdminApi()
     const p = req.nextUrl.searchParams
     const status = p.get("status")
-    const rows = await listCertificates({ q: p.get("q") ?? undefined, slug: p.get("course") || undefined, status: status === "active" || status === "revoked" ? status : undefined })
+    const rows = await listCertificates({ q: p.get("q") ?? undefined, slug: p.get("course") || undefined, status: CERTIFICATE_FILTERS.find((s) => s === status) })
     return NextResponse.json({ certificates: rows, courses: certificateCourses() }, { headers })
   } catch (e) {
     return fail(e)
@@ -39,6 +40,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}))
     const reason = String(body.reason ?? body.note ?? "").trim().slice(0, 500)
     const bad = (error: string) => NextResponse.json({ error }, { status: 400, headers })
+    const log = (action: string, row: { id: string; code: string; courseSlug: string; userId: string | null; recipientEmail: string }) =>
+      logAdminAction(admin.id, `course_certificate_${action}`, { certificateId: row.id, code: row.code, courseSlug: row.courseSlug, email: row.recipientEmail, ...(row.userId ? { targetUserId: row.userId } : {}), reason })
     if (body.action === "issue") {
       const course = getCourse(String(body.courseSlug || ""))
       if (!course?.certificate) return bad("Choose a course that offers a certificate")
@@ -48,7 +51,8 @@ export async function POST(req: NextRequest) {
       if (!name) return bad("Enter the name to print: 2 to 80 characters, no symbols such as < > / or @")
       if (!reason) return bad("Add a note explaining why this certificate is issued manually")
       const meta = await getCourseMeta(course.slug)
-      const { certificate, created } = await issueCertificate({ userId: await findUserIdByEmail(email), slug: course.slug, name, email, edition: meta?.edition ?? "1.0", source: "admin", by, note: reason, validityMonths: course.certificate.validityMonths })
+      const { certificate, created } = await issueCertificate({ userId: await findUserIdByEmail(email), slug: course.slug, name, email, edition: meta?.edition ?? "1.0", source: "admin", by, note: reason })
+      if (created) await log("issued", certificate)
       return NextResponse.json({ certificate, created }, { status: created ? 201 : 200, headers })
     }
     const id = String(body.id || "")
@@ -58,15 +62,21 @@ export async function POST(req: NextRequest) {
       const name = normalizeCertificateName(body.name)
       if (!name) return bad("Enter the corrected name: 2 to 80 characters, no symbols such as < > / or @")
       const row = await renameCertificate(id, name, by, reason)
-      return row ? NextResponse.json({ certificate: row }, { headers }) : bad("Certificate not found")
+      if (!row) return bad("Certificate not found")
+      await log("renamed", row)
+      return NextResponse.json({ certificate: row }, { headers })
     }
     if (body.action === "revoke") {
       const row = await revokeCertificate(id, reason, by)
-      return row ? NextResponse.json({ certificate: row }, { headers }) : bad("Certificate not found or already revoked")
+      if (!row) return bad("Certificate not found or already revoked")
+      await log("revoked", row)
+      return NextResponse.json({ certificate: row }, { headers })
     }
     if (body.action === "reinstate") {
       const row = await reinstateCertificate(id, by, reason)
-      return row ? NextResponse.json({ certificate: row }, { headers }) : bad("Certificate not found or not revoked")
+      if (!row) return bad("Certificate not found or not revoked")
+      await log("reinstated", row)
+      return NextResponse.json({ certificate: row }, { headers })
     }
     return bad("Unknown action")
   } catch (e) {

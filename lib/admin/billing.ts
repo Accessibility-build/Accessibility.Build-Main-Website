@@ -189,7 +189,7 @@ export function describeProduct(catalogKey: string, credits = 0): ProductInfo {
       ? credits > 0
         ? `Credit pack no longer on sale (${credits.toLocaleString('en-US')} credits)`
         : 'Product no longer on sale'
-      : `${kind === 'course' ? 'Course licence' : kind === 'template' ? 'Template' : 'Certificate renewal'} no longer on sale`
+      : `${kind === 'course' ? 'Course licence' : kind === 'template' ? 'Template' : 'Certificate update exam'} no longer on sale`
   return { key: catalogKey, kind, name, onSale: false }
 }
 
@@ -213,7 +213,7 @@ export function describeGrant(order: GrantInput): string | null {
   const item = getSellable(order.catalogKey)
   if (!item) return null
   if (item.kind === 'credits') return order.userId ? credits : null
-  if (item.kind === 'renewal') return order.userId && item.renewal ? `${item.renewal.attempts} renewal exam attempts (${item.name})` : null
+  if (item.kind === 'renewal') return order.userId && item.renewal ? `${item.renewal.attempts} update exam attempts (${item.name})` : null
   if (item.kind === 'course') return `A course licence: ${item.name} (${item.description.charAt(0).toLowerCase()}${item.description.slice(1)})`
   return `A template download entitlement: ${item.name}`
 }

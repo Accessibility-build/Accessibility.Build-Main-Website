@@ -34,14 +34,14 @@ export function FocusIndicator({ idPrefix }: { idPrefix: string }) {
   return (
     <div className={`${scope} space-y-4`}>
       <style dangerouslySetInnerHTML={{ __html: css }} />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-4">
         <div>
           <label htmlFor={`${idPrefix}-w`} className={wLabel}>Thickness: {width} px</label>
-          <input id={`${idPrefix}-w`} type="range" min={1} max={6} value={width} onChange={(e) => setWidth(Number(e.target.value))} className="mt-3 w-full accent-blue-700" />
+          <input id={`${idPrefix}-w`} type="range" min={1} max={6} value={width} onChange={(e) => setWidth(Number(e.target.value))} className="mt-3 w-full accent-blue-700 dark:accent-blue-400 dark:[color-scheme:dark]" />
         </div>
         <div>
           <label htmlFor={`${idPrefix}-o`} className={wLabel}>Offset: {offset} px</label>
-          <input id={`${idPrefix}-o`} type="range" min={0} max={6} value={offset} onChange={(e) => setOffset(Number(e.target.value))} className="mt-3 w-full accent-blue-700" />
+          <input id={`${idPrefix}-o`} type="range" min={0} max={6} value={offset} onChange={(e) => setOffset(Number(e.target.value))} className="mt-3 w-full accent-blue-700 dark:accent-blue-400 dark:[color-scheme:dark]" />
         </div>
         <div>
           <label htmlFor={`${idPrefix}-s`} className={wLabel}>Style</label>
@@ -56,7 +56,7 @@ export function FocusIndicator({ idPrefix }: { idPrefix: string }) {
           <input id={`${idPrefix}-c`} type="color" value={color} disabled={twoTone} onChange={(e) => setColor(e.target.value)} className="mt-1 h-11 w-full cursor-pointer rounded-md border border-slate-500 bg-white p-1 disabled:opacity-50 dark:bg-slate-900" />
         </div>
       </div>
-      <ul role="list" className="grid gap-3 md:grid-cols-3">
+      <ul role="list" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
         {results.map((b) => (
           <li key={b.id} className="overflow-hidden rounded-lg border border-slate-300 dark:border-slate-700">
             <div className="flex flex-wrap items-center gap-4 p-5" style={{ background: b.bg, color: b.text }}>
@@ -72,7 +72,7 @@ export function FocusIndicator({ idPrefix }: { idPrefix: string }) {
       </ul>
       <p className="flex flex-wrap items-center gap-2 text-sm">Thickness of at least 2 CSS px (one input to 2.4.13 Focus Appearance, AAA): <Verdict pass={thick} passText="Yes" failText="No" /></p>
       <p className="text-sm text-slate-600 dark:text-slate-400">
-        The left control in each panel shows the focus style permanently. Press Tab to reach the right control and see it live. 2.4.7 Focus Visible (AA) only asks that focus is visible; aiming for 3:1 against adjacent colors and at least 2 px follows 2.4.13 and 1.4.11, and works on any background when you use a two-tone ring.
+        The first control in each panel shows the focus style permanently. Press Tab to reach the second control and see it live (in Safari on a Mac, first turn on Keyboard navigation in the Mac&apos;s Keyboard settings). 2.4.7 Focus Visible (AA) only asks that focus is visible; aiming for 3:1 against adjacent colors and at least 2 px follows 2.4.13 and 1.4.11, and works on any solid background color when you use a two-tone ring.
       </p>
       <p aria-live="polite" className="sr-only">{spoken}</p>
     </div>

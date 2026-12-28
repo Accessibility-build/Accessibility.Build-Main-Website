@@ -32,6 +32,27 @@ const WIDGETS = ["text-scaling","caption-styler","screen-reader-preview","alt-te
 export function safeSvg(svg) {
   return typeof svg === "string" && svg.length <= 16000 && /^<svg\b[^>]*\bviewBox=/.test(svg.trim()) && !/<(script|foreignObject|style|image|iframe|a)\b|\son[a-z]+\s*=|javascript:|(?:xlink:)?href\s*=\s*["'](?!#)|@import|url\((?!#)/i.test(svg)
 }
+const drawable = (e) => ["box","text","button","input","icon","image","bar","line"].includes(e?.kind)&&[e.x,e.y,e.w,e.h].every(Number.isFinite)
+const optionalText = (value) => value===undefined||(typeof value==="string"&&value.trim().length>0)
+/** Build notes, the reasons a fine element is fine, and the marked solution (corrected screen and handoff notes). */
+export function auditSolutionErrors(audit) {
+  const errors = []
+  const require = (condition,message) => {if(!condition)errors.push(message)}
+  const els = audit.elements ?? [], extra = audit.fixedExtra ?? [], notes = audit.annotations ?? []
+  for (const e of els) {
+    require(optionalText(e.buildNote)&&optionalText(e.pass),`audit element ${e.id}: empty build note or reason`)
+    require(!(e.issue&&e.pass),`audit element ${e.id}: has an issue and a reason why it is fine`)
+    if(e.fixed===undefined||e.fixed===null)continue
+    require(typeof e.fixed==="object"&&!Array.isArray(e.fixed)&&!["id","issue","pass","buildNote","fixed"].some((key)=>key in e.fixed)&&drawable({...e,...e.fixed}),`audit element ${e.id}: invalid correction`)
+  }
+  require(audit.fixedCanvas===undefined||(audit.fixedCanvas?.w>0&&audit.fixedCanvas?.h>0),"audit: invalid corrected canvas")
+  require(Array.isArray(extra)&&extra.every((e)=>typeof e?.id==="string"&&e.issue===undefined&&drawable(e))&&unique([...els,...extra].map((e)=>e?.id)),"audit: invalid added element")
+  const corrected = new Set([...els.filter((e)=>e.fixed!==null),...extra].map((e)=>e?.id))
+  require(Array.isArray(notes)&&notes.every((a,i)=>a?.n===i+1&&typeof a.text==="string"&&a.text.trim()&&corrected.has(a.target)),"audit: handoff notes must be numbered from 1 and name an element of the corrected screen")
+  const stops = Array.isArray(notes) ? notes.map((a)=>a?.focus).filter((stop)=>stop!==undefined) : []
+  require(unique(stops)&&stops.every((stop)=>Number.isInteger(stop)&&stop>0),"audit: invalid focus order in the handoff notes")
+  return errors
+}
 const validUrl = (value) => { try { return new URL(value).protocol === "https:" } catch { return false } }
 const unique = (values) => new Set(values).size === values.length
 export function validateCourse(course) {
@@ -60,8 +81,9 @@ export function validateCourse(course) {
         const els=block.elements ?? []
         require(block.title&&block.intro&&block.alt&&block.canvas?.w>0&&block.canvas?.h>0&&Array.isArray(els)&&els.length>0,`${chapter.key}: invalid audit`)
         require(unique(els.map((e)=>e.id)),`${chapter.key}: duplicate audit element`)
-        require(els.some((e)=>e.issue)&&els.every((e)=>["box","text","button","input","icon","image","bar","line"].includes(e.kind)&&[e.x,e.y,e.w,e.h].every(Number.isFinite)&&(e.selectable===false||typeof e.name==="string")),`${chapter.key}: invalid audit element`)
+        require(els.some((e)=>e.issue)&&els.every((e)=>drawable(e)&&(e.selectable===false||typeof e.name==="string")),`${chapter.key}: invalid audit element`)
         require(els.every((e)=>!e.issue||(e.issue.title&&e.issue.sc&&e.issue.explanation)),`${chapter.key}: incomplete audit issue`)
+        errors.push(...auditSolutionErrors(block).map((message)=>`${chapter.key}: ${message}`))
       }
       if(["p","h2","h3","callout","code"].includes(block.type))require(typeof block.text==="string",`${chapter.key}: missing block text`)
       if(["bullets","numbered"].includes(block.type))require(Array.isArray(block.items)&&block.items.every((item)=>typeof item==="string"),`${chapter.key}: invalid list`)
@@ -80,6 +102,8 @@ export function validateCourse(course) {
         require(step.options.every((option) => option.text && option.feedback),`${activity.id}/${step.id}: missing feedback`)
       }
       require(activity.reflection?.prompt && activity.reflection?.criteria?.length>0 && activity.reflection?.example,`${activity.id}: missing reflection rubric`)
+      const fields = activity.reflection?.fields
+      if(fields!==undefined)require(Array.isArray(fields)&&fields.length>0&&unique(fields.map((f)=>f?.id))&&fields.every((f)=>typeof f?.id==="string"&&/^[a-z0-9]+(-[a-z0-9]+)*$/.test(f.id)&&typeof f.label==="string"&&f.label.trim()&&typeof f.example==="string"&&f.example.trim()&&optionalText(f.hint)),`${activity.id}: invalid written answer fields`)
       require(activity.transfer?.options?.length>=2 && Number.isInteger(activity.transfer?.answer) && activity.transfer.answer>=0 && activity.transfer.answer<activity.transfer.options.length,`${activity.id}: invalid transfer question`)
       if(activity.figure)require(activity.figure.alt&&activity.figure.caption&&safeSvg(activity.figure.svg),`${activity.id}: invalid activity figure`)
       require((activity.starterCode?.length ?? 0)<=20000 && (activity.solutionCode?.length ?? 0)<=20000,`${activity.id}: oversized code`)

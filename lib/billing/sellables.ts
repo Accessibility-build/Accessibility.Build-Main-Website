@@ -3,7 +3,7 @@
 //   credit packs:  starter_50, pro_200, ...            -> add credits
 //   courses:       course:<slug>:<individual|team>     -> course licence (online access)
 //   templates:     template:<slug>:<licence id>        -> download entitlement
-//   renewals:      renewal:<course slug>               -> renewal exam attempts (signed-in buyers only)
+//   update exams:  renewal:<course slug>               -> attempts at the optional update exam (signed-in buyers only)
 import { getCatalogPack, isCheckoutCatalogKey } from "./catalog"
 import { COURSES, courseCatalogKey, getCourse, parseCourseCatalogKey, type CourseLicenceType } from "@/lib/courses/config"
 import { products } from "@/lib/products"
@@ -94,8 +94,8 @@ export function getSellable(key: string): Sellable | null {
     return {
       key,
       kind: "renewal",
-      name: `${r.title}: certificate renewal`,
-      description: `Renewal exam for your ${r.title} certificate: ${rules.attemptsPerPurchase} attempts; passing extends the certificate by ${r.certificate!.validityMonths / 12} years`,
+      name: `${r.title}: certificate update exam`,
+      description: `Optional exam for holders of the ${r.title} certificate: ${rules.attemptsPerPurchase} attempts; passing once adds “Current as of” and the date to the certificate`,
       priceUsdCents: Math.round(rules.priceUsd * 100),
       credits: 0,
       taxCategory: "edtech",

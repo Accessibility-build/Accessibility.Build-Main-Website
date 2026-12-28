@@ -24,7 +24,7 @@ export default async function DisplayFixturePage({ params }: { params: Promise<{
   const progress: CourseProgressData = {}
   const userId = "display-fixture"
   if (key === "overview") {
-    return <CourseOverview course={course} meta={meta} progress={progress} userId={userId} firstName={null} teamLicence={null} examPassed={false} managedSeat />
+    return <CourseOverview course={course} meta={meta} progress={progress} userId={userId} firstName={null} teamLicence={null} managedSeat />
   }
   const [chapter, questions] = await Promise.all([getCourseChapter(slug, key), getLessonQuestions(slug, key, course.kind === "skills" ? 6 : 3)])
   if (!chapter) notFound()

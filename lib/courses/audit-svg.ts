@@ -1,7 +1,7 @@
 // Draws "spot the issues" audit screens as a standalone SVG document, so learners can open the same
 // screens in their own design tool (each element arrives as a named layer). The element data stays in
 // the private course store; this file only knows how to draw it.
-import type { AuditElement } from "./types"
+import type { AuditAnnotation, AuditElement, CourseBlock } from "./types"
 
 export const AUDIT_ICONS: Record<string, string> = {
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-3.5-3.5",
@@ -36,7 +36,35 @@ export interface AuditScreen {
   title: string
   canvas: { w: number; h: number; bg?: string }
   elements: AuditElement[]
+  /** Marked solution only. */
+  fixedCanvas?: { w: number; h: number; bg?: string }
+  fixedExtra?: AuditElement[]
+  annotations?: AuditAnnotation[]
 }
+
+/**
+ * Lesson blocks without the marked solution. A lesson's blocks are sent to the browser whole, so the
+ * corrected screens and the model annotations must go before that. The findings and the reasons a fine
+ * element is fine stay: the audit itself shows them.
+ */
+export function withoutAuditSolutions(blocks: CourseBlock[]): CourseBlock[] {
+  return blocks.map((block) => {
+    if (block.type !== "audit") return block
+    const open = { ...block, elements: block.elements.map((e) => { const element = { ...e }; delete element.fixed; return element }) }
+    delete open.fixedCanvas
+    delete open.fixedExtra
+    delete open.annotations
+    return open
+  })
+}
+
+/** The corrected screen: every element with its `fixed` changes applied, then the added elements on top. */
+export function fixedElements(screen: Pick<AuditScreen, "elements" | "fixedExtra">): AuditElement[] {
+  return [...screen.elements.flatMap((e) => (e.fixed === null ? [] : [{ ...e, ...e.fixed }])), ...(screen.fixedExtra ?? [])]
+}
+
+/** What an element is, without its measurements: the part of its name before the first comma, colon or semicolon. */
+const shortName = (e: AuditElement) => (e.name ?? e.id).split(/[,:;]/)[0].trim()
 
 const FONT = "Inter, system-ui, sans-serif"
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
@@ -49,7 +77,7 @@ function lines(text: string, x: number, top: number, lh: number, attrs: string, 
 
 function shape(e: AuditElement, prefix: string) {
   const size = e.size ?? 16
-  const font = (fill: string) => `font-family="${FONT}" font-size="${size}" font-weight="${e.weight ?? 400}" fill="${esc(fill)}"`
+  const font = (fill: string) => `font-family="${FONT}" font-size="${size}" font-weight="${e.weight ?? 400}" fill="${esc(fill)}"${e.underline ? ' text-decoration="underline"' : ""}`
   const label = (t: string, anchor: "start" | "middle", x: number) => {
     const wrapped = wrapAuditText(t, e.w - (anchor === "start" ? 24 : 16), size)
     const lh = size * 1.3
@@ -94,45 +122,162 @@ function shape(e: AuditElement, prefix: string) {
 
 const GAP = 96
 const MARGIN = 48
-const HEAD = 150
+const HEAD = 170
 const NOTE = 15
+const LINE = NOTE * 1.4
+const INK = "#0f172a"
+const BODY = "#334155"
+const RED = "#b91c1c"
+const GREEN = "#166534"
+const BLUE = "#1d4ed8"
+const SLATE = "#334155"
+
+const say = (text: string, x: number, y: number, size: number, weight: number, fill: string) => `<text x="${n(x)}" y="${n(y)}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}">${esc(text)}</text>`
+
+/** A numbered marker, white on a dark fill, with a white line so it stands out on a dark screen too. */
+function marker(id: string, value: number, x: number, y: number, fill: string, square = false) {
+  const plate = (r: number, attrs: string) => (square ? `<rect x="${n(x - r)}" y="${n(y - r)}" width="${n(r * 2)}" height="${n(r * 2)}" rx="4" ${attrs}/>` : `<circle cx="${n(x)}" cy="${n(y)}" r="${r}" ${attrs}/>`)
+  return `<g id="${id}">${plate(13, `fill="${fill}" stroke="#ffffff" stroke-width="2"`)}<text x="${n(x)}" y="${n(y + 5)}" text-anchor="middle" font-family="${FONT}" font-size="14" font-weight="800" fill="#ffffff">${value}</text></g>`
+}
+
+/** A numbered paragraph with a bold first line and, in the solution, a last line saying what the corrected screen shows. */
+function note(id: string, value: number, title: string, sub: string, text: string, x: number, y: number, width: number, fill: string, square = false, result = "") {
+  const parts = [marker(`${id}-marker`, value, x + 13, y - 5, fill, square)]
+  const at = x + 38
+  let top = y
+  // Bold type is wider than the wrapping estimate, so titles get a little less room.
+  const head = wrapAuditText(title, (width - 38) * 0.94, 16)
+  parts.push(lines(head.join("\n"), at, top, 21, `font-family="${FONT}" font-size="16" font-weight="800" fill="${INK}"`))
+  top += head.length * 21
+  if (sub) { parts.push(say(sub, at, top, NOTE, 700, RED)); top += LINE }
+  if (text) {
+    const body = wrapAuditText(text, width - 38, NOTE)
+    parts.push(lines(body.join("\n"), at, top, LINE, `font-family="${FONT}" font-size="${NOTE}" fill="${BODY}"`))
+    top += body.length * LINE
+  }
+  if (result) {
+    const last = wrapAuditText(result, (width - 38) * 0.96, NOTE)
+    parts.push(lines(last.join("\n"), at, top, LINE, `font-family="${FONT}" font-size="${NOTE}" font-weight="700" fill="${GREEN}"`))
+    top += last.length * LINE
+  }
+  return { svg: `<g id="${id}">${parts.join("")}</g>`, bottom: top + 16 }
+}
+
+const frame = (id: string, canvas: { w: number; h: number; bg?: string }) => `<rect id="${id}" x="-1" y="-1" width="${n(canvas.w + 2)}" height="${n(canvas.h + 2)}" fill="${esc(canvas.bg ?? "#ffffff")}" stroke="#64748b" stroke-width="2"/>`
+const drawn = (elements: AuditElement[], prefix: string) => elements.map((e) => `<g id="${prefix}-${layer(e.id)}">${shape(e, prefix)}</g>`).join("")
+/** Markers sit just outside an element's top right corner; on the edge of the screen they may hang over it. */
+const corner = (e: AuditElement, canvas: { w: number }) => ({ x: Math.min(e.x + e.w + 9, canvas.w + 9), y: Math.max(e.y - 5, 9) })
+
+/** Where an element's note number covers no other element: at its left, else above its left corner, else at its right. */
+function clearSpot(e: AuditElement, elements: AuditElement[]): [number, number] {
+  const middle = e.y + Math.max(e.h, 1) / 2
+  const spots: Array<[number, number]> = [[e.x - 16, middle], [e.x + 6, e.y - 10], [e.x + e.w + 16, middle]]
+  const overlaps = ([x, y]: [number, number]) => elements.some((o) => o.id !== e.id && o.selectable !== false && !(o.x <= e.x && o.x + o.w >= e.x + e.w && o.y <= e.y && o.y + o.h >= e.y + e.h) && Math.min(x + 13, o.x + o.w) - Math.max(x - 13, o.x) > 5 && Math.min(y + 13, o.y + o.h) - Math.max(y - 13, o.y) > 5)
+  return spots.find((spot) => !overlaps(spot)) ?? spots[0]
+}
+
+/** The flawed screen with its numbered build notes, for the learner to fix. */
+function workingScreen(screen: AuditScreen, prefix: string) {
+  const { w, h } = screen.canvas
+  const noted = screen.elements.filter((e) => e.selectable !== false && e.buildNote)
+  let y = h + 46
+  let out = `${frame(`${prefix}-frame`, screen.canvas)}<g id="${prefix}-design">${drawn(screen.elements, prefix)}</g>`
+  if (noted.length) {
+    const width = Math.max(w, 560)
+    out += `<g id="${prefix}-build-note-markers">${noted.map((e, i) => marker(`${prefix}-build-note-marker-${i + 1}`, i + 1, ...clearSpot(e, screen.elements), SLATE, true)).join("")}</g>`
+    const list = [say("Build notes", 0, y, 18, 800, INK)]
+    y += 34
+    noted.forEach((e, i) => { const item = note(`${prefix}-build-note-${i + 1}`, i + 1, shortName(e), "", e.buildNote!, 0, y, width, SLATE, true); list.push(item.svg); y = item.bottom })
+    out += `<g id="${prefix}-build-notes">${list.join("")}</g>`
+    return { svg: out, width, bottom: y }
+  }
+  return { svg: out, width: w, bottom: h }
+}
+
+/** Before with numbered findings, after with the same numbers on each fix, and the findings underneath. */
+function solvedScreen(screen: AuditScreen, prefix: string) {
+  const after = screen.fixedCanvas ?? screen.canvas
+  const inner = 64
+  const left = screen.canvas.w
+  const right = left + inner
+  const issues = screen.elements.filter((e) => e.selectable !== false && e.issue)
+  const corrected = fixedElements(screen)
+  const outlines = issues.map((e, i) => {
+    const at = corner(e, screen.canvas)
+    return `<g id="${prefix}-finding-${i + 1}"><rect x="${n(e.x - 5)}" y="${n(e.y - 5)}" width="${n(e.w + 10)}" height="${n(Math.max(e.h, 1) + 10)}" rx="6" fill="none" stroke="${RED}" stroke-width="3"/>${marker(`${prefix}-finding-${i + 1}-marker`, i + 1, at.x, at.y, RED)}</g>`
+  }).join("")
+  const fixes = issues.map((e, i) => {
+    const now = corrected.find((x) => x.id === e.id)
+    if (!now) return ""
+    const at = corner(now, after)
+    return marker(`${prefix}-fix-${i + 1}`, i + 1, at.x, at.y, GREEN)
+  }).join("")
+  let out = `${say("Before: numbered findings", 0, -14, 16, 700, RED)}${frame(`${prefix}-frame`, screen.canvas)}<g id="${prefix}-design">${drawn(screen.elements, prefix)}</g><g id="${prefix}-finding-markers">${outlines}</g>`
+  out += `<g id="${prefix}-after" transform="translate(${n(right)} 0)">${say("After: the same numbers mark each fix", 0, -14, 16, 700, GREEN)}${frame(`${prefix}-after-frame`, after)}<g id="${prefix}-after-design">${drawn(corrected, `${prefix}-after`)}</g><g id="${prefix}-fix-markers">${fixes}</g></g>`
+  const start = Math.max(screen.canvas.h, after.h) + 46
+  const half = Math.ceil(issues.length / 2)
+  const bottoms = [start, start]
+  const list = issues.map((e, i) => {
+    const column = i < half ? 0 : 1
+    const item = note(`${prefix}-note-${i + 1}`, i + 1, e.issue!.title, e.issue!.sc, e.issue!.explanation, column ? right : 0, bottoms[column], column ? after.w : left, RED, false, e.fixed?.name ? `Corrected: ${e.fixed.name}` : "")
+    bottoms[column] = item.bottom
+    return item.svg
+  }).join("")
+  out += `<g id="${prefix}-findings">${list}</g>`
+  return { svg: out, width: right + after.w, bottom: Math.max(...bottoms) }
+}
+
+/** The corrected screen with numbered handoff notes beside it. Square markers are notes, round ones the focus order. */
+function annotatedScreen(screen: AuditScreen, prefix: string) {
+  const canvas = screen.fixedCanvas ?? screen.canvas
+  const elements = fixedElements(screen)
+  const notes = [...(screen.annotations ?? [])].sort((a, b) => a.n - b.n)
+  const width = 600
+  const left = canvas.w + 56
+  const taken: Array<{ x: number; y: number }> = []
+  // Two notes on one element, or neighbors that touch, must not draw their markers over each other.
+  const place = (x: number, y: number, step: number) => { while (taken.some((t) => Math.abs(t.x - x) < 28 && Math.abs(t.y - y) < 28)) x += step; taken.push({ x, y }); return { x, y } }
+  // The focus number goes after the words of a text element, and inside the right end of a field or button.
+  const end = (e: AuditElement) => (e.kind === "text" ? e.x + Math.max(...wrapAuditText(e.text ?? "", e.w, e.size ?? 16).map((l) => l.length)) * (e.size ?? 16) * 0.55 + 18 : e.x + e.w - 18)
+  const marks = notes.map((a) => {
+    const e = elements.find((x) => x.id === a.target)
+    if (!e) return ""
+    const middle = e.y + Math.max(e.h, 1) / 2
+    const tag = place(Math.max(e.x - 16, 14), middle, 30)
+    const stop = a.focus === undefined ? null : place(Math.min(end(e), canvas.w - 14), middle, -30)
+    return marker(`${prefix}-annotation-${a.n}`, a.n, tag.x, tag.y, SLATE, true) + (stop ? marker(`${prefix}-focus-${a.focus}`, a.focus!, stop.x, stop.y, BLUE) : "")
+  }).join("")
+  let y = 14
+  const list = notes.map((a) => {
+    const cut = a.text.indexOf(": ")
+    const item = note(`${prefix}-handoff-${a.n}`, a.n, cut > 0 ? a.text.slice(0, cut) : a.text, "", cut > 0 ? a.text.charAt(cut + 2).toUpperCase() + a.text.slice(cut + 3) : "", left, y, width, SLATE, true)
+    y = item.bottom
+    return item.svg
+  }).join("")
+  const key = `<g id="${prefix}-key">${marker(`${prefix}-key-note`, 1, 14, canvas.h + 34, SLATE, true)}${say("Handoff note, explained at the right", 36, canvas.h + 39, NOTE, 400, BODY)}${marker(`${prefix}-key-focus`, 1, 14, canvas.h + 68, BLUE)}${say("Position in the focus order", 36, canvas.h + 73, NOTE, 400, BODY)}</g>`
+  return { svg: `${frame(`${prefix}-frame`, canvas)}<g id="${prefix}-design">${drawn(elements, prefix)}</g><g id="${prefix}-markers">${marks}</g><g id="${prefix}-notes">${list}</g>${key}`, width: left + width, bottom: Math.max(y, canvas.h + 90) }
+}
 
 /**
- * All screens side by side in one document. With `solution`, every element that has an issue is
- * outlined and numbered, and the findings are listed under its screen.
+ * All screens side by side in one document. The working file shows each screen with its build notes. With
+ * `solution`, each screen is drawn before (findings outlined and numbered) and after (corrected), with the
+ * findings listed below, and any screen that has annotations is drawn once more, annotated for handoff.
  */
 export function auditScreensSvg(input: { heading: string; note: string; screens: AuditScreen[]; solution?: boolean }) {
-  const { heading, note, screens, solution = false } = input
+  const { heading, note: about, screens, solution = false } = input
   const parts: string[] = []
   let x = MARGIN
   let bottom = 0
-  screens.forEach((screen, index) => {
-    const prefix = `s${index + 1}`
-    const { w, h, bg } = screen.canvas
-    const drawn = screen.elements.map((e) => `<g id="${prefix}-${layer(e.id)}">${shape(e, prefix)}</g>`).join("")
-    const issues = screen.elements.filter((e) => e.selectable !== false && e.issue)
-    let extra = ""
-    let below = h
-    if (solution) {
-      extra += issues.map((e, i) => {
-        const cx = Math.min(e.x + e.w + 4, w - 14), cy = Math.max(e.y - 4, 14)
-        return `<g id="${prefix}-finding-${i + 1}"><rect x="${n(e.x - 5)}" y="${n(e.y - 5)}" width="${n(e.w + 10)}" height="${n(Math.max(e.h, 1) + 10)}" rx="6" fill="none" stroke="#b91c1c" stroke-width="3"/><circle cx="${n(cx)}" cy="${n(cy)}" r="13" fill="#b91c1c"/><circle cx="${n(cx)}" cy="${n(cy)}" r="11" fill="none" stroke="#ffffff" stroke-width="1.5"/><text x="${n(cx)}" y="${n(cy + 5)}" text-anchor="middle" font-family="${FONT}" font-size="14" font-weight="800" fill="#ffffff">${i + 1}</text></g>`
-      }).join("")
-      let y = h + 44
-      const list = issues.map((e, i) => {
-        const body = wrapAuditText(e.issue!.explanation, w - 34, NOTE)
-        const block = `<g id="${prefix}-note-${i + 1}"><text x="0" y="${y}" font-family="${FONT}" font-size="16" font-weight="800" fill="#0f172a">${i + 1}. ${esc(e.issue!.title)}</text><text x="20" y="${y + 22}" font-family="${FONT}" font-size="${NOTE}" font-weight="700" fill="#b91c1c">${esc(e.issue!.sc)}</text>${lines(body.join("\n"), 20, y + 44, NOTE * 1.4, `font-family="${FONT}" font-size="${NOTE}" fill="#334155"`)}</g>`
-        y += 44 + body.length * NOTE * 1.4 + 22
-        return block
-      }).join("")
-      extra += `<g id="${prefix}-findings">${list}</g>`
-      below = y
-    }
-    parts.push(`<g id="${layer(`Screen ${index + 1} ${screen.title}`)}" transform="translate(${x} ${HEAD})"><text x="0" y="-16" font-family="${FONT}" font-size="20" font-weight="800" fill="#0f172a">${esc(screen.title)}</text><rect id="${prefix}-frame" x="-1" y="-1" width="${w + 2}" height="${h + 2}" fill="${esc(bg ?? "#ffffff")}" stroke="#64748b" stroke-width="2"/><g id="${prefix}-design">${drawn}</g>${extra}</g>`)
-    x += w + GAP
-    bottom = Math.max(bottom, below)
+  const add = (title: string, made: { svg: string; width: number; bottom: number }) => {
+    parts.push(`<g id="${layer(title)}" transform="translate(${n(x)} ${HEAD})">${say(title, 0, -44, 22, 800, INK)}${made.svg}</g>`)
+    x += made.width + GAP
+    bottom = Math.max(bottom, made.bottom)
+  }
+  screens.forEach((screen, i) => {
+    add(`Screen ${i + 1}: ${screen.title}`, solution ? solvedScreen(screen, `s${i + 1}`) : workingScreen(screen, `s${i + 1}`))
   })
+  if (solution) screens.forEach((screen, i) => { if (screen.annotations?.length) add(`Screen ${i + 1}, corrected and annotated for handoff`, annotatedScreen(screen, `a${i + 1}`)) })
   const width = Math.max(x - GAP + MARGIN, 900)
   const height = HEAD + bottom + MARGIN
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}"><rect id="page" width="${n(width)}" height="${n(height)}" fill="#f1f5f9"/><g id="about"><text x="${MARGIN}" y="62" font-family="${FONT}" font-size="30" font-weight="800" fill="#0f172a">${esc(heading)}</text><text x="${MARGIN}" y="92" font-family="${FONT}" font-size="15" fill="#334155">${esc(note)}</text></g>${parts.join("")}</svg>\n`
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(width)} ${n(height)}" width="${n(width)}" height="${n(height)}"><title>${esc(heading)}</title><rect id="page" width="${n(width)}" height="${n(height)}" fill="#f1f5f9"/><g id="about">${say(heading, MARGIN, 54, 30, 800, INK)}${say(about, MARGIN, 84, 15, 400, BODY)}</g>${parts.join("")}</svg>\n`
 }

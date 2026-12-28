@@ -66,7 +66,9 @@ const manifestPath = args.find((a) => a.startsWith("--manifest="))?.slice("--man
 if (manifestPath) fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n")
 if (dry) process.exit(0)
 
-const sql = postgres(process.env.DATABASE_URL, { max: 1, ssl: "require" })
+// A throwaway database on this machine has no TLS; every other host must use it.
+const local = new URL(process.env.DATABASE_URL ?? "postgres://missing").hostname === "127.0.0.1"
+const sql = postgres(process.env.DATABASE_URL, { max: 1, ssl: local ? false : "require" })
 try {
   await sql.begin(async (tx) => {
     // Batched upserts: one round trip per 100 rows.

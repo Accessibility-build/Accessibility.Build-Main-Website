@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Check } from "lucide-react"
-import { formatUsd, sellableKeyFor, type Product } from "@/lib/products"
+import { earlyPriceNote, formatUsd, sellableKeyFor, type Product } from "@/lib/products"
 import { ProductCheckoutButton } from "./product-checkout-button"
 
 /**
@@ -26,6 +26,7 @@ export function BuyBox({ product, headingId = "buy-heading", deliveryNote }: { p
               {formatUsd(l.price)}
               <span className="ml-2 text-base font-normal text-slate-600 dark:text-slate-400">one-off</span>
             </p>
+            {earlyPriceNote(product, l) ? <p className="mt-2 font-medium text-slate-700 dark:text-slate-300">{earlyPriceNote(product, l)}</p> : null}
             <p className="mt-3 flex gap-2 text-slate-700 dark:text-slate-300">
               <Check className="mt-1 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
               <span>{l.who}</span>

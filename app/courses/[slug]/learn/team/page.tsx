@@ -51,7 +51,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
       <div className="min-w-0 w-full">
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Your team</h1>
         <p className="mt-3 text-slate-700 dark:text-slate-300">
-          Your Team licence covers up to {licences[0].seats} people, including you. Add colleagues by email and each of them can use the full course with their own progress. As the licence owner you can see which lessons and activities each person has completed; the course tells them so.
+          Your Team licence covers up to {licences[0].seats} people, including you. Add colleagues by email and each of them can use the full course with their own progress. As the licence owner you can see how many lessons and activities each person has completed; the course tells them so.
         </p>
         {data.map(({ licence, seats, report }, i) => (
           <div key={licence.id} className="mt-8">

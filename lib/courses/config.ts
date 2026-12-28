@@ -19,26 +19,33 @@ export interface CourseConfig {
   /** "exam-prep" courses prepare for a certification; "skills" courses teach a practice and end in a final assessment. */
   kind: "exam-prep" | "skills"
   /** Skills courses only: what the completion certificate says. */
-  certificate?: { summary: string; skills: string[]; validityMonths: number; renewal: CourseRenewal }
+  certificate?: { summary: string; skills: string[]; renewal: CourseRenewal }
   /** Skills courses only: the final exam that must be passed before the certificate. */
   finalExam?: CourseFinalExam
   /** Skills courses only: the lesson whose audit screens become the capstone design file, and the activity that unlocks the marked solution. */
   capstone?: { chapterKey: string; activityId: string }
 }
 
-/** Paid renewal exam that extends a certificate's validity. */
+/**
+ * The optional, paid update exam. Certificates do not expire; passing it adds "Current as of" and the date.
+ * Learners read "update exam"; code, stored data and the product key still say renewal, its first name.
+ */
 export interface CourseRenewal {
   priceUsd: number
   questions: number
   passPercent: number
   minutes: number
-  /** Attempts included in one renewal purchase. */
+  /** Attempts included in one payment. One payment gives one mark: attempts left over end with a pass. */
   attemptsPerPurchase: number
-  /** Renewal opens this many days before expiry... */
-  opensDaysBefore: number
-  /** ...and stays open this many months after it. After that, the full course and final exam are needed again. */
-  closesMonthsAfter: number
+  /** It can be taken this many months after the certificate was issued or last marked. It never closes. Texts say "a year". */
+  opensAfterMonths: number
 }
+
+/** A course is refunded in full within this many days, up to this many lessons marked as read. The policy and every page that states it read it here. */
+export const COURSE_REFUND = { days: 14, lessons: 5 }
+
+/** How long an exam attempt without a timer stays open. Said wherever that option is offered. */
+export const UNTIMED_DAYS = 7
 
 export interface CourseFinalExam {
   /** Questions on each paper, shared evenly across the course's sections so every topic is covered. */
@@ -47,7 +54,7 @@ export interface CourseFinalExam {
   /** Standard time; 1.5x, 2x and untimed are always offered as accommodations. */
   minutes: number
   attemptsPerRound: number
-  /** Wait after the last failed attempt of a round; completion is also reset. */
+  /** Wait after the last failed attempt of a round. The lessons on the topics missed in it are also unread again. */
   cooldownDays: number
 }
 
@@ -135,8 +142,7 @@ export const COURSES: Record<string, CourseConfig> = {
     certificate: {
       summary: "Completed every lesson and design activity and passed the final exam on designing accessible interfaces: visual design, interaction design, content and design handoff, mapped to WCAG 2.2 Level AA.",
       skills: ["Color and contrast", "Typography and reflow", "Focus and keyboard design", "Target size and pointer input", "Motion and animation", "Accessible forms", "Content and data visualization", "Annotation and handoff"],
-      validityMonths: 24,
-      renewal: { priceUsd: 29, questions: 24, passPercent: 80, minutes: 45, attemptsPerPurchase: 3, opensDaysBefore: 60, closesMonthsAfter: 12 },
+      renewal: { priceUsd: 29, questions: 24, passPercent: 80, minutes: 45, attemptsPerPurchase: 3, opensAfterMonths: 12 },
     },
     finalExam: { questions: 48, passPercent: 80, minutes: 90, attemptsPerRound: 3, cooldownDays: 30 },
     capstone: { chapterKey: "capstone-project", activityId: "design-capstone-fernhill" },

@@ -9,10 +9,21 @@ export interface ExamBankQuestion {
   code?: string
   options: string[]
   answer: number
+  /** A short phrase naming what the question is about, for "what to study". It must not give the answer away. */
+  topic?: string
 }
 
+/** The question as it was when the paper was drawn. */
+type Snapshot = Omit<ExamBankQuestion, "id">
+
 /** b = bank question, v = generated variant. o = the order options are shown in (indexes into the source). */
-export type PaperItem = { k: "b"; id: string; o: number[] } | { k: "v"; t: VariantType; s: number; o: number[] }
+export type PaperItem = ({ k: "b"; id: string; o: number[] } | { k: "v"; t: VariantType; s: number; o: number[] }) & {
+  /**
+   * Stored with the attempt, on the server only, so an attempt keeps its own questions when the bank or a
+   * template changes in a later edition. Papers drawn before December 2026 have none: see isMarkable.
+   */
+  q?: Snapshot
+}
 
 export interface PaperQuestionView {
   n: number
@@ -57,24 +68,37 @@ export function buildPaper(input: { bank: ExamBankQuestion[]; counts: Record<str
     const fromBank = Math.min(pool.length, variant ? n - 1 : n)
     const unseen = shuffle(pool.filter((q) => !seen.has(q.id)), random)
     const reused = shuffle(pool.filter((q) => seen.has(q.id)), random)
-    for (const q of [...unseen, ...reused].slice(0, fromBank)) items.push({ k: "b", id: q.id, o: shuffle([0, 1, 2, 3], random) })
-    if (variant) items.push({ k: "v", t: variant, s: Math.floor(random() * 2 ** 31), o: shuffle([0, 1, 2, 3], random) })
+    for (const { id, ...q } of [...unseen, ...reused].slice(0, fromBank)) items.push({ k: "b", id, o: shuffle([0, 1, 2, 3], random), q: snapshot(q) })
+    if (variant) {
+      const s = Math.floor(random() * 2 ** 31)
+      items.push({ k: "v", t: variant, s, o: shuffle([0, 1, 2, 3], random), q: snapshot(renderVariant(variant, s)) })
+    }
   }
   return shuffle(items, random)
 }
 
-function source(item: PaperItem, byId: Map<string, ExamBankQuestion>) {
-  if (item.k === "v") { const v = renderVariant(item.t, item.s); return { stem: v.stem, code: undefined, options: v.options, answer: v.answer, sec: v.sec } }
-  const q = byId.get(item.id)
-  if (!q) throw new Error(`Exam question ${item.id} is missing from the bank`)
-  return { stem: q.stem, code: q.code, options: q.options, answer: q.answer, sec: q.sec }
+function snapshot({ sec, stem, code, options, answer, topic }: Snapshot): Snapshot {
+  return { sec, stem, options, answer, ...(code ? { code } : {}), ...(topic ? { topic } : {}) }
+}
+
+/**
+ * Whether a paper can be shown and marked fairly: it holds every question as the learner saw it. A paper
+ * drawn before December 2026 holds only ids and seeds, and looking those up in a later edition could show
+ * a different question or mark a right answer wrong, so such an attempt is closed and given back instead.
+ */
+export function isMarkable(items: PaperItem[]) {
+  return items.length > 0 && items.every((item) => Boolean(item.q))
+}
+
+function source(item: PaperItem): Snapshot {
+  if (!item.q) throw new Error("This exam paper was stored without its questions")
+  return item.q
 }
 
 /** What the learner's browser receives: no answer, no section, no source ids. */
-export function viewPaper(items: PaperItem[], bank: ExamBankQuestion[]): PaperQuestionView[] {
-  const byId = new Map(bank.map((q) => [q.id, q]))
+export function viewPaper(items: PaperItem[]): PaperQuestionView[] {
   return items.map((item, i) => {
-    const s = source(item, byId)
+    const s = source(item)
     return { n: i + 1, stem: s.stem, ...(s.code ? { code: s.code } : {}), options: item.o.map((j) => s.options[j]) }
   })
 }
@@ -88,12 +112,11 @@ export interface ExamResult {
 }
 
 /** answers maps question position (0-based) to the position of the chosen option as shown. */
-export function gradePaper(items: PaperItem[], bank: ExamBankQuestion[], answers: Record<string, number>, passPercent: number): ExamResult {
-  const byId = new Map(bank.map((q) => [q.id, q]))
+export function gradePaper(items: PaperItem[], answers: Record<string, number>, passPercent: number): ExamResult {
   const sections: ExamResult["sections"] = {}
   let correct = 0
   items.forEach((item, i) => {
-    const s = source(item, byId)
+    const s = source(item)
     const chosen = answers[String(i)]
     const ok = Number.isInteger(chosen) && item.o[chosen] === s.answer
     sections[s.sec] ??= { correct: 0, total: 0 }
@@ -103,6 +126,24 @@ export function gradePaper(items: PaperItem[], bank: ExamBankQuestion[], answers
   const total = items.length
   const percent = total ? Math.floor((correct / total) * 100) : 0
   return { correct, total, percent, passed: total > 0 && correct / total >= passPercent / 100, sections }
+}
+
+/**
+ * What to study after an attempt: for each section with a missed question, the topics of the questions
+ * missed. Never the question or its answer. An unanswered question counts as missed. A question that was
+ * not stored with the paper is left out, because what it asked can no longer be known.
+ */
+export function studyTopics(items: PaperItem[], answers: Record<string, number>) {
+  const out: Record<string, string[]> = {}
+  items.forEach((item, i) => {
+    if (!item.q) return
+    const s = item.q
+    const chosen = answers[String(i)]
+    if (Number.isInteger(chosen) && item.o[chosen] === s.answer) return
+    const list = (out[s.sec] ??= [])
+    if (s.topic && !list.includes(s.topic)) list.push(s.topic)
+  })
+  return out
 }
 
 export function paperQuestionIds(items: PaperItem[]) {

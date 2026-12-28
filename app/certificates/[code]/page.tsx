@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { CredentialPage } from "@/components/courses/credential-page"
 import { getCourse } from "@/lib/courses/config"
 import { getCertificateByCode } from "@/lib/courses/certificates"
+import { currentAsOf } from "@/lib/courses/certificate-rules"
 
 export const dynamic = "force-dynamic"
 
@@ -25,7 +26,7 @@ export default async function CertificateVerifyPage({ params }: { params: Promis
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-100 to-white pt-24 pb-16 dark:from-slate-950 dark:to-slate-900">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <CredentialPage data={{ code: cert.code, recipientName: cert.recipientName, courseTitle: course.title, courseRoute: course.salesRoute, summary: course.certificate.summary, skills: course.certificate.skills, issuedAt: cert.issuedAt.toISOString(), revokedAt: cert.revokedAt ? cert.revokedAt.toISOString() : null, expiresAt: cert.expiresAt ? cert.expiresAt.toISOString() : null }} />
+        <CredentialPage data={{ code: cert.code, recipientName: cert.recipientName, courseTitle: course.title, courseRoute: course.salesRoute, summary: course.certificate.summary, skills: course.certificate.skills, issuedAt: cert.issuedAt.toISOString(), revokedAt: cert.revokedAt ? cert.revokedAt.toISOString() : null, currentAsOf: currentAsOf(cert)?.toISOString() ?? null }} />
         <p className="mt-6 text-sm text-slate-600 dark:text-slate-400">This page is the authoritative record. Anyone with the credential ID can check it here.</p>
       </div>
     </div>

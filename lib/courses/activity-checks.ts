@@ -1,8 +1,13 @@
 import type { ActivityState, CourseActivity, LabCheckResult } from "./activity-types"
 
+/**
+ * What the learner sees when they open an activity. After a new edition changes it, the decisions and ticks
+ * start again, but everything they wrote is kept: the next save would otherwise replace it for good.
+ */
 export function initialActivityState(activity: CourseActivity, saved?: ActivityState): ActivityState {
   if (saved?.version === activity.version) return saved
-  return { version: activity.version, answers: {}, checked: [], reflection: "", criteria: [], manual: [], ...(activity.starterCode ? { code: activity.starterCode } : {}) }
+  const code = saved?.code ?? activity.starterCode
+  return { version: activity.version, answers: {}, checked: [], reflection: saved?.reflection ?? "", criteria: [], manual: [], ...(saved?.fields ? { fields: saved.fields } : {}), ...(code ? { code } : {}) }
 }
 
 /** The parser is supplied by the caller so this is testable without opening a browser. */
@@ -23,6 +28,42 @@ export function checkActivityCode(activity: CourseActivity, code: string, parse:
   })
 }
 
+/** Scripts written without spaces between words: each character counts as a word there. */
+const UNSPACED = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Thai}\\p{Script=Lao}\\p{Script=Khmer}\\p{Script=Myanmar}"
+const WORDS = new RegExp(`(?=\\p{L})[${UNSPACED}]|(?:(?![${UNSPACED}])[\\p{L}\\p{N}])+`, "gu")
+const differentWords = (text: string) => new Set(text.toLowerCase().match(WORDS) ?? []).size
+/** Chinese and Japanese say in one character what takes about two letters in English. */
+const lengthOf = (text: string) => text.trim().length + (text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu)?.length ?? 0)
+
+/** At least 40 characters and eight different words: enough to stop a held-down key, never a judgment of quality. */
+export function isWrittenAnswer(text: string) {
+  return lengthOf(text) >= 40 && differentWords(text) >= 8
+}
+/** A single field can be short ("h1: Book an appointment"), so three different words are enough. */
+const isFieldAnswer = (text: string | undefined) => differentWords(text ?? "") >= 3
+
+function writtenIssues(activity: CourseActivity, state: ActivityState): string[] {
+  const fields = activity.reflection.fields
+  if (!fields?.length) return isWrittenAnswer(state.reflection) ? [] : ["Write a short explanation of your decision and evidence, in a sentence or two of your own words."]
+  const empty = fields.filter((f) => !isFieldAnswer(state.fields?.[f.id]))
+  return empty.length ? [`Fill in: ${empty.map((f) => f.label).join(", ")}.`] : []
+}
+
+/** Whether the comparison with the model answer should open: the learner has written their own first. */
+export function hasWrittenAnswer(activity: CourseActivity, state: ActivityState) {
+  return writtenIssues(activity, state).length === 0
+}
+
+/**
+ * Completion after an edit. Improving the written answer, ticking a box or checking a decision again does
+ * not undo a finished activity; changing a decision or the last question to a wrong answer does.
+ */
+export function completionAfterEdit(activity: CourseActivity, next: ActivityState, completedAt: string | undefined) {
+  if (!completedAt || next.version !== activity.version) return undefined
+  const decisions = activity.steps.every((step) => next.answers[step.id] === step.answer)
+  return decisions && Number(next.transfer) === activity.transfer.answer ? completedAt : undefined
+}
+
 /** `askConfidence` is false on skills courses, which have no review schedule for a confidence rating to feed. */
 export function activityCompletionIssues(activity: CourseActivity, state: ActivityState, checks: LabCheckResult[], askConfidence = true): string[] {
   const issues: string[] = []
@@ -30,7 +71,7 @@ export function activityCompletionIssues(activity: CourseActivity, state: Activi
   if (activity.steps.some((step) => !state.checked.includes(step.id) || state.answers[step.id] !== step.answer)) issues.push("Review each decision and check a correct answer.")
   if (activity.checks?.length && (!state.checked.includes("code") || checks.length !== activity.checks.length || checks.some((check) => !check.passed))) issues.push("Run the code checks and address the remaining findings.")
   if ((activity.manualChecks ?? []).some((_, index) => !state.manual.includes(String(index)))) issues.push("Complete the manual verification checklist.")
-  if (state.reflection.trim().length < 40) issues.push("Write a short explanation of your decision and evidence (at least 40 characters).")
+  issues.push(...writtenIssues(activity, state))
   if (activity.reflection.criteria.some((_, index) => !state.criteria.includes(String(index)))) issues.push("Compare your explanation with every self-assessment criterion.")
   if (!state.checked.includes("transfer") || Number(state.transfer) !== activity.transfer.answer) issues.push("Check your answer to the new situation.")
   if (askConfidence && !state.confidence) issues.push("Record how confident you feel about applying this skill.")
@@ -52,5 +93,5 @@ export function activityPreview(code: string, parse: (html: string) => Document)
 }
 
 export function activityPortfolio(activity: CourseActivity, state: ActivityState): string {
-  return [activity.title, `Activity ${activity.id} · version ${activity.version}`, `Recorded: ${state.completedAt ?? "In progress"}`, "", activity.brief, "", ...activity.steps.flatMap((step) => [step.prompt, step.options.find((option) => option.id === state.answers[step.id])?.text ?? "Not answered", ""]), "My explanation", state.reflection, "", "Manual checks (learner attestation)", ...(activity.manualChecks ?? []).map((text, index) => `${state.manual.includes(String(index)) ? "[x]" : "[ ]"} ${text}`), "", "Self-assessment", ...activity.reflection.criteria.map((text, index) => `${state.criteria.includes(String(index)) ? "[x]" : "[ ]"} ${text}`), "", "Applying this to a new situation", activity.transfer.prompt, state.transfer === undefined ? "Not answered" : activity.transfer.options[Number(state.transfer)]?.text ?? "Not answered", "", ...(state.confidence ? [`Confidence: ${state.confidence}`, ""] : []), ...(state.code ? ["My code", state.code, ""] : []), "Sources", ...activity.sources.map((source) => `${source.title}: ${source.url}`), "", "This is a course practice record. Checklist completion is self-assessed, not independent accessibility certification."].join("\n")
+  return [activity.title, `Activity ${activity.id} · version ${activity.version}`, `Recorded: ${state.completedAt ?? "In progress"}`, "", activity.brief, "", ...activity.steps.flatMap((step) => [step.prompt, step.options.find((option) => option.id === state.answers[step.id])?.text ?? "Not answered", ""]), "My explanation", ...(activity.reflection.fields?.length ? [...activity.reflection.fields.flatMap((f) => [`${f.label}:`, state.fields?.[f.id] ?? ""]), ...(state.reflection.trim() ? ["", "My answer from the earlier edition", state.reflection] : [])] : [state.reflection]), "", "Manual checks (learner attestation)", ...(activity.manualChecks ?? []).map((text, index) => `${state.manual.includes(String(index)) ? "[x]" : "[ ]"} ${text}`), "", "Self-assessment", ...activity.reflection.criteria.map((text, index) => `${state.criteria.includes(String(index)) ? "[x]" : "[ ]"} ${text}`), "", "Applying this to a new situation", activity.transfer.prompt, state.transfer === undefined ? "Not answered" : activity.transfer.options[Number(state.transfer)]?.text ?? "Not answered", "", ...(state.confidence ? [`Confidence: ${state.confidence}`, ""] : []), ...(state.code ? ["My code", state.code, ""] : []), "Sources", ...activity.sources.map((source) => `${source.title}: ${source.url}`), "", "This is a course practice record. Checklist completion is self-assessed, not independent accessibility certification."].join("\n")
 }

@@ -39,7 +39,8 @@ export interface CourseActivity {
   objectiveRefs: string[]
   minutes: number
   steps: ActivityStep[]
-  reflection: { prompt: string; criteria: string[]; example: string }
+  /** With `fields`, the learner writes one short answer per field instead of one long one. */
+  reflection: { prompt: string; criteria: string[]; example: string; fields?: Array<{ id: string; label: string; hint?: string; example: string }> }
   sources: CourseSource[]
   starterCode?: string
   solutionCode?: string
@@ -57,6 +58,8 @@ export interface ActivityState {
   checked: string[]
   code?: string
   reflection: string
+  /** Written answers by field id, for activities whose reflection has fields. */
+  fields?: Record<string, string>
   criteria: string[]
   manual: string[]
   transfer?: string

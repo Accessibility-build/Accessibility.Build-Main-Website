@@ -14,7 +14,7 @@ function examText(row: TeamReportRow) {
 function Certificate({ row }: { row: TeamReportRow }) {
   const cert = row.certificate
   if (!cert) return <>None yet</>
-  const state = cert.state === "valid" ? (cert.expiresAt ? `valid until ${formatCertificateDate(cert.expiresAt)}` : "valid") : cert.state
+  const state = cert.state === "valid" ? (cert.currentAsOf ? `valid, current as of ${formatCertificateDate(cert.currentAsOf)}` : "valid") : cert.state
   return <><Link href={`/certificates/${cert.code}`} className={link}>{cert.code}</Link>, {state}</>
 }
 
@@ -26,7 +26,7 @@ export function TeamProgress({ slug, licenceId, rows, withExam }: { slug: string
     <section aria-labelledby={id} className="mt-10 min-w-0">
       <h2 id={id} className="text-xl font-semibold text-slate-900 dark:text-white">Team progress</h2>
       <p className="mt-2 max-w-3xl text-slate-700 dark:text-slate-300">
-        A training record for your team: which lessons and activities each person has completed{withExam ? ", whether they have passed the final exam, and their certificate" : ""}. Notes, answers and exam scores stay private to each person.
+        A training record for your team: how many lessons and activities each person has completed{withExam ? ", whether they have passed the final exam, and their certificate" : ""}. Notes, answers and exam scores stay private to each person.
       </p>
 
       {/* Small screens: one card per person, so nothing scrolls sideways. */}

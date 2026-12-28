@@ -33,6 +33,8 @@ let access
 let failData = false
 let configured = true
 let progress = {}
+let examOpen = false
+let failExam = false
 let aiResult = "Consider the keyboard behavior first. The lesson explains the expected focus transition [1]."
 let aiFailure = false
 const calls = []
@@ -49,6 +51,7 @@ const state = {
   async getCourseChapters(course) { calls.push(["chapters", course]); if (failData) throw new Error("Synthetic database failure"); return [chapter] },
   async getCourseBank() { throw new Error("Tutor/search must never retrieve the question bank") },
   async getCourseProgress(userId, course) { calls.push(["progress", userId, course]); if (failData) throw new Error("Synthetic database failure"); return progress },
+  async hasOpenAttempt(userId, course) { calls.push(["exam", userId, course]); if (failExam) throw new Error("Synthetic database failure"); return examOpen },
   async attempt(name, ...args) { calls.push([name, ...args.slice(0, 3)]); if (failData) throw new Error("Synthetic database failure"); return backend[name](...args) },
   configured: () => configured,
   async generateText(options) { calls.push(["ai", options]); if (aiFailure) throw new Error("Synthetic model failure"); return { text: aiResult } },
@@ -59,6 +62,7 @@ const modules = {
   "@/lib/courses/config": `export const getCourse=(slug)=>[${JSON.stringify(slug)},"other-course"].includes(slug)?{slug}:null;`,
   "@/lib/courses/content": ["getCourseChapter", "getCourseMeta", "getCourseChapters", "getCourseBank"].map((name) => `export const ${name}=(...args)=>globalThis.__courseApiTest.${name}(...args);`).join("\n"),
   "@/lib/courses/progress": 'export const getCourseProgress=(...args)=>globalThis.__courseApiTest.getCourseProgress(...args);',
+  "@/lib/courses/exam": 'export const hasOpenAttempt=(...args)=>globalThis.__courseApiTest.hasOpenAttempt(...args);',
   "@/lib/courses/attempts": ["saveCourseAttempt", "getCourseAttempt", "listCourseAttempts"].map((name) => `export const ${name}=(...args)=>globalThis.__courseApiTest.attempt(${JSON.stringify(name)},...args);`).join("\n"),
   "@/lib/assistant/model": 'export const ASSISTANT_MODEL="synthetic";export const NO_REASONING={};export const openrouterFor=()=>({chatModel:()=>({id:"synthetic"})});',
   "@/lib/openrouter": 'export const isOpenRouterConfigured=()=>globalThis.__courseApiTest.configured();',
@@ -122,7 +126,13 @@ try {
   progress = { session: { mode: "exam" } }
   assert.equal((await tutor.POST(request("tutor", coachQuestion), ctx())).status, 409)
   assert.equal(calls.filter(([name]) => name === "ai").length, 0)
-  progress = {}; configured = false
+  progress = {}; examOpen = true
+  assert.equal((await tutor.POST(request("tutor", coachQuestion), ctx())).status, 409, "The coach is paused during an open final exam")
+  examOpen = false; failExam = true
+  assert.equal((await tutor.POST(request("tutor", coachQuestion), ctx())).status, 503, "An exam lookup that fails must not open the coach")
+  failExam = false
+  assert.equal(calls.filter(([name]) => name === "ai").length, 0)
+  configured = false
   assert.equal((await tutor.POST(request("tutor", coachQuestion), ctx())).status, 503)
   configured = true
   assert.equal((await tutor.POST(request("tutor", coachQuestion, { origin: "https://other.test" }), ctx())).status, 403)

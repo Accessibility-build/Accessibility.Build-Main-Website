@@ -1,19 +1,48 @@
 import Link from "next/link"
 import { ArrowRight, Award, BookOpen, ChartNoAxesCombined, CheckCircle2, Circle, ClipboardCheck, Layers, ListChecks, Timer, Users } from "lucide-react"
 import { CourseShell } from "@/components/courses/course-shell"
+import { RefreshOnReturn } from "@/components/courses/refresh-on-return"
 import { PreviewNotice } from "@/components/courses/preview-notice"
 import { StudyPlan } from "@/components/courses/study-plan"
 import type { CourseConfig } from "@/lib/courses/config"
 import { buildOutline, formatMinutes, practiceSummary } from "@/lib/courses/outline"
-import { certificateProgress } from "@/lib/courses/certificate-rules"
+import { certificateProgress, formatCertificateDate, formatUtcMoment } from "@/lib/courses/certificate-rules"
+import type { ExamStanding } from "@/lib/courses/exam"
 import type { CourseMeta, CourseProgressData } from "@/lib/courses/types"
 import { cn } from "@/lib/utils"
 
 const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-blue-300 dark:focus-visible:ring-offset-slate-950"
 const primaryBtn = cn("inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 font-semibold text-white hover:bg-blue-800", ring)
 
-export function CourseOverview({ course, meta, progress, firstName, teamLicence, userId, examPassed = false, managedSeat = false, previewUntil = null }: {
-  examPassed?: boolean
+/** What a learner who has read every lesson can do next, and where that is. */
+function nextStep(standing: ExamStanding | null, activitiesLeft: number): { text: string; path: string; label: string } {
+  const certificate = { path: "/certificate", label: "Go to your certificate" }
+  const exam = { path: "/exam", label: "Go to the final exam" }
+  const left = activitiesLeft === 1 ? "design activity" : `${activitiesLeft} design activities`
+  const held = standing?.certificate
+  if (standing?.open?.timeUp) return { text: `Time is up on your ${standing.open.kind === "renewal" ? "update" : "final"} exam. Open it to have your saved answers marked and see your result.`, path: standing.open.kind === "renewal" ? "/exam?mode=renewal" : "/exam", label: "See your result" }
+  if (standing?.open?.kind === "renewal") return { text: `You have an update exam in progress. It is open until ${formatUtcMoment(standing.open.expiresAt)}.`, path: "/exam?mode=renewal", label: "Go to the update exam" }
+  if (standing?.open) return { text: `You have a final exam in progress. It is open until ${formatUtcMoment(standing.open.expiresAt)}.`, ...exam }
+  if (held?.state === "valid") return { text: `You hold the certificate for this course${held.currentAsOf ? `, current as of ${formatCertificateDate(held.currentAsOf)}` : ""}.${activitiesLeft ? ` ${activitiesLeft === 1 ? "1 design activity is" : `${activitiesLeft} design activities are`} not complete in this edition. Doing ${activitiesLeft === 1 ? "it" : "them"} is optional and does not affect your certificate.` : ""}`, ...certificate }
+  if (held?.state === "revoked") return { text: "Your certificate is no longer active. Your certificate page says more.", ...certificate }
+  if (standing?.passed) return activitiesLeft ? { text: `You passed the final exam, and that result is kept. Finish the remaining ${left} to claim your certificate.`, path: "/certificate", label: "See what is left" } : { text: "You passed the final exam. Your certificate is ready.", ...certificate }
+  if (activitiesLeft) return { text: `Finish the remaining ${left} to open the final exam.${standing?.cooldownUntil ? ` You can take it again from ${formatUtcMoment(standing.cooldownUntil)}.` : ""}`, path: "/certificate", label: "See what is left" }
+  if (standing?.cooldownUntil) return { text: `Every lesson and activity is complete. You can take the final exam again from ${formatUtcMoment(standing.cooldownUntil)}.`, ...exam }
+  return { text: "Every lesson and activity is complete. Take the final exam to earn your certificate.", ...exam }
+}
+
+/** The final exam's tile: one word, and what it means now. */
+function examTile(standing: ExamStanding | null, eligible: boolean): { value: string; note: string } {
+  if (standing?.passed) return { value: "Passed", note: standing.certificate ? { valid: "See your certificate", revoked: "Your certificate is no longer active" }[standing.certificate.state] : eligible ? "Claim your certificate" : "Your result is kept" }
+  if (standing?.open?.kind === "final" && standing.open.timeUp) return { value: "Time is up", note: "Open the exam to see your result" }
+  if (standing?.open?.kind === "final") return { value: "In progress", note: `Open until ${formatUtcMoment(standing.open.expiresAt)}` }
+  if (standing?.cooldownUntil) return { value: "Waiting", note: `Opens again on ${formatUtcMoment(standing.cooldownUntil)}${eligible ? "" : ", once every lesson and activity is complete"}` }
+  return eligible ? { value: "Open", note: "You can take the final exam now" } : { value: "Locked", note: "Opens when every lesson and activity is complete" }
+}
+
+export function CourseOverview({ course, meta, progress, firstName, teamLicence, userId, standing = null, managedSeat = false, previewUntil = null }: {
+  /** Null for a course without a final exam, and for a guest preview. */
+  standing?: ExamStanding | null
   /** Set when the viewer reads the course through a guest preview link. */
   previewUntil?: Date | null
   /** The viewer's seat belongs to someone else's Team licence, whose owner can see completion. */
@@ -32,6 +61,9 @@ export function CourseOverview({ course, meta, progress, firstName, teamLicence,
   const practice = practiceSummary(progress, mockLabel)
   const cert = skills ? certificateProgress(meta, progress) : null
   const next = outline.next
+  const resuming = Boolean(next && progress.study?.lastLocation?.chapterKey === next.key)
+  const step = skills ? nextStep(standing, cert?.remainingActivities.length ?? 0) : null
+  const holds = standing?.certificate?.state === "valid"
   const nextPart = next ? outline.parts.find((p) => p.lessons.some((l) => l.key === next.key)) : null
   const mockTotal = course.exam.mock.reduce((a, b) => a + b, 0)
   const pct = (v: number | null) => (v === null ? "Not taken" : `${v}%`)
@@ -39,19 +71,25 @@ export function CourseOverview({ course, meta, progress, firstName, teamLicence,
   return (
     <CourseShell title={course.title} homeRoute={course.homeRoute} outline={outline} view="overview" hasTeam={Boolean(teamLicence)}>
       <div className="mx-auto w-full max-w-6xl">
+      <RefreshOnReturn />
       <p className="text-sm font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">Course overview</p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white md:text-4xl">
-        {firstName ? `${progress.study?.lastLocation || outline.doneCount ? "Welcome back" : "Welcome"}, ${firstName}` : `Welcome to the ${course.title}`}
+        {firstName ? `${progress.study?.lastLocation || outline.doneCount ? "Welcome back" : "Welcome"}, ${firstName}` : `Welcome to ${skills ? "" : "the "}${course.title}`}
       </h1>
       <p className="mt-3 text-lg text-slate-700 dark:text-slate-300">
-        {skills ? <>{outline.total} lessons{outline.totalMinutes ? ` (about ${formatMinutes(outline.totalMinutes)} of reading)` : ""}, {meta.activityCount ?? 0} design activities and interactive tools to try each idea. Finish every lesson and activity, then pass the final exam to earn your certificate. Edition {meta.edition}.</> : <>{outline.total} lessons{outline.totalMinutes ? ` (about ${formatMinutes(outline.totalMinutes)} of reading)` : ""}, {meta.questionCount} questions including two {mockTotal}-question {mockPlural}, {meta.flashcardCount} flashcards{meta.activityCount ? ` and ${meta.activityCount} guided ${skills ? "design activities" : "cases and labs"}` : ""}. Edition {meta.edition}.</>}
+        {skills ? <>{outline.total} lessons{outline.totalMinutes ? ` (about ${formatMinutes(outline.totalMinutes)} of reading)` : ""}, {meta.activityCount ?? 0} design activities and interactive tools to try each idea. {holds ? "" : "Finish every lesson and activity, then pass the final exam to earn your certificate. "}Edition {meta.edition}.</> : <>{outline.total} lessons{outline.totalMinutes ? ` (about ${formatMinutes(outline.totalMinutes)} of reading)` : ""}, {meta.questionCount} questions including two {mockTotal}-question {mockPlural}, {meta.flashcardCount} flashcards{meta.activityCount ? ` and ${meta.activityCount} guided ${skills ? "design activities" : "cases and labs"}` : ""}. Edition {meta.edition}.</>}
       </p>
       {previewUntil ? <PreviewNotice until={previewUntil} className="mt-6" /> : null}
+      {standing?.roundFailed && next ? (
+        <p role="note" className="mt-6 max-w-3xl rounded-xl border-2 border-amber-600 bg-amber-50 p-5 text-amber-950 dark:border-amber-500 dark:bg-amber-950 dark:text-amber-100">
+          You used your attempts at the final exam without a pass. The lessons on the topics you missed are marked as unread, so read them again. The rest of your progress, your notes and your written work are kept. You can take the exam again {standing.cooldownUntil ? `from ${formatUtcMoment(standing.cooldownUntil)}, ` : ""}once every lesson and activity is complete.
+        </p>
+      ) : null}
 
       <section aria-labelledby="continue-heading" className="mt-8 rounded-xl border border-blue-200 border-l-4 border-l-blue-700 bg-blue-50/60 p-5 dark:border-blue-900 dark:border-l-blue-400 dark:bg-blue-950/30 sm:p-6">
         <h2 id="continue-heading" className="flex items-center gap-2 text-sm font-semibold text-blue-800 dark:text-blue-200">
           {next ? <BookOpen aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-5 w-5 shrink-0" /> : <CheckCircle2 aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-5 w-5 shrink-0" />}
-          {next ? (progress.study?.lastLocation ? "Continue where you left off" : "Next unread lesson") : "All lessons read"}
+          {next ? (resuming ? "Continue where you left off" : "Next unread lesson") : "All lessons read"}
         </h2>
         {next ? (
           <>
@@ -61,20 +99,20 @@ export function CourseOverview({ course, meta, progress, firstName, teamLicence,
               {next.readingMinutes ? ` · about ${formatMinutes(next.readingMinutes)}` : ""}
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Link href={`${course.homeRoute}/chapters/${next.key}${progress.study?.lastLocation?.chapterKey === next.key && progress.study.lastLocation.anchor ? `#${encodeURIComponent(progress.study.lastLocation.anchor)}` : ""}`} className={primaryBtn}>
+              <Link href={`${course.homeRoute}/chapters/${next.key}${resuming && progress.study?.lastLocation?.anchor ? `#${encodeURIComponent(progress.study.lastLocation.anchor)}` : ""}`} className={primaryBtn}>
                 <BookOpen aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" />
-                {progress.study?.lastLocation ? `Continue lesson ${next.number}` : `Start lesson ${next.number}`}
+                {resuming ? `Continue lesson ${next.number}` : `Start lesson ${next.number}`}
               </Link>
             </div>
           </>
         ) : (
           <>
             <p className="mt-2 text-xl font-bold text-slate-900 dark:text-white">You have completed every lesson.</p>
-            <p className="mt-1 text-slate-700 dark:text-slate-300">{skills ? (cert?.eligible ? (examPassed ? "You passed the final exam. Your certificate is ready." : "Every lesson and activity is complete. Take the final exam to earn your certificate.") : `Finish the remaining ${cert?.remainingActivities.length ?? 0} design activities to earn your certificate.`) : "Sit the mock exams under timed conditions, then work through your missed questions."}</p>
+            <p className="mt-1 text-slate-700 dark:text-slate-300">{step ? step.text : "Sit the mock exams under timed conditions, then work through your missed questions."}</p>
             <div className="mt-5">
-              <Link href={skills ? `${course.homeRoute}/${cert?.eligible && !examPassed ? "exam" : "certificate"}` : `${course.homeRoute}/practice`} className={primaryBtn}>
-                <Timer aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" />
-                {skills ? (cert?.eligible && !examPassed ? "Go to the final exam" : "Go to your certificate") : `Go to the ${mockPlural}`}
+              <Link href={`${course.homeRoute}${step ? step.path : "/practice"}`} className={primaryBtn}>
+                {step && !step.path.startsWith("/exam") ? <Award aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" /> : <Timer aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" />}
+                {step ? step.label : `Go to the ${mockPlural}`}
               </Link>
             </div>
           </>
@@ -84,11 +122,11 @@ export function CourseOverview({ course, meta, progress, firstName, teamLicence,
 {skills ? (
       <section aria-labelledby="glance-heading" className="mt-10">
         <h2 id="glance-heading" className="flex items-center gap-2.5 text-xl font-bold text-slate-900 dark:text-white"><ChartNoAxesCombined aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400" />Your progress at a glance</h2>
-        <dl className="mt-4 grid gap-4 sm:grid-cols-3">
+        <dl className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-4">
           {[
             { icon: BookOpen, label: "Lessons completed", value: `${cert?.lessonsDone ?? 0} of ${cert?.lessonsTotal ?? 0}`, note: "Press Lesson read at the end of each lesson" },
             { icon: ListChecks, label: "Design activities completed", value: `${cert?.activitiesDone ?? 0} of ${cert?.activitiesTotal ?? 0}`, note: "Work through each activity and record it" },
-            { icon: Award, label: "Final exam", value: examPassed ? "Passed" : cert?.eligible ? "Open" : "Locked", note: examPassed ? "Claim your certificate" : cert?.eligible ? "You can take the final exam now" : "Opens when every lesson and activity is complete" },
+            { icon: Award, label: "Final exam", ...examTile(standing, Boolean(cert?.eligible)) },
           ].map((t) => (
             <div key={t.label} className="rounded-xl border border-slate-200 bg-slate-50/60 p-5 dark:border-slate-800 dark:bg-slate-900/40">
               <dt className="flex items-start gap-2 text-sm font-medium text-slate-700 dark:text-slate-300"><t.icon aria-hidden="true" focusable="false" strokeWidth={1.75} className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />{t.label}</dt>
@@ -97,7 +135,7 @@ export function CourseOverview({ course, meta, progress, firstName, teamLicence,
             </div>
           ))}
         </dl>
-        <p className="mt-4"><Link href={`${course.homeRoute}/certificate`} className={cn("inline-flex min-h-[44px] items-center gap-2 font-semibold text-blue-800 underline underline-offset-2 hover:decoration-2 dark:text-blue-300", ring)}>See what is left for your certificate<ArrowRight aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" /></Link></p>
+        <p className="mt-4"><Link href={`${course.homeRoute}/certificate`} className={cn("inline-flex min-h-[44px] items-center gap-2 font-semibold text-blue-800 underline underline-offset-2 hover:decoration-2 dark:text-blue-300", ring)}>{standing?.certificate ? "See your certificate" : standing?.passed && cert?.eligible ? "Claim your certificate" : "See what is left for your certificate"}<ArrowRight aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" /></Link></p>
       </section>
       ) : (
       <>
@@ -189,6 +227,16 @@ export function CourseOverview({ course, meta, progress, firstName, teamLicence,
         </div>
       </section>
 
+      {skills && meta.releaseNotes?.length ? (
+        <section aria-labelledby="changes-heading" className="mt-10">
+          <h2 id="changes-heading" className="text-xl font-bold text-slate-900 dark:text-white">What changed in each edition</h2>
+          <p className="mt-2 text-slate-700 dark:text-slate-300">You are reading edition {meta.edition}.</p>
+          <ul className="mt-3 max-w-[46rem] list-disc space-y-3 pl-6 leading-relaxed text-slate-700 marker:text-slate-500 dark:text-slate-300 dark:marker:text-slate-400">
+            {meta.releaseNotes.map((note) => <li key={note}>{note}</li>)}
+          </ul>
+        </section>
+      ) : null}
+
       {teamLicence ? (
         <section aria-labelledby="team-heading" className="mt-10 rounded-xl border border-slate-200 p-5 dark:border-slate-800">
           <h2 id="team-heading" className="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
@@ -204,7 +252,7 @@ export function CourseOverview({ course, meta, progress, firstName, teamLicence,
 
       {managedSeat ? (
         <p className="mt-12 max-w-3xl rounded-lg border border-slate-300 bg-slate-50 p-4 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-          <strong className="font-semibold">Your seat is part of a team licence.</strong> The person who manages it can see which lessons and activities you have completed{skills ? ", whether you have passed the final exam, and your certificate" : ""}. Your notes, your answers and your exam scores are never shared.
+          <strong className="font-semibold">Your seat is part of a team licence.</strong> The person who manages it can see how many lessons and activities you have completed{skills ? ", whether you have passed the final exam, and your certificate" : ""}. Your notes, your answers and your exam scores are never shared.
         </p>
       ) : null}
       <p className={cn(managedSeat ? "mt-4" : "mt-12", "text-sm text-slate-600 dark:text-slate-400")}>

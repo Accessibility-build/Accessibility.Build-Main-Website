@@ -3,8 +3,8 @@ import { getCourseAccess } from "@/lib/courses/access"
 import { getCourse } from "@/lib/courses/config"
 import { getCourseMeta } from "@/lib/courses/content"
 import { getCourseProgress } from "@/lib/courses/progress"
-import { certificateProgress } from "@/lib/courses/certificate-rules"
-import { ExamError, finishAttempt, getAttemptView, getExamOverview, getRenewalOverview, restartCourse, saveAnswers, startExam } from "@/lib/courses/exam"
+import { certificateProgress, leftText } from "@/lib/courses/certificate-rules"
+import { ExamError, finalizeExpired, finishAttempt, getAttemptView, getExamOverview, getRenewalOverview, saveAnswers, startExam } from "@/lib/courses/exam"
 
 export const dynamic = "force-dynamic"
 const headers = { "Cache-Control": "no-store" }
@@ -20,7 +20,7 @@ async function gate(slug: string) {
 }
 
 function fail(e: unknown) {
-  if (e instanceof ExamError) return NextResponse.json({ error: e.message, code: e.code }, { status: e.status, headers })
+  if (e instanceof ExamError) return NextResponse.json({ error: e.message, code: e.code, now: new Date().toISOString() }, { status: e.status, headers })
   console.error("course exam", e)
   return NextResponse.json({ error: "Something went wrong. Your saved answers are kept; try again." }, { status: 500, headers })
 }
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   }
 }
 
-/** POST { action: "start", minutes, mode?: "renewal" } | { action: "restart" } | { action: "save", attemptId, answers } | { action: "submit", attemptId, answers } */
+/** POST { action: "start", minutes, mode?: "renewal" } | { action: "save", attemptId, answers } | { action: "submit", attemptId, answers, timeUp? } */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const g = await gate(slug)
@@ -53,16 +53,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
       if (!meta) return NextResponse.json({ error: "Course content is being updated." }, { status: 503, headers })
       return NextResponse.json(await startExam(g.userId, g.course, meta.edition, Number(body.minutes), "renewal"), { headers })
     }
-    if (body.action === "restart") { await restartCourse(g.userId, g.course); return NextResponse.json({ ok: true }, { headers }) }
     if (body.action === "start") {
+      // First, because an attempt that ran out may pass or make lessons unread, and both decide what happens here.
+      await finalizeExpired(g.userId, g.course)
       const [meta, progress] = await Promise.all([getCourseMeta(slug), getCourseProgress(g.userId, slug)])
       if (!meta) return NextResponse.json({ error: "Course content is being updated." }, { status: 503, headers })
       const status = certificateProgress(meta, progress)
-      if (!status.eligible) return NextResponse.json({ error: `Complete every lesson and design activity first: ${status.remainingLessons.length} lessons and ${status.remainingActivities.length} activities are left.`, code: "INCOMPLETE" }, { status: 409, headers })
+      if (!status.eligible) return NextResponse.json({ error: `Complete every lesson and design activity first: ${leftText({ lessons: status.remainingLessons.length, activities: status.remainingActivities.length })}.`, code: "INCOMPLETE" }, { status: 409, headers })
       return NextResponse.json(await startExam(g.userId, g.course, meta.edition, Number(body.minutes)), { headers })
     }
     if (body.action === "save") return NextResponse.json(await saveAnswers(g.userId, slug, String(body.attemptId ?? ""), body.answers), { headers })
-    if (body.action === "submit") return NextResponse.json(await finishAttempt(g.userId, g.course, String(body.attemptId ?? ""), body.answers, "submitted"), { headers })
+    if (body.action === "submit") return NextResponse.json(await finishAttempt(g.userId, g.course, String(body.attemptId ?? ""), body.answers, body.timeUp === true ? "time_expired" : "submitted"), { headers })
     return NextResponse.json({ error: "Unknown action" }, { status: 400, headers })
   } catch (e) {
     return fail(e)

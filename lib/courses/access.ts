@@ -26,6 +26,8 @@ export interface CourseAccess {
   hasAccess: boolean
   /** Active licences this viewer owns (for the team page). */
   ownedLicences: Array<{ id: string; licenceType: string; seats: number }>
+  /** They hold a seat on a Team licence that someone else owns, who can see their completion. */
+  managedSeat: boolean
   /**
    * Set when access comes only from a guest preview link (no seat). Preview readers get the
    * lessons, activities and toolkit; the final exam, certificate and purchases treat them as
@@ -85,7 +87,7 @@ async function claimSeats(viewer: CourseViewer) {
  */
 export const getCourseAccess = cache(async (slug: string): Promise<CourseAccess> => {
   const viewer = await loadViewer()
-  if (!viewer) return { viewer: null, hasAccess: false, ownedLicences: [], preview: null }
+  if (!viewer) return { viewer: null, hasAccess: false, ownedLicences: [], managedSeat: false, preview: null }
 
   const seatMatch = viewer.emails.length
     ? or(eq(courseSeats.userId, viewer.userId), inArray(courseSeats.email, viewer.emails))
@@ -94,23 +96,24 @@ export const getCourseAccess = cache(async (slug: string): Promise<CourseAccess>
     ? or(eq(courseLicences.ownerUserId, viewer.userId), and(isNull(courseLicences.ownerUserId), inArray(courseLicences.ownerEmail, viewer.emails)))
     : eq(courseLicences.ownerUserId, viewer.userId)
 
-  const [, , [seat], ownedLicences] = await Promise.all([
+  const [, , seats, ownedLicences] = await Promise.all([
     claimGuestProductOrders(viewer.userId, viewer.emails),
     claimSeats(viewer),
     db
-      .select({ id: courseSeats.id })
+      .select({ licenceId: courseLicences.id, licenceType: courseLicences.licenceType })
       .from(courseSeats)
       .innerJoin(courseLicences, eq(courseSeats.licenceId, courseLicences.id))
-      .where(and(eq(courseLicences.courseSlug, slug), isNull(courseLicences.revokedAt), seatMatch))
-      .limit(1),
+      .where(and(eq(courseLicences.courseSlug, slug), isNull(courseLicences.revokedAt), seatMatch)),
     db
       .select({ id: courseLicences.id, licenceType: courseLicences.licenceType, seats: courseLicences.seats })
       .from(courseLicences)
       .where(and(eq(courseLicences.courseSlug, slug), ownerMatch, isNull(courseLicences.revokedAt))),
   ])
 
-  const preview = seat ? null : await readPreviewCookie(slug)
-  return { viewer, hasAccess: Boolean(seat) || Boolean(preview), ownedLicences, preview }
+  const preview = seats.length ? null : await readPreviewCookie(slug)
+  // Only the owner of a Team licence can see completion, and someone may hold such a seat beside a licence of their own.
+  const managedSeat = seats.some((s) => s.licenceType === "team" && !ownedLicences.some((l) => l.id === s.licenceId))
+  return { viewer, hasAccess: seats.length > 0 || Boolean(preview), ownedLicences, managedSeat, preview }
 })
 
 /** The guest preview pass stored by /courses/<slug>/preview/<token>, if it is still valid. */

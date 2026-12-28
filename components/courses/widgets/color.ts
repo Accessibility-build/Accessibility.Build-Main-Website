@@ -27,15 +27,16 @@ export function contrast(a: string, b: string): number | null {
 
 export const formatRatio = (r: number) => `${(Math.floor(r * 100) / 100).toFixed(2)}:1`
 
-/** Nearest colour along the line to black or white that reaches the target ratio against bg. */
+/** The first color that reaches the target ratio against bg when fg is darkened or lightened in 1% steps, whichever gets there sooner. */
 export function suggest(fg: string, bg: string, target: number): string | null {
   const f = parseHex(fg), b = parseHex(bg)
   if (!f || !b) return null
-  const toward = luminance(b) > 0.18 ? [0, 0, 0] : [255, 255, 255]
-  for (let t = 0; t <= 1.0001; t += 0.01) {
-    const c = f.map((v, i) => v + (toward[i] - v) * t) as [number, number, number]
-    const hex = toHex(c)
-    if ((contrast(hex, bg) ?? 0) >= target) return hex
+  // Both directions, because around #767676 black and white text each reach 4.5:1.
+  for (let step = 0; step <= 100; step++) {
+    for (const end of [0, 255]) {
+      const hex = toHex(f.map((v) => v + ((end - v) * step) / 100) as [number, number, number])
+      if ((contrast(hex, bg) ?? 0) >= target) return hex
+    }
   }
   return null
 }

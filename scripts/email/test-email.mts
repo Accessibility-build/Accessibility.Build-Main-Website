@@ -320,6 +320,9 @@ check('no rendered subject, HTML or text contains an em dash', () => {
 })
 
 check('no source file in lib/email contains an em dash', () => {
+  // "the CPACC Crash Course", but "Accessible Design for Designers": the name goes through named(), which knows.
+  const courseEmails = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../lib/email/course-emails.ts'), 'utf8')
+  assert.doesNotMatch(courseEmails.replace(/^const named = .*$/m, ''), /\bthe \$\{(esc\()?course\.title\)?\}(?! (final )?exam)/)
   const emailDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../lib/email')
   const files = readdirSync(emailDir).filter((name) => name.endsWith('.ts'))
   assert.equal(files.length >= 6, true, 'lib/email was not found')

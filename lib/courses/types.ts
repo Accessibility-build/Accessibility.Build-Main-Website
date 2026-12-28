@@ -30,7 +30,26 @@ export interface AuditElement {
   align?: "start" | "middle"
   icon?: string
   pattern?: "stripes" | "dots"
+  /** Draws text with an underline, as a link. */
+  underline?: boolean
   issue?: { title: string; sc: string; explanation: string }
+  /** One fact the drawing can't show (code, timing, sound). Shown after the name and printed in the design file. */
+  buildNote?: string
+  /** For an element without an issue: why it is fine. Shown when a learner flags it. */
+  pass?: string
+  /** Marked solution only: what changes on the corrected screen. `name` says in words what the corrected screen shows, which matters when only the code changes; null removes the element. */
+  fixed?: Partial<AuditElement> | null
+}
+
+/** Marked solution only: a numbered handoff note attached to one element of the corrected screen. */
+export interface AuditAnnotation {
+  n: number
+  /** Id of an element on the corrected screen. */
+  target: string
+  /** The text before the first colon is set in bold. */
+  text: string
+  /** Position in the focus order, drawn as its own marker. */
+  focus?: number
 }
 
 export type CourseBlock =
@@ -44,8 +63,12 @@ export type CourseBlock =
   | { type: "figure"; caption: string; alt: string; svg: string }
   /** Side-by-side "avoid" and "prefer" examples. */
   | { type: "compare"; caption: string; items: Array<{ verdict: "avoid" | "prefer"; label: string; alt: string; note: string; svg: string }> }
-  /** "Spot the issues": a screen drawn from simple elements; the learner selects the ones with problems. */
-  | { type: "audit"; title: string; intro: string; alt: string; canvas: { w: number; h: number; bg?: string }; elements: AuditElement[] }
+  /**
+   * "Spot the issues": a screen drawn from simple elements; the learner selects the ones with problems.
+   * `fixedCanvas`, `fixedExtra`, `annotations` and each element's `fixed` hold the marked solution:
+   * remove them with withoutAuditSolutions() before a lesson goes to the browser.
+   */
+  | { type: "audit"; title: string; intro: string; alt: string; canvas: { w: number; h: number; bg?: string }; elements: AuditElement[]; fixedCanvas?: { w: number; h: number; bg?: string }; fixedExtra?: AuditElement[]; annotations?: AuditAnnotation[] }
   /** Third-party demonstration video, loaded from the host only when the learner presses play. The summary stands in for it. */
   | { type: "video"; provider: "youtube"; videoId: string; title: string; duration: string; credit: string; license: string; url: string; sourceUrl: string; summary: string }
   /** Interactive practice tool rendered by components/courses/widgets. */
