@@ -50,6 +50,7 @@ import {
   ShieldCheck,
   CircleHelp,
   Gavel,
+  Globe,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -97,7 +98,7 @@ function MenuIcon({ icon: Icon, className }: { icon: LucideIcon; className?: str
 
 // Six top-level items. The full nav shows from 1280px (xl); narrower windows, tablets included,
 // use the compact bar and the menu sheet.
-//   Tools: the six tools people use most, then the full list.
+//   Tools: the URL auditor, the Law Finder, the five other tools people use most, then the full list.
 //   Learn: the checklist, guides, criteria, recipes and glossary.
 //   Research: studies, law and the blog.
 //   Products: things to buy or install. No page of its own.
@@ -116,6 +117,12 @@ const navItems: NavItem[] = [
         href: "/tools/url-accessibility-auditor",
         description: "More than axe: keyboard, reflow and spacing",
         icon: ScanSearch,
+      },
+      {
+        name: "Accessibility Law Finder",
+        href: "/tools/accessibility-law-finder",
+        description: "See which accessibility laws apply to you",
+        icon: Globe,
       },
       {
         name: "Color Palette Generator",

@@ -29,6 +29,11 @@ const sourceLink = (href, key, text) =>
 // - Federal Register API search: no later DOJ or HHS document changing these dates found as of 18 Nov 2026.
 // The explanation of vacatur, remand without vacatur and timing is general administrative-law
 // background and our own reading, labelled as such in the text. Not legal advice.
+// Updated 28 Dec 2026: the CourtListener docket now runs to entry 20 ("Date of Last Known Filing: Nov. 25,
+// 2026", page last updated 1 Dec 2026). Entries 19 and 20, both 25 Nov 2026, carry only short descriptions
+// ("Motion for Extension of Time to File Response/Reply", "Response in Opposition to Motion") with no filer
+// or text, in the page and in the docket's Atom feed. Federal Register API, 28 Dec 2026: no document on
+// 28 CFR part 35 after 2026-07663, and none on the web dates in 45 CFR part 84 after 2026-09266.
 export default {
   slug: 'nfb-v-doj-title-ii-deadline-extension-lawsuit',
   authorId: 'author-accessibility-build-team',
@@ -79,6 +84,12 @@ export default {
       ],
     },
     p(
+      span('Updated 28 December 2026: ', ['strong']),
+      span(
+        'the public docket now runs to entry 20. Two entries were added on 25 November 2026, listed as a motion for extension of time to file a response or reply and a response in opposition to a motion. The public copy does not show who filed them. No decision on the summary judgment motion appears on it as of 28 December, and the extended deadlines remain in force.'
+      )
+    ),
+    p(
       span('A note before the detail: ', ['strong']),
       span(
         'the court has not ruled on anything substantive. What follows describes the parties’ filings and our reading of how cases like this usually go. It is not legal advice.'
@@ -92,7 +103,7 @@ export default {
     term('Claims:', ' three counts under the Administrative Procedure Act (APA): both rules skipped required notice and comment, and each rule is arbitrary and capricious.'),
     term('What NFB wants:', ' an order holding the rules unlawful and vacating or setting them aside, a declaration that they violate the APA, and attorney’s fees.'),
     term('Counsel for NFB:', ' Democracy Forward Foundation and Brown, Goldstein & Levy.'),
-    term('Status:', ' NFB moved for summary judgment on 28 September 2026. On 13 November the court granted the government more time to respond. No ruling yet.'),
+    term('Status:', ' NFB moved for summary judgment on 28 September 2026. On 13 November the court granted the government more time to respond. Two further filings followed on 25 November. No ruling appears on the public docket as of 28 December 2026.'),
 
     h2('What the two rules did'),
     p(
@@ -139,15 +150,16 @@ export default {
     term('Alternatives were ignored.', ' NFB says the agencies could have limited the extension to entities actually unable to comply, or run full notice and comment on the later small-entity dates, which were a year or more away.'),
 
     h2('Where the case stands on the docket'),
-    p(span('These are the substantive entries visible on the public docket as of 18 November 2026:')),
+    p(span('These are the substantive entries visible on the public docket as of 28 December 2026:')),
     plainBullet('21 May 2026: complaint filed.'),
     plainBullet('15 June 2026: the defendants were served.'),
     plainBullet('26 June 2026: the parties filed a joint motion for a briefing schedule, granted by Judge Bennett on 29 June. Challenges to agency rules are usually decided this way, on written briefs and the administrative record rather than at trial.'),
     plainBullet('28 September 2026: NFB moved for summary judgment, with declarations from NFB President Mark Riccobono and four other declarants, and separate appendices for DOJ and HHS.'),
     plainBullet('12 November 2026: the government moved for more time to file its response. The court granted the motion on 13 November.'),
+    plainBullet('25 November 2026: two more entries, numbered 19 and 20. The public copy lists them only as a motion for extension of time to file a response or reply, and a response in opposition to a motion. It does not show who filed them or what they say.'),
     p(
       span(
-        'The new due date is not shown in the docket text, and the underlying order is not publicly posted, so we do not know it. The docket also shows no motion for a preliminary injunction. NFB chose to go straight to a decision on the merits rather than asking for emergency relief, which means the extended dates stay in force while the case is briefed.'
+        'The new due date set on 13 November is not shown in the docket text, and the underlying order is not publicly posted, so we do not know it. No order on the 25 November motion appears in the public copy either, which CourtListener last updated on 1 December 2026. The docket also shows no motion for a preliminary injunction. NFB chose to go straight to a decision on the merits rather than asking for emergency relief, which means the extended dates stay in force while the case is briefed.'
       )
     ),
 
@@ -182,7 +194,7 @@ export default {
     ),
     h3('Other things that could change the picture'),
     plainBullet('Appeal. Whoever loses can appeal to the Fourth Circuit and may ask for the ruling to be paused while the appeal runs.'),
-    plainBullet('Later agency action. Both comment periods have closed. If an agency issued a final rule after considering those comments, the government might argue that the procedural complaint has been cured. We found no such document in the Federal Register as of 18 November 2026.'),
+    plainBullet('Later agency action. Both comment periods have closed. If an agency issued a final rule after considering those comments, the government might argue that the procedural complaint has been cured. We found no such document in the Federal Register as of 28 December 2026.'),
     plainBullet('More changes from the agencies. Both rules say the agencies will consider proposing changes to the substance of the 2024 rules during the extension, and both leave the door open to further delays.'),
 
     h2('Realistic timing'),
@@ -210,7 +222,7 @@ export default {
     linkBullet('/reference/ada-website-case-law', 'l6', 'Read the decisions that shaped digital ADA coverage in our ', 'ADA website case law reference', '.'),
 
     h2('Sources'),
-    sourceLink('https://www.courtlistener.com/docket/73378158/national-federation-of-the-blind-v-department-of-justice/', 's1', 'CourtListener (RECAP): National Federation of the Blind v. Department of Justice, No. 1:26-cv-02007 (D. Md.), docket entries 1 to 18 (viewed 18 November 2026)'),
+    sourceLink('https://www.courtlistener.com/docket/73378158/national-federation-of-the-blind-v-department-of-justice/', 's1', 'CourtListener (RECAP): National Federation of the Blind v. Department of Justice, No. 1:26-cv-02007 (D. Md.), docket entries 1 to 20 (viewed 28 December 2026)'),
     sourceLink('https://browngold.com/wp-content/uploads/2026/05/NFB-v.-DOJ_5-21-2026.pdf', 's2', 'Brown, Goldstein & Levy: Complaint, National Federation of the Blind v. Department of Justice (D. Md., filed 21 May 2026)'),
     sourceLink('https://www.govinfo.gov/content/pkg/FR-2026-04-20/html/2026-07663.htm', 's3', 'Federal Register (govinfo): DOJ interim final rule, Extension of Compliance Dates, Accessibility of Web Information and Services of State and Local Government Entities, 91 FR 20902 (20 April 2026)'),
     sourceLink('https://www.govinfo.gov/content/pkg/FR-2026-05-11/html/2026-09266.htm', 's4', 'Federal Register (govinfo): HHS interim final rule, Extension of Compliance Dates, Accessibility of Web Content and Mobile Applications of Recipients of Departmental Financial Assistance, 91 FR 25496 (11 May 2026)'),

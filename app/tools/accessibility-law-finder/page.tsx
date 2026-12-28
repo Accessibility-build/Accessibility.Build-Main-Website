@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { ListChecks, LockKeyhole, Scale } from "lucide-react"
 import LawFinder from "@/components/tools/accessibility-law-finder/law-finder"
 import { AccessibilityToolStructuredData, BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { FaqSection } from "@/components/seo/faq-section"
@@ -174,74 +175,104 @@ export default function AccessibilityLawFinderPage() {
         </div>
       </nav>
 
-      {/* Hero */}
-      <header className="bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
-          <div className="max-w-3xl">
-            <p className="text-blue-300 font-semibold text-sm tracking-wider uppercase mb-4">Free Tool &bull; Accessibility Law</p>
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-6">
-              Which accessibility laws{" "}
-              <span className="bg-gradient-to-r from-blue-400 to-cyan-300 bg-clip-text text-transparent">apply to you?</span>
-            </h1>
-            <p className="text-lg md:text-xl text-slate-300 max-w-2xl">
-              Answer a few questions about where your organisation is, who it serves and what it offers. The finder sorts {lawCount} laws into
-              likely applies, may apply and does not appear to apply, and gives the reason for each one. Nothing you enter leaves your browser. It
-              is guidance, not legal advice.
-            </p>
+      {/* Header: light and short, so the questions start on the first screen */}
+      <header className="border-b border-slate-200 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-end lg:gap-16">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">Free tool</p>
+              <h1 className="mt-3 text-4xl md:text-5xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Which accessibility laws apply to you?
+              </h1>
+              <p className="mt-4 max-w-2xl text-lg leading-relaxed text-slate-600 dark:text-slate-300">
+                Answer a few questions about where your organisation is, who it serves and what it offers. The finder sorts {lawCount} laws into
+                likely applies, may apply and does not appear to apply, and gives the reason for each one.
+              </p>
+            </div>
+            <ul className="list-none space-y-3 p-0 text-slate-700 dark:text-slate-300">
+              <li className="flex items-start gap-3">
+                <ListChecks className="mt-0.5 h-5 w-5 shrink-0 text-blue-700 dark:text-blue-300" aria-hidden="true" />
+                {lawCount} laws and rules checked, each with its reason
+              </li>
+              <li className="flex items-start gap-3">
+                <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-blue-700 dark:text-blue-300" aria-hidden="true" />
+                Nothing you enter leaves your browser
+              </li>
+              <li className="flex items-start gap-3">
+                <Scale className="mt-0.5 h-5 w-5 shrink-0 text-blue-700 dark:text-blue-300" aria-hidden="true" />
+                Guidance, not legal advice
+              </li>
+            </ul>
           </div>
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
-        <div className="max-w-3xl mx-auto space-y-14">
-          <LawFinder data={data} />
+      {/* The finder: steps beside the questions on a wide screen */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
+        <LawFinder data={data} />
+      </div>
 
+      <div className="border-t border-slate-200 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-16 space-y-16">
           {/* How this works and its limits */}
           <section aria-labelledby="how-it-works-heading">
-            <h2 id="how-it-works-heading" className="text-2xl font-bold text-slate-900 dark:text-white mb-4">
-              How this works and its limits
-            </h2>
-            <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-              Each law has a short scope test: who it covers, where, and any size threshold or exemption. We wrote each test as a rule that takes
-              your answers, working from the law&apos;s text or its regulator&apos;s guidance on {RULES_REVIEWED_ON}, and a second, independent read
-              then checked every rule against the same sources. We could not read every law on its official site: {archived.length} were read in
-              archived copies because the official site did not answer, {courtesy.length} in a regulator&apos;s courtesy copy, and{" "}
-              {unverified.length} could not be read at all. The list under{" "}
-              <a href="#finder-covers-heading" className={linkClass}>
-                What the finder covers
-              </a>{" "}
-              says how each law was read. A result that rests on a section of a law names that section, so you can check it.
-            </p>
-            <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-              The standard, the dates and the penalty shown with a law are read from our{" "}
-              <Link href="/research/accessibility-laws" className={linkClass}>
-                accessibility laws tracker
-              </Link>{" "}
-              and{" "}
-              <Link href="/compliance/deadlines" className={linkClass}>
-                compliance deadlines list
-              </Link>
-              , which carry their own sources and review dates. The deadlines list does not hold every reporting or compliance date a law sets.
-            </p>
-            <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-8 mb-3">What the three groups mean</h3>
-            <ul className="space-y-3 text-slate-600 dark:text-slate-400 leading-relaxed list-disc pl-5 mb-4">
-              <li>
-                <strong className="text-slate-900 dark:text-white">{GROUP_LABELS.likely}.</strong> The text of the law, or its regulator&apos;s
-                guidance, covers an organisation that gave your answers.
-              </li>
-              <li>
-                <strong className="text-slate-900 dark:text-white">{GROUP_LABELS.may}.</strong> An answer leaves a condition open, or the
-                law&apos;s reach to websites or to organisations based elsewhere is decided by courts rather than by its text. Most general state
-                civil rights statutes in the United States are here, because the sections we read name no website standard.
-              </li>
-              <li>
-                <strong className="text-slate-900 dark:text-white">{GROUP_LABELS.not}.</strong> An answer you gave puts you outside the scope
-                the law states. The finder says this only on an answer you actually gave and a section that says so. Change an answer and the
-                result can change.
-              </li>
-            </ul>
-            <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-8 mb-3">Limits you should know about</h3>
-            <ul className="space-y-3 text-slate-600 dark:text-slate-400 leading-relaxed list-disc pl-5">
+            <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
+              <div className="lg:col-span-7">
+                <h2 id="how-it-works-heading" className="text-2xl font-bold text-slate-900 dark:text-white mb-4">
+                  How this works and its limits
+                </h2>
+                <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
+                  Each law has a short scope test: who it covers, where, and any size threshold or exemption. We wrote each test as a rule that
+                  takes your answers, working from the law&apos;s text or its regulator&apos;s guidance on {RULES_REVIEWED_ON}, and a second,
+                  independent read then checked every rule against the same sources. We could not read every law on its official site:{" "}
+                  {archived.length} were read in archived copies because the official site did not answer, {courtesy.length} in a
+                  regulator&apos;s courtesy copy, and {unverified.length} could not be read at all. The list under{" "}
+                  <a href="#finder-covers-heading" className={linkClass}>
+                    What the finder covers
+                  </a>{" "}
+                  says how each law was read. A result that rests on a section of a law names that section, so you can check it.
+                </p>
+                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                  The standard, the dates and the penalty shown with a law are read from our{" "}
+                  <Link href="/research/accessibility-laws" className={linkClass}>
+                    accessibility laws tracker
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/compliance/deadlines" className={linkClass}>
+                    compliance deadlines list
+                  </Link>
+                  , which carry their own sources and review dates. The deadlines list does not hold every reporting or compliance date a law
+                  sets.
+                </p>
+              </div>
+              <div className="lg:col-span-5">
+                <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-4">What the three groups mean</h3>
+                <dl className="space-y-5 text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <div className="border-l-4 border-blue-700 dark:border-blue-300 pl-4">
+                    <dt className="font-semibold text-slate-900 dark:text-white">{GROUP_LABELS.likely}</dt>
+                    <dd className="mt-1">The text of the law, or its regulator&apos;s guidance, covers an organisation that gave your answers.</dd>
+                  </div>
+                  <div className="border-l-4 border-amber-600 dark:border-amber-300 pl-4">
+                    <dt className="font-semibold text-slate-900 dark:text-white">{GROUP_LABELS.may}</dt>
+                    <dd className="mt-1">
+                      An answer leaves a condition open, or the law&apos;s reach to websites or to organisations based elsewhere is decided by
+                      courts rather than by its text. Most general state civil rights statutes in the United States are here, because the
+                      sections we read name no website standard.
+                    </dd>
+                  </div>
+                  <div className="border-l-4 border-slate-500 dark:border-slate-400 pl-4">
+                    <dt className="font-semibold text-slate-900 dark:text-white">{GROUP_LABELS.not}</dt>
+                    <dd className="mt-1">
+                      An answer you gave puts you outside the scope the law states. The finder says this only on an answer you actually gave and
+                      a section that says so. Change an answer and the result can change.
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-white mt-12 mb-4">Limits you should know about</h3>
+            <ul className="text-slate-600 dark:text-slate-400 leading-relaxed list-disc pl-5 md:columns-2 md:gap-x-16 [&>li]:mb-3 [&>li]:break-inside-avoid">
               <li>
                 It checks only the {lawCount} laws listed below. Other countries, other US states and sector rules outside the list are not checked.
               </li>
@@ -270,20 +301,20 @@ export default function AccessibilityLawFinderPage() {
               </li>
             </ul>
 
-            <h3 id="finder-covers-heading" className="scroll-mt-28 text-xl font-semibold text-slate-900 dark:text-white mt-8 mb-3">
+            <h3 id="finder-covers-heading" className="scroll-mt-28 text-xl font-semibold text-slate-900 dark:text-white mt-12 mb-3">
               What the finder covers
             </h3>
-            <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
+            <p className="max-w-3xl text-slate-600 dark:text-slate-400 leading-relaxed">
               {lawCount} laws and rules, in {regions.length} groups. Names are as they appear in our tracker. Under each one is what its rule
               rests on and how we read it on {RULES_REVIEWED_ON}. &ldquo;Read live&rdquo; means on the official site itself.
             </p>
-            <div className="space-y-8">
+            <div className="mt-8 space-y-10">
               {regions.map((region) => (
                 <div key={region.region}>
-                  <h4 className="font-semibold text-slate-900 dark:text-white mb-3">
+                  <h4 className="border-b border-slate-300 dark:border-slate-700 pb-2 font-semibold text-slate-900 dark:text-white">
                     {region.label} ({region.laws.length})
                   </h4>
-                  <ul className="space-y-4 text-slate-600 dark:text-slate-400 leading-relaxed list-disc pl-5">
+                  <ul className="mt-5 grid list-none gap-x-12 gap-y-6 p-0 text-slate-600 dark:text-slate-400 leading-relaxed md:grid-cols-2 xl:grid-cols-3">
                     {region.laws.map((law) => (
                       <li key={law.id}>
                         <span className="font-medium text-slate-900 dark:text-white">{law.name}</span>
@@ -307,22 +338,22 @@ export default function AccessibilityLawFinderPage() {
             </div>
           </section>
 
-          {/* FAQ */}
-          <FaqSection faqs={faqs} />
-
-          {/* Disclaimer */}
-          <section aria-label="Disclaimer">
-            <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
-                Educational Tool, Not Legal Advice
-              </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                This finder gives a structured indication from a few scope questions. It cannot account for every business model, exception,
-                defence, transitional arrangement or court decision, and laws change. The text of the law decides. For a decision you intend to
-                rely on, consult a lawyer who knows the law concerned and your facts.
-              </p>
-            </div>
-          </section>
+          {/* FAQ, with the disclaimer beside it on a wide screen */}
+          <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
+            <FaqSection faqs={faqs} className="lg:col-span-8" />
+            <section aria-label="Disclaimer" className="lg:col-span-4 lg:self-start">
+              <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
+                  Educational Tool, Not Legal Advice
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  This finder gives a structured indication from a few scope questions. It cannot account for every business model, exception,
+                  defence, transitional arrangement or court decision, and laws change. The text of the law decides. For a decision you intend
+                  to rely on, consult a lawyer who knows the law concerned and your facts.
+                </p>
+              </div>
+            </section>
+          </div>
 
           <NextStep
             source="tool_law_finder"

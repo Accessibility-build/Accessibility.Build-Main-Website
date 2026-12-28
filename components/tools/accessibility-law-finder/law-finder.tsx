@@ -1,8 +1,8 @@
 "use client"
 
 import { useMemo, useRef, useState } from "react"
-import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react"
-import { Card, CardContent } from "@/components/ui/card"
+import { ArrowLeft, ArrowRight, Check, CheckCircle2 } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { ENTITY_OPTIONS, POPULATION_QUESTION } from "@/lib/title-ii/data"
 import { EAA_PRODUCTS, EAA_SERVICES, splitEaaCategories, type EaaCategoryId } from "@/lib/law-finder/eaa"
 import {
@@ -20,7 +20,7 @@ import {
   type FieldError,
   type StepId,
 } from "@/lib/law-finder/questions"
-import { buildResults, toIsoDate } from "@/lib/law-finder/results"
+import { buildResults, toIsoDate, type ResultGroup } from "@/lib/law-finder/results"
 import { EMPTY_PROFILE, type FinderData, type Place, type Profile, type UsState } from "@/lib/law-finder/types"
 import { CheckGroup, NumberField, RadioGroup, linkClass, primaryButtonClass, secondaryButtonClass } from "./fields"
 import LawFinderResults from "./law-finder-results"
@@ -30,6 +30,10 @@ import LawFinderResults from "./law-finder-results"
  * the site tracks into "likely applies", "may apply, check this" or "does not
  * appear to apply". Everything runs in the browser. Answers live in component
  * state only: nothing is stored, sent or put in the address.
+ *
+ * On a wide screen the steps are listed beside the questions and the answer
+ * options sit in columns; on a phone the list gives way to "Step 2 of 5" and a
+ * bar, and each option takes a row.
  *
  * One step at a time, with focus moved to the step heading, as in the EAA
  * Scope Checker. The European step follows Directive (EU) 2019/882 itself,
@@ -49,6 +53,106 @@ const YES_NO_UNSURE = [
   { value: "no", label: "No" },
   { value: "unsure", label: "Not sure" },
 ] as const
+
+const railFocus =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-300"
+
+interface StepRailProps {
+  steps: StepId[]
+  current: StepId
+  onGo: (step: StepId) => void
+  /** Set on the results screen: the groups to jump to. */
+  groups: ResultGroup[] | null
+}
+
+/**
+ * The list of steps beside the questions, shown from 1024px. A finished step
+ * is a button that goes back to it; the current and later steps are text, so
+ * the only way forward is Continue, which checks the answers. Each state has a
+ * mark and wording of its own, so it never rests on colour.
+ */
+function StepRail({ steps, current, onGo, groups }: StepRailProps) {
+  const currentIndex = steps.indexOf(current)
+  return (
+    <div className="hidden lg:sticky lg:top-28 lg:block lg:self-start">
+      <nav aria-label="Finder steps">
+        <ol className="list-none space-y-1 p-0">
+          {steps.map((id, index) => {
+            const done = index < currentIndex
+            const isCurrent = index === currentIndex
+            const marker = (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold",
+                  done && "border-blue-700 bg-blue-700 text-white dark:border-blue-300 dark:bg-blue-300 dark:text-slate-950",
+                  isCurrent && "border-blue-700 text-blue-800 dark:border-blue-300 dark:text-blue-200",
+                  !done && !isCurrent && "border-slate-400 text-slate-600 dark:border-slate-500 dark:text-slate-400",
+                )}
+              >
+                {done ? <Check className="h-4 w-4" /> : index + 1}
+              </span>
+            )
+            return (
+              <li key={id} aria-current={isCurrent ? "step" : undefined}>
+                {done ? (
+                  <button
+                    type="button"
+                    onClick={() => onGo(id)}
+                    className={cn(
+                      "group flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800",
+                      railFocus,
+                    )}
+                  >
+                    {marker}
+                    <span>
+                      <span className="underline decoration-slate-400 underline-offset-4 group-hover:decoration-2">{STEP_TITLES[id]}</span>
+                      <span className="sr-only"> (done, go back to it)</span>
+                    </span>
+                  </button>
+                ) : (
+                  <span
+                    className={cn(
+                      "flex min-h-11 items-center gap-3 rounded-lg px-2 py-2",
+                      isCurrent ? "bg-blue-50 font-semibold text-slate-900 dark:bg-blue-950/40 dark:text-white" : "text-slate-600 dark:text-slate-400",
+                    )}
+                  >
+                    {marker}
+                    <span>{STEP_TITLES[id]}</span>
+                  </span>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      </nav>
+      {(current === "organisation" || current === "places") && steps.length === 3 ? (
+        <p className="mt-4 px-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          Steps for the United States, the European Union and Canada are added when you pick those places.
+        </p>
+      ) : null}
+      {groups ? (
+        <nav aria-label="Jump to a part of your results" className="mt-6 border-t border-slate-200 pt-5 dark:border-slate-700">
+          <ul className="list-none space-y-1 p-0">
+            {groups.map((group) => (
+              <li key={group.group}>
+                <a href={`#finder-group-${group.group}`} className={cn("flex min-h-9 items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm", linkClass)}>
+                  <span>{group.label}</span>
+                  <span className="tabular-nums">{group.rows.length}</span>
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href="#finder-keep-heading" className={cn("flex min-h-9 items-center rounded-lg px-2 py-1.5 text-sm", linkClass)}>
+                Keep these results
+              </a>
+            </li>
+          </ul>
+        </nav>
+      ) : null}
+    </div>
+  )
+}
 
 export default function LawFinder({ data }: { data: FinderData }) {
   const [profile, setProfile] = useState<Profile>(EMPTY_PROFILE)
@@ -130,8 +234,9 @@ export default function LawFinder({ data }: { data: FinderData }) {
   const eaa = splitEaaCategories(profile.eaaCategories)
 
   return (
-    <Card className="border-slate-200 dark:border-slate-700">
-      <CardContent className="p-6 sm:p-8">
+    <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12 xl:gap-16">
+      <StepRail steps={steps} current={step} onGo={goTo} groups={groups} />
+      <div className="min-w-0">
         {step !== "result" && (
           <form
             noValidate
@@ -144,6 +249,15 @@ export default function LawFinder({ data }: { data: FinderData }) {
             <p className="text-sm text-slate-600 dark:text-slate-400 mb-2">
               Step {stepNumber} of {steps.length}
             </p>
+            {/* The same progress as a bar, for windows too narrow for the list of steps. */}
+            <div className="mb-4 flex gap-1 lg:hidden" aria-hidden="true">
+              {steps.map((id, index) => (
+                <span
+                  key={id}
+                  className={cn("h-1.5 flex-1 rounded-full", index < stepNumber ? "bg-blue-700 dark:bg-blue-300" : "bg-slate-200 dark:bg-slate-700")}
+                />
+              ))}
+            </div>
             <h2
               id="finder-step-heading"
               ref={headingRef}
@@ -218,6 +332,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   />
                   <RadioGroup
                     id="sector"
+                    columns={3}
                     legend="Which sector fits best?"
                     hint="A few laws leave out, or add rules for, particular sectors."
                     options={SECTOR_OPTIONS}
@@ -240,6 +355,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                 <>
                   <CheckGroup<Place>
                     id="established"
+                    columns={3}
                     legend="Where does the organisation have offices, premises or staff?"
                     hint="Tick every place that applies. Great Britain and Northern Ireland are listed apart because the Equality Act 2010's rules on services are law in the first and not in the second."
                     options={PLACE_OPTIONS}
@@ -249,6 +365,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   />
                   <CheckGroup<Place>
                     id="serves"
+                    columns={3}
                     legend="Where are its customers or users?"
                     hint="Tick every place where people or organisations buy from you or use your website, app, product or service, including places you sell into from abroad."
                     options={PLACE_OPTIONS}
@@ -264,6 +381,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   {us.publicLevel && (
                     <RadioGroup
                       id="us-public-level"
+                      columns={3}
                       legend="Which part of government are you, in US terms?"
                       options={[
                         { value: "federal", label: "US federal", detail: "A department or agency of the United States government" },
@@ -297,6 +415,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   {us.population && profile.titleIiEntity === "state" && (
                     <RadioGroup
                       id="us-population"
+                      columns={3}
                       legend="What was your state's or territory's population in the 2020 Census?"
                       hint="A state agency uses the figure for its state. The rule counts American Samoa and the Northern Mariana Islands as States, and both were under 50,000 in the 2020 Census (49,710 and 47,329), so they have the later date."
                       options={[
@@ -312,6 +431,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   {us.population && profile.titleIiEntity !== "state" && population && (
                     <RadioGroup
                       id="us-population"
+                      columns={3}
                       legend={population.legend}
                       hint={
                         <>
@@ -335,6 +455,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   {us.states && (
                     <CheckGroup<UsState>
                       id="us-states"
+                      columns={4}
                       legend="In which of these states do you have offices, premises or staff, or are you registered?"
                       hint="These are the states with a law in our tracker. Include a state where your company is registered or has its registered office, because three of these laws turn on that."
                       options={STATE_OPTIONS}
@@ -381,6 +502,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   {us.exempt && (
                     <CheckGroup<"exempt">
                       id="us-exempt"
+                      columns={1}
                       legend="Does this describe you?"
                       hint="ADA Title III does not apply to religious organisations or entities they control, or to private clubs and establishments that are not in fact open to the public (42 U.S.C. 12187 and 2000a(e)). The club exemption does not reach facilities that a club makes available to the customers or patrons of an establishment the Civil Rights Act of 1964 covers. Leave this unticked if it does not describe you."
                       options={[{ value: "exempt", label: "A religious organisation, an entity controlled by one, or a private club that is not open to the public" }]}
@@ -405,6 +527,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   {us.customerStates && (
                     <CheckGroup<UsState>
                       id="us-customer-states"
+                      columns={4}
                       legend="In which of these states do you have customers or users?"
                       hint="Tick every state that applies, including states where you also have premises."
                       options={STATE_OPTIONS}
@@ -421,6 +544,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   )}
                   <RadioGroup
                     id="us-funding"
+                    columns={4}
                     legend="Do you receive US federal financial assistance?"
                     hint="Grants, loans and similar funding from a federal agency. If Medicare or Medicaid pays you, check before answering No: the Department of Health and Human Services (HHS) says State Medicaid programs and the managed care plans they fund are covered, and cites a court holding that Medicare and Medicaid are federal financial assistance for Section 504 (89 FR 40074). A contract to sell goods or services to an agency does not count under the HHS rule."
                     options={[
@@ -436,6 +560,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   {us.vendor && (
                     <CheckGroup<"federal" | "state-local">
                       id="us-vendor"
+                      columns={3}
                       legend="Do you sell technology products or services to government bodies in the US?"
                       hint="Software, websites, apps, hardware or IT services."
                       options={[
@@ -459,6 +584,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   )}
                   <RadioGroup
                     id="us-comms"
+                    columns={3}
                     legend="Do you provide calling, messaging or video conferencing services in the US, or make equipment or software for them?"
                     hint="Phone or VoIP calling, text messaging between people, or video conferencing, or the phones, devices and software used for them."
                     options={YES_NO_UNSURE}
@@ -468,6 +594,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   />
                   <RadioGroup
                     id="us-video"
+                    columns={3}
                     legend="Do you put video programming online in the US, or make devices or software that play or record video?"
                     hint="Answer yes if you deliver, over the internet, video programming that was shown on US television with captions, or if you make apparatus or software that receives, plays back or records video programming, or navigation devices used to choose channels and programmes."
                     options={YES_NO_UNSURE}
@@ -529,6 +656,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   {eu.micro && (
                     <RadioGroup
                       id="eaa-micro"
+                      columns={3}
                       legend="Are you a microenterprise?"
                       hint="Under the Act a microenterprise employs fewer than 10 people AND has either an annual turnover of no more than 2 million euro or an annual balance sheet total of no more than 2 million euro. Meeting one of the two money limits is enough. The exemption is for services only."
                       options={[
@@ -548,6 +676,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                 <>
                   <RadioGroup
                     id="ca-federal"
+                    columns={3}
                     legend="Is the organisation federally regulated in Canada?"
                     hint="The Accessible Canada Act covers federal departments, agencies and Crown corporations, and businesses within the legislative authority of Parliament. The government's examples include banking, parcel services, pipelines and trucking, and its regulations also name broadcasting, telecommunications and transport providers."
                     options={[
@@ -572,6 +701,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
                   {canada.ontarioPublicKind && (
                     <RadioGroup
                       id="ca-ontario-kind"
+                      columns={3}
                       legend="If you have employees in Ontario, which of these are you?"
                       hint="Ontario sets a different reporting cycle for each. Skip this if you have no employees in Ontario."
                       options={[
@@ -591,15 +721,14 @@ export default function LawFinder({ data }: { data: FinderData }) {
               )}
             </div>
 
-            <div className="mt-10 flex flex-wrap justify-between gap-4">
+            {/* Kept on the left: the right edge of a wide window is where the floating assistant button sits. */}
+            <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-slate-200 pt-6 dark:border-slate-700">
               {stepNumber > 1 ? (
                 <button type="button" onClick={back} className={secondaryButtonClass}>
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   Back
                 </button>
-              ) : (
-                <span />
-              )}
+              ) : null}
               <button type="submit" className={primaryButtonClass}>
                 {steps[steps.indexOf(step) + 1] === "result" ? "See my results" : "Continue"}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -623,7 +752,7 @@ export default function LawFinder({ data }: { data: FinderData }) {
             onReset={reset}
           />
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }
