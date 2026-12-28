@@ -51,6 +51,10 @@ export const SOURCES = {
   w3cStatements: "https://www.w3.org/WAI/planning/statements/",
   w3cPdfTechniques: "https://www.w3.org/WAI/WCAG21/Techniques/#pdf",
   censusData: "https://data.census.gov/",
+  // 2020 Census counts for the two "States" under 50,000 (read 28 December 2026):
+  // American Samoa 49,710 and the Northern Mariana Islands 47,329.
+  censusAmericanSamoa2020: "https://www.census.gov/newsroom/press-releases/2021/2020-census-american-samoa.html",
+  censusNorthernMarianas2020: "https://www.census.gov/newsroom/press-releases/2021/2020-census-cnmi.html",
   saipe: "https://www.census.gov/programs-surveys/saipe.html",
   censusGovernments: "https://www.census.gov/programs-surveys/cog.html",
   section508Buy: "https://www.section508.gov/buy/",
@@ -67,7 +71,7 @@ export const ENTITY_OPTIONS: { value: EntityKind; label: string; hint: string }[
   {
     value: "state",
     label: "A state government, or one of its agencies",
-    hint: "State departments, boards, commissions, courts, and state colleges and universities.",
+    hint: "State departments, boards, commissions, courts, and state colleges and universities. The rule counts the District of Columbia, Puerto Rico, Guam, American Samoa, the US Virgin Islands and the Northern Mariana Islands as States.",
   },
   {
     value: "local",
@@ -105,6 +109,15 @@ export interface PopulationQuestion {
 }
 
 export const POPULATION_QUESTION: Partial<Record<EntityKind, PopulationQuestion>> = {
+  // 42 U.S.C. 12103(2) and 28 CFR 35.104 define "State" to include the
+  // territories. Two of them were under 50,000 in the 2020 Census (American
+  // Samoa 49,710, Northern Mariana Islands 47,329; Guam was 153,836 and the US
+  // Virgin Islands 87,146), so a state body is asked like everyone else.
+  state: {
+    legend: "What was your state's or territory's population in the 2020 Census?",
+    hint: "A state agency uses the figure for its state. The 50 states, the District of Columbia, Puerto Rico, Guam and the US Virgin Islands were all over 50,000. American Samoa (49,710) and the Northern Mariana Islands (47,329) were under it (28 CFR 35.104, State and total population).",
+    lookup: { label: "Look it up on data.census.gov", href: SOURCES.censusData },
+  },
   local: {
     legend: "What was your population in the 2020 Census?",
     hint: "The rule uses the most recent decennial Census count, not a later estimate (28 CFR 35.104, total population, paragraph 1).",
@@ -132,12 +145,27 @@ export interface DeadlineResult {
 
 export function resolveDeadline(entity: EntityKind, population: PopulationAnswer | null): DeadlineResult | null {
   switch (entity) {
-    case "state":
-      return {
-        tier: "large",
-        reason:
-          "Every state has a Census population well over 50,000, and a state agency counts the population of the state it belongs to (28 CFR 35.104, total population, paragraphs 1 and 3).",
+    case "state": {
+      if (!population) return null
+      if (population === "unknown") {
+        return {
+          tier: "either",
+          reason:
+            "Your date turns on your state's or territory's 2020 Census population. The 50 states, the District of Columbia, Puerto Rico, Guam and the US Virgin Islands were all over 50,000, which gives the earlier date. American Samoa (49,710) and the Northern Mariana Islands (47,329) were under it, which gives the later date (28 CFR 35.104 and 35.200(b)).",
+        }
       }
+      return population === "large"
+        ? {
+            tier: "large",
+            reason:
+              "Your state or territory had 50,000 or more people in the 2020 Census, and a state agency counts the population of the state it belongs to (28 CFR 35.104, total population, paragraphs 1 and 3; 35.200(b)(1)).",
+          }
+        : {
+            tier: "small",
+            reason:
+              "Your state or territory had fewer than 50,000 people in the 2020 Census. That is the case for American Samoa (49,710) and the Northern Mariana Islands (47,329), which the rule counts as States (28 CFR 35.104; 35.200(b)(2)).",
+          }
+    }
     case "special":
       return {
         tier: "small",

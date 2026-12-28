@@ -17,6 +17,9 @@
 //   are not binding.
 // - When a date passes, set status to "passed" on the next review. The page
 //   also treats any date before today as passed when it renders.
+// - DEADLINES_REVIEWED_* moves only when every row has been read again. A row
+//   added or re-read between full reviews carries its own `checkedOn` date and
+//   says so in `note` (two rows were added this way on 28 December 2026).
 // - No em or en dashes in any string.
 // - The "eu-en-301-549-v4-oj-expected" row takes its citation status from
 //   ./en-301-549-citation.ts. Update the status there, not in the row.
@@ -72,6 +75,11 @@ export interface ComplianceDeadline {
   sourceUrl: string
   /** An existing page on this site that covers the rule in depth. */
   related?: { href: string; label: string }
+  /**
+   * ISO date the row was read at its source, set only when that is later than
+   * DEADLINES_REVIEWED_ISO (a row added or re-read between full reviews).
+   */
+  checkedOn?: string
 }
 
 export const DEADLINE_REGIONS: { slug: DeadlineRegion; label: string }[] = [
@@ -121,6 +129,10 @@ const FR_DOJ_IFR =
   "https://www.federalregister.gov/documents/2026/04/20/2026-07663/extension-of-compliance-dates-for-nondiscrimination-on-the-basis-of-disability-accessibility-of-web"
 const FR_ONC =
   "https://www.federalregister.gov/documents/2026/10/28/2026-21943/health-data-technology-and-interoperability-onc-deregulatory-actions-to-unleash-prosperity"
+const FR_FCC_ACCESSIBILITY_NPRM =
+  "https://www.federalregister.gov/documents/2026/12/11/2026-25281/eliminating-accessibility-barriers"
+const SEBI_CIRCULAR_2026_10_30 =
+  "https://www.sebi.gov.in/legal/circulars/oct-2026/extension-of-timeline-with-respect-to-compliance-of-digital-accessibility-circulars_105523.html"
 const ECFR_TITLE_II = "https://www.ecfr.gov/current/title-28/chapter-I/part-35/subpart-H/section-35.200"
 const ECFR_504 = "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-A/part-84/subpart-I/section-84.84"
 const ECFR_HAC = "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-20/section-20.19"
@@ -145,7 +157,7 @@ const CHALLENGED_NOTE =
   "Set by an interim final rule that the National Federation of the Blind is challenging in NFB v. DOJ (D. Md.). No ruling found as of 11 November 2026."
 
 export const complianceDeadlines: ComplianceDeadline[] = [
-  // ===== Recently passed (11 May to 10 November 2026) =====
+  // ===== Recently passed (11 May to 14 December 2026) =====
   {
     id: "us-hhs-504-ifr-2026",
     date: "2026-05-11",
@@ -381,8 +393,6 @@ export const complianceDeadlines: ComplianceDeadline[] = [
     sourceUrl: "https://labor.hawaii.gov/hcrc/notice-seeking-public-comment-on-proposed-admin-rules-on-digital-accessibility/",
     related: { href: "/research/accessibility-laws", label: "Accessibility laws tracker" },
   },
-
-  // ===== Upcoming =====
   {
     id: "us-fcc-peg-captioning-cert",
     date: "2026-11-25",
@@ -392,7 +402,7 @@ export const complianceDeadlines: ComplianceDeadline[] = [
     appliesTo: "PEG channel programmers, nonbroadcast networks and multichannel video programming distributors",
     requirement:
       "Exempts certain PEG and network programmers from registering and certifying captioning compliance; 47 CFR 79.1(i)(4) and (m)(6) are delayed indefinitely.",
-    status: "final-not-yet-in-force",
+    status: "passed",
     confidence: "verified",
     description:
       "A narrow FCC captioning rule trims certification paperwork. Captioning duties themselves are unchanged.",
@@ -408,7 +418,7 @@ export const complianceDeadlines: ComplianceDeadline[] = [
     appliesTo: "National standards bodies",
     requirement: "Date of latest announcement (doa) printed in the standard.",
     standard: "EN 301 549 V4.1.1",
-    status: "in-force",
+    status: "passed",
     confidence: "verified",
     note: "A standards-body date, not a legal deadline and not an Official Journal citation date.",
     description:
@@ -426,10 +436,10 @@ export const complianceDeadlines: ComplianceDeadline[] = [
     appliesTo: "Providers of generative AI systems placed on the market before 2 August 2026",
     requirement:
       "Comply with the Article 50(2) machine-readable marking duty (Article 111(4) as added by Regulation (EU) 2026/1744).",
-    status: "in-force",
+    status: "passed",
     confidence: "verified",
     description:
-      "Generative AI systems already on the market get until this date to label their output as AI-generated.",
+      "Generative AI systems already on the market had until this date to label their output as AI-generated.",
     sourceLabel: "Regulation (EU) 2026/1744",
     sourceUrl: EU_AI_OMNIBUS,
     related: AI_LAW_PAGE,
@@ -444,12 +454,14 @@ export const complianceDeadlines: ComplianceDeadline[] = [
     requirement:
       "Every handset model offered must be hearing aid compatible, including Bluetooth coupling. Non-compatible models can no longer be certified and de minimis status ends.",
     standard: "47 CFR 20.19; 2019 ANSI C63.19",
-    status: "in-force",
+    status: "passed",
     confidence: "verified",
     description: "Every new phone model from a manufacturer must work with hearing aids, including over Bluetooth.",
     sourceLabel: "47 CFR 20.19(b)(2), (b)(5) and (c)(2)",
     sourceUrl: ECFR_HAC,
   },
+
+  // ===== Upcoming =====
   {
     id: "eu-en-301-549-v4-oj-expected",
     date: "2026-12-16",
@@ -569,7 +581,7 @@ export const complianceDeadlines: ComplianceDeadline[] = [
     title: "119th Congress ends",
     appliesTo: "Pending federal accessibility bills",
     requirement:
-      "Bills not enacted lapse at noon, including H.R. 3417 and S. 3974 (Websites and Software Applications Accessibility Act).",
+      "Bills not enacted lapse when the Congress ends, including H.R. 3417 and S. 3974 (Websites and Software Applications Accessibility Act), H.R. 9539 (Online Accessibility Act) and H.R. 8396 (ACCESS Act of 2026).",
     status: "in-force",
     confidence: "verified",
     note: "A constitutional date, not a compliance deadline.",
@@ -577,6 +589,45 @@ export const complianceDeadlines: ComplianceDeadline[] = [
       "Federal web accessibility bills still pending die when the Congress ends and would need to be reintroduced.",
     sourceLabel: "U.S. Constitution, 20th Amendment, section 1",
     sourceUrl: "https://constitution.congress.gov/constitution/amendment-20/",
+  },
+  {
+    id: "us-fcc-accessibility-nprm-comments-close",
+    date: "2027-01-11",
+    jurisdiction: "United States (FCC)",
+    region: "us-federal",
+    title: "Comments close on FCC proposal to modernize communications accessibility rules",
+    appliesTo: "Public",
+    requirement:
+      "Comments are due on the notice of proposed rulemaking \"Eliminating Accessibility Barriers\" (FCC 26-76; CG Docket Nos. 10-213 and 03-123, GN Docket No. 21-140). Reply comments are due on or before 9 February 2027.",
+    status: "proposed",
+    confidence: "verified",
+    note: "A comment deadline on a proposal, not a compliance date. Added on 28 December 2026, after the last full review, from the Federal Register notice of 11 December 2026.",
+    description:
+      "The FCC proposes to modernize its accessibility rules for telecommunications and advanced communications services and equipment (47 CFR parts 6, 7 and 14) and asks which barriers remain. It sets no compliance date.",
+    sourceLabel: "Federal Register 2026-25281, 91 FR 81424",
+    sourceUrl: FR_FCC_ACCESSIBILITY_NPRM,
+    checkedOn: "2026-12-28",
+  },
+  {
+    id: "in-sebi-accessibility-audit-remediation",
+    date: "2027-01-31",
+    jurisdiction: "India (SEBI)",
+    region: "other",
+    title: "SEBI digital accessibility audit and remediation deadline",
+    appliesTo:
+      "Entities regulated by the Securities and Exchange Board of India: stock exchanges, clearing corporations, depositories and registered intermediaries",
+    requirement:
+      "Appoint an IAAP auditor, complete the accessibility audit of digital platforms and remediate its findings by this date. The other provisions of SEBI's digital accessibility circulars are unchanged.",
+    standard: "WCAG 2.1 or latest version, GIGW and IS 17802",
+    status: "in-force",
+    confidence: "verified",
+    note: "Set by SEBI's circular of 30 October 2026, which extended earlier dates. Added on 28 December 2026, after the last full review; SEBI's circulars list showed no later circular on the subject that day.",
+    description:
+      "India's securities regulator requires the entities it regulates to have their websites, apps and other digital platforms audited for accessibility and the findings fixed by the end of January 2027.",
+    sourceLabel: "SEBI circular HO/53/12/13(2)2026-ITD5-M2IPC/I/24856/2026, 30 October 2026",
+    sourceUrl: SEBI_CIRCULAR_2026_10_30,
+    related: { href: "/research/sebi-digital-accessibility-2026", label: "SEBI digital accessibility study" },
+    checkedOn: "2026-12-28",
   },
   {
     id: "us-ada-title-ii-large",

@@ -121,7 +121,7 @@ const faqs = [
   {
     question: "Are small businesses exempt from the EAA?",
     answer:
-      "Only micro-enterprises providing services are exempt — defined as fewer than 10 employees AND annual turnover or balance sheet total not exceeding EUR 2 million. Both conditions must be met. Micro-enterprises that manufacture, import, or distribute covered products are not exempt from the substantive requirements, though they benefit from lighter documentation obligations. Small and medium-sized enterprises above the micro threshold must comply in full. Note that the exemption is per legal entity in the relevant member state's implementation, and member states may still encourage voluntary compliance.",
+      "Only micro-enterprises providing services are exempt. Article 3(23) defines a micro-enterprise as an enterprise that employs fewer than 10 persons AND has an annual turnover not exceeding EUR 2 million or an annual balance sheet total not exceeding EUR 2 million. The headcount test must be met, and so must one of the two money tests. Micro-enterprises that manufacture, import, or distribute covered products are not exempt from the substantive requirements, though they benefit from lighter documentation obligations. Small and medium-sized enterprises above the micro threshold must comply in full. Note that Recital 53 of the directive says a business must genuinely meet Commission Recommendation 2003/361/EC to benefit, and that Recommendation adds in the staff and figures of partner and linked enterprises, so a small company inside a larger group should not assume it qualifies. Member states may still encourage voluntary compliance.",
   },
   {
     question: "What are the penalties for EAA non-compliance?",
@@ -434,20 +434,22 @@ export default function EAACompliancePage() {
             <ul>
               <li>
                 <strong>Micro-enterprise exemption (services only).</strong>{" "}
-                Service providers with fewer than 10 employees{" "}
-                <em>and</em> annual turnover or balance sheet total not
-                exceeding EUR 2 million are exempt from the service
-                requirements. Micro-enterprises dealing in covered products are
-                not exempt, though they face lighter documentation duties.
+                Service providers that employ fewer than 10 persons{" "}
+                <em>and</em> have an annual turnover or an annual balance sheet
+                total not exceeding EUR 2 million are exempt from the service
+                requirements. One of the two money tests is enough.
+                Micro-enterprises dealing in covered products are not exempt,
+                though they face lighter documentation duties.
               </li>
               <li>
                 <strong>Disproportionate burden.</strong> An operator may limit
                 compliance where meeting a requirement would impose a
                 disproportionate burden, assessed against the criteria in Annex
-                VI of the directive. The assessment must be documented, kept
-                for inspection, and redone when the service changes or an
-                authority asks — it is a narrow, evidence-based escape valve,
-                not a general opt-out.
+                VI of the directive. The assessment must be documented and
+                kept for inspection, and a service provider must renew it when
+                the service is altered, when an authority asks, and in any
+                event at least every five years. It is a narrow, evidence-based
+                escape valve, not a general opt-out.
               </li>
               <li>
                 <strong>Fundamental alteration.</strong> Requirements do not

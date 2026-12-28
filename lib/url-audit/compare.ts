@@ -113,6 +113,28 @@ function differentPage(previous: RunSnapshot, current: RunSnapshot): string | nu
   return null
 }
 
+/**
+ * Two of our checks were corrected in December 2026 and report less than they did.
+ * ab-required-not-exposed no longer fails a label that says "required" or explains its asterisk,
+ * and ab-focus-not-visible counts a text field's text cursor as its focus indicator. A finding the
+ * earlier version saved can go missing, or cover fewer elements, with the page unchanged, so the
+ * item says that the check changed. It stays in the list it would be in anyway: the rule is not
+ * failing now, and page monitoring forgets a rule only when it is listed as no longer found. The
+ * earlier version is recognised by what only it wrote: a violation of the first rule (it is review
+ * only now), and for the second the sentence its notes carried on text fields. Returns the note to
+ * show, or null for any other finding.
+ */
+function correctedSince(earlier: AuditFinding): string | null {
+  if (earlier.ruleId === "ab-required-not-exposed" && earlier.outcome === "violation") {
+    return "This check was corrected after that audit: a label that says “required” in words, or an asterisk the form explains, is no longer reported. The page itself may be unchanged."
+  }
+  const onTextField = (node: AuditFinding["nodes"][number]) => (node.note ?? "").includes("The blinking text cursor is not counted.") && /role="(?:textbox|searchbox|spinbutton|combobox)"/.test(node.html)
+  if (earlier.ruleId === "ab-focus-not-visible" && earlier.nodes.some(onTextField)) {
+    return "This check was corrected after that audit: a text field that shows its text cursor now counts as having visible focus. The page itself may be unchanged."
+  }
+  return null
+}
+
 /** One entry per rule: audits saved before November 2026 can hold several rows for one. */
 function byRule(findings: AuditFinding[], outcome: AuditFinding["outcome"]): Map<string, AuditFinding> {
   const rules = new Map<string, AuditFinding>()
@@ -159,8 +181,12 @@ export function compareRuns(previous: RunSnapshot, current: RunSnapshot): RunCha
 
   for (const [ruleId, finding] of before) {
     const now = after.get(ruleId)
+    const corrected = correctedSince(finding)
     if (now) {
-      same.push(item(now, { before: counted(previous, finding), after: counted(current, now) }))
+      const both = { before: counted(previous, finding), after: counted(current, now) }
+      // Fewer elements under a corrected check is not evidence that the page changed.
+      const fewer = both.before !== null && both.after !== null && both.after < both.before
+      same.push(item(now, both, fewer && corrected ? corrected : undefined))
       continue
     }
     const counts = { before: counted(previous, finding), after: null }
@@ -169,7 +195,7 @@ export function compareRuns(previous: RunSnapshot, current: RunSnapshot): RunCha
     else if (!checkRan(current.extras, check)) unchecked.push(item(finding, counts, "This check did not run this time."))
     else if (check === "keyboard" && keyboardCutShort) unchecked.push(item(finding, counts, `Tab reached ${stopsAfter} stops this time, against ${stopsBefore}.`))
     else if (reviewAfter.has(ruleId)) unchecked.push(item(finding, counts, "Now marked for a person to judge."))
-    else gone.push(item(finding, counts))
+    else gone.push(item(finding, counts, corrected ?? undefined))
   }
 
   for (const [ruleId, finding] of after) {

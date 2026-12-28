@@ -66,12 +66,12 @@ const faqs = [
   {
     question: "Does the EAA apply to companies outside the EU?",
     answer:
-      "Yes. The test is where your consumers are, not where you are. A UK, US, or any other non-EU company selling covered products or services to consumers in the EU is in scope for those products and services. This is why many British and American e-commerce businesses are affected despite the UK and US not being member states.",
+      "Yes. The test is whether you are on the EU market, not where you are established. A UK, US, or any other non-EU company that places covered products on the EU market or provides covered services to consumers in the EU is in scope for those products and services. This is why many British and American e-commerce businesses are affected despite the UK and US not being member states.",
   },
   {
     question: "What is the EAA microenterprise exemption?",
     answer:
-      "Service-provider microenterprises, meaning fewer than 10 employees and an annual turnover or balance sheet total not exceeding 2 million euro, are exempt from the EAA service requirements. Both conditions must hold. Microenterprises dealing with covered products get lighter documentation duties rather than a full exemption, and any business relying on the exemption should be able to show documentation supporting it.",
+      "Article 4(5) of the Directive exempts microenterprises providing services from the EAA service requirements. Article 3(23) defines a microenterprise as an enterprise that employs fewer than 10 persons and has an annual turnover not exceeding 2 million euro or an annual balance sheet total not exceeding 2 million euro. The headcount test must be met, and so must one of the two money tests: you do not need both. The exemption does not cover products. A microenterprise that makes, imports or distributes a covered product must still meet the product requirements. What it gets is lighter paperwork: it does not have to document an Article 14 assessment, though it must give the market surveillance authority the relevant facts on request (Article 14(4)), and it does not have to notify the authority that it relies on Article 14 (Article 14(8)). Keep the figures that show you qualify.",
   },
   {
     question: "Is an ordinary online shop really covered by the EAA?",
@@ -103,7 +103,7 @@ export default function EaaScopeCheckerPage() {
       <FAQStructuredData faqs={faqs} />
       <AccessibilityToolStructuredData
         name="EAA Scope Checker"
-        description="Interactive checker that indicates whether the European Accessibility Act likely applies to a business, based on EU consumer nexus, covered categories, and the microenterprise exemption."
+        description="Interactive checker that indicates whether the European Accessibility Act likely applies to a business, based on the products and services the Directive covers, the consumer test for services, and the microenterprise exemption for services."
         url="https://accessibility.build/tools/eaa-scope-checker"
         applicationCategory="DeveloperApplication"
         operatingSystem="Web Browser"
@@ -169,12 +169,16 @@ export default function EaaScopeCheckerPage() {
               How this checker decides
             </h2>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-              The questions mirror the structure of Directive (EU) 2019/882 itself. First, the
-              consumer nexus: the Act protects consumers in the EU, wherever the trader is
-              established. Second, the covered categories: the Directive names specific products
-              and services rather than covering every website, but the e-commerce category
-              catches any consumer sales journey. Third, the microenterprise exemption for
-              service providers, which requires both the headcount and the turnover condition.
+              The questions mirror the structure of Directive (EU) 2019/882 itself. First,
+              products: Article 2(1) names five kinds of product, and they are covered when they
+              are placed on the EU market, whoever buys them. Second, services: Article 2(2)
+              names six kinds of service, and they are covered when they are provided to
+              consumers in the EU, wherever the provider is established. The Directive names
+              specific products and services rather than covering every website, but the
+              e-commerce category catches any consumer sales journey. Third, the microenterprise
+              exemption in Article 4(5), which covers services only. A microenterprise employs
+              fewer than 10 persons and has either an annual turnover or an annual balance sheet
+              total of no more than 2 million euro.
             </p>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
               The result is deliberately phrased as likely or unlikely. Scope edge cases, such as
@@ -192,6 +196,17 @@ export default function EaaScopeCheckerPage() {
                 Ireland-specific enforcement picture
               </Link>
               .
+            </p>
+            <p className="text-slate-600 dark:text-slate-400 leading-relaxed mt-4">
+              To check the laws outside the EU as well, use the{" "}
+              <Link href="/tools/accessibility-law-finder" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                Accessibility Law Finder
+              </Link>
+              . If you are in scope and cannot meet a requirement, the{" "}
+              <Link href="/tools/eaa-disproportionate-burden-assessment" className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+                disproportionate burden assessment worksheet
+              </Link>{" "}
+              helps you document why.
             </p>
           </section>
 

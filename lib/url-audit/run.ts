@@ -6,7 +6,8 @@ import type { RobotsScope } from "@/lib/bot/fetch"
 import { scrollThrough, withRenderedPage } from "@/lib/render/browser"
 import { runFocusOrder, type FocusRun } from "@/lib/focus-order/focus-run"
 import { OVERLAY_VENDORS } from "@/lib/overlay-vendors"
-import { collectPageChecks, probeReflow, probeTextSpacing, type RawPageChecks } from "@/lib/url-audit/page-checks"
+import { collectPageChecks, probeReflow, probeTextSpacing, requiredMarkerCheck, type RawPageChecks } from "@/lib/url-audit/page-checks"
+import { withTextCursors } from "@/lib/url-audit/text-cursors"
 import {
   EXPERIMENTAL_AXE_RULES,
   MAX_NODES_PER_FINDING,
@@ -30,7 +31,8 @@ import type { AuditExtras, AuditFinding, EngineCheck, KeyboardSummary, LayoutSum
 //   3. Reduced motion: count looping animations, turn on prefers-reduced-motion, count again.
 //   4. A screenshot of the first screen, for the report.
 //   5. The keyboard pass from the focus order checker: Tab through the page, comparing pixels to
-//      find stops with no visible focus, stops hidden behind sticky content, and traps.
+//      find stops with no visible focus, stops hidden behind sticky content, and traps. A text
+//      field that shows its text cursor then counts as having visible focus (withTextCursors).
 //   6. Text spacing (1.4.12): apply the criterion's spacing and look for text that gets cut off.
 //   7. Reflow (1.4.10): narrow the window to 320 CSS px and look for sideways scrolling.
 //
@@ -38,8 +40,17 @@ import type { AuditExtras, AuditFinding, EngineCheck, KeyboardSummary, LayoutSum
 
 export const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
 
-/** Criteria our own checks examine, by step, for the coverage map. */
+/**
+ * Criteria our own checks examine, by step, for the coverage map. The map only shows Level A and
+ * AA, so 1.4.8 (ab-justified-text) is not listed.
+ */
 const DOM_CHECK_CRITERIA = ["1.1.1", "1.3.1", "1.3.5", "2.1.1", "2.4.2", "2.4.4", "3.3.2"]
+/**
+ * The DOM step's two video checks (ab-video-captions, ab-autoplay-video). They read <video>
+ * elements only, so they count as having checked these criteria only on a page that has one:
+ * a player inside an iframe is never inspected, and must not show as "no issues found".
+ */
+const DOM_VIDEO_CHECK_CRITERIA = ["1.2.2", "2.2.2"]
 const KEYBOARD_CRITERIA = ["2.1.2", "2.4.3", "2.4.7", "2.4.11"]
 
 export interface AuditRun {
@@ -84,14 +95,15 @@ export async function runAudit(url: URL, { deadline, robots }: { deadline: numbe
 
     // 2. DOM checks
     const raw = (await page.evaluate(collectPageChecks, MAX_NODES_PER_FINDING, Object.values(OVERLAY_VENDORS))) as RawPageChecks
-    findings.push(...domFindings(raw.checks))
+    const asterisks = requiredMarkerCheck(raw.asteriskFields, raw.asteriskNotes, MAX_NODES_PER_FINDING)
+    findings.push(...domFindings(asterisks ? [...raw.checks, asterisks] : raw.checks))
     const generic = titleFinding(title || raw.facts.title, url.hostname)
     if (generic) findings.push(generic)
     checks.push({
       id: "dom",
       label: "accessibility.build page checks",
       status: "ok",
-      detail: "Alt text quality, keyboard reach of clickable elements, form labels, autocomplete, required fields, link text, captions, autoplay, small and justified text, fake lists.",
+      detail: "Alt text quality, keyboard reach of clickable elements, form labels, autocomplete, unexplained asterisks on labels, link text, captions, autoplay, small and justified text, fake lists.",
     })
 
     // 3. Reduced motion
@@ -131,6 +143,7 @@ export async function runAudit(url: URL, { deadline, robots }: { deadline: numbe
       }
     }
     if (focus) {
+      focus = await withTextCursors(page, focus)
       findings.push(...keyboardFindings(focus))
       checks.push({ id: "keyboard", label: "Keyboard pass", status: "ok", detail: `Pressed Tab through ${focus.stops.length} stops. ${focus.endNote}` })
     } else {
@@ -169,10 +182,19 @@ export async function runAudit(url: URL, { deadline, robots }: { deadline: numbe
         reflowScrollWidth = reflow.scrollWidth
         const overflow = reflow.scrollWidth - reflow.viewport
         if (overflow > 8 && reflow.count > 0) {
+          // A failure only when a link, a control, an image or an element with more than three
+          // characters of text sticks out by more than 20 pixels. A smaller overflow, or one caused
+          // by other elements, is left to a person, and the description says which it is.
+          const fails = reflow.textual && overflow > 20
+          const measured = `At a 320 CSS pixel wide window, the width of a phone or a desktop zoomed to 400%, the page is ${reflow.scrollWidth} pixels wide, so it scrolls sideways by ${overflow} pixels.`
           findings.push(
             custom("ab-reflow", reflow.culprits, reflow.count, {
-              outcome: reflow.textual && overflow > 20 ? "violation" : "review",
-              description: `At a 320 CSS pixel wide window, the width of a phone or a desktop zoomed to 400%, the page is ${reflow.scrollWidth} pixels wide, so it scrolls sideways by ${overflow} pixels. People who zoom have to scroll in two directions to read each line.`,
+              outcome: fails ? "violation" : "review",
+              description: fails
+                ? `${measured} People who zoom have to scroll in two directions to read each line.`
+                : reflow.textual
+                  ? `${measured} That is a small overflow, which can be a margin or a decorative edge and not cut-off content. Check at this width that everything can be read without scrolling sideways.`
+                  : `${measured} The elements that stick out are not links, controls or images and have three characters of text at most, so this may be decoration. Check at this width that nothing people need is off to the side.`,
             }),
           )
         } else if (reflow.clippedByRoot && reflow.count > 0 && reflow.textual) {
@@ -205,6 +227,7 @@ export async function runAudit(url: URL, { deadline, robots }: { deadline: numbe
 
     const testedBy = [
       ...DOM_CHECK_CRITERIA,
+      ...(raw.facts.videos > 0 ? DOM_VIDEO_CHECK_CRITERIA : []),
       ...(focus ? KEYBOARD_CRITERIA : []),
       ...(textSpacingChecked ? ["1.4.12"] : []),
       ...(reflowScrollWidth !== null ? ["1.4.10"] : []),

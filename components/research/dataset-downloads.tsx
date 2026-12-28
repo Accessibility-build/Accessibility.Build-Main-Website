@@ -114,13 +114,13 @@ export function DatasetDownloads({
             <span className="flex gap-3">
               <a
                 href={`${base}?table=${t.key}&format=csv`}
-                className="font-medium text-teal-700 underline decoration-teal-700/40 underline-offset-2 hover:decoration-teal-700 dark:text-teal-300"
+                className="relative inline-flex min-h-6 min-w-6 items-center font-medium text-teal-700 underline decoration-teal-700/40 underline-offset-2 hover:decoration-teal-700 dark:text-teal-300"
               >
                 CSV<span className="sr-only">, {t.label}</span>
               </a>
               <a
                 href={`${base}?table=${t.key}`}
-                className="font-medium text-teal-700 underline decoration-teal-700/40 underline-offset-2 hover:decoration-teal-700 dark:text-teal-300"
+                className="relative inline-flex min-h-6 min-w-6 items-center font-medium text-teal-700 underline decoration-teal-700/40 underline-offset-2 hover:decoration-teal-700 dark:text-teal-300"
               >
                 JSON<span className="sr-only">, {t.label}</span>
               </a>

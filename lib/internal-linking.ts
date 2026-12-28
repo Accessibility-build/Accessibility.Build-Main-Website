@@ -73,7 +73,7 @@ const INTERNAL_LINKS: InternalLink[] = [
   {
     url: '/research/accessibility-statements-2026',
     title: 'State of Accessibility Statements 2026',
-    description: 'How many UK councils and FTSE 100 companies publish a statement, and which mandatory elements are missing',
+    description: 'How many UK councils and websites of current and former FTSE 100 companies publish a statement, and which mandatory elements are missing',
     type: 'resource',
     keywords: ['accessibility statement', 'psbar', 'eaa', 'compliance', 'public sector', 'gds', 'study'],
     priority: 9
@@ -397,12 +397,52 @@ const INTERNAL_LINKS: InternalLink[] = [
     priority: 10
   },
   {
+    url: '/reference/screen-reader-commands',
+    title: 'Screen Reader Commands, Side by Side',
+    description: 'The same tasks in NVDA, JAWS, Narrator, VoiceOver and TalkBack, with every command read from the vendor documentation',
+    type: 'guide',
+    keywords: ['screen reader', 'nvda', 'jaws', 'narrator', 'voiceover', 'talkback', 'keyboard shortcuts', 'commands', 'gestures', 'cheat sheet', 'rotor', 'browse mode', 'screen reader testing'],
+    priority: 9
+  },
+  {
     url: '/research/eaa-penalties',
     title: 'EAA Fines and Penalties by Country',
     description: 'Maximum penalties under each EU state\'s European Accessibility Act law, by enforcement route, with the provision quoted and verification status shown',
     type: 'resource',
     keywords: ['eaa fines', 'eaa penalties', 'eaa fines by country', 'european accessibility act fines', 'eaa enforcement', 'bfsg bussgeld'],
     priority: 9
+  },
+  {
+    url: '/research/wcag-automation-coverage',
+    title: 'WCAG 2.2 Criteria: Which Testing Engines Have a Rule',
+    description: 'Which WCAG 2.2 success criteria have a rule in axe-core, Lighthouse, WAVE, IBM Equal Access, HTML_CodeSniffer and Alfa',
+    type: 'resource',
+    keywords: ['automated testing', 'axe', 'lighthouse', 'wave', 'pa11y', 'ibm equal access', 'alfa', 'act rules', 'wcag rules by engine', 'testing tools', 'manual testing'],
+    priority: 9
+  },
+  {
+    url: '/research/component-library-accessibility-2026',
+    title: 'React Component Libraries: Keyboard and ARIA Checks',
+    description: 'The first documentation demo of the dialog, menu, combobox, tabs, accordion and tooltip in eight React component libraries, tested with real key presses in three browsers. No score and no ranking',
+    type: 'resource',
+    keywords: ['react', 'component library', 'radix', 'base ui', 'react aria', 'mui', 'mantine', 'chakra', 'ark ui', 'headless ui', 'keyboard', 'aria', 'apg', 'dialog', 'menu', 'combobox', 'tabs', 'accordion', 'tooltip', 'study'],
+    priority: 9
+  },
+  {
+    url: '/research/accessibility-2026-year-in-review',
+    title: 'Accessibility in 2026: Year in Review',
+    description: 'What we measured and recorded in 2026: every study restated with its sample, date and method, the law and standards timeline, and the dates set for 2027',
+    type: 'resource',
+    keywords: ['year in review', '2026', 'annual review', 'research', 'statistics', 'studies', 'timeline', 'deadlines', '2027'],
+    priority: 9
+  },
+  {
+    url: '/resources/accessibility-calendar-2027',
+    title: 'Accessibility Calendar 2027: Conferences, Days and Deadlines',
+    description: 'Accessibility conferences, awareness days, standards meetings and legal deadlines for 2027 in date order, each entry showing where its date comes from, with .ics calendar feeds',
+    type: 'resource',
+    keywords: ['accessibility calendar 2027', 'accessibility conferences 2027', 'accessibility events', 'accessibility awareness days', 'global accessibility awareness day', 'csun conference', 'axe-con', 'disability awareness days', 'accessibility conference dates', 'ics calendar'],
+    priority: 8
   },
   // Accessibility Laws by Jurisdiction
   {
@@ -430,6 +470,30 @@ const INTERNAL_LINKS: InternalLink[] = [
     type: 'tool',
     keywords: ['eaa scope', 'european accessibility act scope', 'does the eaa apply to me', 'eaa applicability', 'eaa checker', 'eaa microenterprise', 'is my website covered by the eaa', 'eaa quiz'],
     priority: 9
+  },
+  {
+    url: '/tools/eaa-disproportionate-burden-assessment',
+    title: 'EAA Disproportionate Burden Assessment',
+    description: 'Worksheet for a documented disproportionate burden assessment under Article 14 and Annex VI of the European Accessibility Act, with the two ratios, a printable record and an Excel export',
+    type: 'tool',
+    keywords: ['disproportionate burden', 'eaa disproportionate burden', 'article 14', 'annex vi', 'fundamental alteration', 'eaa exemption', 'eaa assessment', 'eaa microenterprise'],
+    priority: 9
+  },
+  {
+    url: '/tools/accessibility-law-finder',
+    title: 'Accessibility Law Finder',
+    description: 'Answer a few questions about where your organisation is, who it serves and what it offers to see which accessibility laws likely apply, which may apply and why, with the standard, next deadline and enforcement route for each',
+    type: 'tool',
+    keywords: ['which accessibility laws apply', 'accessibility law finder', 'does the ada apply to me', 'accessibility laws by country', 'law applicability', 'section 508', 'section 504', 'european accessibility act', 'aoda', 'equality act', 'compliance requirements'],
+    priority: 9
+  },
+  {
+    url: '/tools/social-media-accessibility-checker',
+    title: 'Social Media Accessibility Checker',
+    description: 'Check a post for hashtag, emoji, fancy text and alt text problems before you publish',
+    type: 'tool',
+    keywords: ['social media', 'hashtag', 'emoji', 'alt text', 'image description', 'fancy text', 'unicode', 'captions', 'post', 'camel case'],
+    priority: 8
   },
   // PDF Accessibility Checker Tool
   {
@@ -768,6 +832,7 @@ const MORE_LINKS: InternalLink[] = [
   { url: "/compliance/eaa-ireland", title: "EAA Compliance in Ireland: S.I. 636/2023", description: "The European Accessibility Act as Irish law: S.I. No. 636/2023, the six sectoral regulators from the CCPC to the Central Bank, criminal penalties up to EUR 60,000 and 18 months imprisonment with personal officer liability, the microenterprise exemption, the 2030 transitional misconception, and the EN 301 549 route to conformity", type: "guide", keywords: ["european accessibility act ireland", "eaa ireland", "si 636 2023", "irish accessibility regulations", "ccpc accessibility", "irish website accessibility law", "eaa compliance ireland", "accessibility law ireland", "eaa criminal penalties"], priority: 9 },
   { url: "/compliance/india", title: "India Web Accessibility Law: RPwD Act and IS 17802", description: "India's digital accessibility regime: RPwD Act 2016 sections 40 to 46 and 89, rule 15's IS 17802 mandate in force since May 2023, the Supreme Court's 2024 Rajive Raturi ruling that held rule 15 recommendatory and ultra vires, and the draft 2026 rules with turnover-based deadlines, mandatory public machine-readable Accessibility Conformance Reports, grievance officers and licence sanctions, plus GIGW 3.0 for government websites", type: "guide", keywords: ["india web accessibility law", "rpwd act website accessibility", "is 17802", "rights of persons with disabilities amendment rules 2026", "accessibility conformance report india", "digital accessibility india", "gigw 3.0", "rajive raturi", "en 301 549 india", "accessibility law india", "wcag india"], priority: 9 },
   { url: "/compliance/canada", title: "Canada Web Accessibility Law: ACA, 2025 Rules and AODA", description: "The Accessible Canada Act and the SOR/2025-255 digital rules: who must make web pages, apps and documents accessible by 5 December 2027 and 5 December 2028, CAN/ASC-EN 301 549 (WCAG 2.1 AA), penalty tiers, the withdrawn Treasury Board web standard, Ontario's AODA, Manitoba and Quebec", type: "guide", keywords: ["canada web accessibility law", "accessible canada act", "accessible canada regulations", "sor/2025-255", "can/asc-en 301 549", "aoda website requirements", "ontario accessibility law", "manitoba accessibility", "sgqri 008", "jodhan", "wcag canada"], priority: 9 },
+  { url: "/compliance/australia", title: "Australia Web Accessibility Law: DDA 1992 and AHRC Guidance", description: "How Australian law reaches websites and apps: section 24 of the Disability Discrimination Act 1992, unjustifiable hardship, complaints to the Australian Human Rights Commission and the federal courts, the Commission's 2025 guidelines recommending WCAG 2.2 AA without binding force, the transport standards' WCAG 2.1 AA rule, the Digital Experience Policy for federal services, AS EN 301 549 in procurement, state government policies and the review of the Act", type: "guide", keywords: ["australia web accessibility law", "disability discrimination act website", "dda section 24", "ahrc digital accessibility guidelines", "wcag australia", "digital experience policy", "digital inclusion standard", "as en 301 549", "unjustifiable hardship", "maguire v socog", "disability standards for accessible public transport", "accessibility law australia"], priority: 9 },
   { url: "/compliance/ai", title: "AI Accessibility Law: EU AI Act, Colorado and California", description: "Every law requiring accessible AI notices, labels and chatbot disclosures: EU AI Act Article 50(5) and 16(l), the Commission's Article 50 guidelines and Code of Practice, Colorado's WCAG 2.2 draft rule, California ADMT notices, AI hiring accommodation rules, and a checklist for accessible AI interfaces", type: "guide", keywords: ["ai accessibility law", "eu ai act accessibility", "article 50 accessibility", "article 16(l)", "accessible ai disclosure", "accessible chatbot", "colorado ai rules wcag 2.2", "california admt notice", "code of practice ai-generated content", "can-asc-6.2", "ai hiring reasonable accommodation"], priority: 9 },
   { url: "/compliance/deadlines", title: "Accessibility Compliance Deadlines Calendar 2026 to 2030", description: "Every dated digital accessibility deadline from 2026 to 2030 across the US, EU, UK, Ireland and Canada, each with a primary source and status, downloadable as .ics calendar files", type: "resource", keywords: ["accessibility compliance deadlines", "accessibility deadlines calendar", "ada title ii deadline", "section 504 deadline", "eaa deadlines", "en 301 549 official journal", "accessible canada regulations deadline", "aoda compliance report", "ics calendar"], priority: 9 },
   { url: "/templates/wcag-audit-workbook", title: "WCAG Audit Workbook (Excel and Google Sheets)", description: "A paid WCAG 2.2 and 2.1 audit workbook: test steps for every success criterion, a results grid by page, one issue log, suggested ACR conformance levels in ITI's terms, and draft remarks", type: "resource", keywords: ["wcag audit template", "wcag 2.2 audit template", "accessibility audit spreadsheet", "wcag checklist excel", "acr template", "accessibility conformance report", "wcag-em", "audit workbook"], priority: 7 },

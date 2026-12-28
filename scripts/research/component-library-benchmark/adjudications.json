@@ -1,0 +1,56 @@
+{
+  "_about": "One entry per result that was not a pass and was the same in four runs. decision: fail | documented deviation | could not test | not applicable. Written after reading the saved evidence (key log, demo and popup HTML, ARIA snapshot, screenshot) for each browser. Keys are library/pattern/check id, optionally followed by /browser. Rule: a documented default is a 'documented deviation' only for an APG check. A WCAG-tagged check that is not met is a fail, with the documentation linked.",
+  "mantine/menu/menu.enter-first-item": {
+    "decision": "fail",
+    "observation": "After Enter the menu opened with focus on the menu container (role=\"menu\", tabindex=\"-1\"). No menu item was active until Down Arrow was pressed.",
+    "reviewed": "The popup HTML shows data-autofocus on the container and tabindex=\"-1\" on every item; the screenshot shows the open menu with no item highlighted. Behaviour of the component, not of the page. The documentation's keyboard table says Space/Enter 'Opens/closes dropdown' and does not present the focus position as a choice, so this is not a documented deviation."
+  },
+  "mantine/menu/menu.space-first-item": {
+    "decision": "fail",
+    "observation": "After Space the menu opened with focus on the menu container (role=\"menu\", tabindex=\"-1\"). No menu item was active until Down Arrow was pressed.",
+    "reviewed": "Same evidence as for Enter."
+  },
+  "mantine/tabs/tabs.tab-to-panel": {
+    "decision": "fail",
+    "observation": "Tab from the selected tab moved focus past the tab panel to the next control on the page. The panel had no tabindex and its content had no focusable element. What the demo lacks is a recommendation in the APG pattern's note: a panel without focusable content \"should set tabindex=\"0\" to include it in the tab sequence of the page\".",
+    "reviewed": "The demo HTML shows role=\"tabpanel\" with no tabindex and text-only content."
+  },
+  "chakra/accordion/accordion.heading-button": {
+    "decision": "fail",
+    "observation": "The three header buttons were direct children of each item's div. None was inside a heading element (h1 to h6, or role=\"heading\").",
+    "reviewed": "The demo HTML shows div[data-part=item] > button[data-part=item-trigger] with no heading between them, as in the example code on the page."
+  },
+  "ark-ui/accordion/accordion.heading-button": {
+    "decision": "fail",
+    "observation": "The three header buttons were direct children of each item's div. None was inside a heading element (h1 to h6, or role=\"heading\").",
+    "reviewed": "The demo HTML shows div[data-part=item] > button[data-part=item-trigger] with no heading between them, as in the example code on the page."
+  },
+  "mui/tooltip/tooltip.reference": {
+    "decision": "documented deviation",
+    "link": "https://mui.com/material-ui/react-tooltip/#labels-and-descriptions",
+    "observation": "While the tooltip was shown, the trigger had no aria-describedby or aria-labelledby naming the tooltip element. Its aria-label held the tooltip's text. The documentation says \"By default, the tooltip only labels its child element\" and offers the describeChild prop to make it a description. An aria-label with the same text gives the trigger the same accessible name that aria-labelledby pointing at the tooltip would, and the check accepts aria-labelledby.",
+    "reviewed": "The documentation section Labels and descriptions states the default."
+  },
+  "mantine/tooltip/tooltip.focus-shows": {
+    "decision": "fail",
+    "link": "https://mantine.dev/core/tooltip/#accessibility",
+    "observation": "The tooltip appeared on mouse hover but not within 3 seconds of the trigger receiving focus from the Tab key. The documentation says so itself: \"By default, Tooltip is not triggered by focus events and thus users who use a screen reader or navigate with the keyboard will not be able to get tooltip content.\" Its events prop lists focus as \"false by default\", and setting focus to true turns it on.",
+    "reviewed": "The key log shows focus arriving on the trigger by Tab; no tooltip element appeared; a hover then produced one. This check is WCAG-tagged, so a documented default stays a fail (see the rule above)."
+  },
+  "mantine/tooltip/tooltip.escape-dismisses": {
+    "decision": "could not test",
+    "observation": "The tooltip did not appear on keyboard focus, so Escape could not be tested from the keyboard."
+  },
+  "base-ui/tooltip/tooltip.role": {
+    "decision": "documented deviation",
+    "link": "https://base-ui.com/react/components/tooltip#usage-guidelines",
+    "observation": "The popup element had no role attribute. The documentation says \"Tooltips are visual-only elements and are not a replacement for labeling the trigger\" and requires an aria-label on the trigger.",
+    "reviewed": "The Usage guidelines section states this."
+  },
+  "base-ui/tooltip/tooltip.reference": {
+    "decision": "documented deviation",
+    "link": "https://base-ui.com/react/components/tooltip#usage-guidelines",
+    "observation": "The trigger had no aria-describedby or aria-labelledby naming the popup. Its aria-label held the same text as the tooltip, which is what the documentation asks for. An aria-label with the same text gives the trigger the same accessible name that aria-labelledby pointing at the tooltip would, and the check accepts aria-labelledby.",
+    "reviewed": "The Usage guidelines section states this."
+  }
+}

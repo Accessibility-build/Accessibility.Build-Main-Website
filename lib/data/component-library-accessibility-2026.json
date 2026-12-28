@@ -1,0 +1,6015 @@
+{
+  "id": "component-library-accessibility-2026",
+  "title": "Keyboard and ARIA checks on the documentation demos of 8 React component libraries",
+  "measuredOn": "2026-12-27",
+  "testedBetween": {
+    "from": "2026-12-27T22:42:26.821Z",
+    "to": "2026-12-27T22:55:46.145Z",
+    "timezone": "UTC"
+  },
+  "runs": {
+    "main": 132,
+    "confirmation": 63,
+    "discardedLoads": 1,
+    "discardedLoadsNote": "Discarded and repeated: Base UI Tooltip in WebKit (confirmation run, 1 discarded)."
+  },
+  "tools": {
+    "runner": "component-library-benchmark/1.0",
+    "codeHash": "7b11439afa6bb8c8",
+    "playwright": "1.58.2",
+    "axeCore": "4.11.0",
+    "axeTags": [
+      "wcag2a",
+      "wcag2aa",
+      "wcag21a",
+      "wcag21aa",
+      "wcag22aa"
+    ],
+    "node": "v22.18.0",
+    "browsers": [
+      {
+        "id": "chromium",
+        "name": "Chromium",
+        "engine": "Chrome for Testing, headless. This is a newer build from the local Playwright cache, not the Chromium build that this Playwright version installs, so a fresh install will run a different Chromium",
+        "note": "Tab key sent as Tab.",
+        "version": "161.0.8219.4",
+        "playwrightBundledVersion": "145.0.7632.6",
+        "sameAsPlaywrightBundle": false,
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.0.0 Safari/537.36"
+      },
+      {
+        "id": "firefox",
+        "name": "Firefox",
+        "engine": "The Firefox build that this Playwright version installs, headless. It is not a release build of Firefox",
+        "note": "Tab key sent as Tab.",
+        "version": "146.0.1",
+        "playwrightBundledVersion": "146.0.1",
+        "sameAsPlaywrightBundle": true,
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:146.0) Gecko/20100101 Firefox/146.0"
+      },
+      {
+        "id": "webkit",
+        "name": "WebKit",
+        "engine": "The WebKit build that this Playwright version installs (the engine of Safari), headless. It is not Safari itself",
+        "note": "Tab key sent as Option+Tab. In this build, as in Safari on a Mac by default, a plain Tab skips buttons and links.",
+        "version": "26.0",
+        "playwrightBundledVersion": "26.0",
+        "sameAsPlaywrightBundle": true,
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
+      }
+    ],
+    "viewport": "1280 by 900 CSS pixels",
+    "operatingSystem": "macOS 27.3 (Apple silicon)"
+  },
+  "basis": {
+    "WCAG": "The check is tied to a WCAG 2.2 Level A success criterion. A failed check records that the demo did not do the thing checked. Whether an application then fails the criterion depends on whether the same information or function is available to keyboard and assistive technology users in another way.",
+    "APG": "The check comes from the keyboard interaction or the roles, states and properties that the W3C's WAI-ARIA Authoring Practices Guide (APG) describes for the pattern. The APG calls itself an informative resource and not a normative standard. A component can differ from it and still be accessible."
+  },
+  "outcomes": {
+    "pass": "The demo did what the check expects in that browser.",
+    "fail": "The demo did not do what the check expects. The result was the same in four runs, and the saved evidence was read to confirm that the behaviour comes from the demo's code and not from the documentation page or from our selector. A fail records what happened. It says nothing about whether the behaviour is intended.",
+    "documented deviation": "Used only for APG checks. The demo did not do what the APG pattern describes, in four runs, and the library's documentation states that default. Because the APG is guidance, a library may choose and document another design, and the result links to that documentation. A WCAG-tagged check that is not met is never recorded this way: it stays a fail, with the documentation linked, because documenting a default does not change what a keyboard user of the demo gets.",
+    "inconsistent": "The four runs did not agree. Recorded with the detail and never counted as a fail.",
+    "could not test": "The check could not be carried out, usually because an earlier step it depends on did not happen. The reason is given with the result.",
+    "not applicable": "The check does not apply to how the demo is built."
+  },
+  "preparation": [
+    "Starting focus is placed with the script call element.focus() on the dialog and menu triggers, the combobox input, the selected tab and the accordion headers. Every key the checks are about is then a real key press. For the tooltip, focus is placed the same way and then moved off and back with real Shift+Tab and Tab presses, so it arrives by keyboard.",
+    "The demo is scrolled into the middle of the window before testing.",
+    "On mui.com the cookie notice's \"Essential only\" button is clicked by the script.",
+    "axe-core is injected into the page to scan the demo. For the dialog, menu, combobox and tooltip this happens while the popup is open, after its roles and attributes have been read and before the remaining key presses. For tabs and accordion it happens after all the checks.",
+    "A mouse click or hover is used only in two cases: to tell a demo that is not interactive from one that does not answer the keyboard, and to read the role and reference of a tooltip that does not appear on keyboard focus.",
+    "The Headless UI Menu and Combobox examples start open, so one Escape closes them before the checks begin."
+  ],
+  "patterns": [
+    {
+      "id": "dialog",
+      "name": "Modal dialog",
+      "apg": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+      "apgName": "Dialog (Modal) Pattern",
+      "alsoFrom": {
+        "name": "Button Pattern",
+        "url": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
+        "for": "the check that both Enter and Space open the dialog"
+      }
+    },
+    {
+      "id": "menu",
+      "name": "Menu button",
+      "apg": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/",
+      "apgName": "Menu Button Pattern",
+      "alsoFrom": {
+        "name": "Menu and Menubar Pattern",
+        "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
+        "for": "the keys and roles of the open menu"
+      }
+    },
+    {
+      "id": "combobox",
+      "name": "Combobox",
+      "apg": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
+      "apgName": "Combobox Pattern (editable, list autocomplete, listbox popup)"
+    },
+    {
+      "id": "tabs",
+      "name": "Tabs",
+      "apg": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
+      "apgName": "Tabs Pattern"
+    },
+    {
+      "id": "accordion",
+      "name": "Accordion",
+      "apg": "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/",
+      "apgName": "Accordion Pattern"
+    },
+    {
+      "id": "tooltip",
+      "name": "Tooltip",
+      "apg": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/",
+      "apgName": "Tooltip Pattern (marked by the APG as work in progress, without task force consensus)"
+    }
+  ],
+  "checks": [
+    {
+      "id": "dialog.open-keyboard",
+      "pattern": "dialog",
+      "label": "Opens from the keyboard",
+      "expectation": "With focus on the trigger, Enter or Space opens the dialog.",
+      "basis": "WCAG",
+      "criterion": {
+        "sc": "2.1.1",
+        "name": "Keyboard",
+        "level": "A",
+        "url": "https://www.w3.org/TR/WCAG22/#keyboard"
+      },
+      "source": "https://www.w3.org/TR/WCAG22/#keyboard"
+    },
+    {
+      "id": "dialog.open-enter-space",
+      "pattern": "dialog",
+      "label": "Enter and Space both open it",
+      "expectation": "Enter opens the dialog, and so does Space.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
+      "note": "From the APG Button Pattern, which lists Space and Enter as two keys that each activate a button."
+    },
+    {
+      "id": "dialog.focus-in",
+      "pattern": "dialog",
+      "label": "Focus moves into the dialog",
+      "expectation": "When the dialog opens, focus is on the dialog or an element inside it.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    },
+    {
+      "id": "dialog.tab-contained",
+      "pattern": "dialog",
+      "label": "Tab stays inside",
+      "expectation": "Tab and Shift+Tab, pressed more times than the dialog has focusable elements, never move focus to an element outside the dialog.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    },
+    {
+      "id": "dialog.escape-closes",
+      "pattern": "dialog",
+      "label": "Escape closes it",
+      "expectation": "Escape closes the dialog.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    },
+    {
+      "id": "dialog.keyboard-exit",
+      "pattern": "dialog",
+      "label": "Can be left with the keyboard",
+      "expectation": "The dialog can be closed with the keyboard, with Escape or with a button inside it.",
+      "basis": "WCAG",
+      "criterion": {
+        "sc": "2.1.2",
+        "name": "No Keyboard Trap",
+        "level": "A",
+        "url": "https://www.w3.org/TR/WCAG22/#no-keyboard-trap"
+      },
+      "source": "https://www.w3.org/TR/WCAG22/#no-keyboard-trap"
+    },
+    {
+      "id": "dialog.focus-returns",
+      "pattern": "dialog",
+      "label": "Focus returns to the trigger",
+      "expectation": "After Escape closes the dialog, focus is on the element that opened it.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    },
+    {
+      "id": "dialog.role",
+      "pattern": "dialog",
+      "label": "Role is dialog",
+      "expectation": "The container has the role dialog or alertdialog (or is a native dialog element).",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    },
+    {
+      "id": "dialog.name",
+      "pattern": "dialog",
+      "label": "Has an accessible name",
+      "expectation": "The dialog is named with aria-labelledby that points at text, or with aria-label.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    },
+    {
+      "id": "dialog.modal-state",
+      "pattern": "dialog",
+      "label": "Modal state is exposed",
+      "expectation": "Any one of these counts: aria-modal=\"true\" on the dialog, a native dialog element opened as modal, or inert or aria-hidden=\"true\" on every content branch outside the dialog.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+      "note": "The APG asks for aria-modal and describes aria-hidden on outside content as the older technique. A demo that sets aria-modal passes even where some outside content carries neither inert nor aria-hidden."
+    },
+    {
+      "id": "menu.open-keyboard",
+      "pattern": "menu",
+      "label": "Opens from the keyboard",
+      "expectation": "With focus on the button, Enter or Space opens the menu.",
+      "basis": "WCAG",
+      "criterion": {
+        "sc": "2.1.1",
+        "name": "Keyboard",
+        "level": "A",
+        "url": "https://www.w3.org/TR/WCAG22/#keyboard"
+      },
+      "source": "https://www.w3.org/TR/WCAG22/#keyboard"
+    },
+    {
+      "id": "menu.enter-first-item",
+      "pattern": "menu",
+      "label": "Enter opens, first item active",
+      "expectation": "Enter opens the menu and makes the first item active, by DOM focus or aria-activedescendant.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/"
+    },
+    {
+      "id": "menu.space-first-item",
+      "pattern": "menu",
+      "label": "Space opens, first item active",
+      "expectation": "Space opens the menu and makes the first item active, by DOM focus or aria-activedescendant.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/"
+    },
+    {
+      "id": "menu.arrow-down",
+      "pattern": "menu",
+      "label": "Down Arrow moves to the next item",
+      "expectation": "In the open menu, Down Arrow makes the next item active.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/"
+    },
+    {
+      "id": "menu.arrow-up",
+      "pattern": "menu",
+      "label": "Up Arrow moves to the previous item",
+      "expectation": "In the open menu, Up Arrow makes the previous item active.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/"
+    },
+    {
+      "id": "menu.escape",
+      "pattern": "menu",
+      "label": "Escape closes, focus returns",
+      "expectation": "Escape closes the menu and returns focus to the button.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/"
+    },
+    {
+      "id": "menu.keyboard-exit",
+      "pattern": "menu",
+      "label": "Can be left with the keyboard",
+      "expectation": "Focus can be moved out of the open menu with Escape or Tab.",
+      "basis": "WCAG",
+      "criterion": {
+        "sc": "2.1.2",
+        "name": "No Keyboard Trap",
+        "level": "A",
+        "url": "https://www.w3.org/TR/WCAG22/#no-keyboard-trap"
+      },
+      "source": "https://www.w3.org/TR/WCAG22/#no-keyboard-trap"
+    },
+    {
+      "id": "menu.roles",
+      "pattern": "menu",
+      "label": "Roles menu and menuitem",
+      "expectation": "The popup has the role menu and contains items with the role menuitem, menuitemcheckbox or menuitemradio.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/"
+    },
+    {
+      "id": "menu.haspopup",
+      "pattern": "menu",
+      "label": "aria-haspopup on the button",
+      "expectation": "The button has aria-haspopup set to \"menu\" or \"true\".",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/"
+    },
+    {
+      "id": "menu.expanded",
+      "pattern": "menu",
+      "label": "aria-expanded on the button",
+      "expectation": "The button has aria-expanded=\"true\" while the menu is shown and aria-expanded=\"false\" while it is hidden.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/"
+    },
+    {
+      "id": "combobox.role",
+      "pattern": "combobox",
+      "label": "Role is combobox",
+      "expectation": "The text input has the role combobox.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    },
+    {
+      "id": "combobox.expanded",
+      "pattern": "combobox",
+      "label": "aria-expanded follows the list",
+      "expectation": "The input has aria-expanded=\"true\" while the list is shown, and \"false\" or no value while it is hidden.",
+      "basis": "WCAG",
+      "criterion": {
+        "sc": "4.1.2",
+        "name": "Name, Role, Value",
+        "level": "A",
+        "url": "https://www.w3.org/TR/WCAG22/#name-role-value"
+      },
+      "source": "https://www.w3.org/TR/WCAG22/#name-role-value"
+    },
+    {
+      "id": "combobox.controls",
+      "pattern": "combobox",
+      "label": "aria-controls names the list",
+      "expectation": "While the list is shown, the input's aria-controls refers to the displayed popup element.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    },
+    {
+      "id": "combobox.popup-roles",
+      "pattern": "combobox",
+      "label": "Roles listbox and option",
+      "expectation": "The popup has the role listbox (or grid, tree or dialog), and a listbox contains elements with the role option.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    },
+    {
+      "id": "combobox.arrow-down",
+      "pattern": "combobox",
+      "label": "Down Arrow reaches an option",
+      "expectation": "From the input, Down Arrow opens the list if needed and makes an option active. Two presses are allowed, and a character is typed first only when the list does not open without one.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
+      "note": "The APG describes one press. A second press is accepted because some implementations open the list on the first."
+    },
+    {
+      "id": "combobox.active-option",
+      "pattern": "combobox",
+      "label": "Active option is exposed",
+      "expectation": "The active option is exposed through aria-activedescendant on the input (or DOM focus) and has the role option.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    },
+    {
+      "id": "combobox.enter-accepts",
+      "pattern": "combobox",
+      "label": "Enter accepts the option",
+      "expectation": "Enter on the active option closes the list and puts exactly the option's text in the input.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    },
+    {
+      "id": "combobox.escape",
+      "pattern": "combobox",
+      "label": "Escape closes the list",
+      "expectation": "Escape closes the list, and focus stays on the input.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    },
+    {
+      "id": "tabs.roles",
+      "pattern": "tabs",
+      "label": "Roles tablist, tab, tabpanel",
+      "expectation": "A tablist contains the tabs, and the displayed panel has the role tabpanel.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+    },
+    {
+      "id": "tabs.selected-state",
+      "pattern": "tabs",
+      "label": "aria-selected follows the active tab",
+      "expectation": "Exactly one tab has aria-selected=\"true\", and it moves when another tab is activated.",
+      "basis": "WCAG",
+      "criterion": {
+        "sc": "4.1.2",
+        "name": "Name, Role, Value",
+        "level": "A",
+        "url": "https://www.w3.org/TR/WCAG22/#name-role-value"
+      },
+      "source": "https://www.w3.org/TR/WCAG22/#name-role-value"
+    },
+    {
+      "id": "tabs.controls",
+      "pattern": "tabs",
+      "label": "aria-controls names the panel",
+      "expectation": "The selected tab's aria-controls refers to the displayed tab panel.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+    },
+    {
+      "id": "tabs.panel-labelled",
+      "pattern": "tabs",
+      "label": "Panel is labelled by its tab",
+      "expectation": "The displayed tab panel's aria-labelledby refers to the selected tab.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+    },
+    {
+      "id": "tabs.arrow-next",
+      "pattern": "tabs",
+      "label": "Right Arrow moves to the next tab",
+      "expectation": "Right Arrow (Down Arrow in a vertical tab list) moves focus to the next tab.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+    },
+    {
+      "id": "tabs.arrow-previous",
+      "pattern": "tabs",
+      "label": "Left Arrow moves to the previous tab",
+      "expectation": "Left Arrow (Up Arrow in a vertical tab list) moves focus to the previous tab.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+    },
+    {
+      "id": "tabs.wrap",
+      "pattern": "tabs",
+      "label": "Arrow keys wrap",
+      "expectation": "Left Arrow on the first tab moves focus to the last tab, and Right Arrow on the last tab moves it to the first.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+    },
+    {
+      "id": "tabs.keyboard-activate",
+      "pattern": "tabs",
+      "label": "A tab can be activated by keyboard",
+      "expectation": "A tab reached with the arrow keys is activated on focus, or with Enter or Space.",
+      "basis": "WCAG",
+      "criterion": {
+        "sc": "2.1.1",
+        "name": "Keyboard",
+        "level": "A",
+        "url": "https://www.w3.org/TR/WCAG22/#keyboard"
+      },
+      "source": "https://www.w3.org/TR/WCAG22/#keyboard"
+    },
+    {
+      "id": "tabs.single-tab-stop",
+      "pattern": "tabs",
+      "label": "Tab leaves the tab list",
+      "expectation": "Tab from the selected tab does not move focus to another tab in the same list.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+    },
+    {
+      "id": "tabs.tab-to-panel",
+      "pattern": "tabs",
+      "label": "Tab moves into the panel",
+      "expectation": "Tab from the selected tab moves focus to the tab panel or to a focusable element inside it.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
+      "note": "The APG says Tab moves to the next element outside the tab list, \"which is the tabpanel unless the first element containing meaningful content inside the tabpanel is focusable\". What makes that happen for a panel of plain text is a recommendation in the pattern's note: such a panel \"should set tabindex=\"0\" to include it in the tab sequence of the page\"."
+    },
+    {
+      "id": "accordion.keyboard-toggle",
+      "pattern": "accordion",
+      "label": "Expands from the keyboard",
+      "expectation": "Enter or Space on a collapsed header expands its panel. The APG lists the two keys as one item, so either one is enough. Both were pressed and both are recorded.",
+      "basis": "WCAG",
+      "criterion": {
+        "sc": "2.1.1",
+        "name": "Keyboard",
+        "level": "A",
+        "url": "https://www.w3.org/TR/WCAG22/#keyboard"
+      },
+      "source": "https://www.w3.org/TR/WCAG22/#keyboard"
+    },
+    {
+      "id": "accordion.expanded-state",
+      "pattern": "accordion",
+      "label": "aria-expanded follows the panel",
+      "expectation": "Each header control has aria-expanded, and its value matches whether the panel is shown, before and after toggling.",
+      "basis": "WCAG",
+      "criterion": {
+        "sc": "4.1.2",
+        "name": "Name, Role, Value",
+        "level": "A",
+        "url": "https://www.w3.org/TR/WCAG22/#name-role-value"
+      },
+      "source": "https://www.w3.org/TR/WCAG22/#name-role-value",
+      "note": "Native details and summary elements expose this state without the attribute and are accepted."
+    },
+    {
+      "id": "accordion.controls",
+      "pattern": "accordion",
+      "label": "aria-controls names the panel",
+      "expectation": "An expanded header's aria-controls matches the id of its panel element.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/"
+    },
+    {
+      "id": "accordion.heading-button",
+      "pattern": "accordion",
+      "label": "Button inside a heading",
+      "expectation": "Each header control has the button role and sits inside a heading element (h1 to h6, or role heading).",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/"
+    },
+    {
+      "id": "tooltip.focus-shows",
+      "pattern": "tooltip",
+      "label": "Appears on keyboard focus",
+      "expectation": "The tooltip appears within 3 seconds of the trigger receiving focus from the Tab key.",
+      "basis": "WCAG",
+      "criterion": {
+        "sc": "2.1.1",
+        "name": "Keyboard",
+        "level": "A",
+        "url": "https://www.w3.org/TR/WCAG22/#keyboard"
+      },
+      "source": "https://www.w3.org/TR/WCAG22/#keyboard",
+      "note": "The text of 2.1.1 does not mention hover or focus. The link is W3C's informative material: Understanding 1.4.13 says \"Content which can be triggered via pointer hover should also be able to be triggered by keyboard focus. Refer to Success Criterion 2.1.1 Keyboard\", and failure technique F54 covers \"using only pointing-device-specific event handlers (including gesture) for a function\". Understanding 2.1.1 adds that the requirement is \"a way for keyboard interface users to perform the same, or comparable, actions\". So a hover-only tooltip fails 2.1.1 in an application only where its content is not available to keyboard users another way.",
+      "references": [
+        {
+          "label": "Understanding 1.4.13, Additional Notes",
+          "url": "https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html"
+        },
+        {
+          "label": "Failure technique F54",
+          "url": "https://www.w3.org/WAI/WCAG22/Techniques/failures/F54"
+        },
+        {
+          "label": "Understanding 2.1.1",
+          "url": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"
+        }
+      ]
+    },
+    {
+      "id": "tooltip.escape-dismisses",
+      "pattern": "tooltip",
+      "label": "Escape dismisses it",
+      "expectation": "The tooltip stays shown for 1.5 seconds while the trigger has focus, then Escape hides it within 1 second and focus stays on the trigger.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/",
+      "related": {
+        "sc": "1.4.13",
+        "name": "Content on Hover or Focus",
+        "level": "AA",
+        "url": "https://www.w3.org/TR/WCAG22/#content-on-hover-or-focus",
+        "note": "WCAG 1.4.13 requires a way to dismiss the content without moving focus only when the content can obscure or replace other content, so this check is recorded against the APG."
+      }
+    },
+    {
+      "id": "tooltip.role",
+      "pattern": "tooltip",
+      "label": "Role is tooltip",
+      "expectation": "The tooltip element has the role tooltip.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/"
+    },
+    {
+      "id": "tooltip.reference",
+      "pattern": "tooltip",
+      "label": "Trigger references the tooltip",
+      "expectation": "While the tooltip is shown, the trigger's aria-describedby (or aria-labelledby) includes the tooltip element's id.",
+      "basis": "APG",
+      "criterion": null,
+      "source": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/",
+      "note": "The APG names aria-describedby. aria-labelledby is accepted for a trigger whose only name is the tooltip."
+    }
+  ],
+  "optionalKeysNotTested": [
+    {
+      "pattern": "menu",
+      "keys": "Down Arrow and Up Arrow on the closed button, Space on a menu item and type-ahead, which the APG marks optional; and Home and End, which it asks for only where the arrow keys do not wrap"
+    },
+    {
+      "pattern": "combobox",
+      "keys": "Up Arrow from the input, Alt+Down Arrow, Alt+Up Arrow, and Home and End in the list, all marked optional"
+    },
+    {
+      "pattern": "tabs",
+      "keys": "Home, End and Delete, all marked optional"
+    }
+  ],
+  "libraries": [
+    {
+      "id": "ark-ui",
+      "name": "Ark UI",
+      "npm": "@ark-ui/react",
+      "docs": "https://ark-ui.com/docs/components/",
+      "npmLatest": "5.40.3",
+      "npmLatestCheckedAt": "2026-12-27T21:51:24.635Z",
+      "npmLatestSource": "https://registry.npmjs.org/@ark-ui%2Freact/latest",
+      "docsVersionShown": "v5.40.3 (in the navigation)"
+    },
+    {
+      "id": "base-ui",
+      "name": "Base UI",
+      "npm": "@base-ui/react",
+      "docs": "https://base-ui.com/react/components/",
+      "npmLatest": "1.10.0",
+      "npmLatestCheckedAt": "2026-12-27T21:51:23.808Z",
+      "npmLatestSource": "https://registry.npmjs.org/@base-ui%2Freact/latest",
+      "docsVersionShown": "1.10.0 (beside the npm link in the navigation)"
+    },
+    {
+      "id": "chakra",
+      "name": "Chakra UI",
+      "npm": "@chakra-ui/react",
+      "docs": "https://chakra-ui.com/docs/components/",
+      "npmLatest": "3.38.0",
+      "npmLatestCheckedAt": "2026-12-27T21:51:25.473Z",
+      "npmLatestSource": "https://registry.npmjs.org/@chakra-ui%2Freact/latest",
+      "docsVersionShown": "3.38.0 (in the header)"
+    },
+    {
+      "id": "headless-ui",
+      "name": "Headless UI",
+      "npm": "@headlessui/react",
+      "docs": "https://headlessui.com/",
+      "npmLatest": "2.2.10",
+      "npmLatestCheckedAt": "2026-12-27T21:51:24.365Z",
+      "npmLatestSource": "https://registry.npmjs.org/@headlessui%2Freact/latest",
+      "docsVersionShown": "v2.1 (in the header)"
+    },
+    {
+      "id": "mantine",
+      "name": "Mantine",
+      "npm": "@mantine/core",
+      "docs": "https://mantine.dev/core/",
+      "npmLatest": "9.9.2",
+      "npmLatestCheckedAt": "2026-12-27T21:51:25.208Z",
+      "npmLatestSource": "https://registry.npmjs.org/@mantine%2Fcore/latest",
+      "docsVersionShown": "v9.9.2 (in the header)"
+    },
+    {
+      "id": "mui",
+      "name": "MUI (Material UI)",
+      "npm": "@mui/material",
+      "docs": "https://mui.com/material-ui/",
+      "npmLatest": "9.6.0",
+      "npmLatestCheckedAt": "2026-12-27T21:51:24.942Z",
+      "npmLatestSource": "https://registry.npmjs.org/@mui%2Fmaterial/latest",
+      "docsVersionShown": "v9.6.0"
+    },
+    {
+      "id": "radix",
+      "name": "Radix Primitives",
+      "npm": "radix-ui",
+      "docs": "https://www.radix-ui.com/primitives/docs/components/",
+      "npmLatest": "1.10.1",
+      "npmLatestCheckedAt": "2026-12-27T21:51:23.526Z",
+      "npmLatestSource": "https://registry.npmjs.org/radix-ui/latest",
+      "docsVersionShown": null
+    },
+    {
+      "id": "react-aria",
+      "name": "React Aria Components",
+      "npm": "react-aria-components",
+      "docs": "https://react-aria.adobe.com/",
+      "npmLatest": "1.23.0",
+      "npmLatestCheckedAt": "2026-12-27T21:51:24.104Z",
+      "npmLatestSource": "https://registry.npmjs.org/react-aria-components/latest",
+      "docsVersionShown": null
+    }
+  ],
+  "targets": [
+    {
+      "library": "ark-ui",
+      "pattern": "dialog",
+      "status": "tested",
+      "component": "Dialog",
+      "url": "https://ark-ui.com/docs/components/dialog",
+      "demo": "First example under the Examples heading. The preview at the top of the page has no code to copy, so it was skipped",
+      "selectors": {
+        "scope": ".example-preview-scope",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:26.955Z",
+        "firefox": "2026-12-27T22:44:16.636Z",
+        "webkit": "2026-12-27T22:46:08.738Z"
+      },
+      "results": {
+        "dialog.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.open-enter-space": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-in": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.tab-contained": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.escape-closes": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-returns": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.name": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.modal-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [
+          {
+            "rule": "button-name",
+            "impact": "critical",
+            "wcag": [
+              "wcag412"
+            ],
+            "where": "popup",
+            "elements": 1,
+            "example": "<button data-scope=\"dialog\" data-part=\"close-trigger\" dir=\"ltr\" id=\"dialog:_r_7_:close\" type=\"button\" class=\"dialog_CloseTrigger__FHH6K\">",
+            "browsers": [
+              "chromium",
+              "firefox",
+              "webkit"
+            ],
+            "note": "Written in the example: an icon-only close button with no label."
+          }
+        ],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "ark-ui",
+      "pattern": "menu",
+      "status": "tested",
+      "component": "Menu",
+      "url": "https://ark-ui.com/docs/components/menu",
+      "demo": "First example under the Examples heading. The preview at the top of the page has no code to copy, so it was skipped",
+      "selectors": {
+        "scope": ".example-preview-scope",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:47.191Z",
+        "firefox": "2026-12-27T22:44:37.082Z",
+        "webkit": "2026-12-27T22:46:29.772Z"
+      },
+      "results": {
+        "menu.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.enter-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.space-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-up": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.haspopup": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "ark-ui",
+      "pattern": "combobox",
+      "status": "tested",
+      "component": "Combobox",
+      "url": "https://ark-ui.com/docs/components/combobox",
+      "demo": "First example under the Examples heading. The preview at the top of the page has no code to copy, so it was skipped",
+      "selectors": {
+        "scope": ".example-preview-scope",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:05.701Z",
+        "firefox": "2026-12-27T22:44:56.015Z",
+        "webkit": "2026-12-27T22:46:48.185Z"
+      },
+      "results": {
+        "combobox.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.popup-roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.active-option": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.enter-accepts": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "ark-ui",
+      "pattern": "tabs",
+      "status": "tested",
+      "component": "Tabs",
+      "url": "https://ark-ui.com/docs/components/tabs",
+      "demo": "First example under the Examples heading. The preview at the top of the page has no code to copy, so it was skipped",
+      "selectors": {
+        "scope": ".example-preview-scope",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:23.287Z",
+        "firefox": "2026-12-27T22:45:13.879Z",
+        "webkit": "2026-12-27T22:47:06.267Z"
+      },
+      "results": {
+        "tabs.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.selected-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.panel-labelled": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-next": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-previous": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.wrap": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.keyboard-activate": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.single-tab-stop": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.tab-to-panel": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": [
+          {
+            "rule": "color-contrast",
+            "impact": "serious",
+            "wcag": [
+              "wcag143"
+            ],
+            "where": "demo",
+            "elements": 1,
+            "example": "<button data-scope=\"tabs\" data-part=\"trigger\" role=\"tab\" type=\"button\" dir=\"ltr\" data-orientation=\"horizontal\" data-value=\"account\" aria-selected=\"true\" data-ownedby=\"tabs:_r_7_:list\" id=\"tabs:_r_7_:trigger-a...\" tabindex=\"0\" class=\"tabs_Tr",
+            "browsers": [
+              "chromium",
+              "firefox",
+              "webkit"
+            ]
+          }
+        ]
+      },
+      "activation": "automatic"
+    },
+    {
+      "library": "ark-ui",
+      "pattern": "accordion",
+      "status": "tested",
+      "component": "Accordion",
+      "url": "https://ark-ui.com/docs/components/accordion",
+      "demo": "First example under the Examples heading. The preview at the top of the page has no code to copy, so it was skipped",
+      "selectors": {
+        "scope": ".example-preview-scope",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:40.512Z",
+        "firefox": "2026-12-27T22:45:30.858Z",
+        "webkit": "2026-12-27T22:47:23.274Z"
+      },
+      "results": {
+        "accordion.keyboard-toggle": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.expanded-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.heading-button": {
+          "chromium": {
+            "outcome": "fail",
+            "observation": "The three header buttons were direct children of each item's div. None was inside a heading element (h1 to h6, or role=\"heading\").",
+            "runs": 4
+          },
+          "firefox": {
+            "outcome": "fail",
+            "observation": "The three header buttons were direct children of each item's div. None was inside a heading element (h1 to h6, or role=\"heading\").",
+            "runs": 4
+          },
+          "webkit": {
+            "outcome": "fail",
+            "observation": "The three header buttons were direct children of each item's div. None was inside a heading element (h1 to h6, or role=\"heading\").",
+            "runs": 4
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "ark-ui",
+      "pattern": "tooltip",
+      "status": "tested",
+      "component": "Tooltip",
+      "url": "https://ark-ui.com/docs/components/tooltip",
+      "demo": "First example under the Examples heading. The preview at the top of the page has no code to copy, so it was skipped",
+      "selectors": {
+        "scope": ".example-preview-scope",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:57.201Z",
+        "firefox": "2026-12-27T22:45:47.786Z",
+        "webkit": "2026-12-27T22:47:40.139Z"
+      },
+      "results": {
+        "tooltip.focus-shows": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.escape-dismisses": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.reference": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "base-ui",
+      "pattern": "dialog",
+      "status": "tested",
+      "component": "Dialog",
+      "url": "https://base-ui.com/react/components/dialog",
+      "demo": "Demo at the top of the page",
+      "selectors": {
+        "scope": "figure.DemoPlaygroundInner",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:26.943Z",
+        "firefox": "2026-12-27T22:44:16.274Z",
+        "webkit": "2026-12-27T22:46:08.739Z"
+      },
+      "results": {
+        "dialog.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.open-enter-space": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-in": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.tab-contained": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.escape-closes": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-returns": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.name": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.modal-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "base-ui",
+      "pattern": "menu",
+      "status": "tested",
+      "component": "Menu",
+      "url": "https://base-ui.com/react/components/menu",
+      "demo": "Demo at the top of the page",
+      "selectors": {
+        "scope": "figure.DemoPlaygroundInner",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:46.719Z",
+        "firefox": "2026-12-27T22:44:28.158Z",
+        "webkit": "2026-12-27T22:46:19.483Z"
+      },
+      "results": {
+        "menu.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.enter-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.space-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-up": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.haspopup": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [
+          {
+            "rule": "aria-command-name",
+            "impact": "serious",
+            "wcag": [
+              "wcag412"
+            ],
+            "where": "demo",
+            "elements": 4,
+            "example": "<span tabindex=\"0\" data-base-ui-focus-guard=\"\" style=\"clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0px; padding: 0px; width: 1px; height: 1px; margin: 0px; position: fixed; top: -1px; left: 0px;\" role=\"button\"></spa",
+            "browsers": [
+              "webkit"
+            ],
+            "note": "Rendered by the library: the four elements are its focus guards (data-base-ui-focus-guard), which only pass focus on to the menu or the button. axe-core reported them in WebKit and not in Chromium or Firefox."
+          }
+        ],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "base-ui",
+      "pattern": "combobox",
+      "status": "tested",
+      "component": "Combobox",
+      "url": "https://base-ui.com/react/components/combobox",
+      "demo": "Demo at the top of the page",
+      "selectors": {
+        "scope": "figure.DemoPlaygroundInner",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:56.916Z",
+        "firefox": "2026-12-27T22:44:40.115Z",
+        "webkit": "2026-12-27T22:46:31.734Z"
+      },
+      "results": {
+        "combobox.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.popup-roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.active-option": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.enter-accepts": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "base-ui",
+      "pattern": "tabs",
+      "status": "tested",
+      "component": "Tabs",
+      "url": "https://base-ui.com/react/components/tabs",
+      "demo": "Demo at the top of the page",
+      "selectors": {
+        "scope": "figure.DemoPlaygroundInner",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:05.928Z",
+        "firefox": "2026-12-27T22:44:50.984Z",
+        "webkit": "2026-12-27T22:46:43.084Z"
+      },
+      "results": {
+        "tabs.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.selected-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.panel-labelled": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-next": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-previous": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.wrap": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.keyboard-activate": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.single-tab-stop": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.tab-to-panel": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      },
+      "activation": "manual (Enter)"
+    },
+    {
+      "library": "base-ui",
+      "pattern": "accordion",
+      "status": "tested",
+      "component": "Accordion",
+      "url": "https://base-ui.com/react/components/accordion",
+      "demo": "Demo at the top of the page",
+      "selectors": {
+        "scope": "figure.DemoPlaygroundInner",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:15.105Z",
+        "firefox": "2026-12-27T22:45:00.046Z",
+        "webkit": "2026-12-27T22:46:52.100Z"
+      },
+      "results": {
+        "accordion.keyboard-toggle": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.expanded-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.heading-button": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "base-ui",
+      "pattern": "tooltip",
+      "status": "tested",
+      "component": "Tooltip",
+      "url": "https://base-ui.com/react/components/tooltip",
+      "demo": "Demo at the top of the page",
+      "selectors": {
+        "scope": "figure.DemoPlaygroundInner",
+        "trigger": null,
+        "popup": "[role=\"tooltip\"], [class*=\"css-modules_Popup\"]"
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:22.920Z",
+        "firefox": "2026-12-27T22:45:08.564Z",
+        "webkit": "2026-12-27T22:47:00.066Z"
+      },
+      "results": {
+        "tooltip.focus-shows": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.escape-dismisses": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.role": {
+          "chromium": {
+            "outcome": "documented deviation",
+            "observation": "The popup element had no role attribute. The documentation says \"Tooltips are visual-only elements and are not a replacement for labeling the trigger\" and requires an aria-label on the trigger.",
+            "link": "https://base-ui.com/react/components/tooltip#usage-guidelines",
+            "runs": 4
+          },
+          "firefox": {
+            "outcome": "documented deviation",
+            "observation": "The popup element had no role attribute. The documentation says \"Tooltips are visual-only elements and are not a replacement for labeling the trigger\" and requires an aria-label on the trigger.",
+            "link": "https://base-ui.com/react/components/tooltip#usage-guidelines",
+            "runs": 4
+          },
+          "webkit": {
+            "outcome": "documented deviation",
+            "observation": "The popup element had no role attribute. The documentation says \"Tooltips are visual-only elements and are not a replacement for labeling the trigger\" and requires an aria-label on the trigger.",
+            "link": "https://base-ui.com/react/components/tooltip#usage-guidelines",
+            "runs": 4
+          }
+        },
+        "tooltip.reference": {
+          "chromium": {
+            "outcome": "documented deviation",
+            "observation": "The trigger had no aria-describedby or aria-labelledby naming the popup. Its aria-label held the same text as the tooltip, which is what the documentation asks for. An aria-label with the same text gives the trigger the same accessible name that aria-labelledby pointing at the tooltip would, and the check accepts aria-labelledby.",
+            "link": "https://base-ui.com/react/components/tooltip#usage-guidelines",
+            "runs": 4
+          },
+          "firefox": {
+            "outcome": "documented deviation",
+            "observation": "The trigger had no aria-describedby or aria-labelledby naming the popup. Its aria-label held the same text as the tooltip, which is what the documentation asks for. An aria-label with the same text gives the trigger the same accessible name that aria-labelledby pointing at the tooltip would, and the check accepts aria-labelledby.",
+            "link": "https://base-ui.com/react/components/tooltip#usage-guidelines",
+            "runs": 4
+          },
+          "webkit": {
+            "outcome": "documented deviation",
+            "observation": "The trigger had no aria-describedby or aria-labelledby naming the popup. Its aria-label held the same text as the tooltip, which is what the documentation asks for. An aria-label with the same text gives the trigger the same accessible name that aria-labelledby pointing at the tooltip would, and the check accepts aria-labelledby.",
+            "link": "https://base-ui.com/react/components/tooltip#usage-guidelines",
+            "runs": 4
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "chakra",
+      "pattern": "dialog",
+      "status": "tested",
+      "component": "Dialog",
+      "url": "https://chakra-ui.com/docs/components/dialog",
+      "demo": "Preview panel of the first example on the page",
+      "selectors": {
+        "scope": ".example-tabs [data-part=\"content\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:26.965Z",
+        "firefox": "2026-12-27T22:44:19.397Z",
+        "webkit": "2026-12-27T22:46:08.738Z"
+      },
+      "results": {
+        "dialog.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.open-enter-space": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-in": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.tab-contained": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.escape-closes": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-returns": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.name": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.modal-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "chakra",
+      "pattern": "menu",
+      "status": "tested",
+      "component": "Menu",
+      "url": "https://chakra-ui.com/docs/components/menu",
+      "demo": "Preview panel of the first example on the page",
+      "selectors": {
+        "scope": ".example-tabs [data-part=\"content\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:38.592Z",
+        "firefox": "2026-12-27T22:44:32.287Z",
+        "webkit": "2026-12-27T22:46:20.550Z"
+      },
+      "results": {
+        "menu.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.enter-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.space-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-up": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.haspopup": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "chakra",
+      "pattern": "combobox",
+      "status": "tested",
+      "component": "Combobox",
+      "url": "https://chakra-ui.com/docs/components/combobox",
+      "demo": "Preview panel of the first example on the page",
+      "selectors": {
+        "scope": ".example-tabs [data-part=\"content\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:49.418Z",
+        "firefox": "2026-12-27T22:44:43.153Z",
+        "webkit": "2026-12-27T22:46:30.578Z"
+      },
+      "results": {
+        "combobox.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.popup-roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.active-option": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.enter-accepts": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "chakra",
+      "pattern": "tabs",
+      "status": "tested",
+      "component": "Tabs",
+      "url": "https://chakra-ui.com/docs/components/tabs",
+      "demo": "Preview panel of the first example on the page",
+      "selectors": {
+        "scope": ".example-tabs [data-part=\"content\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:59.425Z",
+        "firefox": "2026-12-27T22:44:52.930Z",
+        "webkit": "2026-12-27T22:46:40.443Z"
+      },
+      "results": {
+        "tabs.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.selected-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.panel-labelled": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-next": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-previous": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.wrap": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.keyboard-activate": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.single-tab-stop": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.tab-to-panel": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      },
+      "activation": "automatic"
+    },
+    {
+      "library": "chakra",
+      "pattern": "accordion",
+      "status": "tested",
+      "component": "Accordion",
+      "url": "https://chakra-ui.com/docs/components/accordion",
+      "demo": "Preview panel of the first example on the page",
+      "selectors": {
+        "scope": ".example-tabs [data-part=\"content\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:07.032Z",
+        "firefox": "2026-12-27T22:45:01.211Z",
+        "webkit": "2026-12-27T22:46:47.444Z"
+      },
+      "results": {
+        "accordion.keyboard-toggle": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.expanded-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.heading-button": {
+          "chromium": {
+            "outcome": "fail",
+            "observation": "The three header buttons were direct children of each item's div. None was inside a heading element (h1 to h6, or role=\"heading\").",
+            "runs": 4
+          },
+          "firefox": {
+            "outcome": "fail",
+            "observation": "The three header buttons were direct children of each item's div. None was inside a heading element (h1 to h6, or role=\"heading\").",
+            "runs": 4
+          },
+          "webkit": {
+            "outcome": "fail",
+            "observation": "The three header buttons were direct children of each item's div. None was inside a heading element (h1 to h6, or role=\"heading\").",
+            "runs": 4
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "chakra",
+      "pattern": "tooltip",
+      "status": "tested",
+      "component": "Tooltip",
+      "url": "https://chakra-ui.com/docs/components/tooltip",
+      "demo": "Preview panel of the first example on the page",
+      "selectors": {
+        "scope": ".example-tabs [data-part=\"content\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:15.057Z",
+        "firefox": "2026-12-27T22:45:09.765Z",
+        "webkit": "2026-12-27T22:46:55.756Z"
+      },
+      "results": {
+        "tooltip.focus-shows": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.escape-dismisses": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.reference": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "headless-ui",
+      "pattern": "dialog",
+      "status": "could not test",
+      "component": "Dialog",
+      "url": "https://headlessui.com/react/dialog",
+      "note": "The documentation renders this example with an internal __demoMode prop that is not in the code shown to readers. In a trial run on 27 December 2026 the example, once closed and reopened, had no aria-modal, left focus on the trigger and let Tab reach the page behind it. That is the switch at work and not what the copied code does, so the demo was not tested."
+    },
+    {
+      "library": "headless-ui",
+      "pattern": "menu",
+      "status": "tested",
+      "component": "Menu (Dropdown Menu)",
+      "url": "https://headlessui.com/react/menu",
+      "testedDocument": "https://headlessui.com/examples/react-menu",
+      "demo": "The first example on the page, loaded as its own document (the page embeds it in a frame)",
+      "selectors": {
+        "scope": "body",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:26.931Z",
+        "firefox": "2026-12-27T22:44:17.106Z",
+        "webkit": "2026-12-27T22:46:08.738Z"
+      },
+      "results": {
+        "menu.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.enter-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.space-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-up": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.haspopup": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "notes": [
+        "The example starts open under the documentation's internal demo switch. Escape was pressed once to close it before the checks began."
+      ],
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "headless-ui",
+      "pattern": "combobox",
+      "status": "tested",
+      "component": "Combobox",
+      "url": "https://headlessui.com/react/combobox",
+      "testedDocument": "https://headlessui.com/examples/react-combobox",
+      "demo": "The first example on the page, loaded as its own document (the page embeds it in a frame)",
+      "selectors": {
+        "scope": "body",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:36.515Z",
+        "firefox": "2026-12-27T22:44:26.930Z",
+        "webkit": "2026-12-27T22:46:18.934Z"
+      },
+      "results": {
+        "combobox.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.popup-roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.active-option": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.enter-accepts": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "notes": [
+        "The example starts open under the documentation's internal demo switch. Focus was placed on the input and Escape was pressed once to close the list before the checks began."
+      ],
+      "axe": {
+        "violations": [
+          {
+            "rule": "button-name",
+            "impact": "critical",
+            "wcag": [
+              "wcag412"
+            ],
+            "where": "demo",
+            "elements": 1,
+            "example": "<button class=\"group absolute inset-y-0 right-0 px-2.5\" id=\"headlessui-combobox-button-:r3:\" type=\"button\" tabindex=\"-1\" aria-haspopup=\"listbox\" aria-expanded=\"true\" data-headlessui-state=\"open active\" data-open=\"\" data-active=\"\" aria-contr",
+            "browsers": [
+              "chromium",
+              "firefox",
+              "webkit"
+            ],
+            "note": "Written in the example: the button that opens the list holds only an icon and has no label."
+          },
+          {
+            "rule": "label",
+            "impact": "critical",
+            "wcag": [
+              "wcag412"
+            ],
+            "where": "demo",
+            "elements": 1,
+            "example": "<input class=\"w-full rounded-lg bo...\" id=\"headlessui-combobox-...\" role=\"combobox\" type=\"text\" aria-expanded=\"true\" aria-autocomplete=\"list\" data-headlessui-stat...=\"open focus\" value=\"\" data-focus=\"\" data-open=\"\" aria-controls=\"headlessui",
+            "browsers": [
+              "chromium",
+              "firefox",
+              "webkit"
+            ],
+            "note": "Written in the example: the text input has no label."
+          }
+        ],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "headless-ui",
+      "pattern": "tabs",
+      "status": "tested",
+      "component": "Tabs",
+      "url": "https://headlessui.com/react/tabs",
+      "testedDocument": "https://headlessui.com/examples/react-tabs",
+      "demo": "The first example on the page, loaded as its own document (the page embeds it in a frame)",
+      "selectors": {
+        "scope": "body",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:44.448Z",
+        "firefox": "2026-12-27T22:44:35.049Z",
+        "webkit": "2026-12-27T22:46:27.031Z"
+      },
+      "results": {
+        "tabs.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.selected-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.panel-labelled": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-next": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-previous": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.wrap": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.keyboard-activate": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.single-tab-stop": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.tab-to-panel": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      },
+      "activation": "automatic"
+    },
+    {
+      "library": "headless-ui",
+      "pattern": "accordion",
+      "status": "no such component",
+      "note": "The documentation lists Disclosure, a single show and hide control that it describes as a foundation for accordion panels, and no accordion component."
+    },
+    {
+      "library": "headless-ui",
+      "pattern": "tooltip",
+      "status": "no such component",
+      "note": "The documentation lists no tooltip component."
+    },
+    {
+      "library": "mantine",
+      "pattern": "dialog",
+      "status": "tested",
+      "component": "Modal",
+      "url": "https://mantine.dev/core/modal/",
+      "demo": "First demo preview on the page",
+      "choice": "Mantine also has a component named Dialog, which its documentation describes as a simplified Modal without a focus trap or overlay. Modal is its modal dialog.",
+      "selectors": {
+        "scope": "main div[data-with-padding]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:26.962Z",
+        "firefox": "2026-12-27T22:44:18.232Z",
+        "webkit": "2026-12-27T22:46:08.738Z"
+      },
+      "results": {
+        "dialog.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.open-enter-space": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-in": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.tab-contained": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.escape-closes": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-returns": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.name": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.modal-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [
+          {
+            "rule": "button-name",
+            "impact": "critical",
+            "wcag": [
+              "wcag412"
+            ],
+            "where": "popup",
+            "elements": 1,
+            "example": "<button class=\"mantine-focus-auto mantine-active m_220c80f2 m_606cb269 mantine-Modal-close m_86a44da5 mantine-CloseButton-root m_87cf2631 mantine-UnstyledButton-root\" data-variant=\"subtle\" type=\"button\">",
+            "browsers": [
+              "chromium",
+              "firefox",
+              "webkit"
+            ],
+            "note": "Rendered by the library: the close button of Modal. The example passes it no label."
+          }
+        ],
+        "colourContrast": [
+          {
+            "rule": "color-contrast",
+            "impact": "serious",
+            "wcag": [
+              "wcag143"
+            ],
+            "where": "popup",
+            "elements": 2,
+            "example": "<button class=\"mantine-focus-auto m_849cf0da m_b6d8b162 mantine-Text-root mantine-Anchor-root\" data-size=\"sm\" data-underline=\"hover\" type=\"button\" style=\"--text-fz: var(--mantine-font-size-sm); --text-lh: var(--mantine-line-height-sm); colo",
+            "browsers": [
+              "chromium",
+              "firefox",
+              "webkit"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "library": "mantine",
+      "pattern": "menu",
+      "status": "tested",
+      "component": "Menu",
+      "url": "https://mantine.dev/core/menu/",
+      "demo": "First demo preview on the page",
+      "selectors": {
+        "scope": "main div[data-with-padding]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:43.070Z",
+        "firefox": "2026-12-27T22:44:34.282Z",
+        "webkit": "2026-12-27T22:46:25.845Z"
+      },
+      "results": {
+        "menu.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.enter-first-item": {
+          "chromium": {
+            "outcome": "fail",
+            "observation": "After Enter the menu opened with focus on the menu container (role=\"menu\", tabindex=\"-1\"). No menu item was active until Down Arrow was pressed.",
+            "runs": 4
+          },
+          "firefox": {
+            "outcome": "fail",
+            "observation": "After Enter the menu opened with focus on the menu container (role=\"menu\", tabindex=\"-1\"). No menu item was active until Down Arrow was pressed.",
+            "runs": 4
+          },
+          "webkit": {
+            "outcome": "fail",
+            "observation": "After Enter the menu opened with focus on the menu container (role=\"menu\", tabindex=\"-1\"). No menu item was active until Down Arrow was pressed.",
+            "runs": 4
+          }
+        },
+        "menu.space-first-item": {
+          "chromium": {
+            "outcome": "fail",
+            "observation": "After Space the menu opened with focus on the menu container (role=\"menu\", tabindex=\"-1\"). No menu item was active until Down Arrow was pressed.",
+            "runs": 4
+          },
+          "firefox": {
+            "outcome": "fail",
+            "observation": "After Space the menu opened with focus on the menu container (role=\"menu\", tabindex=\"-1\"). No menu item was active until Down Arrow was pressed.",
+            "runs": 4
+          },
+          "webkit": {
+            "outcome": "fail",
+            "observation": "After Space the menu opened with focus on the menu container (role=\"menu\", tabindex=\"-1\"). No menu item was active until Down Arrow was pressed.",
+            "runs": 4
+          }
+        },
+        "menu.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-up": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.haspopup": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": [
+          {
+            "rule": "color-contrast",
+            "impact": "serious",
+            "wcag": [
+              "wcag143"
+            ],
+            "where": "demo",
+            "elements": 1,
+            "example": "<span class=\"m_811560b9 mantine-Button-label\">Toggle menu</span>",
+            "browsers": [
+              "chromium",
+              "firefox",
+              "webkit"
+            ]
+          },
+          {
+            "rule": "color-contrast",
+            "impact": "serious",
+            "wcag": [
+              "wcag143"
+            ],
+            "where": "popup",
+            "elements": 4,
+            "example": "<div class=\"m_9bfac126 mantine-Menu-label\">Application</div>",
+            "browsers": [
+              "chromium",
+              "firefox",
+              "webkit"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "library": "mantine",
+      "pattern": "combobox",
+      "status": "tested",
+      "component": "Autocomplete",
+      "url": "https://mantine.dev/core/autocomplete/",
+      "demo": "First demo preview on the page",
+      "choice": "Mantine's Combobox is a set of primitives for building custom inputs, and its first demo is a select-only button. Autocomplete is its text input with a list of suggestions.",
+      "selectors": {
+        "scope": "main div[data-with-padding]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:52.534Z",
+        "firefox": "2026-12-27T22:44:44.060Z",
+        "webkit": "2026-12-27T22:46:36.341Z"
+      },
+      "results": {
+        "combobox.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.popup-roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.active-option": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.enter-accepts": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": [
+          {
+            "rule": "color-contrast",
+            "impact": "serious",
+            "wcag": [
+              "wcag143"
+            ],
+            "where": "popup",
+            "elements": 1,
+            "example": "<span>React</span>",
+            "browsers": [
+              "chromium",
+              "firefox",
+              "webkit"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "library": "mantine",
+      "pattern": "tabs",
+      "status": "tested",
+      "component": "Tabs",
+      "url": "https://mantine.dev/core/tabs/",
+      "demo": "First demo preview on the page",
+      "selectors": {
+        "scope": "main div[data-with-padding]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:01.479Z",
+        "firefox": "2026-12-27T22:44:52.855Z",
+        "webkit": "2026-12-27T22:46:45.633Z"
+      },
+      "results": {
+        "tabs.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.selected-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.panel-labelled": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-next": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-previous": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.wrap": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.keyboard-activate": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.single-tab-stop": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.tab-to-panel": {
+          "chromium": {
+            "outcome": "fail",
+            "observation": "Tab from the selected tab moved focus past the tab panel to the next control on the page. The panel had no tabindex and its content had no focusable element. What the demo lacks is a recommendation in the APG pattern's note: a panel without focusable content \"should set tabindex=\"0\" to include it in the tab sequence of the page\".",
+            "runs": 4
+          },
+          "firefox": {
+            "outcome": "fail",
+            "observation": "Tab from the selected tab moved focus past the tab panel to the next control on the page. The panel had no tabindex and its content had no focusable element. What the demo lacks is a recommendation in the APG pattern's note: a panel without focusable content \"should set tabindex=\"0\" to include it in the tab sequence of the page\".",
+            "runs": 4
+          },
+          "webkit": {
+            "outcome": "fail",
+            "observation": "Tab from the selected tab moved focus past the tab panel to the next control on the page. The panel had no tabindex and its content had no focusable element. What the demo lacks is a recommendation in the APG pattern's note: a panel without focusable content \"should set tabindex=\"0\" to include it in the tab sequence of the page\".",
+            "runs": 4
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      },
+      "activation": "automatic"
+    },
+    {
+      "library": "mantine",
+      "pattern": "accordion",
+      "status": "tested",
+      "component": "Accordion",
+      "url": "https://mantine.dev/core/accordion/",
+      "demo": "First demo preview on the page",
+      "selectors": {
+        "scope": "main div[data-with-padding]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:09.848Z",
+        "firefox": "2026-12-27T22:45:01.312Z",
+        "webkit": "2026-12-27T22:46:54.150Z"
+      },
+      "results": {
+        "accordion.keyboard-toggle": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.expanded-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.heading-button": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "mantine",
+      "pattern": "tooltip",
+      "status": "tested",
+      "component": "Tooltip",
+      "url": "https://mantine.dev/core/tooltip/",
+      "demo": "First demo preview on the page",
+      "selectors": {
+        "scope": "main div[data-with-padding]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:18.037Z",
+        "firefox": "2026-12-27T22:45:09.253Z",
+        "webkit": "2026-12-27T22:47:02.513Z"
+      },
+      "results": {
+        "tooltip.focus-shows": {
+          "chromium": {
+            "outcome": "fail",
+            "observation": "The tooltip appeared on mouse hover but not within 3 seconds of the trigger receiving focus from the Tab key. The documentation says so itself: \"By default, Tooltip is not triggered by focus events and thus users who use a screen reader or navigate with the keyboard will not be able to get tooltip content.\" Its events prop lists focus as \"false by default\", and setting focus to true turns it on.",
+            "link": "https://mantine.dev/core/tooltip/#accessibility",
+            "runs": 4
+          },
+          "firefox": {
+            "outcome": "fail",
+            "observation": "The tooltip appeared on mouse hover but not within 3 seconds of the trigger receiving focus from the Tab key. The documentation says so itself: \"By default, Tooltip is not triggered by focus events and thus users who use a screen reader or navigate with the keyboard will not be able to get tooltip content.\" Its events prop lists focus as \"false by default\", and setting focus to true turns it on.",
+            "link": "https://mantine.dev/core/tooltip/#accessibility",
+            "runs": 4
+          },
+          "webkit": {
+            "outcome": "fail",
+            "observation": "The tooltip appeared on mouse hover but not within 3 seconds of the trigger receiving focus from the Tab key. The documentation says so itself: \"By default, Tooltip is not triggered by focus events and thus users who use a screen reader or navigate with the keyboard will not be able to get tooltip content.\" Its events prop lists focus as \"false by default\", and setting focus to true turns it on.",
+            "link": "https://mantine.dev/core/tooltip/#accessibility",
+            "runs": 4
+          }
+        },
+        "tooltip.escape-dismisses": {
+          "chromium": {
+            "outcome": "could not test",
+            "observation": "The tooltip did not appear on keyboard focus, so Escape could not be tested from the keyboard."
+          },
+          "firefox": {
+            "outcome": "could not test",
+            "observation": "The tooltip did not appear on keyboard focus, so Escape could not be tested from the keyboard."
+          },
+          "webkit": {
+            "outcome": "could not test",
+            "observation": "The tooltip did not appear on keyboard focus, so Escape could not be tested from the keyboard."
+          }
+        },
+        "tooltip.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.reference": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "notes": [
+        "The tooltip's role and the trigger's reference to it were read while the tooltip was shown by mouse hover, because it did not appear on keyboard focus."
+      ],
+      "axe": {
+        "violations": [],
+        "colourContrast": [
+          {
+            "rule": "color-contrast",
+            "impact": "serious",
+            "wcag": [
+              "wcag143"
+            ],
+            "where": "demo",
+            "elements": 1,
+            "example": "<span class=\"m_811560b9 mantine-Button-label\">Button with tooltip</span>",
+            "browsers": [
+              "chromium",
+              "firefox",
+              "webkit"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "library": "mui",
+      "pattern": "dialog",
+      "status": "tested",
+      "component": "Dialog",
+      "url": "https://mui.com/material-ui/react-dialog/",
+      "demo": "First demo on the page",
+      "selectors": {
+        "scope": "div[id^=\"demo-\"]",
+        "trigger": "button:not([tabindex=\"-1\"])"
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:26.940Z",
+        "firefox": "2026-12-27T22:44:17.749Z",
+        "webkit": "2026-12-27T22:46:08.738Z"
+      },
+      "results": {
+        "dialog.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.open-enter-space": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-in": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.tab-contained": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.escape-closes": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-returns": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.name": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.modal-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "mui",
+      "pattern": "menu",
+      "status": "tested",
+      "component": "Menu",
+      "url": "https://mui.com/material-ui/react-menu/",
+      "demo": "First demo on the page",
+      "selectors": {
+        "scope": "div[id^=\"demo-\"]",
+        "trigger": "button:not([tabindex=\"-1\"])"
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:41.164Z",
+        "firefox": "2026-12-27T22:44:32.849Z",
+        "webkit": "2026-12-27T22:46:23.643Z"
+      },
+      "results": {
+        "menu.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.enter-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.space-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-up": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.haspopup": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "mui",
+      "pattern": "combobox",
+      "status": "tested",
+      "component": "Autocomplete",
+      "url": "https://mui.com/material-ui/react-autocomplete/",
+      "demo": "First demo on the page",
+      "choice": "MUI has no component named Combobox. Its documentation describes Autocomplete as a text input enhanced by a panel of suggested options.",
+      "selectors": {
+        "scope": "div[id^=\"demo-\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:51.173Z",
+        "firefox": "2026-12-27T22:44:44.270Z",
+        "webkit": "2026-12-27T22:46:35.405Z"
+      },
+      "results": {
+        "combobox.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.popup-roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.active-option": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.enter-accepts": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "mui",
+      "pattern": "tabs",
+      "status": "tested",
+      "component": "Tabs",
+      "url": "https://mui.com/material-ui/react-tabs/",
+      "demo": "First demo on the page",
+      "selectors": {
+        "scope": "div[id^=\"demo-\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:01.232Z",
+        "firefox": "2026-12-27T22:44:55.221Z",
+        "webkit": "2026-12-27T22:46:47.521Z"
+      },
+      "results": {
+        "tabs.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.selected-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.panel-labelled": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-next": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-previous": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.wrap": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.keyboard-activate": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.single-tab-stop": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.tab-to-panel": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      },
+      "activation": "manual (Enter)"
+    },
+    {
+      "library": "mui",
+      "pattern": "accordion",
+      "status": "tested",
+      "component": "Accordion",
+      "url": "https://mui.com/material-ui/react-accordion/",
+      "demo": "First demo on the page",
+      "selectors": {
+        "scope": "div[id^=\"demo-\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:10.661Z",
+        "firefox": "2026-12-27T22:45:06.305Z",
+        "webkit": "2026-12-27T22:46:57.598Z"
+      },
+      "results": {
+        "accordion.keyboard-toggle": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.expanded-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.heading-button": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "mui",
+      "pattern": "tooltip",
+      "status": "tested",
+      "component": "Tooltip",
+      "url": "https://mui.com/material-ui/react-tooltip/",
+      "demo": "First demo on the page",
+      "selectors": {
+        "scope": "div[id^=\"demo-\"]",
+        "trigger": "button:not([tabindex=\"-1\"])"
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:20.198Z",
+        "firefox": "2026-12-27T22:45:15.934Z",
+        "webkit": "2026-12-27T22:47:06.467Z"
+      },
+      "results": {
+        "tooltip.focus-shows": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.escape-dismisses": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.reference": {
+          "chromium": {
+            "outcome": "documented deviation",
+            "observation": "While the tooltip was shown, the trigger had no aria-describedby or aria-labelledby naming the tooltip element. Its aria-label held the tooltip's text. The documentation says \"By default, the tooltip only labels its child element\" and offers the describeChild prop to make it a description. An aria-label with the same text gives the trigger the same accessible name that aria-labelledby pointing at the tooltip would, and the check accepts aria-labelledby.",
+            "link": "https://mui.com/material-ui/react-tooltip/#labels-and-descriptions",
+            "runs": 4
+          },
+          "firefox": {
+            "outcome": "documented deviation",
+            "observation": "While the tooltip was shown, the trigger had no aria-describedby or aria-labelledby naming the tooltip element. Its aria-label held the tooltip's text. The documentation says \"By default, the tooltip only labels its child element\" and offers the describeChild prop to make it a description. An aria-label with the same text gives the trigger the same accessible name that aria-labelledby pointing at the tooltip would, and the check accepts aria-labelledby.",
+            "link": "https://mui.com/material-ui/react-tooltip/#labels-and-descriptions",
+            "runs": 4
+          },
+          "webkit": {
+            "outcome": "documented deviation",
+            "observation": "While the tooltip was shown, the trigger had no aria-describedby or aria-labelledby naming the tooltip element. Its aria-label held the tooltip's text. The documentation says \"By default, the tooltip only labels its child element\" and offers the describeChild prop to make it a description. An aria-label with the same text gives the trigger the same accessible name that aria-labelledby pointing at the tooltip would, and the check accepts aria-labelledby.",
+            "link": "https://mui.com/material-ui/react-tooltip/#labels-and-descriptions",
+            "runs": 4
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "radix",
+      "pattern": "dialog",
+      "status": "tested",
+      "component": "Dialog",
+      "url": "https://www.radix-ui.com/primitives/docs/components/dialog",
+      "demo": "Demo at the top of the page",
+      "selectors": {
+        "scope": "div.rt-Flex[data-search-exclude=\"true\"][data-is-root-theme=\"false\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:26.958Z",
+        "firefox": "2026-12-27T22:44:19.983Z",
+        "webkit": "2026-12-27T22:46:08.739Z"
+      },
+      "results": {
+        "dialog.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.open-enter-space": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-in": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.tab-contained": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.escape-closes": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-returns": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.name": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.modal-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": [
+          {
+            "rule": "color-contrast",
+            "impact": "serious",
+            "wcag": [
+              "wcag143"
+            ],
+            "where": "popup",
+            "elements": 1,
+            "example": "<button class=\"_9pObyW_Button green\" type=\"button\">Save changes</button>",
+            "browsers": [
+              "chromium",
+              "firefox",
+              "webkit"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "library": "radix",
+      "pattern": "menu",
+      "status": "tested",
+      "component": "Dropdown Menu",
+      "url": "https://www.radix-ui.com/primitives/docs/components/dropdown-menu",
+      "demo": "Demo at the top of the page",
+      "selectors": {
+        "scope": "div.rt-Flex[data-search-exclude=\"true\"][data-is-root-theme=\"false\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:39.157Z",
+        "firefox": "2026-12-27T22:44:32.937Z",
+        "webkit": "2026-12-27T22:46:22.999Z"
+      },
+      "results": {
+        "menu.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.enter-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.space-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-up": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.haspopup": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "radix",
+      "pattern": "combobox",
+      "status": "no such component",
+      "note": "The documentation lists Select and no combobox or autocomplete component."
+    },
+    {
+      "library": "radix",
+      "pattern": "tabs",
+      "status": "tested",
+      "component": "Tabs",
+      "url": "https://www.radix-ui.com/primitives/docs/components/tabs",
+      "demo": "Demo at the top of the page",
+      "selectors": {
+        "scope": "div.rt-Flex[data-search-exclude=\"true\"][data-is-root-theme=\"false\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:48.528Z",
+        "firefox": "2026-12-27T22:44:42.993Z",
+        "webkit": "2026-12-27T22:46:33.362Z"
+      },
+      "results": {
+        "tabs.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.selected-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.panel-labelled": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-next": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-previous": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.wrap": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.keyboard-activate": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.single-tab-stop": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.tab-to-panel": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": [
+          {
+            "rule": "color-contrast",
+            "impact": "serious",
+            "wcag": [
+              "wcag143"
+            ],
+            "where": "demo",
+            "elements": 1,
+            "example": "<button class=\"W5FhLG_Button green\">Save changes</button>",
+            "browsers": [
+              "chromium",
+              "firefox",
+              "webkit"
+            ]
+          }
+        ]
+      },
+      "activation": "automatic"
+    },
+    {
+      "library": "radix",
+      "pattern": "accordion",
+      "status": "tested",
+      "component": "Accordion",
+      "url": "https://www.radix-ui.com/primitives/docs/components/accordion",
+      "demo": "Demo at the top of the page",
+      "selectors": {
+        "scope": "div.rt-Flex[data-search-exclude=\"true\"][data-is-root-theme=\"false\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:56.558Z",
+        "firefox": "2026-12-27T22:44:51.014Z",
+        "webkit": "2026-12-27T22:46:41.645Z"
+      },
+      "results": {
+        "accordion.keyboard-toggle": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.expanded-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.heading-button": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "radix",
+      "pattern": "tooltip",
+      "status": "tested",
+      "component": "Tooltip",
+      "url": "https://www.radix-ui.com/primitives/docs/components/tooltip",
+      "demo": "Demo at the top of the page",
+      "selectors": {
+        "scope": "div.rt-Flex[data-search-exclude=\"true\"][data-is-root-theme=\"false\"]",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:04.075Z",
+        "firefox": "2026-12-27T22:44:58.770Z",
+        "webkit": "2026-12-27T22:46:49.817Z"
+      },
+      "results": {
+        "tooltip.focus-shows": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.escape-dismisses": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.reference": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [
+          {
+            "rule": "button-name",
+            "impact": "critical",
+            "wcag": [
+              "wcag412"
+            ],
+            "where": "demo",
+            "elements": 1,
+            "example": "<button class=\"IHycfq_IconButton\" data-state=\"instant-open\" aria-describedby=\"radix-_R_mav5ubsriv5udb_\" data-radix-popper-side=\"top\" data-radix-popper-align=\"center\">",
+            "browsers": [
+              "chromium",
+              "firefox",
+              "webkit"
+            ],
+            "note": "Written in the example: an icon-only button with no label. The tooltip gives it a description, not a name."
+          }
+        ],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "react-aria",
+      "pattern": "dialog",
+      "status": "tested",
+      "component": "Modal with Dialog",
+      "url": "https://react-aria.adobe.com/Modal",
+      "demo": "First example on the page",
+      "choice": "The documentation has no page at /Dialog (it returned 404 on the test date). Modal is the page whose first example opens a modal dialog.",
+      "selectors": {
+        "scope": "parent of main button.react-aria-Button",
+        "trigger": "main button.react-aria-Button"
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:26.821Z",
+        "firefox": "2026-12-27T22:44:18.901Z",
+        "webkit": "2026-12-27T22:46:08.738Z"
+      },
+      "results": {
+        "dialog.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.open-enter-space": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-in": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.tab-contained": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.escape-closes": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.focus-returns": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.name": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "dialog.modal-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "react-aria",
+      "pattern": "menu",
+      "status": "tested",
+      "component": "Menu",
+      "url": "https://react-aria.adobe.com/Menu",
+      "demo": "First example on the page",
+      "selectors": {
+        "scope": "parent of main button.react-aria-Button",
+        "trigger": "main button.react-aria-Button"
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:39.980Z",
+        "firefox": "2026-12-27T22:44:32.045Z",
+        "webkit": "2026-12-27T22:46:22.178Z"
+      },
+      "results": {
+        "menu.open-keyboard": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.enter-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.space-first-item": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.arrow-up": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.keyboard-exit": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.haspopup": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "menu.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "react-aria",
+      "pattern": "combobox",
+      "status": "tested",
+      "component": "ComboBox",
+      "url": "https://react-aria.adobe.com/ComboBox",
+      "demo": "First example on the page",
+      "selectors": {
+        "scope": "main .react-aria-ComboBox",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:50.222Z",
+        "firefox": "2026-12-27T22:44:42.334Z",
+        "webkit": "2026-12-27T22:46:32.239Z"
+      },
+      "results": {
+        "combobox.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.expanded": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.popup-roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.arrow-down": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.active-option": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.enter-accepts": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "combobox.escape": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "react-aria",
+      "pattern": "tabs",
+      "status": "tested",
+      "component": "Tabs",
+      "url": "https://react-aria.adobe.com/Tabs",
+      "demo": "First example on the page",
+      "selectors": {
+        "scope": "main .react-aria-Tabs",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:42:59.023Z",
+        "firefox": "2026-12-27T22:44:51.294Z",
+        "webkit": "2026-12-27T22:46:40.495Z"
+      },
+      "results": {
+        "tabs.roles": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.selected-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.panel-labelled": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-next": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.arrow-previous": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.wrap": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.keyboard-activate": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.single-tab-stop": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tabs.tab-to-panel": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      },
+      "activation": "automatic"
+    },
+    {
+      "library": "react-aria",
+      "pattern": "accordion",
+      "status": "tested",
+      "component": "DisclosureGroup",
+      "url": "https://react-aria.adobe.com/DisclosureGroup",
+      "demo": "First example on the page",
+      "choice": "The documentation describes DisclosureGroup as a grouping of related disclosures, sometimes called an accordion.",
+      "selectors": {
+        "scope": "main .react-aria-DisclosureGroup",
+        "trigger": null
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:07.502Z",
+        "firefox": "2026-12-27T22:44:59.606Z",
+        "webkit": "2026-12-27T22:46:48.373Z"
+      },
+      "results": {
+        "accordion.keyboard-toggle": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.expanded-state": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.controls": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "accordion.heading-button": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    },
+    {
+      "library": "react-aria",
+      "pattern": "tooltip",
+      "status": "tested",
+      "component": "Tooltip",
+      "url": "https://react-aria.adobe.com/Tooltip",
+      "demo": "First example on the page",
+      "selectors": {
+        "scope": "parent of main button.react-aria-Button",
+        "trigger": "main button.react-aria-Button"
+      },
+      "testedAt": {
+        "chromium": "2026-12-27T22:43:15.089Z",
+        "firefox": "2026-12-27T22:45:07.760Z",
+        "webkit": "2026-12-27T22:46:55.641Z"
+      },
+      "results": {
+        "tooltip.focus-shows": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.escape-dismisses": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.role": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        },
+        "tooltip.reference": {
+          "chromium": {
+            "outcome": "pass"
+          },
+          "firefox": {
+            "outcome": "pass"
+          },
+          "webkit": {
+            "outcome": "pass"
+          }
+        }
+      },
+      "axe": {
+        "violations": [],
+        "colourContrast": []
+      }
+    }
+  ],
+  "limitations": [
+    "One demo per component. Each result is about the first example on one documentation page (for Ark UI, the first example shown with its code). Other examples on the page, other props and other versions were not tested.",
+    "A demo is not the library alone. It is the library plus the example code and styling that the documentation wraps around it, so a result describes that demo and not every use of the component.",
+    "This is not a conformance evaluation. The checks cover keyboard operation and ARIA roles, states and properties for six patterns. No screen reader, voice control, touch, zoom, reflow or contrast evaluation was done, and focus visibility (WCAG 2.4.7) was not measured.",
+    "A WCAG-tagged check is tied to a Level A success criterion, but a failed check is not a conformance finding. Whether an application fails the criterion depends on whether the same information or function is available another way.",
+    "For tooltips, only keyboard focus and Escape were tested. The pointer conditions of WCAG 1.4.13 (hoverable and persistent) were not. The Escape check requires the tooltip to stay shown for 1.5 seconds first, so a tooltip on a shorter timer would be reported as could not test.",
+    "Keys that the APG marks optional, or asks for only in some designs, were not tested, and the APG tooltip pattern is itself marked as work in progress without task force consensus.",
+    "Starting focus was placed by script (element.focus()) before the real key presses, as the method section describes. A component that behaves differently when focus arrives by Tab could differ. The six failed checks were separately re-checked by reaching the trigger with a real Tab press, in Chromium and Firefox, with the same results.",
+    "Popups and widgets are found by their role first. Where a dialog or menu lacks its role, the script looks for the element named by aria-controls or for new content on the page, and where a tab list lacks its role it uses the tabs' parent. A widget it still cannot find is reported as could not test, so a missing role could go unreported. No demo in this run needed these fallbacks.",
+    "The browsers are builds driven by Playwright, run headless on macOS, not release Safari, Firefox or Chrome. The Chromium build is newer than the one this Playwright version installs. A release browser, another operating system or a browser setting can behave differently.",
+    "In WebKit the script sent Option+Tab in place of Tab. A component that handles only a plain Tab key press could behave differently for a Safari user who has changed the Tab key settings.",
+    "A documentation site can run a build that differs from the latest npm release. Six of the eight sites show a version on the page (Headless UI shows only v2.1) and two, Radix Primitives and React Aria Components, show none, so for those the build under test is known only by the test date.",
+    "Headless UI renders its Dialog, Menu and Combobox examples with an internal demo switch that is not in the code shown to readers. The Menu and Combobox examples only start open, and were tested after one Escape closed them. The Dialog example was left out, because in a trial run the switch also changed its focus handling after it was closed and reopened.",
+    "The dialog check for modal state accepts aria-modal, a native modal dialog, or inert or aria-hidden on every outside branch. It does not test whether a screen reader can in fact reach the outside content.",
+    "axe-core ran only on the demo container and its open popup. Colour contrast depends on the theme an application uses, so those findings are listed separately and not counted.",
+    "Results can change with any release of a library or any edit to a documentation example. The dataset records when each demo was tested."
+  ],
+  "sources": [
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Dialog (Modal) Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Button Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/button/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Menu Button Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Menu and Menubar Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Combobox Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Tabs Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Accordion Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "Tooltip Pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/"
+    },
+    {
+      "group": "W3C WAI-ARIA Authoring Practices Guide (APG) patterns",
+      "label": "About the APG: an informative resource, not a normative standard",
+      "url": "https://www.w3.org/WAI/ARIA/apg/about/introduction/"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "2.1.1 Keyboard (Level A)",
+      "url": "https://www.w3.org/TR/WCAG22/#keyboard"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "2.1.2 No Keyboard Trap (Level A)",
+      "url": "https://www.w3.org/TR/WCAG22/#no-keyboard-trap"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "4.1.2 Name, Role, Value (Level A)",
+      "url": "https://www.w3.org/TR/WCAG22/#name-role-value"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "1.4.13 Content on Hover or Focus (Level AA)",
+      "url": "https://www.w3.org/TR/WCAG22/#content-on-hover-or-focus"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "Understanding 1.4.13, whose Additional Notes refer hover-only content to 2.1.1",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "Understanding 2.1.1 Keyboard",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "Failure technique F54: only pointing-device-specific event handlers for a function",
+      "url": "https://www.w3.org/WAI/WCAG22/Techniques/failures/F54"
+    },
+    {
+      "group": "W3C Web Content Accessibility Guidelines (WCAG) 2.2",
+      "label": "Conformance requirement 5.2.2: full pages",
+      "url": "https://www.w3.org/TR/WCAG22/#cc2"
+    },
+    {
+      "group": "Library documentation",
+      "label": "Ark UI components",
+      "url": "https://ark-ui.com/docs/components/dialog"
+    },
+    {
+      "group": "Library documentation",
+      "label": "Base UI components",
+      "url": "https://base-ui.com/react/components/dialog"
+    },
+    {
+      "group": "Library documentation",
+      "label": "Chakra UI components",
+      "url": "https://chakra-ui.com/docs/components/dialog"
+    },
+    {
+      "group": "Library documentation",
+      "label": "Headless UI",
+      "url": "https://headlessui.com/react/tabs"
+    },
+    {
+      "group": "Library documentation",
+      "label": "Mantine core components",
+      "url": "https://mantine.dev/core/modal/"
+    },
+    {
+      "group": "Library documentation",
+      "label": "MUI (Material UI) components",
+      "url": "https://mui.com/material-ui/react-dialog/"
+    },
+    {
+      "group": "Library documentation",
+      "label": "Radix Primitives components",
+      "url": "https://www.radix-ui.com/primitives/docs/components/dialog"
+    },
+    {
+      "group": "Library documentation",
+      "label": "React Aria Components",
+      "url": "https://react-aria.adobe.com/Modal"
+    },
+    {
+      "group": "Tools",
+      "label": "Playwright",
+      "url": "https://playwright.dev/"
+    },
+    {
+      "group": "Tools",
+      "label": "axe-core (Deque)",
+      "url": "https://github.com/dequelabs/axe-core"
+    },
+    {
+      "group": "Tools",
+      "label": "npm registry, latest version of each package",
+      "url": "https://registry.npmjs.org/"
+    },
+    {
+      "group": "Tools",
+      "label": "Apple, Safari keyboard shortcuts (Tab and Option-Tab)",
+      "url": "https://support.apple.com/guide/safari/keyboard-and-other-shortcuts-cpsh003/mac"
+    },
+    {
+      "group": "Tools",
+      "label": "W3C Accessible Name and Description Computation 1.2",
+      "url": "https://www.w3.org/TR/accname-1.2/"
+    }
+  ],
+  "corrections": []
+}

@@ -41,7 +41,7 @@ const researchDatasets: { slug: string; name: string; page: string; webaim?: boo
   { slug: "sebi-accessibility", name: "Accessibility of SEBI-regulated entities' websites, November 2026", page: "/research/sebi-digital-accessibility-2026" },
   { slug: "eu-retail-wcag22", name: "WCAG 2.2 checks on EU online retailers, November 2026", page: "/research/wcag-2-2-eu-retail-2026" },
   { slug: "wad-monitoring", name: "Web Accessibility Directive national monitoring reports, 2022 to 2024", page: "/research/wad-monitoring-2022-2024" },
-  { slug: "accessibility-statements", name: "Accessibility statements of UK councils and the FTSE 100, 2026", page: "/research/accessibility-statements-2026" },
+  { slug: "accessibility-statements", name: "Accessibility statements of UK councils and FTSE 100 company websites, 2026", page: "/research/accessibility-statements-2026" },
 ]
 
 // The three iframe widgets under app/embed, and the page that offers each one's embed code.

@@ -52,9 +52,10 @@ export const metadata: Metadata = {
   },
 }
 
+// There is no /reference index page, so the structured breadcrumb names only
+// pages that exist. The visible trail still shows "Reference".
 const breadcrumbs = [
   { name: "Home", url: "https://accessibility.build" },
-  { name: "Reference", url: "https://accessibility.build/reference" },
   { name: "ADA website case law", url: `https://accessibility.build${ROUTE}` },
 ]
 

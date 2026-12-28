@@ -99,7 +99,7 @@ const faqs = [
   {
     question: "Does the European Accessibility Act apply to my Irish business?",
     answer:
-      "It applies if you sell in-scope products or services to consumers in the EU. The covered categories include consumer-facing e-commerce, consumer banking services, e-books and e-readers, transport services, audiovisual media services access, electronic communications, self-service terminals, computers and operating systems, and smartphones. Ireland transposed the Directive through the European Union (Accessibility Requirements of Products and Services) Regulations 2023 (S.I. No. 636/2023), and the obligations have applied since 28 June 2025. The main carve-out is for service-provider microenterprises: businesses with fewer than 10 employees and annual turnover not exceeding EUR 2 million are exempt from the service requirements.",
+      "It applies if you place in-scope products on the market or provide in-scope services to consumers in the EU. The covered categories include consumer-facing e-commerce, consumer banking services, e-books and e-readers, transport services, audiovisual media services access, electronic communications, self-service terminals, computers and operating systems, and smartphones. Ireland transposed the Directive through the European Union (Accessibility Requirements of Products and Services) Regulations 2023 (S.I. No. 636/2023), and the obligations have applied since 28 June 2025. The main carve-out is for service-provider microenterprises: businesses that employ fewer than 10 persons and have an annual turnover or an annual balance sheet total not exceeding EUR 2 million are exempt from the service requirements.",
   },
   {
     question: "What are the penalties for EAA non-compliance in Ireland?",
@@ -109,7 +109,7 @@ const faqs = [
   {
     question: "Is my company exempt as a microenterprise?",
     answer:
-      "Possibly, but the exemption is narrower than many assume. Service-provider microenterprises (fewer than 10 employees and annual turnover not exceeding EUR 2 million) are exempt from the service requirements, though they should be able to provide relevant documentation if relying on the exemption. Microenterprises dealing with products do not get a full pass: they benefit from lighter documentation duties, but the substantive product requirements still apply. If you are near either threshold, document your headcount and turnover position rather than assuming you qualify.",
+      "Possibly, but the exemption is narrower than many assume. Service-provider microenterprises (fewer than 10 persons employed, and an annual turnover or an annual balance sheet total not exceeding EUR 2 million) are exempt from the service requirements. Microenterprises dealing with products do not get a full pass: they benefit from lighter documentation duties, but the substantive product requirements still apply. If you are near the limits, keep a record of your headcount, turnover and balance sheet total rather than assuming you qualify.",
   },
   {
     question: "Do I really have until 2030 to comply?",
@@ -128,7 +128,7 @@ const faqs = [
   {
     question: "Does a non-EU company selling to Irish consumers have to comply?",
     answer:
-      "Yes. The European Accessibility Act applies to any business selling in-scope products or services to consumers in the EU, regardless of where the business is established. A US, UK or other non-EU company whose e-commerce site serves Irish consumers falls within the scope of S.I. No. 636/2023 for those sales, and the Irish regulators can enforce against that activity in the same way.",
+      "Yes. The European Accessibility Act applies to any business placing in-scope products on the EU market or providing in-scope services to consumers in the EU, regardless of where the business is established. A US, UK or other non-EU company whose e-commerce site serves Irish consumers falls within the scope of S.I. No. 636/2023 for those sales, and the Irish regulators can enforce against that activity in the same way.",
   },
 ]
 
@@ -228,12 +228,13 @@ export default function EAAIrelandCompliancePage() {
               member state had to write it into national law. Ireland did that through the European
               Union (Accessibility Requirements of Products and Services) Regulations 2023, S.I.
               No. 636/2023. The Regulations set accessibility requirements for a defined list of
-              consumer products and services, and those obligations have applied since{" "}
+              products and services, and those obligations have applied since{" "}
               <strong className="text-slate-900 dark:text-white">28 June 2025</strong>.
             </p>
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
-              The reach is wide. The Regulations catch any business selling in-scope products or
-              services to consumers in the EU, regardless of where that business is established. An
+              The reach is wide. The Regulations catch any business placing in-scope products on
+              the market or providing in-scope services to consumers, regardless of where that
+              business is established. An
               Irish retailer, a UK brand shipping to Dublin, and a US SaaS company billing Irish
               consumers are all inside the same net for their in-scope activity.
             </p>
@@ -374,7 +375,8 @@ export default function EAAIrelandCompliancePage() {
             </h2>
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
               The Directive defines the covered categories, and Ireland enforces the same list. You
-              are in scope if you provide any of these to consumers:
+              are in scope if you provide any of these services to consumers, or place any of these
+              products on the market, whoever buys them:
             </p>
             <ul className="space-y-2 text-slate-600 dark:text-slate-400 leading-relaxed list-disc pl-5 mb-4">
               <li>Consumer-facing e-commerce services</li>
@@ -386,15 +388,18 @@ export default function EAAIrelandCompliancePage() {
               <li>Self-service terminals</li>
               <li>Computers and operating systems</li>
               <li>Smartphones</li>
+              <li>Consumer equipment used for electronic communications services</li>
+              <li>Consumer equipment used to access audiovisual media services</li>
             </ul>
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
-              Two points trip people up. First, establishment does not matter: any business selling
-              these to consumers in the EU is covered, wherever it is based. Second, the
-              microenterprise exemption is narrower than its reputation. Service-provider
-              microenterprises (fewer than 10 employees and annual turnover not exceeding EUR 2
-              million) are exempt from the service requirements, but should be able to provide
-              relevant documentation if relying on the exemption. Microenterprises dealing with
-              products get lighter documentation duties, not a full pass.
+              Two points trip people up. First, establishment does not matter: a business that
+              provides these services to consumers in the EU, or places these products on the EU
+              market, is covered wherever it is based. Second, the microenterprise exemption is
+              narrower than its reputation. Service-provider microenterprises (fewer than 10
+              persons employed, and an annual turnover or an annual balance sheet total not
+              exceeding EUR 2 million) are exempt from the service requirements, and should keep
+              the figures that show they qualify. Microenterprises dealing with products get
+              lighter documentation duties, not a full pass.
             </p>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
               If you are unsure where you land, our{" "}
@@ -467,9 +472,12 @@ export default function EAAIrelandCompliancePage() {
             <p className="text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
               The other clause businesses reach for is disproportionate burden. It exists, but it
               is not a self-declared opt-out: a business may claim the requirements impose a
-              disproportionate burden only on the basis of a documented assessment against the
-              criteria in Annex VI of the Directive. Relying on the exemption without that
-              documentation is itself non-compliance.
+              disproportionate burden only on the basis of an assessment against the criteria in
+              Annex VI of the Directive (Schedule 4 to the Regulations), which it must document
+              and keep for five years. The one exception is a microenterprise dealing with
+              products: it does not have to document its assessment, but it must give the market
+              surveillance authority the relevant facts on request. For everyone else, relying on
+              the exemption without that documentation is itself non-compliance.
             </p>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
               The safe reading for an Irish business: assume you needed to comply in June 2025, and

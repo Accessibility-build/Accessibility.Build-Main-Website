@@ -17,9 +17,12 @@ import data from "@/lib/data/accessibility-statements-2026.json"
 // missing when it does.
 
 const ROUTE = "/research/accessibility-statements-2026"
+// The measurements are dated measuredOn; the dataset itself last changed with
+// its most recent correction.
+const dataUpdated = data.corrections[data.corrections.length - 1]?.date ?? data.measuredOn
 const pageTitle = "State of Accessibility Statements 2026"
 const pageDescription =
-  "We ran our accessibility statement checker over the home pages of UK local authorities and the FTSE 100. How many publish a statement, how many statements carry every mandatory element, and which elements are most often missing. Per-site results published."
+  "We ran our accessibility statement checker over the home pages of UK local authorities and of current and former FTSE 100 companies. How many publish a statement, how many statements carry every mandatory element, and which elements are most often missing. Per-site results published."
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -184,7 +187,7 @@ function Sites({ g }: { g: Group }) {
   return (
     <details className="mt-6 rounded-lg border border-slate-200 dark:border-slate-800">
       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-slate-900 dark:text-white">
-        Every statement found in {g.label} ({g.sites.length}), lowest score first
+        {g.label}: every statement found ({g.sites.length}), lowest score first
       </summary>
       <div tabIndex={0} role="region" aria-label="Per-site statement scores for" className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
         <table className="w-full border-collapse text-sm">
@@ -257,7 +260,8 @@ export default function StatementsStudyPage() {
               The accessibility statement is the one document in this field with mandatory contents
               and a regulator that reads it, and almost nobody measures it. We ran our{" "}
               <Link href="/tools/accessibility-statement-checker" className="font-medium text-teal-700 underline underline-offset-2 dark:text-teal-300">statement checker</Link>{" "}
-              over {c.checked} UK local authority home pages and {f.checked} FTSE 100 home pages:
+              over {c.checked} UK local authority home pages and {f.checked} websites of current and
+              former FTSE 100 companies:
               does a statement exist, and when it does, which of the required elements is missing.
             </p>
             <div className="mt-6">
@@ -274,8 +278,8 @@ export default function StatementsStudyPage() {
                 { value: `${c.statementFoundPct}%`, label: `of ${c.checked} UK councils have a findable accessibility statement, six years after it became mandatory`, source: "This study", asOf: data.measuredOn },
                 { value: `${c.fullyCompliantPctOfFound}%`, label: "of council statements found carry every mandatory element", source: "This study", asOf: data.measuredOn },
                 { value: c.mandatoryFailures[0] ? `${c.mandatoryFailures[0].pctOfFound}%` : "n/a", label: `of council statements omit the most-missed element: ${c.mandatoryFailures[0]?.label ?? ""}`, source: "This study", asOf: data.measuredOn },
-                { value: `${f.statementFoundPct}%`, label: `of ${f.checked} FTSE 100 companies have a findable accessibility statement`, source: "This study", asOf: data.measuredOn },
-                { value: `${f.fullyCompliantPctOfFound}%`, label: "of FTSE 100 statements found carry every element the EAA asks for", source: "This study", asOf: data.measuredOn },
+                { value: `${f.statementFoundPct}%`, label: `of ${f.checked} websites of current and former FTSE 100 companies have a findable accessibility statement`, source: "This study", asOf: data.measuredOn },
+                { value: `${f.fullyCompliantPctOfFound}%`, label: "of the statements found on those websites carry every element the EAA asks for", source: "This study", asOf: data.measuredOn },
                 { value: "7%", label: "of public sector websites GDS tested in its first monitoring round had a fully compliant statement at first test (39 sites)", source: "Government Digital Service, monitoring report 2020 to 2021", sourceHref: "https://www.gov.uk/government/publications/accessibility-monitoring-of-public-sector-websites-and-mobile-apps-2020-2021", asOf: "2021-12-20" },
               ]}
             />
@@ -287,7 +291,9 @@ export default function StatementsStudyPage() {
               <div className="mt-4 space-y-4 leading-7 text-slate-700 dark:text-slate-300">
                 <p>
                   Two samples, reproducible from Wikidata: UK local authorities with an official
-                  website, and FTSE 100 constituents with an official website. On {data.measuredOn}{" "}
+                  website, and companies Wikidata records as FTSE 100 members, with every official
+                  website it lists for them. The second is not the index as it stood that day (see
+                  the correction below). On {data.measuredOn}{" "}
                   each home page was passed to our statement checker, which follows footer links and
                   common paths to locate the statement, then tests its text for each mandatory
                   element of the chosen regime. Councils were scored against the Public Sector Bodies
@@ -301,6 +307,22 @@ export default function StatementsStudyPage() {
                   statement are reported separately and not scored. The score is the share of
                   mandatory elements present; it measures completeness, not truth.
                 </p>
+                {data.corrections.map((correction) => (
+                  <p key={correction.date}>
+                    <strong className="font-semibold text-slate-900 dark:text-white">
+                      Correction,{" "}
+                      <time dateTime={correction.date}>
+                        {new Date(correction.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}
+                      </time>
+                      :
+                    </strong>{" "}
+                    {correction.note} Corrections follow our{" "}
+                    <Link href="/corrections-policy" className="font-medium text-teal-700 underline underline-offset-2 dark:text-teal-300">
+                      corrections policy
+                    </Link>
+                    .
+                  </p>
+                ))}
               </div>
             </section>
 
@@ -319,10 +341,12 @@ export default function StatementsStudyPage() {
 
             <section aria-labelledby="ftse-heading" className="mt-12">
               <h2 id="ftse-heading" className="font-serif text-2xl font-semibold text-slate-900 dark:text-white sm:text-3xl">
-                FTSE 100
+                Current and former FTSE 100 companies
               </h2>
               <p className="mt-3 max-w-[62ch] leading-7 text-slate-600 dark:text-slate-400">
-                No UK law requires these companies to publish a statement. Those that sell in-scope
+                These {f.checked} websites are not the FTSE 100 as it stood on the measurement date:
+                the correction under Method says what they are. No UK law requires these companies
+                to publish a statement. Those that sell in-scope
                 services in the EU are subject to the European Accessibility Act&apos;s information
                 duties, which is the yardstick used here; a missing statement is therefore an
                 observation, not a breach.
@@ -347,8 +371,9 @@ export default function StatementsStudyPage() {
                 </p>
                 <p>
                   <strong className="font-semibold text-slate-900 dark:text-white">The private sector has not started.</strong>{" "}
-                  Among the largest listed companies in the country, {f.statementFoundPct}% have a
-                  statement our checker can find from the home page. Where the European Accessibility
+                  Across the {f.checked} websites of current and former FTSE 100 companies we
+                  checked, {f.statementFoundPct}% have a statement our checker can find from the
+                  home page. Where the European Accessibility
                   Act applies, that document is now a legal requirement, and where it does not, its
                   absence is the first thing a procurement team or a plaintiff&apos;s lawyer notices.
                 </p>
@@ -367,18 +392,18 @@ export default function StatementsStudyPage() {
 
             <DatasetDownloads
               dataset="accessibility-statements"
-              name="Accessibility statements of UK councils and the FTSE 100, 2026"
-              description="Per-organisation results of an automated check of accessibility statements: whether one was found, its URL, the mandatory elements present, and the most commonly missing elements, for UK local authorities and FTSE 100 constituents."
+              name="Accessibility statements of UK councils and FTSE 100 company websites, 2026"
+              description="Per-organisation results of an automated check of accessibility statements: whether one was found, its URL, the mandatory elements present, and the most commonly missing elements, for UK local authorities and for websites of current and former FTSE 100 companies."
               pageUrl={`https://accessibility.build${ROUTE}`}
               datePublished="2026-09-03"
-              dateModified={data.measuredOn}
+              dateModified={dataUpdated}
               temporalCoverage="2026-09"
               attribution="Accessibility.build measurement; samples from Wikidata"
               tables={[
                 { key: "councils", label: "UK local authority statements" },
-                { key: "ftse100", label: "FTSE 100 statements" },
+                { key: "ftse100", label: "Statements, current and former FTSE 100 companies" },
                 { key: "councilFailures", label: "Missing elements, councils" },
-                { key: "ftse100Failures", label: "Missing elements, FTSE 100" },
+                { key: "ftse100Failures", label: "Missing elements, current and former FTSE 100 companies" },
               ]}
             />
 

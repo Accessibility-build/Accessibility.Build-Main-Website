@@ -238,9 +238,10 @@ export const wcagVersionByLaw: WcagVersionRow[] = [
     region: "Other",
     law: "Australia: Disability Discrimination Act 1992",
     version: "No version named",
-    // accessibility-laws.ts, australia-dda.recentUpdate.
-    note: "The DDA itself does not name a WCAG version. The Australian Human Rights Commission's advisory notes point to WCAG as the benchmark.",
+    // accessibility-laws.ts, australia-dda.recentUpdate; /compliance/australia.
+    note: "The Act names no WCAG version. The Australian Human Rights Commission's Guidelines on equal access to digital goods and services (April 2025), which are not legally binding, recommend WCAG 2.2 at a minimum of Level AA. Some sector instruments do name WCAG: the Disability Standards for Accessible Public Transport require WCAG 2.1 Level AA for new or substantially altered online information from 13 October 2026.",
     ...lawSource("australia-dda", "Disability Discrimination Act 1992 (legislation.gov.au)"),
+    page: { href: "/compliance/australia", label: "Australia accessibility law" },
   },
 ]
 

@@ -20,11 +20,21 @@ const CURRENCY_MAJOR: Record<string, string> = { USD: "US dollars", EUR: "euros"
 
 const LOGO = `<svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="8mm" height="8mm" aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="22" fill="#111827"/><path d="M24 10 L14 38 L18 38 L20 32 L28 32 L30 38 L34 38 L24 10 Z" fill="#ffffff"/><path d="M21 28 L27 28 L24 19 L21 28 Z" fill="#111827"/><path d="M14 22 Q24 16 34 22" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M14 26 Q24 32 34 26" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>`
 
+// Fixed-weight Inter files, on purpose. The Google Fonts stylesheet gives Chrome the variable font, which
+// Chrome can only print as Type 3 glyphs, and upload forms that read the invoice's details fail on those.
+// Fixed-weight TrueType files are embedded as normal text.
+const FONT_FACES = Object.entries({ 400: "uLyfMZg", 500: "uI6fMZg", 700: "uFuYMZg", 800: "uDyYMZg" })
+  .map(([weight, file]) => `@font-face { font-family: Inter; font-style: normal; font-weight: ${weight}; src: url(https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEV${file}.ttf) format("truetype"); }`)
+  .join("\n  ")
+
 const CSS = `
+  ${FONT_FACES}
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { margin: 0; background: #e5e7eb; color: #111827; }
+  /* No alternate glyphs: Inter swaps the hyphen in "AB-2026" and aligned figures for glyphs stored under private
+     codes, so a PDF reader loses the hyphens in the invoice number and the digits in the total. */
+  body { margin: 0; background: #e5e7eb; color: #111827; font-variant-ligatures: none; font-feature-settings: "calt" 0; }
   h1, h2, h3, p { margin: 0; }
   table { border-collapse: collapse; width: 100%; }
   .page { width: 210mm; height: 297mm; margin: 0 auto; background: #fff; position: relative; overflow: hidden;
@@ -32,19 +42,20 @@ const CSS = `
   @media print { body { background: #fff; } }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .ph { background: #fef3c7; color: #78350f; padding: 0 3px; border-radius: 3px; }
-  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .num { text-align: right; white-space: nowrap; }
   .grid { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 4mm; }
   .brand { grid-column: span 6; font-size: 13pt; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; display: flex; align-items: center; gap: 2.5mm; }
   .brand .mark { flex: none; display: block; }
   .contact { grid-column: span 6; text-align: right; color: #4b5563; font-size: 8.5pt; }
   h1 { font-size: 56pt; font-weight: 700; letter-spacing: -3px; line-height: .9; margin: 12mm 0 7mm; }
-  .label { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 1.6px; color: #6b7280; margin-bottom: 1.5mm; }
+  /* Keep label tracking small: wider gaps are read as spaces ("T O TA L D U E") when text is extracted. */
+  .label { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .5px; color: #6b7280; margin-bottom: 1.5mm; }
   .info { padding: 6mm 0; border-top: 1px solid #111827; }
   .info > div { grid-column: span 3; }
   .info p { font-size: 9pt; }
   .info .label + p + .label { margin-top: 3mm; }
   table.items { margin-top: 8mm; }
-  table.items th { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 1.6px; color: #6b7280; font-weight: 500; text-align: left; padding: 0 0 3mm; border-bottom: 1px solid #111827; }
+  table.items th { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .5px; color: #6b7280; font-weight: 500; text-align: left; padding: 0 0 3mm; border-bottom: 1px solid #111827; }
   table.items th.num { text-align: right; }
   table.items td { padding: 3mm 0; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
   table.items td + td { padding-left: 3mm; }
@@ -58,7 +69,7 @@ const CSS = `
   .totals th { text-align: left; font-weight: 400; color: #4b5563; padding: 1.2mm 0; }
   .totals td { padding: 1.2mm 0; }
   .big { margin-top: 4mm; border-top: 1px solid #111827; padding-top: 3mm; }
-  .big .amt { font-size: 26pt; font-weight: 700; letter-spacing: -1px; color: #2563eb; font-variant-numeric: tabular-nums; }
+  .big .amt { font-size: 26pt; font-weight: 700; letter-spacing: -1px; color: #2563eb; }
   .words { font-size: 8pt; color: #4b5563; margin-top: 1mm; }
   .pay { margin-top: 7mm; padding-top: 5mm; border-top: 1px solid #111827; font-size: 8.5pt; }
   .pay .bank { grid-column: span 8; }
@@ -101,9 +112,7 @@ export function renderInvoiceHtml(inv: InvoiceDraft, profile: Partial<InvoicePro
 <head>
 <meta charset="utf-8">
 <title>Invoice ${esc(inv.number)} · ${esc(biz.legalName)}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>${CSS}</style>
 </head>
 <body>

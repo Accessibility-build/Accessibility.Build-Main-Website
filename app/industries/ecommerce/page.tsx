@@ -33,7 +33,7 @@ if (!retailShare || !newYorkFilings) {
   throw new Error("ecommerce page: lawsuit-statistics.ts is missing the E-Commerce & Retail or New York row")
 }
 
-// About 3,450: the retail share applied to UsableNet's combined 2025 count, to the nearest 50.
+// About 3,600: the retail share applied to UsableNet's combined 2025 count, to the nearest 50.
 const retailSuitsApprox = (
   Math.round((lawsuitSummary.combinedFederalStateTotal2025 * retailShare.percentage) / 100 / 50) * 50
 ).toLocaleString("en-US")
@@ -252,7 +252,7 @@ const faqs = [
   },
   {
     question: "Does the European Accessibility Act apply to US-based stores?",
-    answer: `If you sell to consumers in the EU, generally yes. The EAA applies to e-commerce services offered to EU consumers regardless of where the seller is established, with an exemption for micro-enterprises that provide services (fewer than 10 employees and an annual turnover or balance sheet total of no more than EUR 2 million; both conditions must be met). The obligation has applied since June 28, 2025. In practice the technical benchmark is EN 301 549. ${eaaStandardNote}`,
+    answer: `If you sell to consumers in the EU, generally yes. The EAA applies to e-commerce services offered to EU consumers regardless of where the seller is established, with an exemption for micro-enterprises that provide services (fewer than 10 persons, and an annual turnover or an annual balance sheet total of no more than EUR 2 million; one of the two money tests is enough). The obligation has applied since June 28, 2025. In practice the technical benchmark is EN 301 549. ${eaaStandardNote}`,
   },
 ]
 

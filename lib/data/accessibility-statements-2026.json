@@ -1,6 +1,12 @@
 {
  "measuredOn": "2026-09-02",
  "method": "The site's own accessibility statement checker, run over each home page: it follows footer and common-path links to locate the statement, then scores it against the mandatory content of the regime named. Low-confidence hits (hub or help pages rather than a statement) are counted separately.",
+ "corrections": [
+  {
+   "date": "2026-12-28",
+   "note": "The second sample was labelled \"FTSE 100 constituents\". It is not the index as it stood on the measurement date. It is the 127 websites that a Wikidata query returned for companies Wikidata records as FTSE 100 members, and that query has two faults: some companies have several official websites, and index membership carries no end date. Among the 53 statements found, JD Sports appears four times (its corporate site and three country retail sites) and Barclays, RELX and St. James's Place twice each. Eleven belong to companies that were not in the index on 2 September 2026, among them Shire (deleted in December 2018), Micro Focus (September 2019), Inmarsat (June 2016) and Avast (September 2022), by FTSE Russell's record of FTSE 100 additions and deletions. The same sample was corrected in our AI agent readiness study on 22 October 2026, where it came to 76 of the 100 constituents once second websites and former members were removed. This study cannot be corrected the same way from its published data: the dataset lists only the websites where a statement was found, not the 74 where none was, and it records how many mandatory elements each statement has, not which ones. The group has therefore been renamed and its figures left as measured. They describe these 127 websites and are not a rate for the FTSE 100. A corrected figure needs the check to be run again on one website for each constituent company."
+  }
+ ],
  "groups": {
   "councils": {
    "label": "UK local authorities",
@@ -2133,7 +2139,7 @@
    ]
   },
   "ftse100": {
-   "label": "FTSE 100 constituents",
+   "label": "Websites of current and former FTSE 100 companies",
    "regime": "eaa",
    "checked": 127,
    "statementFound": 53,

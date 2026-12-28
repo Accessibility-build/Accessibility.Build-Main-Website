@@ -116,7 +116,7 @@ const faqs = [
   {
     question: "How do I find all the headings, links, or landmarks on a page with NVDA?",
     answer:
-      "Press NVDA+F7 to open the Elements List, a dialog that lists every heading, link, form field, button, and landmark on the page with radio buttons to switch between element types. It is the fastest way to audit page structure the way a screen reader user does — pick Headings to confirm the outline is logical and complete, pick Links to check that link text makes sense out of context, and pick Landmarks to verify the page has banner, navigation, main, and contentinfo regions. You can also jump by type directly in browse mode: H for the next heading, 1 through 6 for a heading of that level, K for links, F for form fields, D for landmarks, and B for buttons.",
+      "Press NVDA+F7 to open the Elements List, a dialog that lists every heading, link, form field, button, and landmark on the page with radio buttons to switch between element types. It is the fastest way to audit page structure the way a screen reader user does: pick Headings to confirm the outline is logical and complete, pick Links to check that link text makes sense out of context, and pick Landmarks to verify the page has banner, navigation, main, and contentinfo regions. You can also jump by type directly in browse mode: H for the next heading, 1 through 9 for a heading of that level, K for links, F for form fields, D for landmarks, and B for buttons.",
   },
   {
     question: "Does passing NVDA testing mean my site is accessible?",
@@ -133,7 +133,7 @@ const commands = [
   { keys: "↑ / ↓", action: "Read previous / next line (browse mode)" },
   { keys: "Tab / Shift+Tab", action: "Move to next / previous focusable control" },
   { keys: "H / Shift+H", action: "Next / previous heading" },
-  { keys: "1 – 6", action: "Next heading of level 1 through 6" },
+  { keys: "1 to 9", action: "Next heading of level 1 through 9" },
   { keys: "K / Shift+K", action: "Next / previous link" },
   { keys: "F / Shift+F", action: "Next / previous form field" },
   { keys: "B / Shift+B", action: "Next / previous button" },
@@ -423,7 +423,7 @@ export default function NvdaScreenReaderTestingGuidePage() {
                       <li><code>K</code> to the next link, <code>F</code> to the next field</li>
                       <li>Arrow keys read line by line</li>
                     </ul>
-                    <p>NVDA plays a low beep when it switches into browse mode.</p>
+                    <p>NVDA plays a sound when it switches into browse mode.</p>
                   </CardContent>
                 </Card>
                 <Card>
@@ -440,7 +440,7 @@ export default function NvdaScreenReaderTestingGuidePage() {
                       <li>Arrows move within a listbox or menu</li>
                       <li>Single-key shortcuts are turned off</li>
                     </ul>
-                    <p>NVDA plays a higher beep when it switches into focus mode.</p>
+                    <p>NVDA plays a different sound when it switches into focus mode.</p>
                   </CardContent>
                 </Card>
               </div>
@@ -449,7 +449,7 @@ export default function NvdaScreenReaderTestingGuidePage() {
                 or click an editable field or an application-style widget, and
                 drops back to browse mode when you move away. You can also toggle
                 manually with <code>NVDA+Space</code>. Listen for the two
-                distinct beeps — they tell you which mode you are in.
+                distinct sounds: they tell you which mode you are in.
               </p>
               <p className="text-muted-foreground leading-relaxed">
                 Many screen reader bugs are really mode bugs. If a custom
@@ -586,7 +586,8 @@ export default function NvdaScreenReaderTestingGuidePage() {
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Read it all.</strong>{" "}
-                  Press <code>NVDA+↓</code>{" "}to have NVDA read from the top. Note
+                  With the cursor at the top of the page, press{" "}
+                  <code>NVDA+↓</code>{" "}to have NVDA read on from there. Note
                   anything that sounds wrong — an image reading its file name, a
                   button that says only &ldquo;button,&rdquo; text in the wrong
                   order.

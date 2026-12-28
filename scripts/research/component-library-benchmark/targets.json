@@ -1,0 +1,465 @@
+{
+  "libraries": [
+    {
+      "id": "ark-ui",
+      "name": "Ark UI",
+      "npm": "@ark-ui/react",
+      "docs": "https://ark-ui.com/docs/components/"
+    },
+    {
+      "id": "base-ui",
+      "name": "Base UI",
+      "npm": "@base-ui/react",
+      "docs": "https://base-ui.com/react/components/"
+    },
+    {
+      "id": "chakra",
+      "name": "Chakra UI",
+      "npm": "@chakra-ui/react",
+      "docs": "https://chakra-ui.com/docs/components/"
+    },
+    {
+      "id": "headless-ui",
+      "name": "Headless UI",
+      "npm": "@headlessui/react",
+      "docs": "https://headlessui.com/"
+    },
+    {
+      "id": "mantine",
+      "name": "Mantine",
+      "npm": "@mantine/core",
+      "docs": "https://mantine.dev/core/"
+    },
+    {
+      "id": "mui",
+      "name": "MUI (Material UI)",
+      "npm": "@mui/material",
+      "docs": "https://mui.com/material-ui/"
+    },
+    {
+      "id": "radix",
+      "name": "Radix Primitives",
+      "npm": "radix-ui",
+      "docs": "https://www.radix-ui.com/primitives/docs/components/"
+    },
+    {
+      "id": "react-aria",
+      "name": "React Aria Components",
+      "npm": "react-aria-components",
+      "docs": "https://react-aria.adobe.com/"
+    }
+  ],
+  "targets": [
+    {
+      "library": "ark-ui",
+      "pattern": "dialog",
+      "component": "Dialog",
+      "url": "https://ark-ui.com/docs/components/dialog",
+      "scope": ".example-preview-scope",
+      "scopeNote": "First example under the Examples heading. The preview at the top of the page has no code to copy, so it was skipped"
+    },
+    {
+      "library": "ark-ui",
+      "pattern": "menu",
+      "component": "Menu",
+      "url": "https://ark-ui.com/docs/components/menu",
+      "scope": ".example-preview-scope",
+      "scopeNote": "First example under the Examples heading. The preview at the top of the page has no code to copy, so it was skipped"
+    },
+    {
+      "library": "ark-ui",
+      "pattern": "combobox",
+      "component": "Combobox",
+      "url": "https://ark-ui.com/docs/components/combobox",
+      "scope": ".example-preview-scope",
+      "scopeNote": "First example under the Examples heading. The preview at the top of the page has no code to copy, so it was skipped",
+      "typeChar": "r"
+    },
+    {
+      "library": "ark-ui",
+      "pattern": "tabs",
+      "component": "Tabs",
+      "url": "https://ark-ui.com/docs/components/tabs",
+      "scope": ".example-preview-scope",
+      "scopeNote": "First example under the Examples heading. The preview at the top of the page has no code to copy, so it was skipped"
+    },
+    {
+      "library": "ark-ui",
+      "pattern": "accordion",
+      "component": "Accordion",
+      "url": "https://ark-ui.com/docs/components/accordion",
+      "scope": ".example-preview-scope",
+      "scopeNote": "First example under the Examples heading. The preview at the top of the page has no code to copy, so it was skipped"
+    },
+    {
+      "library": "ark-ui",
+      "pattern": "tooltip",
+      "component": "Tooltip",
+      "url": "https://ark-ui.com/docs/components/tooltip",
+      "scope": ".example-preview-scope",
+      "scopeNote": "First example under the Examples heading. The preview at the top of the page has no code to copy, so it was skipped"
+    },
+    {
+      "library": "base-ui",
+      "pattern": "dialog",
+      "component": "Dialog",
+      "url": "https://base-ui.com/react/components/dialog",
+      "scope": "figure.DemoPlaygroundInner",
+      "scopeNote": "Demo at the top of the page"
+    },
+    {
+      "library": "base-ui",
+      "pattern": "menu",
+      "component": "Menu",
+      "url": "https://base-ui.com/react/components/menu",
+      "scope": "figure.DemoPlaygroundInner",
+      "scopeNote": "Demo at the top of the page"
+    },
+    {
+      "library": "base-ui",
+      "pattern": "combobox",
+      "component": "Combobox",
+      "url": "https://base-ui.com/react/components/combobox",
+      "scope": "figure.DemoPlaygroundInner",
+      "scopeNote": "Demo at the top of the page",
+      "typeChar": "a"
+    },
+    {
+      "library": "base-ui",
+      "pattern": "tabs",
+      "component": "Tabs",
+      "url": "https://base-ui.com/react/components/tabs",
+      "scope": "figure.DemoPlaygroundInner",
+      "scopeNote": "Demo at the top of the page"
+    },
+    {
+      "library": "base-ui",
+      "pattern": "accordion",
+      "component": "Accordion",
+      "url": "https://base-ui.com/react/components/accordion",
+      "scope": "figure.DemoPlaygroundInner",
+      "scopeNote": "Demo at the top of the page"
+    },
+    {
+      "library": "base-ui",
+      "pattern": "tooltip",
+      "component": "Tooltip",
+      "url": "https://base-ui.com/react/components/tooltip",
+      "scope": "figure.DemoPlaygroundInner",
+      "scopeNote": "Demo at the top of the page",
+      "popup": "[role=\"tooltip\"], [class*=\"css-modules_Popup\"]",
+      "popupNote": "The popup has no tooltip role, so it is found by the demo's own Popup class"
+    },
+    {
+      "library": "chakra",
+      "pattern": "dialog",
+      "component": "Dialog",
+      "url": "https://chakra-ui.com/docs/components/dialog",
+      "scope": ".example-tabs [data-part=\"content\"]",
+      "scopeNote": "Preview panel of the first example on the page"
+    },
+    {
+      "library": "chakra",
+      "pattern": "menu",
+      "component": "Menu",
+      "url": "https://chakra-ui.com/docs/components/menu",
+      "scope": ".example-tabs [data-part=\"content\"]",
+      "scopeNote": "Preview panel of the first example on the page"
+    },
+    {
+      "library": "chakra",
+      "pattern": "combobox",
+      "component": "Combobox",
+      "url": "https://chakra-ui.com/docs/components/combobox",
+      "scope": ".example-tabs [data-part=\"content\"]",
+      "scopeNote": "Preview panel of the first example on the page",
+      "typeChar": "r"
+    },
+    {
+      "library": "chakra",
+      "pattern": "tabs",
+      "component": "Tabs",
+      "url": "https://chakra-ui.com/docs/components/tabs",
+      "scope": ".example-tabs [data-part=\"content\"]",
+      "scopeNote": "Preview panel of the first example on the page"
+    },
+    {
+      "library": "chakra",
+      "pattern": "accordion",
+      "component": "Accordion",
+      "url": "https://chakra-ui.com/docs/components/accordion",
+      "scope": ".example-tabs [data-part=\"content\"]",
+      "scopeNote": "Preview panel of the first example on the page"
+    },
+    {
+      "library": "chakra",
+      "pattern": "tooltip",
+      "component": "Tooltip",
+      "url": "https://chakra-ui.com/docs/components/tooltip",
+      "scope": ".example-tabs [data-part=\"content\"]",
+      "scopeNote": "Preview panel of the first example on the page"
+    },
+    {
+      "library": "headless-ui",
+      "pattern": "dialog",
+      "component": "Dialog",
+      "url": "https://headlessui.com/react/dialog",
+      "status": "could not test",
+      "note": "The documentation renders this example with an internal __demoMode prop that is not in the code shown to readers. In a trial run on 27 December 2026 the example, once closed and reopened, had no aria-modal, left focus on the trigger and let Tab reach the page behind it. That is the switch at work and not what the copied code does, so the demo was not tested."
+    },
+    {
+      "library": "headless-ui",
+      "pattern": "menu",
+      "component": "Menu (Dropdown Menu)",
+      "url": "https://headlessui.com/react/menu",
+      "testUrl": "https://headlessui.com/examples/react-menu",
+      "scope": "body",
+      "scopeNote": "The first example on the page, loaded as its own document (the page embeds it in a frame)",
+      "startsOpen": true,
+      "startNote": "The example starts open under the documentation's internal demo switch. Escape was pressed once to close it before the checks began."
+    },
+    {
+      "library": "headless-ui",
+      "pattern": "combobox",
+      "component": "Combobox",
+      "url": "https://headlessui.com/react/combobox",
+      "testUrl": "https://headlessui.com/examples/react-combobox",
+      "scope": "body",
+      "scopeNote": "The first example on the page, loaded as its own document (the page embeds it in a frame)",
+      "startsOpen": true,
+      "typeChar": "a",
+      "startNote": "The example starts open under the documentation's internal demo switch. Focus was placed on the input and Escape was pressed once to close the list before the checks began."
+    },
+    {
+      "library": "headless-ui",
+      "pattern": "tabs",
+      "component": "Tabs",
+      "url": "https://headlessui.com/react/tabs",
+      "testUrl": "https://headlessui.com/examples/react-tabs",
+      "scope": "body",
+      "scopeNote": "The first example on the page, loaded as its own document (the page embeds it in a frame)"
+    },
+    {
+      "library": "headless-ui",
+      "pattern": "accordion",
+      "status": "no such component",
+      "note": "The documentation lists Disclosure, a single show and hide control that it describes as a foundation for accordion panels, and no accordion component."
+    },
+    {
+      "library": "headless-ui",
+      "pattern": "tooltip",
+      "status": "no such component",
+      "note": "The documentation lists no tooltip component."
+    },
+    {
+      "library": "mantine",
+      "pattern": "dialog",
+      "component": "Modal",
+      "url": "https://mantine.dev/core/modal/",
+      "scope": "main div[data-with-padding]",
+      "scopeNote": "First demo preview on the page",
+      "choice": "Mantine also has a component named Dialog, which its documentation describes as a simplified Modal without a focus trap or overlay. Modal is its modal dialog."
+    },
+    {
+      "library": "mantine",
+      "pattern": "menu",
+      "component": "Menu",
+      "url": "https://mantine.dev/core/menu/",
+      "scope": "main div[data-with-padding]",
+      "scopeNote": "First demo preview on the page"
+    },
+    {
+      "library": "mantine",
+      "pattern": "combobox",
+      "component": "Autocomplete",
+      "url": "https://mantine.dev/core/autocomplete/",
+      "scope": "main div[data-with-padding]",
+      "scopeNote": "First demo preview on the page",
+      "typeChar": "r",
+      "choice": "Mantine's Combobox is a set of primitives for building custom inputs, and its first demo is a select-only button. Autocomplete is its text input with a list of suggestions."
+    },
+    {
+      "library": "mantine",
+      "pattern": "tabs",
+      "component": "Tabs",
+      "url": "https://mantine.dev/core/tabs/",
+      "scope": "main div[data-with-padding]",
+      "scopeNote": "First demo preview on the page"
+    },
+    {
+      "library": "mantine",
+      "pattern": "accordion",
+      "component": "Accordion",
+      "url": "https://mantine.dev/core/accordion/",
+      "scope": "main div[data-with-padding]",
+      "scopeNote": "First demo preview on the page"
+    },
+    {
+      "library": "mantine",
+      "pattern": "tooltip",
+      "component": "Tooltip",
+      "url": "https://mantine.dev/core/tooltip/",
+      "scope": "main div[data-with-padding]",
+      "scopeNote": "First demo preview on the page"
+    },
+    {
+      "library": "mui",
+      "pattern": "dialog",
+      "component": "Dialog",
+      "url": "https://mui.com/material-ui/react-dialog/",
+      "scope": "div[id^=\"demo-\"]",
+      "scopeNote": "First demo on the page",
+      "consentButton": "Essential only",
+      "trigger": "button:not([tabindex=\"-1\"])"
+    },
+    {
+      "library": "mui",
+      "pattern": "menu",
+      "component": "Menu",
+      "url": "https://mui.com/material-ui/react-menu/",
+      "scope": "div[id^=\"demo-\"]",
+      "scopeNote": "First demo on the page",
+      "consentButton": "Essential only",
+      "trigger": "button:not([tabindex=\"-1\"])"
+    },
+    {
+      "library": "mui",
+      "pattern": "combobox",
+      "component": "Autocomplete",
+      "url": "https://mui.com/material-ui/react-autocomplete/",
+      "scope": "div[id^=\"demo-\"]",
+      "scopeNote": "First demo on the page",
+      "consentButton": "Essential only",
+      "typeChar": "t",
+      "choice": "MUI has no component named Combobox. Its documentation describes Autocomplete as a text input enhanced by a panel of suggested options."
+    },
+    {
+      "library": "mui",
+      "pattern": "tabs",
+      "component": "Tabs",
+      "url": "https://mui.com/material-ui/react-tabs/",
+      "scope": "div[id^=\"demo-\"]",
+      "scopeNote": "First demo on the page",
+      "consentButton": "Essential only"
+    },
+    {
+      "library": "mui",
+      "pattern": "accordion",
+      "component": "Accordion",
+      "url": "https://mui.com/material-ui/react-accordion/",
+      "scope": "div[id^=\"demo-\"]",
+      "scopeNote": "First demo on the page",
+      "consentButton": "Essential only"
+    },
+    {
+      "library": "mui",
+      "pattern": "tooltip",
+      "component": "Tooltip",
+      "url": "https://mui.com/material-ui/react-tooltip/",
+      "scope": "div[id^=\"demo-\"]",
+      "scopeNote": "First demo on the page",
+      "consentButton": "Essential only",
+      "trigger": "button:not([tabindex=\"-1\"])"
+    },
+    {
+      "library": "radix",
+      "pattern": "dialog",
+      "component": "Dialog",
+      "url": "https://www.radix-ui.com/primitives/docs/components/dialog",
+      "scope": "div.rt-Flex[data-search-exclude=\"true\"][data-is-root-theme=\"false\"]",
+      "scopeNote": "Demo at the top of the page"
+    },
+    {
+      "library": "radix",
+      "pattern": "menu",
+      "component": "Dropdown Menu",
+      "url": "https://www.radix-ui.com/primitives/docs/components/dropdown-menu",
+      "scope": "div.rt-Flex[data-search-exclude=\"true\"][data-is-root-theme=\"false\"]",
+      "scopeNote": "Demo at the top of the page"
+    },
+    {
+      "library": "radix",
+      "pattern": "combobox",
+      "status": "no such component",
+      "note": "The documentation lists Select and no combobox or autocomplete component."
+    },
+    {
+      "library": "radix",
+      "pattern": "tabs",
+      "component": "Tabs",
+      "url": "https://www.radix-ui.com/primitives/docs/components/tabs",
+      "scope": "div.rt-Flex[data-search-exclude=\"true\"][data-is-root-theme=\"false\"]",
+      "scopeNote": "Demo at the top of the page"
+    },
+    {
+      "library": "radix",
+      "pattern": "accordion",
+      "component": "Accordion",
+      "url": "https://www.radix-ui.com/primitives/docs/components/accordion",
+      "scope": "div.rt-Flex[data-search-exclude=\"true\"][data-is-root-theme=\"false\"]",
+      "scopeNote": "Demo at the top of the page"
+    },
+    {
+      "library": "radix",
+      "pattern": "tooltip",
+      "component": "Tooltip",
+      "url": "https://www.radix-ui.com/primitives/docs/components/tooltip",
+      "scope": "div.rt-Flex[data-search-exclude=\"true\"][data-is-root-theme=\"false\"]",
+      "scopeNote": "Demo at the top of the page"
+    },
+    {
+      "library": "react-aria",
+      "pattern": "dialog",
+      "component": "Modal with Dialog",
+      "url": "https://react-aria.adobe.com/Modal",
+      "scopeNote": "First example on the page",
+      "trigger": "main button.react-aria-Button",
+      "scopeFromTrigger": 1,
+      "choice": "The documentation has no page at /Dialog (it returned 404 on the test date). Modal is the page whose first example opens a modal dialog."
+    },
+    {
+      "library": "react-aria",
+      "pattern": "menu",
+      "component": "Menu",
+      "url": "https://react-aria.adobe.com/Menu",
+      "scopeNote": "First example on the page",
+      "trigger": "main button.react-aria-Button",
+      "scopeFromTrigger": 1
+    },
+    {
+      "library": "react-aria",
+      "pattern": "combobox",
+      "component": "ComboBox",
+      "url": "https://react-aria.adobe.com/ComboBox",
+      "scopeNote": "First example on the page",
+      "scope": "main .react-aria-ComboBox",
+      "typeChar": "a"
+    },
+    {
+      "library": "react-aria",
+      "pattern": "tabs",
+      "component": "Tabs",
+      "url": "https://react-aria.adobe.com/Tabs",
+      "scopeNote": "First example on the page",
+      "scope": "main .react-aria-Tabs"
+    },
+    {
+      "library": "react-aria",
+      "pattern": "accordion",
+      "component": "DisclosureGroup",
+      "url": "https://react-aria.adobe.com/DisclosureGroup",
+      "scopeNote": "First example on the page",
+      "scope": "main .react-aria-DisclosureGroup",
+      "choice": "The documentation describes DisclosureGroup as a grouping of related disclosures, sometimes called an accordion."
+    },
+    {
+      "library": "react-aria",
+      "pattern": "tooltip",
+      "component": "Tooltip",
+      "url": "https://react-aria.adobe.com/Tooltip",
+      "scopeNote": "First example on the page",
+      "trigger": "main button.react-aria-Button",
+      "scopeFromTrigger": 1
+    }
+  ]
+}

@@ -49,7 +49,7 @@
       "source": "Article 3(23); Article 4(5)",
       "appliesTo": "Service providers with fewer than 10 staff",
       "evidence": "Dated headcount and annual turnover or balance sheet total, re-checked each financial year, with a note of the national transposition provision relied on.",
-      "notes": "Article 3(23): fewer than 10 persons employed and an annual turnover not exceeding EUR 2 million or an annual balance sheet total not exceeding EUR 2 million. Article 4(5) exempts microenterprises providing services from the Article 4(3) service requirements and any obligations relating to them. It does not exempt microenterprises dealing with products from the product requirements; Article 14(4) and Article 14(8) only relieve them of documenting and notifying an Article 14 assessment. Crossing either threshold ends the exemption. Article 4(6) obliges Member States to publish guidance and tools for microenterprises, which are worth checking in each country."
+      "notes": "Article 3(23): fewer than 10 persons employed and an annual turnover not exceeding EUR 2 million or an annual balance sheet total not exceeding EUR 2 million. Article 4(5) exempts microenterprises providing services from the Article 4(3) service requirements and any obligations relating to them. It does not exempt microenterprises dealing with products from the product requirements; Article 14(4) and Article 14(8) only relieve them of documenting and notifying an Article 14 assessment. The exemption ends when you employ 10 or more persons, or when both your annual turnover and your annual balance sheet total exceed EUR 2 million. Article 4(6) obliges Member States to publish guidance and tools for microenterprises, which are worth checking in each country."
     },
     {
       "id": "scope-excluded-content",
@@ -625,7 +625,7 @@
       "source": "Annex VI, point 1",
       "appliesTo": "Operators relying on disproportionate burden",
       "evidence": "Cost model listing the one-off organisational costs (additional accessibility staff, training, a new accessibility process, guidance material, understanding the legislation) and ongoing costs (design of accessibility features, manufacturing, testing, documentation) under Annex VI, point 1(a)(i) to (v) and point 1(b)(i) to (iv).",
-      "notes": "Net cost means the cost of compliance over and above what you would spend anyway; a redesign you were doing regardless is not a compliance cost."
+      "notes": "Annex VI does not define net costs. It lists the elements to use to assess them, in point 1(a) and (b), so record how you arrived at each figure, including any cost you left out because you would have had it anyway."
     },
     {
       "id": "db-cost-benefit",
@@ -661,7 +661,7 @@
       "source": "Article 14(5)(a), (b) and (c)",
       "appliesTo": "Service providers relying on disproportionate burden",
       "evidence": "Renewal schedule with the next due date and triggers tied to the change management process.",
-      "notes": "A service first assessed in June 2025 needs a fresh assessment by June 2030 at the latest, earlier if the service changes."
+      "notes": "A service first assessed in June 2025 needs a fresh assessment by June 2030 at the latest, earlier if the service is altered or the authority asks for one."
     },
     {
       "id": "db-funding",

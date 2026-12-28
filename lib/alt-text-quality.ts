@@ -3,14 +3,41 @@
  * Provides SEO scoring, readability analysis, and platform compatibility checks
  */
 
-// Platform character limits
+// Platform character limits for image descriptions (alt text).
+//
+// `max` is a number only where the platform's own help or developer page states
+// one. Each page was read on 28 December 2026, and the figures agree with
+// lib/social-post/platform-limits.ts:
+// - X: "X has a character limit of 1,000."
+//   https://help.x.com/en/using-x/write-image-descriptions
+// - Pinterest: "(500 characters max)".
+//   https://help.pinterest.com/en/business/article/add-alternative-text-to-your-pins
+// - LinkedIn: "Maximum length is 4,086 characters", for the altText field of its
+//   MultiImage API only. Its help article gives no number for posts made in the app.
+//   https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/multiimage-post-api
+//   https://www.linkedin.com/help/linkedin/answer/a519856
+// - Instagram and Facebook: their help articles on editing alt text give no number,
+//   so nothing is flagged as over a limit there.
+//   https://help.instagram.com/503708446705527
+//   https://www.facebook.com/help/214124458607871
+// Until 28 December 2026 this table gave Instagram 2,200, Facebook 500 and LinkedIn
+// 300. None of those came from the platforms. Do not add a limit from a blog post,
+// a scheduling tool or memory.
+//
+// `recommended` is this tool's own suggestion for a short description. It is not a
+// figure from the platform, and the messages say so.
 export const PLATFORM_LIMITS = {
-  twitter: { max: 1000, recommended: 280, name: "Twitter/X" },
-  instagram: { max: 2200, recommended: 125, name: "Instagram" },
-  facebook: { max: 500, recommended: 125, name: "Facebook" },
-  linkedin: { max: 300, recommended: 150, name: "LinkedIn" },
-  pinterest: { max: 500, recommended: 100, name: "Pinterest" },
-  html: { max: Infinity, recommended: 125, name: "HTML/Web" },
+  twitter: { max: 1000, recommended: 280, name: "Twitter/X", limitNote: "X allows up to 1,000 characters." },
+  instagram: { max: Infinity, recommended: 125, name: "Instagram", limitNote: "Instagram's help page gives no limit." },
+  facebook: { max: Infinity, recommended: 125, name: "Facebook", limitNote: "Facebook's help page gives no limit." },
+  linkedin: {
+    max: 4086,
+    recommended: 150,
+    name: "LinkedIn",
+    limitNote: "LinkedIn's help page gives no limit for posts made in the app. Its API allows up to 4,086 characters.",
+  },
+  pinterest: { max: 500, recommended: 100, name: "Pinterest", limitNote: "Pinterest allows up to 500 characters." },
+  html: { max: Infinity, recommended: 125, name: "HTML/Web", limitNote: "" },
 } as const;
 
 export type PlatformKey = keyof typeof PLATFORM_LIMITS;
@@ -238,20 +265,25 @@ export function checkPlatformCompatibility(
   const charCount = altText.length;
   const results: PlatformCompatibility[] = [];
 
-  for (const [key, limit] of Object.entries(PLATFORM_LIMITS)) {
+  const count = charCount.toLocaleString("en-US");
+
+  for (const limit of Object.values(PLATFORM_LIMITS)) {
     let status: "ok" | "warning" | "error";
     let message: string;
 
+    // An error only where the platform itself states a limit. The suggested
+    // length is ours, so the warning says "we".
     if (charCount > limit.max) {
       status = "error";
-      message = `Exceeds maximum (${charCount}/${limit.max})`;
+      message = `Over the stated limit (${count} characters).`;
     } else if (charCount > limit.recommended * 1.5) {
       status = "warning";
-      message = `Above recommended (${charCount}/${limit.recommended})`;
+      message = `Longer than the ${limit.recommended} characters we suggest (${count}).`;
     } else {
       status = "ok";
-      message = `Good length (${charCount}/${limit.recommended})`;
+      message = `Good length (${count} characters).`;
     }
+    if (limit.limitNote) message += ` ${limit.limitNote}`;
 
     results.push({
       platform: limit.name,

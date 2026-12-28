@@ -185,6 +185,15 @@ const guides = [
     facts: ["Final law, in force from Dec 2027", "WCAG 2.1 AA via CAN/ASC-EN 301 549"],
   },
   {
+    href: "/compliance/australia",
+    region: "Australia",
+    title: "Australia",
+    subtitle: "Disability Discrimination Act 1992 & AHRC Guidelines",
+    description:
+      "No Act names a web standard: section 24 of the Disability Discrimination Act makes discrimination in services unlawful and is enforced by complaint, the Human Rights Commission's 2025 guidelines recommend WCAG 2.2 AA without binding force, and a few binding instruments name WCAG for sectors such as public transport and telecommunications.",
+    facts: ["Complaint-based; the Act names no standard", "WCAG 2.1 AA binding for new transport digital services"],
+  },
+  {
     href: "/compliance/ai",
     region: "EU · US · Canada",
     title: "AI and Accessibility Law",
@@ -273,6 +282,14 @@ export default function ComplianceHubPage() {
             </p>
           </div>
 
+          <p className="max-w-3xl mb-12 text-slate-700 dark:text-slate-300 leading-relaxed">
+            Not sure which of these laws covers you? The{" "}
+            <Link href="/tools/accessibility-law-finder" className="text-blue-700 dark:text-blue-400 underline underline-offset-2 hover:decoration-2">
+              Accessibility Law Finder
+            </Link>{" "}
+            sorts them for your organisation in a few questions, with the reason for each.
+          </p>
+
           <section aria-labelledby="guides-heading" className="mb-16">
             <h2 id="guides-heading" className="sr-only">
               Compliance guides
@@ -339,10 +356,10 @@ export default function ComplianceHubPage() {
               puts you at or ahead of the technical baseline in every
               jurisdiction on this page.
             </p>
-            <div tabIndex={0} role="region" aria-label="The eight regimes side by side, as of 11 November 2026. Each links to its full guide." className="mt-8 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+            <div tabIndex={0} role="region" aria-label="The nine regimes side by side. Eight were last reviewed on 11 November 2026 and Australia on 28 December 2026. Each links to its full guide." className="mt-8 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
               <table className="w-full border-collapse text-sm">
                 <caption className="px-4 py-3 text-left text-sm text-slate-600 dark:text-slate-400">
-                  The eight regimes side by side, as of 11 November 2026. Each links to its full guide.
+                  The nine regimes side by side. Eight were last reviewed on 11 November 2026 and Australia on 28 December 2026. Each links to its full guide.
                 </caption>
                 <thead>
                   <tr>
@@ -362,6 +379,7 @@ export default function ComplianceHubPage() {
                     ["/compliance/uk", "Public Sector Bodies Accessibility Regulations 2018 (UK)", "Public sector websites and mobile apps", "WCAG 2.2 AA for monitoring, plus a mandatory accessibility statement", "23 September 2020 for websites; 23 June 2021 for apps", "GDS monitoring; enforcement by the Cabinet Office and the Equality and Human Rights Commission"],
                     ["/compliance/uk", "Equality Act 2010 (UK)", "Every service provider, public or private", "None named; the duty is to make reasonable adjustments, and it is anticipatory", "In force since 1 October 2010", "Claims in the county court or sheriff court; damages including injury to feelings"],
                     ["/compliance/canada", "Accessible Canada Act and SOR/2025-255 (Canada)", "Federally regulated organisations: the federal public sector and federally regulated businesses with 100 or more employees, such as banks; broadcasters, telecoms and transport providers are carved out of the public-facing web duties", "CAN/ASC-EN 301 549, the Canadian adoption of EN 301 549 V3.2.1, so WCAG 2.1 AA for web", "5 December 2027 for the federal public sector; 5 December 2028 for businesses; final law, not yet in force", "Accessibility Commissioner, CRTC and CTA; administrative penalties, with each day a separate violation"],
+                    ["/compliance/australia", "Disability Discrimination Act 1992 (Australia)", "Anyone who provides goods or services or makes facilities available, public or private, with no size threshold", "None named in the Act; the Human Rights Commission's 2025 guidelines, which are not legally binding, recommend WCAG 2.2 AA; sector instruments name WCAG, such as WCAG 2.1 AA for public transport operators' online information", "Section 24 in force since 1 March 1993; transport rule applies to new or substantially altered digital services from 13 October 2026; review of the Act under way, no outcome published as of 28 December 2026", "Complaint to the Australian Human Rights Commission and conciliation, then the Federal Court or the Federal Circuit and Family Court of Australia (Division 2); no fine for breaching section 24"],
                     ["/compliance/india", "RPwD Act 2016 and rule 15 (India)", "Every establishment, in India or abroad, that makes websites, apps, software, documents or ICT hardware available to persons in India", "IS 17802 (Parts 1 and 2), the Indian adoption of EN 301 549 V3.2.1, so WCAG 2.1 AA for web", "IS 17802 mandatory since 11 May 2023; draft 2026 rules, not yet notified, add 1 year, 18 month and 2 year deadlines from final publication", "Chief and State Commissioners for Persons with Disabilities; section 89 fines up to ₹5 lakh; the draft adds public ACRs, 90-day remediation orders and licence suspension"],
                   ].map(([href, regime, who, standard, date, enforcement]) => (
                     <tr key={regime} className="align-top">
