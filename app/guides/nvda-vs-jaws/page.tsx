@@ -5,7 +5,9 @@ import type { FaqItem } from "@/components/seo/faq-section"
 // Search Console, Nov 2026: "nvda vs jaws" and "jaws vs nvda" ranked 12 to 13 with separate
 // NVDA and JAWS guides but no comparison. Facts checked 24 Nov 2026:
 // - NVDA 2026.3.1, 9 Nov 2026 (github.com/nvaccess/nvda/releases); free, donations optional.
+//   Rechecked 28 Dec 2026: NVDA 2026.3.3, 21 Dec 2026 (nvaccess.org/post/nvda-2026-3-3/).
 // - JAWS 2027.2610.428, November 2026 (support.freedomscientific.com/Downloads/JAWS).
+//   Rechecked 28 Dec 2026: still the latest release listed.
 // - Prices from store.vispero.com (the Freedom Scientific store redirects there).
 // - WebAIM Screen Reader User Survey #11 (Jul to Aug 2026, 1,780 responses).
 // Restamp when either vendor ships a major version or WebAIM publishes survey #12.
@@ -111,8 +113,8 @@ export default function NvdaVsJawsPage() {
             <td>Freedom Scientific, part of Vispero</td>
           </tr>
           <tr>
-            <th scope="row">Latest version (Nov 2026)</th>
-            <td>2026.3.1, released 9 November 2026</td>
+            <th scope="row">Latest version (Dec 2026)</th>
+            <td>2026.3.3, released 21 December 2026</td>
             <td>JAWS 2027, released November 2026</td>
           </tr>
           <tr>
@@ -224,8 +226,9 @@ export default function NvdaVsJawsPage() {
           Windows. Commands are in our <Link href="/guides/jaws-screen-reader-testing">JAWS testing guide</Link>.
         </li>
         <li>
-          On a Mac, run Windows in a virtual machine. Both readers work there, though a laptop keyboard needs the
-          CapsLock modifier layout.
+          On a Mac, run Windows in a virtual machine. Both readers work there, though a keyboard with no Insert key
+          needs Caps Lock as the modifier: in NVDA, turn on Caps Lock as an NVDA modifier key (a setting separate from
+          the keyboard layout); in JAWS, choose the Laptop keyboard layout.
         </li>
         <li>Keep the browser and screen reader on current versions; old pairings produce bugs your users do not see.</li>
       </ul>

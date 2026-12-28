@@ -102,7 +102,7 @@ const faqs = [
   {
     question: "What are the VO keys in VoiceOver?",
     answer:
-      "On macOS, most VoiceOver commands start with the VO modifier, which is Control + Option pressed together (written as VO in command lists). So a command written as VO+A means Control+Option+A. You can also turn on the VoiceOver key lock with VO+; to hold the modifier down. Many testers enable \"Allow Caps Lock to be used as the VoiceOver modifier\" in VoiceOver Utility so a single key acts as VO, which is far easier on laptops. On iOS there is no VO key — you drive VoiceOver entirely with touch gestures instead of key combinations.",
+      "On macOS, most VoiceOver commands start with the VO modifier (written as VO in command lists). By default it is Control + Option pressed together, or Caps Lock on its own, so a command written as VO+A means Control+Option+A or Caps Lock+A. A single key acting as VO is far easier on laptops. You can also lock the modifier with VO+; so you do not have to hold it down, and you can change which keys act as VO with the VoiceOver modifier setting in VoiceOver Utility. On iPhone and iPad you normally drive VoiceOver with touch gestures. With an external keyboard there is a VO modifier too: Caps Lock or Control + Option, whichever you choose in Settings, Accessibility, VoiceOver, Typing, Modifier Keys.",
   },
   {
     question: "What is the VoiceOver Rotor and how do I use it?",
@@ -141,7 +141,7 @@ const macCommands = [
   { keys: "VO+Shift+↓", action: "Interact with (step into) a group, table, or web area" },
   { keys: "VO+Shift+↑", action: "Stop interacting with the current group" },
   { keys: "VO+F", action: "Find text on the page" },
-  { keys: "VO+F7", action: "Read the item summary / where you are" },
+  { keys: "VO+Fn+F3", action: "Describe the item in the VoiceOver cursor, including its state" },
   { keys: "VO+;", action: "Lock the VO modifier keys on or off" },
 ]
 
@@ -155,7 +155,7 @@ const iosGestures = [
   { keys: "Rotate two fingers", action: "Turn the Rotor to change navigation type" },
   { keys: "Swipe up / down (after Rotor)", action: "Move by the chosen Rotor type (headings, links, etc.)" },
   { keys: "Three-finger swipe up / down", action: "Scroll the page one screen" },
-  { keys: "Three-finger tap", action: "Speak extra info (page position, item count)" },
+  { keys: "Three-finger tap", action: "Speak extra info, such as the position within a list" },
   { keys: "Two-finger scrub (Z shape)", action: "Escape / go back / dismiss" },
   { keys: "Triple-click side button", action: "Toggle VoiceOver (if shortcut is set)" },
 ]
@@ -384,10 +384,11 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                         Press <code>Cmd+F5</code> to toggle VoiceOver on and off.
                       </li>
                       <li>
-                        Open <em>VoiceOver Utility</em> (<code>VO+F8</code>) and,
-                        under General, tick{" "}
-                        <em>Allow Caps Lock to be used as the VoiceOver modifier</em>{" "}
-                        for easier one-key commands.
+                        By default <code>CapsLock</code> works as the VoiceOver
+                        modifier as well as <code>Control+Option</code>, for
+                        easier one-key commands. To change that, use the
+                        VoiceOver modifier setting in{" "}
+                        <em>VoiceOver Utility</em> (<code>VO+Fn+F8</code>).
                       </li>
                       <li>
                         Test in <strong>Safari</strong>, the best-supported
@@ -462,9 +463,10 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                       <li><code>VO+U</code> opens the Rotor</li>
                     </ul>
                     <p>
-                      Enable Caps Lock as the VO key to press a single key
-                      instead of two. On iOS there are no VO keys — you use{" "}
-                      <strong>gestures</strong> instead.
+                      By default Caps Lock works as the VO key too, so you can
+                      press a single key instead of two. On iOS you use{" "}
+                      <strong>gestures</strong> instead; VO keys apply there
+                      only with an external keyboard.
                     </p>
                   </CardContent>
                 </Card>
@@ -517,10 +519,11 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                 3. Essential VoiceOver Commands on macOS (Cheat Sheet)
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                <code>VO</code> below means the VoiceOver modifier —{" "}
-                <code>Control+Option</code>, or <code>CapsLock</code> if you
-                enabled it. These commands cover almost everything you need to
-                test a web page on the Mac.
+                <code>VO</code> below means the VoiceOver modifier, which by
+                default is <code>Control+Option</code> or{" "}
+                <code>CapsLock</code>. A function key in a VoiceOver command
+                also needs <code>Fn</code> by default. These commands cover
+                almost everything you need to test a web page on the Mac.
               </p>
               <div tabIndex={0} role="region" aria-label="Essential VoiceOver keyboard commands on macOS and what each one does" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                 <table className="w-full text-sm text-left">
@@ -561,9 +564,10 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                 4. Essential VoiceOver Gestures on iPhone &amp; iPad
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-4">
-                On iOS there are no keyboard commands — you drive VoiceOver with
-                touch gestures. These are the ones you need to test a web page in
-                Safari on a phone or tablet.
+                On iOS you drive VoiceOver with touch gestures (keyboard
+                commands apply only with an external keyboard). These are the
+                gestures you need to test a web page in Safari on a phone or
+                tablet.
               </p>
               <div tabIndex={0} role="region" aria-label="Essential VoiceOver touch gestures on iOS and what each one does" className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
                 <table className="w-full text-sm text-left">
@@ -672,8 +676,9 @@ export default function VoiceOverScreenReaderTestingGuidePage() {
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Read it all.</strong>{" "}
-                  Use <code>VO+A</code>{" "}(two-finger swipe up on iOS) to read from
-                  the top. Note anything that sounds wrong — an image reading its
+                  From the top of the page, use <code>VO+A</code>{" "}to read to
+                  the end (on iOS, a two-finger swipe up reads from the top).
+                  Note anything that sounds wrong: an image reading its
                   file name, a button that says only &ldquo;button,&rdquo; text in
                   the wrong order.
                 </li>

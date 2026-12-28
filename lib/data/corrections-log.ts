@@ -22,6 +22,113 @@ export interface CorrectionEntry {
 }
 
 export const correctionsLog: CorrectionEntry[] = [
+  /* ---------------- 28 December 2026: errors found while building new pages and checking old ones against the sources ---------------- */
+  {
+    date: "2026-12-28",
+    route: "/tools/eaa-scope-checker",
+    page: "EAA Scope Checker",
+    change:
+      "The checker applied one consumer question to products and services alike and said business-to-business sales do not count. Article 2(1) of Directive (EU) 2019/882 covers the listed products when they are placed on the EU market, whoever buys them, so the checker now asks about products first and applies the consumer test to services only. It offered two of the five product categories; it now offers all five, so a microenterprise that makes e-readers or audiovisual or communications equipment is no longer told it is exempt (Article 4(5) exempts only microenterprises providing services). The microenterprise test named turnover only; Article 3(23) is fewer than 10 persons and an annual turnover or an annual balance sheet total of no more than EUR 2 million.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/checklists/eaa",
+    page: "EAA readiness checklist",
+    change:
+      "The FAQ said an agency with 8 staff and EUR 3 million turnover is not a microenterprise; under Article 3(23) it still is one if its balance sheet total is EUR 2 million or less. The disproportionate burden answer left out that a service provider must renew the assessment when the authority asks (Article 14(5)(b)). A checklist note defined net cost; Annex VI lists the cost elements but does not define the term. The note that crossing either threshold ends the exemption now says it ends at 10 persons, or when both turnover and balance sheet total exceed EUR 2 million.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/compliance/eaa",
+    page: "European Accessibility Act (EAA)",
+    change:
+      "The guide said the micro-enterprise exemption is per legal entity. The Directive does not say that: Recital 53 points to Commission Recommendation 2003/361/EC, which counts partner and linked enterprises. The definition now follows Article 3(23): fewer than 10 persons, and an annual turnover or an annual balance sheet total of no more than EUR 2 million. The disproportionate burden paragraph left out that service providers must renew the assessment at least every five years (Article 14(5)(c)).",
+  },
+  {
+    date: "2026-12-28",
+    route: "/compliance/eaa-ireland",
+    page: "EAA compliance in Ireland",
+    change:
+      "The page defined a microenterprise by headcount and turnover only; Regulation 2 of S.I. No. 636 of 2023 also allows an annual balance sheet total of no more than EUR 2 million. It said the Regulations cover products sold to consumers; Regulation 3(1) covers the listed products when they are placed on the market, whoever buys them, and the list now includes consumer equipment for electronic communications and for audiovisual media services. It said every disproportionate burden claim needs a documented assessment; a microenterprise dealing with products does not have to document it but must give the market surveillance authority the facts on request (Regulation 15).",
+  },
+  {
+    date: "2026-12-28",
+    route: "/research/accessibility-laws",
+    page: "Accessibility laws by jurisdiction",
+    change:
+      "The FAQ said the European Accessibility Act exempts micro-enterprises with fewer than 10 employees and under 2 million EUR turnover. Only micro-enterprises providing services are exempt (Article 4(5) of Directive (EU) 2019/882), and the test is fewer than 10 persons and an annual turnover or an annual balance sheet total of no more than EUR 2 million (Article 3(23)).",
+  },
+  {
+    date: "2026-12-28",
+    route: "/guides/eaa-complaint-notice",
+    page: "EAA complaint or regulator notice",
+    change:
+      "The FAQ told a microenterprise to show its headcount and turnover figures; the balance sheet total is an alternative to turnover (Article 3(23) of Directive (EU) 2019/882). The guide said a disproportionate burden assessment must always be documented; a microenterprise dealing with products does not have to document it but must give the authority the facts on request (Article 14(4)).",
+  },
+  {
+    date: "2026-12-28",
+    route: "/guides/screen-reader-testing",
+    page: "Screen reader testing",
+    change:
+      "Several commands were wrong. For JAWS the guide gave semicolon for landmarks and K for links; Freedom Scientific's hotkeys page gives R for the next region, Q for the main region and Tab for the next link (K moves to a PlaceMarker). The TalkBack table gave swipe up then down for Home and Back and two-part swipes for headings and links; Google's gesture list gives up then left for Home, down then left for Back, and headings and links through the reading controls. For VoiceOver on Mac, landmarks are reached through the rotor (VO+U); the VO+Command+N the guide gave is not in Apple's guide. Ctrl+Alt+N starts or restarts NVDA and does not stop it (NVDA+Q, then Enter). The NVDA modifier is Insert by default whatever the keyboard layout, and Caps Lock is a VoiceOver modifier by default.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/guides/jaws-screen-reader-testing",
+    page: "JAWS screen reader testing",
+    change:
+      "The quick key table listed K for the next link. On Freedom Scientific's JAWS hotkeys page K is Next PlaceMarker, and links are Tab and Shift+Tab, with U for unvisited and V for visited links. JAWS+F12 was listed as a verbosity toggle; it speaks the system time, and the row now gives Insert+Space then S, which switches speech modes. The Virtual Cursor was also described as the PC Cursor, which is a separate cursor.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/guides/nvda-screen-reader-testing",
+    page: "NVDA screen reader testing",
+    change:
+      "The guide said the number keys 1 to 6 jump to headings by level; NV Access documents 1 to 9. It said NVDA+Down Arrow reads from the top; say all starts from the current position. It described the mode change sounds as a low and a higher beep, which the NVDA User Guide does not say.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/guides/voiceover-screen-reader-testing",
+    page: "VoiceOver screen reader testing",
+    change:
+      "VO+F7 was listed as reading the item summary. In Apple's VoiceOver User Guide VO-Fn-F7 reads the date and time, and VO-Fn-F3 describes the item in the VoiceOver cursor. The guide told readers to turn on Caps Lock as the VoiceOver modifier; Apple documents Caps Lock and Control-Option as the modifier by default. It also said iOS has no VO key and no keyboard commands; Apple documents both for an external keyboard. VO+A reads from the current place to the end of a web page, not from the top.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/guides/nvda-vs-jaws",
+    page: "NVDA vs JAWS",
+    change:
+      "The latest NVDA version was given as 2026.3.1; NV Access released 2026.3.3 on 21 December 2026. The setup notes said a laptop keyboard needs the Caps Lock modifier layout; in NVDA, Caps Lock as a modifier key is a setting separate from the keyboard layout.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/research/accessibility-testing-tools-benchmark",
+    page: "Accessibility testing tools benchmark",
+    change:
+      "The page said axe-core dropped its duplicate id rules in version 4. The rules still ship; they are marked deprecated and switched off by default, and only the rule for ids referenced by ARIA or a label runs. The positive tabindex row now says axe and Lighthouse report it as a best practice, not as a failure of 2.4.3.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/guides/automated-vs-manual-accessibility-testing",
+    page: "Automated vs manual accessibility testing",
+    change:
+      "The guide listed duplicate IDs among the things automated tools catch. axe-core now reports only duplicate ids that ARIA or a label points to. It also said a scanner cannot tell when keyboard focus gets stuck; a scanner that presses Tab for real, as our URL auditor does, can catch that.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/guides/accessible-menu",
+    page: "Accessible menu",
+    change:
+      "The guide listed aria-controls among the attributes a menu button needs. The ARIA Authoring Practices Guide (APG) marks it as optional.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/research/eaa-penalties",
+    page: "EAA fines and penalties by country",
+    change:
+      "The header gave two different dates for the last check, 14 and 28 November 2026. The register was last checked on 28 November 2026, and both now say so.",
+  },
+
   /* ---------------- 16 December 2026: every guide with a live demo checked against the standards ---------------- */
   {
     date: "2026-12-16",

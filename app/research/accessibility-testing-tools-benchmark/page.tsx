@@ -97,12 +97,12 @@ const DEFECTS: Defect[] = [
   { id: "F20", defect: "Invalid role value (role=banana)", criterion: "4.1.2", axe: "yes", lighthouse: "yes", htmlcs: "no", ibm: "yes" },
   { id: "F21", defect: "iframe with no title", criterion: "4.1.2", axe: "yes", lighthouse: "yes", htmlcs: "yes", ibm: "yes" },
   { id: "F22", defect: "Focus outline removed in CSS", criterion: "2.4.7", axe: "no", lighthouse: "no", htmlcs: "no", ibm: "no", note: "Needs the element to be focused and its rendered style compared; no static checker does this." },
-  { id: "F23", defect: "Duplicate id attribute", criterion: "4.1.1 (removed in 2.2)", axe: "no", lighthouse: "no", htmlcs: "yes", ibm: "no", note: "axe 4 dropped its duplicate-id rules; only ids referenced by ARIA are checked now." },
+  { id: "F23", defect: "Duplicate id attribute", criterion: "4.1.1 (removed in 2.2)", axe: "no", lighthouse: "no", htmlcs: "yes", ibm: "no", note: "axe still ships its duplicate-id and duplicate-id-active rules, but they are marked deprecated and switched off by default; only duplicate-id-aria, for ids referenced by ARIA or a label, runs." },
   { id: "F24", defect: "marquee element (moving text)", criterion: "2.2.2", axe: "yes", lighthouse: "no", htmlcs: "no", ibm: "yes" },
   { id: "F25", defect: "Two 'Read more' links to different targets", criterion: "2.4.4", axe: "no", lighthouse: "no", htmlcs: "no", ibm: "no" },
   { id: "F26", defect: "Alt text that is the file name", criterion: "1.1.1", axe: "no", lighthouse: "no", htmlcs: "no", ibm: "review", note: "IBM's img_alt_misuse raised it for review." },
   { id: "F27", defect: "Image input with no alt", criterion: "1.1.1, 4.1.2", axe: "yes", lighthouse: "yes", htmlcs: "yes", ibm: "yes" },
-  { id: "F28", defect: "Positive tabindex", criterion: "2.4.3", axe: "yes", lighthouse: "yes", htmlcs: "no", ibm: "no" },
+  { id: "F28", defect: "Positive tabindex", criterion: "2.4.3", axe: "yes", lighthouse: "yes", htmlcs: "no", ibm: "no", note: "axe and Lighthouse report it under the tabindex rule, which axe tags as a best practice rather than as a failure of 2.4.3." },
   { id: "F29", defect: "Autoplaying video with no captions track", criterion: "1.2.2, 1.4.2", axe: "review", lighthouse: "no", htmlcs: "no", ibm: "review" },
   { id: "F30", defect: "h1 placed after all the content", criterion: "2.4.6", axe: "no", lighthouse: "no", htmlcs: "no", ibm: "no" },
 ]
@@ -209,8 +209,9 @@ const FINDINGS: { title: string; body: React.ReactNode }[] = [
     body: (
       <>
         Only IBM Equal Access caught the div with a click handler and no role, the label pointing at nothing, and the
-        two tables with no header cells. Only HTML_CodeSniffer caught the duplicate id, a check axe dropped in version
-        4. Only axe and Lighthouse caught the positive tabindex. Running two engines is cheap and finds more than either
+        two tables with no header cells. Only HTML_CodeSniffer caught the duplicate id, a check axe still ships but has
+        switched off by default. Only axe and Lighthouse caught the positive tabindex, which they report as a best
+        practice. Running two engines is cheap and finds more than either
         alone; IBM plus axe covered 21 of the 30 outright.
       </>
     ),

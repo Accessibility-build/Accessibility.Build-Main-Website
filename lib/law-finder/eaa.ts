@@ -1,19 +1,18 @@
 // European Accessibility Act: the products and services the law finder asks
 // about, taken from Article 2 of Directive (EU) 2019/882.
 //
-// This file FOLLOWS THE DIRECTIVE, not the EAA Scope Checker
-// (components/tools/eaa-scope-checker.tsx). The two differ on purpose:
+// This file follows the Directive, and the EAA Scope Checker
+// (components/tools/eaa-scope-checker.tsx) imports its lists from here, so the
+// two tools ask about the same things:
 // - Products (Article 2(1)) are covered when they are placed on the EU market,
-//   whoever buys them. Only services (Article 2(2)) are tied to consumers. The
-//   checker asks one consumer question for both.
-// - Article 2(1) lists five kinds of product. The checker offers two of them,
-//   so a maker of e-readers or of audiovisual or communications equipment has
-//   to pick a service there.
+//   whoever buys them. Only services (Article 2(2)) are tied to consumers.
+// - Article 2(1) lists five kinds of product and Article 2(2) six kinds of
+//   service. All of them are here.
 // - A microenterprise is one with fewer than 10 people and an annual turnover
 //   OR an annual balance sheet total of no more than EUR 2 million
-//   (Article 3(23)). The checker's label names turnover only.
-// The service ids and labels below are the checker's, so answers mean the same
-// thing in both tools where they overlap.
+//   (Article 3(23)). Article 4(5) exempts it for services only.
+// Until 28 December 2026 the checker had its own shorter list and applied one
+// consumer question to products and services alike.
 //
 // No em or en dashes in any string.
 
@@ -31,7 +30,7 @@ export const EAA_CATEGORIES = [
     kind: "product",
     article: "2(1)(b)",
     label: "Self-service terminals",
-    detail: "Payment terminals, ATMs, ticketing machines, check-in machines and interactive information terminals",
+    detail: "Payment terminals, and ATMs, ticketing machines, check-in machines and interactive information terminals dedicated to services the Directive covers",
   },
   {
     id: "comms-equipment",

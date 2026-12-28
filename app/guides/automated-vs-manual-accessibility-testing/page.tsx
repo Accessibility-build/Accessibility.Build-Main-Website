@@ -297,7 +297,8 @@ export default function AutomatedVsManualTestingGuidePage() {
                   <strong className="text-slate-900 dark:text-white">
                     Structural red flags:
                   </strong>{" "}
-                  skipped heading levels, duplicate IDs, missing landmarks,
+                  skipped heading levels, duplicate IDs that ARIA or a label
+                  points to, missing landmarks,
                   tables without headers, positive <code>tabindex</code>{" "}
                   values.
                 </li>
@@ -347,7 +348,9 @@ export default function AutomatedVsManualTestingGuidePage() {
                       Can a user Tab through the whole page in a logical
                       order, operate every menu, modal, and widget, and never
                       get trapped? A scanner can verify an element is
-                      focusable; it cannot verify the journey works. See our{" "}
+                      focusable, and one that presses Tab for real, as our URL
+                      auditor does, can catch a page where focus gets stuck.
+                      Neither can verify the journey works. See our{" "}
                       <Link
                         href="/guides/keyboard-accessibility"
                         className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:decoration-2"

@@ -102,7 +102,7 @@ export default function ScreenReaderTestingGuidePage() {
           },
           {
             name: "Learn basic navigation commands",
-            text: "Learn basic navigation commands such as moving by headings (H key), links (K key), form fields (F key), and how to toggle between browse and focus modes.",
+            text: "Learn basic navigation commands such as moving by headings (H key), links (K key in NVDA, Tab in JAWS), form fields (F key), and how to toggle between browse and focus modes.",
           },
           {
             name: "Navigate the page by headings",
@@ -356,8 +356,8 @@ export default function ScreenReaderTestingGuidePage() {
               <p itemProp="text" className="text-slate-600 dark:text-slate-400">
                 No. While both are called VoiceOver and share the same brand,
                 they have different interfaces and commands. macOS VoiceOver uses
-                keyboard shortcuts with the VO modifier (Control + Option),
-                whereas iOS VoiceOver uses touch gestures such as swipe, double
+                keyboard shortcuts with the VO modifier (Control + Option, or
+                Caps Lock), whereas iOS VoiceOver uses touch gestures such as swipe, double
                 tap, and the rotor (a two-finger twist). The underlying
                 accessibility APIs also differ between macOS and iOS. You should
                 test with both if your site serves desktop and mobile users.

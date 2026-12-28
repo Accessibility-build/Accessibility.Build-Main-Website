@@ -511,7 +511,7 @@ export default function ScreenReaderGuideClient({ byline, usage }: { byline?: Re
                       <a href="https://www.nvaccess.org/download/" target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 underline hover:no-underline">
                         nvaccess.org/download <ExternalLink className="inline h-3 w-3 ml-0.5" />
                       </a>{" "}
-                      and download the latest version. The installer is approximately 40 MB.
+                      and download the latest version. The installer is approximately 70 MB.
                     </li>
                     <li>
                       <strong className="text-slate-900 dark:text-white">Install:</strong> Run the installer. You can choose to install NVDA on your system or create a portable copy on a USB drive for use on machines where you cannot install software.
@@ -547,9 +547,9 @@ export default function ScreenReaderGuideClient({ byline, usage }: { byline?: Re
 
                 <InfoBox variant="info">
                   <strong className="text-slate-900 dark:text-white">NVDA modifier key:</strong>{" "}
-                  In Desktop keyboard layout, the modifier is <kbd className="px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900 rounded text-xs font-mono">Insert</kbd>.
-                  In Laptop keyboard layout, it is <kbd className="px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900 rounded text-xs font-mono">Caps Lock</kbd>.
-                  You can enable both simultaneously in preferences. Throughout this guide, &quot;NVDA&quot; in shortcuts refers to whichever modifier key you have configured.
+                  By default the modifier is <kbd className="px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900 rounded text-xs font-mono">Insert</kbd>, either the main Insert key or the one on the numeric keypad.
+                  You can also set <kbd className="px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900 rounded text-xs font-mono">Caps Lock</kbd> as an NVDA modifier key, in the Welcome Dialog or in the Keyboard settings.
+                  The keyboard layout (Desktop, the default, or Laptop) is a separate setting, and the shortcuts in this guide are the Desktop ones. Throughout this guide, &quot;NVDA&quot; in shortcuts refers to whichever modifier key you have configured.
                 </InfoBox>
 
                 <div>
@@ -558,7 +558,8 @@ export default function ScreenReaderGuideClient({ byline, usage }: { byline?: Re
                   </h4>
                   <CommandTable
                     commands={[
-                      { action: "Start / Stop NVDA", shortcut: "Ctrl + Alt + N" },
+                      { action: "Start or restart NVDA", shortcut: "Ctrl + Alt + N" },
+                      { action: "Quit NVDA", shortcut: "NVDA + Q, then Enter" },
                       { action: "Stop speaking", shortcut: "Ctrl" },
                       { action: "Read from cursor", shortcut: "NVDA + Down Arrow" },
                       { action: "Read current line", shortcut: "NVDA + Up Arrow" },
@@ -628,7 +629,7 @@ export default function ScreenReaderGuideClient({ byline, usage }: { byline?: Re
                       { action: "Headings list", shortcut: "Insert + F6" },
                       { action: "Links list", shortcut: "Insert + F7" },
                       { action: "Forms list", shortcut: "Insert + F5" },
-                      { action: "Next landmark", shortcut: "; (semicolon)" },
+                      { action: "Next landmark (region)", shortcut: "R (Q for the main region)" },
                       { action: "Toggle virtual cursor", shortcut: "Insert + Z" },
                       { action: "JAWS find", shortcut: "Ctrl + Insert + F" },
                     ]}
@@ -638,7 +639,7 @@ export default function ScreenReaderGuideClient({ byline, usage }: { byline?: Re
                 <InfoBox variant="info">
                   <strong className="text-slate-900 dark:text-white">Virtual Cursor:</strong>{" "}
                   JAWS calls its browse mode the &quot;Virtual Cursor.&quot; When the virtual cursor is on,
-                  single-letter navigation keys work (H for headings, K for links, F for form fields). When
+                  single-letter navigation keys work (H for headings, B for buttons, F for form fields). When
                   it is off, keystrokes pass through to the application. Toggle with{" "}
                   <kbd className="px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900 rounded text-xs font-mono">Insert + Z</kbd>.
                 </InfoBox>
@@ -672,7 +673,7 @@ export default function ScreenReaderGuideClient({ byline, usage }: { byline?: Re
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-blue-500 mt-1 shrink-0">-</span>
-                      <span><strong className="text-slate-900 dark:text-white">VO modifier:</strong> The VoiceOver modifier key is <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-xs font-mono border border-slate-300 dark:border-slate-600">Ctrl + Option</kbd>, abbreviated as &quot;VO&quot; throughout this guide and in Apple&apos;s documentation.</span>
+                      <span><strong className="text-slate-900 dark:text-white">VO modifier:</strong> By default the VoiceOver modifier is <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-xs font-mono border border-slate-300 dark:border-slate-600">Ctrl + Option</kbd> pressed together, or <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-xs font-mono border border-slate-300 dark:border-slate-600">Caps Lock</kbd> on its own. It is abbreviated as &quot;VO&quot; throughout this guide and in Apple&apos;s documentation.</span>
                     </li>
                   </ul>
                 </div>
@@ -706,7 +707,7 @@ export default function ScreenReaderGuideClient({ byline, usage }: { byline?: Re
                     The Rotor is VoiceOver&apos;s most powerful feature. It opens a navigable list where
                     you can switch between headings, links, landmarks, form controls, tables, and more using
                     the Left and Right arrow keys. Within each category, use the Up and Down arrow keys to
-                    select a specific item, then press Enter to navigate to it. Press Escape to close the Rotor.
+                    select a specific item, then press Return to navigate to it. Press Escape to close the Rotor.
                   </p>
                   <p className="text-slate-600 dark:text-slate-400">
                     The Rotor gives you a bird&apos;s-eye view of the page structure. Use it to verify that
@@ -789,13 +790,15 @@ export default function ScreenReaderGuideClient({ byline, usage }: { byline?: Re
                       { action: "Next element", shortcut: "Swipe right" },
                       { action: "Previous element", shortcut: "Swipe left" },
                       { action: "Activate element", shortcut: "Double-tap" },
-                      { action: "Next heading", shortcut: "Swipe up then right" },
-                      { action: "Next link", shortcut: "Swipe down then right" },
-                      { action: "Previous heading", shortcut: "Swipe up then left" },
+                      { action: "Next heading", shortcut: "Reading Controls: Headings, then swipe down" },
+                      { action: "Next link", shortcut: "Reading Controls: Links, then swipe down" },
+                      { action: "Previous heading", shortcut: "Reading Controls: Headings, then swipe up" },
                       { action: "Scroll forward", shortcut: "Two-finger swipe up" },
                       { action: "Scroll backward", shortcut: "Two-finger swipe down" },
-                      { action: "TalkBack menu", shortcut: "Three-finger tap" },
-                      { action: "Home / Back", shortcut: "Swipe up then down" },
+                      { action: "TalkBack menu", shortcut: "Three-finger tap, or swipe down then right" },
+                      { action: "Home", shortcut: "Swipe up then left" },
+                      { action: "Back", shortcut: "Swipe down then left" },
+                      { action: "Next reading control", shortcut: "Swipe up then down" },
                     ]}
                   />
                 </div>
@@ -837,12 +840,12 @@ export default function ScreenReaderGuideClient({ byline, usage }: { byline?: Re
                       { action: "Navigate by links", shortcut: "K / Shift + K" },
                       { action: "Navigate by landmarks", shortcut: "D / Shift + D" },
                       { action: "Navigate by form fields", shortcut: "F / Shift + F" },
-                      { action: "Read current element", shortcut: "NVDA + Up Arrow" },
+                      { action: "Read current line", shortcut: "NVDA + Up Arrow" },
                       { action: "Read all from cursor", shortcut: "NVDA + Down Arrow" },
                       { action: "Stop speaking", shortcut: "Ctrl" },
                       { action: "Open elements list", shortcut: "NVDA + F7" },
                       { action: "Toggle browse / focus mode", shortcut: "NVDA + Space" },
-                      { action: "Activate element", shortcut: "Enter or NVDA + Enter" },
+                      { action: "Activate element", shortcut: "Enter, or NVDA + Numpad Enter (Laptop layout: NVDA + Enter)" },
                     ]}
                   />
                 </TabsContent>
@@ -851,10 +854,10 @@ export default function ScreenReaderGuideClient({ byline, usage }: { byline?: Re
                   <CommandTable
                     commands={[
                       { action: "Navigate by headings", shortcut: "H / Shift + H" },
-                      { action: "Navigate by links", shortcut: "Tab (unvisited) or K" },
-                      { action: "Navigate by landmarks", shortcut: "; / Shift + ;" },
+                      { action: "Navigate by links", shortcut: "Tab / Shift + Tab (U unvisited, V visited)" },
+                      { action: "Navigate by landmarks", shortcut: "R / Shift + R (Q for main)" },
                       { action: "Navigate by form fields", shortcut: "F / Shift + F" },
-                      { action: "Read current element", shortcut: "Insert + Up Arrow" },
+                      { action: "Read current line", shortcut: "Insert + Up Arrow" },
                       { action: "Read all from cursor", shortcut: "Insert + Down Arrow" },
                       { action: "Stop speaking", shortcut: "Ctrl" },
                       { action: "Open elements list", shortcut: "Insert + F6 (headings) / Insert + F7 (links)" },
@@ -869,9 +872,9 @@ export default function ScreenReaderGuideClient({ byline, usage }: { byline?: Re
                     commands={[
                       { action: "Navigate by headings", shortcut: "VO + Cmd + H" },
                       { action: "Navigate by links", shortcut: "VO + Cmd + L" },
-                      { action: "Navigate by landmarks", shortcut: "VO + Cmd + N (Web Spots)" },
+                      { action: "Navigate by landmarks", shortcut: "VO + U, then choose Landmarks" },
                       { action: "Navigate by form fields", shortcut: "VO + Cmd + J" },
-                      { action: "Read current element", shortcut: "VO + F3" },
+                      { action: "Read current element", shortcut: "VO + Fn + F3" },
                       { action: "Read all from cursor", shortcut: "VO + A" },
                       { action: "Stop speaking", shortcut: "Ctrl" },
                       { action: "Open Rotor", shortcut: "VO + U" },
@@ -901,12 +904,12 @@ export default function ScreenReaderGuideClient({ byline, usage }: { byline?: Re
                 <TabsContent value="talkback-ref">
                   <CommandTable
                     commands={[
-                      { action: "Navigate by headings", shortcut: "Swipe up then right" },
-                      { action: "Navigate by links", shortcut: "Swipe down then right" },
-                      { action: "Navigate by landmarks", shortcut: "Reading Controls: Landmarks, swipe down" },
+                      { action: "Navigate by headings", shortcut: "Reading Controls: Headings, swipe down" },
+                      { action: "Navigate by links", shortcut: "Reading Controls: Links, swipe down" },
+                      { action: "Navigate by landmarks", shortcut: "Reading Controls: Landmarks (add it in TalkBack settings first), swipe down" },
                       { action: "Navigate by form fields", shortcut: "Reading Controls: Controls, swipe down" },
                       { action: "Read current element", shortcut: "Tap on element" },
-                      { action: "Read all from cursor", shortcut: "TalkBack menu: Read from next item" },
+                      { action: "Read all from cursor", shortcut: "TalkBack menu: Read from focused item" },
                       { action: "Stop speaking", shortcut: "Two-finger tap" },
                       { action: "Open reading controls", shortcut: "Swipe down then up" },
                       { action: "Toggle browse / focus mode", shortcut: "N/A (touch-based)" },

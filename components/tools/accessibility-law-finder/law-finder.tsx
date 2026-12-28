@@ -32,8 +32,8 @@ import LawFinderResults from "./law-finder-results"
  * state only: nothing is stored, sent or put in the address.
  *
  * One step at a time, with focus moved to the step heading, as in the EAA
- * Scope Checker. The European step follows Directive (EU) 2019/882 itself and
- * is not a copy of that checker: see lib/law-finder/eaa.ts.
+ * Scope Checker. The European step follows Directive (EU) 2019/882 itself,
+ * and the checker takes its lists from the same file: see lib/law-finder/eaa.ts.
  *
  * Every question a "does not appear to apply" result can rest on is required,
  * and each tick list that may be empty has a "None of these" box, so a skipped

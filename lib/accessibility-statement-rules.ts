@@ -71,7 +71,7 @@ export const REGIMES: Record<StatementRegime, RegimeMeta> = {
     label: "European Accessibility Act (private sector services)",
     shortLabel: "EAA",
     appliesTo:
-      "Private sector providers of in-scope services in the EU: e-commerce, banking, e-books, transport, and electronic communications. Microenterprises providing services are exempt.",
+      "Private sector providers of in-scope services to consumers in the EU: e-commerce, consumer banking, e-books, passenger transport, electronic communications, and access to audiovisual media services. Microenterprises providing services are exempt.",
     legalBasis:
       "Directive (EU) 2019/882 Annex V, the information on how the service meets the accessibility requirements.",
   },

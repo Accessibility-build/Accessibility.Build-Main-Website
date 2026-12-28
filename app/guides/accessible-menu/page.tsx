@@ -188,13 +188,13 @@ const attributeRows = [
     element: "The trigger button",
     role: "<button> (no role needed)",
     attrs:
-      'aria-haspopup="menu", aria-expanded="true|false", aria-controls="<menu-id>". Has a visible label or an accessible name via aria-label.',
+      'aria-haspopup="menu" and aria-expanded="true|false". aria-controls="<menu-id>" is optional in the APG pattern. Has a visible label or an accessible name via aria-label.',
   },
   {
     element: "The popup container",
     role: 'role="menu"',
     attrs:
-      'A unique id matching the button\'s aria-controls, and aria-labelledby pointing at the button so the menu is named. Hidden when collapsed.',
+      'A unique id, which the button\'s aria-controls points at when you use it, and aria-labelledby pointing at the button so the menu is named. Hidden when collapsed.',
   },
   {
     element: "A command item",
@@ -1366,8 +1366,9 @@ document.addEventListener("pointerdown", (event) => {
                   <strong className="text-slate-900 dark:text-white">Real button.</strong>{" "}
                   A native <code>&lt;button&gt;</code> with{" "}
                   <code>aria-haspopup=&quot;menu&quot;</code>,{" "}
-                  <code>aria-expanded</code> that updates, and{" "}
-                  <code>aria-controls</code>.
+                  <code>aria-expanded</code> that updates.{" "}
+                  <code>aria-controls</code> is optional; if it is there, it points at
+                  the menu.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Clean menu contents.</strong>{" "}

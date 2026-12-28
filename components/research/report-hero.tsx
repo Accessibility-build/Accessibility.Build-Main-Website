@@ -65,14 +65,14 @@ export function ReportHero({
         >
           <Link
             href="/"
-            className="shrink-0 hover:text-slate-900 dark:hover:text-white"
+            className="inline-flex min-h-6 shrink-0 items-center hover:text-slate-900 dark:hover:text-white"
           >
             Home
           </Link>
           <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           <Link
             href="/research"
-            className="shrink-0 hover:text-slate-900 dark:hover:text-white"
+            className="inline-flex min-h-6 shrink-0 items-center hover:text-slate-900 dark:hover:text-white"
           >
             Research
           </Link>

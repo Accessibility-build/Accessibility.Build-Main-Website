@@ -111,7 +111,7 @@ const faqs = [
   {
     question: "What is the difference between the Virtual Cursor and Forms Mode in JAWS?",
     answer:
-      "The Virtual Cursor (also called the PC Cursor in virtual documents) is JAWS's reading mode for web pages. It builds a virtual copy of the page you can move through with arrow keys and quick navigation keys — press H for the next heading, B for the next button, and so on. Forms Mode is JAWS's interaction mode: your keystrokes pass straight through to the control so you can actually type in a field. JAWS switches to Forms Mode automatically when focus lands on a text input, and you can force it with Enter. To leave Forms Mode and get back to the Virtual Cursor, press Numpad Plus (Desktop layout) or Escape. This is the single most important JAWS concept for testers, because the classic bug it exposes is a custom widget that JAWS never enters Forms Mode for — meaning quick nav keys steal the keystrokes and the widget cannot be operated at all.",
+      "The Virtual Cursor is JAWS's reading mode for web pages. It builds a virtual copy of the page you can move through with arrow keys and quick navigation keys: press H for the next heading, B for the next button, and so on. Forms Mode is JAWS's interaction mode: your keystrokes pass straight through to the control so you can actually type in a field. JAWS switches to Forms Mode automatically when focus lands on a text input, and you can force it with Enter. To leave Forms Mode and get back to the Virtual Cursor, press Numpad Plus (Desktop layout) or Escape. This is the single most important JAWS concept for testers, because the classic bug it exposes is a custom widget that JAWS never enters Forms Mode for, so quick nav keys steal the keystrokes and the widget cannot be operated at all.",
   },
   {
     question: "Which browser should I use for JAWS testing?",
@@ -129,7 +129,7 @@ const quickNavKeys = [
   { keys: "H / Shift+H", action: "Next / previous heading" },
   { keys: "1 – 6", action: "Next heading at that level (Shift for previous)" },
   { keys: "R / Shift+R", action: "Next / previous region (landmark)" },
-  { keys: "K / Shift+K", action: "Next / previous link" },
+  { keys: "Tab / Shift+Tab", action: "Next / previous link (U for the next unvisited link, V for the next visited one)" },
   { keys: "B / Shift+B", action: "Next / previous button" },
   { keys: "F / Shift+F", action: "Next / previous form field" },
   { keys: "E / Shift+E", action: "Next / previous edit box" },
@@ -158,7 +158,7 @@ const jawsCommands = [
   { keys: "JAWS+F1", action: "Screen-sensitive help for the current control" },
   { keys: "JAWS+Space, then H", action: "Open Speech History — re-read what JAWS just said" },
   { keys: "JAWS+V", action: "Quick Settings for the current application" },
-  { keys: "JAWS+F12", action: "Toggle verbosity / speech on many builds — check Quick Settings" },
+  { keys: "JAWS+Space, then S", action: "Switch between full speech, Speech On Demand, and muted speech" },
 ]
 
 const antiPatterns = [
@@ -430,8 +430,9 @@ export default function JawsScreenReaderTestingGuidePage() {
                         pairing. Edge behaves nearly identically.
                       </li>
                       <li>
-                        Slow the speech rate down at first (<code>JAWS+V</code>{" "}
-                        Quick Settings) — default JAWS speech is fast.
+                        Slow the speech rate down at first with{" "}
+                        <code>Alt+Windows+Ctrl+Page Down</code>. Default JAWS
+                        speech is fast.
                       </li>
                       <li>
                         Press <code>Ctrl</code> anytime to silence speech.
@@ -702,7 +703,8 @@ export default function JawsScreenReaderTestingGuidePage() {
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-white">Read it all.</strong>{" "}
-                  Press <code>JAWS+Down Arrow</code>{" "}to Say All from the top. Note
+                  Press <code>Ctrl+Home</code> to go to the top of the page, then{" "}
+                  <code>JAWS+Down Arrow</code>{" "}to Say All from there. Note
                   anything that sounds wrong — an image reading its file name, a
                   button that says only &ldquo;button,&rdquo; content in the wrong
                   order.

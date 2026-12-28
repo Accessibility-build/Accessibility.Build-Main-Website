@@ -252,7 +252,7 @@ const faqs = [
   },
   {
     question: "Does the European Accessibility Act apply to US-based stores?",
-    answer: `If you sell to consumers in the EU, generally yes. The EAA applies to e-commerce services offered to EU consumers regardless of where the seller is established, with an exemption for micro-enterprises that provide services (fewer than 10 employees and an annual turnover or balance sheet total of no more than EUR 2 million; both conditions must be met). The obligation has applied since June 28, 2025. In practice the technical benchmark is EN 301 549. ${eaaStandardNote}`,
+    answer: `If you sell to consumers in the EU, generally yes. The EAA applies to e-commerce services offered to EU consumers regardless of where the seller is established, with an exemption for micro-enterprises that provide services (fewer than 10 persons, and an annual turnover or an annual balance sheet total of no more than EUR 2 million; one of the two money tests is enough). The obligation has applied since June 28, 2025. In practice the technical benchmark is EN 301 549. ${eaaStandardNote}`,
   },
 ]
 

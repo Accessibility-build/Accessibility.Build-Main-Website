@@ -280,7 +280,7 @@ export default function EaaPenaltiesPage() {
             { label: "States fully verified", value: `${fullyVerified.length} of 27`, icon: Landmark },
             { label: "Routes verified", value: `${verifiedRoutes} of ${routes.length}`, icon: FileCheck2 },
             { label: "States with no text read", value: String(notRead.length), icon: Scale },
-            { label: "Last checked", value: "14 Nov 2026", icon: CalendarClock },
+            { label: "Last checked", value: "28 Nov 2026", icon: CalendarClock },
           ]}
         />
 

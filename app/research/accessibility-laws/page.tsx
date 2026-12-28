@@ -301,8 +301,10 @@ export default function AccessibilityLawsPage() {
               <p className="text-slate-600 dark:text-slate-400" itemProp="text">
                 The European Accessibility Act applies to products and services placed on the EU
                 market, including e-commerce websites, banking services, e-books, and transportation
-                services. It applies to businesses of all sizes except micro-enterprises (fewer than
-                10 employees and under 2 million EUR turnover). Non-EU companies selling into the EU
+                services. It applies to businesses of all sizes, except that micro-enterprises
+                providing services are exempt (fewer than 10 persons, and an annual turnover or an
+                annual balance sheet total of no more than 2 million EUR). Micro-enterprises
+                dealing with covered products are not exempt. Non-EU companies selling into the EU
                 market are also subject to its requirements.
               </p>
             </div>

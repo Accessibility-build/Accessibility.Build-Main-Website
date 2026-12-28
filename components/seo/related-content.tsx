@@ -65,7 +65,7 @@ export function RelatedContent({
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
               {typeLabels[item.type] ?? "Resource"}
             </p>
-            <h3 className="mt-2 text-base font-semibold leading-snug">
+            <h3 className="mt-2 text-base font-semibold leading-6">
               <Link
                 href={item.url}
                 prefetch={false}
