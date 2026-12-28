@@ -7,13 +7,28 @@ import { cn } from "@/lib/utils"
 // visible legend, so every group has a programmatic name and works with the
 // keyboard as the browser provides. An error is text under the legend, tied to
 // the group with aria-describedby.
+//
+// The question and its hint keep a readable line length. The options sit in a
+// grid that goes to two, three or four columns as the window widens, so a wide
+// screen is used and a phone still gets one option per row. The order in the
+// page is the reading order: left to right, then down.
 
 const optionClass =
   "flex items-start gap-3 rounded-lg border border-slate-300 dark:border-slate-600 p-4 cursor-pointer hover:border-blue-500 dark:hover:border-blue-400 has-[:checked]:border-blue-700 has-[:checked]:bg-blue-50 dark:has-[:checked]:border-blue-400 dark:has-[:checked]:bg-blue-950/40 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-700 dark:has-[:focus-visible]:outline-blue-300"
 
-const legendClass = "text-lg font-semibold text-slate-900 dark:text-white"
-const hintClass = "mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400"
-const errorClass = "mt-2 text-sm font-medium text-red-700 dark:text-red-300"
+const legendClass = "max-w-3xl text-lg font-semibold text-slate-900 dark:text-white"
+const hintClass = "mt-1 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-400"
+const errorClass = "mt-2 max-w-3xl text-sm font-medium text-red-700 dark:text-red-300"
+
+/** How many options sit side by side on the widest screens. */
+export type Columns = 1 | 2 | 3 | 4
+
+const COLUMN_CLASS: Record<Columns, string> = {
+  1: "",
+  2: "md:grid-cols-2",
+  3: "sm:grid-cols-2 xl:grid-cols-3",
+  4: "sm:grid-cols-2 xl:grid-cols-4",
+}
 
 export interface Option<T extends string> {
   value: T
@@ -27,13 +42,15 @@ interface GroupProps {
   legend: string
   hint?: ReactNode
   error?: string | null
+  /** Options per row on the widest screens. Defaults to 2. */
+  columns?: Columns
   children: ReactNode
 }
 
-function Group({ id, legend, hint, error, children }: GroupProps) {
+function Group({ id, legend, hint, error, columns = 2, children }: GroupProps) {
   const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined
   return (
-    <fieldset id={id} tabIndex={-1} aria-describedby={describedBy} className="scroll-mt-28 outline-none">
+    <fieldset id={id} tabIndex={-1} aria-describedby={describedBy} className="min-w-0 scroll-mt-28 outline-none">
       <legend className={legendClass}>{legend}</legend>
       {hint ? (
         <p id={`${id}-hint`} className={hintClass}>
@@ -46,7 +63,7 @@ function Group({ id, legend, hint, error, children }: GroupProps) {
           {error}
         </p>
       ) : null}
-      <div className="mt-3 space-y-3">{children}</div>
+      <div className={cn("mt-3 grid gap-3", COLUMN_CLASS[columns])}>{children}</div>
     </fieldset>
   )
 }

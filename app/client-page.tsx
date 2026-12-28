@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils"
 import { recipeRoute, recipes } from "@/lib/recipes"
 import { RecipeArt } from "@/components/recipes/recipe-art"
 import { AuditorShowcase } from "@/components/home/auditor-showcase"
+import { LawFinderPromo } from "@/components/home/law-finder-promo"
 
 const portrait = "/images/authors/khushwant-parihar.jpeg"
 
@@ -374,7 +375,9 @@ export default async function HomeClientPage() {
         </div>
       </section>
 
-      <section className="container-wide py-16 lg:py-24" aria-labelledby="recipes-heading">
+      <LawFinderPromo />
+
+      <section className="container-wide pb-16 lg:pb-24" aria-labelledby="recipes-heading">
         <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:gap-16">
           <div>
             <p className="text-sm font-semibold uppercase text-primary">Accessibility Recipes</p>
