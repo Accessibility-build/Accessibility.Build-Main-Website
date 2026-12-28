@@ -1,5 +1,5 @@
 import type { CourseFlashcard, CourseProgressData, CourseQuestion } from "./types"
-import type { AnswerConfidence, CourseAttemptSnapshot, PracticeHistoryEntry, PracticeSession, ReviewSchedule } from "./practice-types"
+import type { AnswerConfidence, CourseAttemptSnapshot, ExamConditions, PracticeHistoryEntry, PracticeSession, ReviewSchedule } from "./practice-types"
 
 const DAY = 86_400_000
 const INTERVALS = [1, 3, 7, 14, 30, 60]
@@ -73,11 +73,12 @@ export function selectQuickQuestions(questions: CourseQuestion[], counts: [numbe
   })).map((q) => q.id)
 }
 
-export function makeSession(input: { title: string; mode: "exam" | "study"; ids: string[]; limit?: number; edition: string; questions: CourseQuestion[]; exposure?: Record<string, number> }, now = new Date()): PracticeSession {
+export function makeSession(input: { title: string; mode: "exam" | "study"; conditions?: ExamConditions; ids: string[]; limit?: number; edition: string; questions: CourseQuestion[]; exposure?: Record<string, number> }, now = new Date()): PracticeSession {
   const bank = new Map(input.questions.map((q) => [q.id, q]))
   const ids = [...new Set(input.ids)].filter((id) => bank.has(id))
   return {
     id: crypto.randomUUID(), edition: input.edition, title: input.title, mode: input.mode,
+    ...(input.conditions ? { conditions: input.conditions } : {}),
     ids, i: 0, ans: {}, checked: {}, flag: {}, confidence: {}, seen: {},
     questionVersions: Object.fromEntries(ids.map((id) => [id, questionVersion(bank.get(id)!)])),
     priorExposure: Object.fromEntries(ids.map((id) => [id, Boolean(input.exposure?.[id])])),
@@ -95,7 +96,7 @@ export function reconcileSession(raw: unknown, questions: CourseQuestion[], edit
   const changed = old.ids.filter((id) => !bank.has(id) || Boolean(old.questionVersions?.[id] && old.questionVersions[id] !== questionVersion(bank.get(id)!)))
   const session: PracticeSession = {
     id: old.id || crypto.randomUUID(), edition: old.edition || edition, title: old.title || "Saved practice",
-    mode: old.mode === "exam" ? "exam" : "study", ids: old.ids, i: Math.min(Math.max(0, old.i || 0), old.ids.length - 1),
+    mode: old.mode === "exam" ? "exam" : "study", ...(old.conditions === "exam" || old.conditions === "open" ? { conditions: old.conditions } : {}), ids: old.ids, i: Math.min(Math.max(0, old.i || 0), old.ids.length - 1),
     ans: old.ans || {}, checked: old.checked || {}, flag: old.flag || {}, confidence: old.confidence || {},
     questionVersions: old.questionVersions || {}, priorExposure: old.priorExposure || {}, seen: old.seen || {},
     startedAt: old.startedAt || new Date().toISOString(), limit: old.limit || 0,
@@ -124,6 +125,7 @@ export function finishSnapshot(session: PracticeSession, questions: CourseQuesti
   })
   return {
     id: session.id, edition: session.edition, title: session.title, mode: session.mode,
+    ...(session.conditions ? { conditions: session.conditions } : {}),
     startedAt: session.startedAt, finishedAt: now.toISOString(),
     timing: { limitSeconds: session.limit, elapsedSeconds: Math.round(session.elapsedSeconds), paused: session.everPaused, continuedUntimed: session.continuedUntimed },
     ids: snapshots.map((q) => q.id), answers: { ...session.ans }, confidence: { ...session.confidence },
@@ -136,6 +138,7 @@ export function historyEntry(attempt: CourseAttemptSnapshot, _previous: Practice
   return {
     id: attempt.id, title: attempt.title, edition: attempt.edition, date: attempt.finishedAt.slice(0, 10),
     correct: attempt.correct, total: attempt.total, dom: attempt.dom, mode: attempt.mode,
+    ...(attempt.conditions ? { conditions: attempt.conditions } : {}),
     timing: attempt.timing, timingLabel: timingLabel(attempt.timing), repeatedQuestions: attempt.repeatedQuestions,
     // Recent progress is capped; absence here cannot prove a first-ever attempt.
     confidenceLow: Object.values(attempt.confidence).filter((value) => value !== "high").length,

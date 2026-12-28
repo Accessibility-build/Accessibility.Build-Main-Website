@@ -1,11 +1,20 @@
 {
-  "edition": "1.1",
+  "edition": "1.2",
+  "examQuestions": 0,
   "questions": 506,
   "mockQuestions": 100,
   "drills": 306,
   "codeQuestions": 0,
   "flashcards": 313,
-  "changes": 52,
+  "changes": 53,
   "chapters": 28,
-  "activityCount": 4
+  "activityCount": 4,
+  "readingMinutes": 331,
+  "activityMinutes": 80,
+  "lessonChecks": 506,
+  "readinessQuestions": 0,
+  "sections": 25,
+  "tools": 0,
+  "audits": 0,
+  "videos": 0
 }

@@ -1,4 +1,3 @@
-import type { PracticeStart } from "@/lib/courses/practice-types"
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 import { CourseShell } from "@/components/courses/course-shell"
@@ -7,6 +6,7 @@ import { requireCourseAccess } from "@/lib/courses/access"
 import { getCourse } from "@/lib/courses/config"
 import { getCourseBank, getCourseMeta } from "@/lib/courses/content"
 import { buildOutline } from "@/lib/courses/outline"
+import { practiceStart, type PracticeSearchParams } from "@/lib/courses/practice-start"
 import { getCourseProgress } from "@/lib/courses/progress"
 
 export const dynamic = "force-dynamic"
@@ -21,7 +21,7 @@ export default async function PracticePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ view?: string; topic?: string; attempt?: string; session?: string; mock?: string }>
+  searchParams: Promise<PracticeSearchParams>
 }) {
   const { slug } = await params
   const sp = await searchParams
@@ -34,8 +34,7 @@ export default async function PracticePage({
   const [meta, bank, progress] = await Promise.all([getCourseMeta(slug), getCourseBank(slug), getCourseProgress(access.viewer.userId, slug)])
   if (!meta) notFound()
 
-  const view: PracticeStart["view"] = sp.view === "flashcards" ? "flashcards" : sp.view === "topics" ? "topics" : sp.view === "review" ? "review" : sp.view === "history" ? "history" : undefined
-  const topics = (sp.topic ?? "").split(",").map((t) => t.trim()).filter((t) => meta.sections.some((s) => s.ref === t))
+  const start = practiceStart(sp, meta.sections)
   const outline = buildOutline(meta, progress)
 
   return (
@@ -43,7 +42,7 @@ export default async function PracticePage({
       title={course.title}
       homeRoute={course.homeRoute}
       outline={outline}
-      view={view === "flashcards" ? "flashcards" : "practice"}
+      view={start.view === "flashcards" ? "flashcards" : "practice"}
       hasTeam={access.ownedLicences.some((l) => l.licenceType === "team")}
     >
       <div className="min-w-0 w-full">
@@ -57,7 +56,7 @@ export default async function PracticePage({
           questions={bank.questions}
           flashcards={bank.flashcards}
           initial={progress}
-          start={{ view, topics, attempt: sp.attempt, session: sp.session, mock: sp.mock === "A" || sp.mock === "B" ? sp.mock : undefined }}
+          start={start}
         />
       </div>
     </CourseShell>

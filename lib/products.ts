@@ -88,14 +88,13 @@ export const products = {
     slug: "cpacc-crash-course",
     route: "/courses/cpacc-crash-course",
     name: "CPACC Crash Course",
-    inDevelopment: true,
     audience: "For people preparing for the IAAP CPACC exam",
     tagline:
-      "An independent online course for the IAAP CPACC exam: chapters mapped to every section of the Body of Knowledge, two timed 100-question mock exams, topic practice, flashcards, and what has changed since the Body of Knowledge was written. Use it on Accessibility.build, on any device.",
+      "An independent online course for the IAAP CPACC exam: chapters mapped to every section of the Body of Knowledge, full 100-question practice exams under exam conditions, topic practice, flashcards, and what has changed since the Body of Knowledge was written. Use it on Accessibility.build, on any device.",
     format: "Online course on Accessibility.build",
-    version: "1.1",
-    updated: "17 November 2026",
-    updatedIso: "2026-11-17",
+    version: "1.2",
+    updated: "29 December 2026",
+    updatedIso: "2026-12-29",
     licences: [
       {
         id: "individual",
@@ -115,14 +114,13 @@ export const products = {
     slug: "was-crash-course",
     route: "/courses/was-crash-course",
     name: "WAS Crash Course",
-    inDevelopment: true,
     audience: "For people preparing for the IAAP WAS exam",
     tagline:
-      "An independent online course for the IAAP WAS exam: chapters mapped to every section of the Body of Knowledge with code examples, every WCAG 2.2 success criterion, ARIA patterns, testing with assistive technologies, two timed 75-question mock exams, topic practice and flashcards. Use it on Accessibility.build, on any device.",
+      "An independent online course for the IAAP WAS exam: chapters mapped to every section of the Body of Knowledge with code examples, every WCAG 2.2 success criterion, ARIA patterns, testing with assistive technologies, full 75-question practice exams under exam conditions, topic practice and flashcards. Use it on Accessibility.build, on any device.",
     format: "Online course on Accessibility.build",
-    version: "1.1",
-    updated: "17 November 2026",
-    updatedIso: "2026-11-17",
+    version: "1.2",
+    updated: "29 December 2026",
+    updatedIso: "2026-12-29",
     licences: [
       {
         id: "individual",

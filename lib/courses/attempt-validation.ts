@@ -14,6 +14,7 @@ const question = z.object({
 })
 const schema = z.object({
   id: key, edition: z.string().min(1).max(100), title: z.string().min(1).max(200), mode: z.enum(["exam", "study"]),
+  conditions: z.enum(["exam", "open"]).optional(),
   startedAt: z.string().datetime(), finishedAt: z.string().datetime(),
   timing: z.object({ limitSeconds: z.number().finite().min(0).max(86400), elapsedSeconds: z.number().finite().min(0).max(31536000), paused: z.boolean(), continuedUntimed: z.boolean() }),
   ids: z.array(key).min(1).max(1000), answers: z.record(key, z.number().int().min(0).max(3)),

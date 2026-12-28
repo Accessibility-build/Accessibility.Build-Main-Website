@@ -17,11 +17,15 @@ export interface AttemptTiming {
   continuedUntimed: boolean
 }
 
+export type ExamConditions = "exam" | "open"
+
 export interface PracticeSession {
   id: string
   edition: string
   title: string
   mode: "exam" | "study"
+  /** "exam": sat like the real day (no topic names, no confidence question, no pause button). Absent on older sessions. */
+  conditions?: ExamConditions
   ids: string[]
   i: number
   ans: Record<string, number>
@@ -51,6 +55,7 @@ export interface PracticeHistoryEntry {
   total: number
   dom: Record<string, [number, number]>
   mode?: "exam" | "study"
+  conditions?: ExamConditions
   timing?: AttemptTiming
   timingLabel?: string
   repeatedQuestions?: number
@@ -65,6 +70,7 @@ export interface CourseAttemptSnapshot {
   edition: string
   title: string
   mode: "exam" | "study"
+  conditions?: ExamConditions
   startedAt: string
   finishedAt: string
   timing: AttemptTiming
@@ -83,5 +89,5 @@ export interface PracticeStart {
   topics?: string[]
   attempt?: string
   session?: string
-  mock?: "A" | "B"
+  mock?: "A" | "B" | "mixed"
 }

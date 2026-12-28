@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url"
 import { build } from "esbuild"
 import { JSDOM } from "jsdom"
 import { courseManifest, validateCourse } from "./course-content.mjs"
-import { upgradeCourse } from "./upgrade-course.mjs"
+import { pageLink, upgradeCourse } from "./upgrade-course.mjs"
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(),"course-activities-"))
 try {
@@ -72,9 +72,16 @@ try {
   const sections=[{ref:"I.A",domain:1,title:"One"},{ref:"II.A",domain:2,title:"Two"},{ref:"III.A",domain:3,title:"Three"}]
   const make=(id,set,d)=>({id,set,d,sec:sections[d-1].ref,secTitle:"Section",ref:sections[d-1].ref,stem:`Synthetic ${id}`,options:["one","two","three","four"],answer:0,exp:"Fixture explanation",page:"1"})
   const course={slug:"synthetic-course",edition:"1",built:"Test",sections,chapters:[{key:"one",title:"One",outlineRef:"I.A",bokPages:"1",blocks:[{type:"p",text:"Synthetic lesson"}]}],parts:[{title:"One",chapters:["one"]}],flashcards:[{f:"Prompt",b:"Answer",ref:"I.A",d:1}],questions:[...['A','B'].flatMap(set=>[1,1,1,1,2,2,2,2,3,3].map((d,i)=>make(set+i,set,d))),...sections.map((s,i)=>make('D'+i,'drill',i+1))]}
-  const patch={edition:"1.1",built:"Test",updatedAt:"2026-11-17",examSource:{title:"Source",url:"https://example.com/bok",context:"exam"},chapters:{one:{activities:[activity]}}}
+  const patch={edition:"1.1",built:"Test",updatedAt:"2026-11-17",examSource:{title:"Source",url:"https://example.com/bok",context:"exam",pageOffset:8},chapters:{one:{activities:[activity]}}}
   const upgraded=upgradeCourse(course,patch)
   assert.deepEqual(validateCourse(upgraded),[])
+  // A PDF viewer counts the file's own pages, not the number printed on them.
+  assert.equal(upgraded.questions[0].sourceUrl,"https://example.com/bok#page=9")
+  assert.deepEqual(upgraded.questions[0].sources,[{title:"Source",url:"https://example.com/bok#page=9",context:"exam"}])
+  assert.equal(pageLink({url:"u",pageOffset:9},"12 to 15"),"u#page=21")
+  assert.equal(pageLink({url:"u",pageOffset:9},"with detail from WCAG 2.2"),"u","a number inside other text is not a page")
+  assert.equal(pageLink({url:"u"},""),"u")
+  assert.throws(()=>pageLink({url:"u"},"12"),/pageOffset/)
   assert.deepEqual(upgradeCourse(upgraded,patch),upgraded,"Upgrades must be idempotent")
   assert(upgraded.flashcards[0].id)
   assert.equal(upgraded.flashcards[0].legacyIndex,0)

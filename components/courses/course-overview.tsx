@@ -108,7 +108,7 @@ export function CourseOverview({ course, meta, progress, firstName, teamLicence,
         ) : (
           <>
             <p className="mt-2 text-xl font-bold text-slate-900 dark:text-white">You have completed every lesson.</p>
-            <p className="mt-1 text-slate-700 dark:text-slate-300">{step ? step.text : "Sit the mock exams under timed conditions, then work through your missed questions."}</p>
+            <p className="mt-1 text-slate-700 dark:text-slate-300">{step ? step.text : "Sit a mock exam under exam conditions, then work through the questions you missed."}</p>
             <div className="mt-5">
               <Link href={`${course.homeRoute}${step ? step.path : "/practice"}`} className={primaryBtn}>
                 {step && !step.path.startsWith("/exam") ? <Award aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" /> : <Timer aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-4 w-4" />}
@@ -139,9 +139,9 @@ export function CourseOverview({ course, meta, progress, firstName, teamLicence,
       </section>
       ) : (
       <>
-      <section aria-labelledby="glance-heading" className="mt-10">
+      <section aria-labelledby="glance-heading" className="mt-10 [container-type:inline-size]">
         <h2 id="glance-heading" className="flex items-center gap-2.5 text-xl font-bold text-slate-900 dark:text-white"><ChartNoAxesCombined aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400" />Your progress at a glance</h2>
-        <dl className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <dl className="mt-4 grid gap-4 [@container_(min-width:28rem)]:grid-cols-2 [@container_(min-width:48rem)]:grid-cols-4">
           {[
             { icon: BookOpen, label: "Lessons marked read", value: `${outline.doneCount} of ${outline.total}`, note: "Reading progress; practice is tracked separately" },
             { icon: ClipboardCheck, label: `Best recent practice score, ${skills ? "Assessment" : "Mock"} A`, value: pct(practice.bestMock.A), note: "From the latest 60 summaries; includes repeats and all timing settings" },
@@ -149,7 +149,7 @@ export function CourseOverview({ course, meta, progress, firstName, teamLicence,
             { icon: Layers, label: "Flashcards recalled", value: `${practice.cardsKnown} of ${meta.flashcardCount}`, note: "Keep revisiting cards after a delay" },
           ].map((t) => (
             <div key={t.label} className="rounded-xl border border-slate-200 bg-slate-50/60 p-5 dark:border-slate-800 dark:bg-slate-900/40">
-              <dt className="flex items-start gap-2 text-sm font-medium text-slate-700 dark:text-slate-300"><t.icon aria-hidden="true" focusable="false" strokeWidth={1.75} className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />{t.label}</dt>
+              <dt className="flex items-start gap-2 text-sm font-medium text-slate-700 dark:text-slate-300"><t.icon aria-hidden="true" focusable="false" strokeWidth={1.75} className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" /><span className="min-w-0 break-words">{t.label}</span></dt>
               <dd className="mt-3 text-3xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white">{t.value}</dd>
               <dd className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{t.note}</dd>
             </div>
@@ -164,7 +164,7 @@ export function CourseOverview({ course, meta, progress, firstName, teamLicence,
         <h2 id="practice-heading" className="flex items-center gap-2.5 text-xl font-bold text-slate-900 dark:text-white"><ClipboardCheck aria-hidden="true" focusable="false" strokeWidth={1.75} className="h-5 w-5 shrink-0 text-slate-500 dark:text-slate-400" />Practice</h2>
         <ul className="mt-4 grid gap-4 md:grid-cols-3" role="list">
           {[
-            skills ? { icon: Timer, title: "Final assessments", body: `Two ${mockTotal}-question assessments across all three parts of the course, with an optional timer and a full review.`, href: `${course.homeRoute}/practice`, cta: "Open final assessments" } : { icon: Timer, title: "Mock exams", body: `Two full ${mockTotal}-question exams in the published weighting, with a timer and a full review.`, href: `${course.homeRoute}/practice`, cta: "Open mock exams" },
+            skills ? { icon: Timer, title: "Final assessments", body: `Two ${mockTotal}-question assessments across all three parts of the course, with an optional timer and a full review.`, href: `${course.homeRoute}/practice`, cta: "Open final assessments" } : { icon: Timer, title: "Full practice exams", body: `Two mock exams and a mixed exam that draws a new paper each time, all with ${mockTotal} questions in the published weighting. Sit them under exam conditions or as open practice.`, href: `${course.homeRoute}/practice`, cta: "Open practice exams" },
             { icon: ClipboardCheck, title: "Topic practice", body: skills ? "Pick topics from the course and see the answer and explanation after each question." : "Pick sections of the Body of Knowledge and see the answer and explanation after each question.", href: `${course.homeRoute}/practice?view=topics`, cta: "Practice by topic" },
             { icon: Layers, title: "Flashcards", body: `${meta.flashcardCount} cards for the terms, numbers and ${skills ? "thresholds" : "lists"} you need to recall.`, href: `${course.homeRoute}/practice?view=flashcards`, cta: "Open flashcards" },
           ].map((c) => (

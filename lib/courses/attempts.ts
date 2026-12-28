@@ -19,7 +19,7 @@ export async function getCourseAttempt(userId: string, slug: string, id: string)
 }
 
 export async function listCourseAttempts(userId: string, slug: string, offset = 0) {
-  const rows = await db.select({ id: courseAttempts.id, summary: sql<Omit<PracticeHistoryEntry, "id">>`jsonb_build_object('title', ${courseAttempts.data}->'title', 'edition', ${courseAttempts.data}->'edition', 'date', ${courseAttempts.data}->'finishedAt', 'mode', ${courseAttempts.data}->'mode', 'correct', ${courseAttempts.data}->'correct', 'total', ${courseAttempts.data}->'total', 'dom', ${courseAttempts.data}->'dom', 'timing', ${courseAttempts.data}->'timing', 'repeatedQuestions', ${courseAttempts.data}->'repeatedQuestions')` })
+  const rows = await db.select({ id: courseAttempts.id, summary: sql<Omit<PracticeHistoryEntry, "id">>`jsonb_build_object('title', ${courseAttempts.data}->'title', 'edition', ${courseAttempts.data}->'edition', 'date', ${courseAttempts.data}->'finishedAt', 'mode', ${courseAttempts.data}->'mode', 'conditions', ${courseAttempts.data}->'conditions', 'correct', ${courseAttempts.data}->'correct', 'total', ${courseAttempts.data}->'total', 'dom', ${courseAttempts.data}->'dom', 'timing', ${courseAttempts.data}->'timing', 'repeatedQuestions', ${courseAttempts.data}->'repeatedQuestions')` })
     .from(courseAttempts).where(and(eq(courseAttempts.userId, userId), eq(courseAttempts.courseSlug, slug)))
     .orderBy(desc(courseAttempts.createdAt), desc(courseAttempts.id)).limit(51).offset(offset)
   return { attempts: rows.slice(0, 50).map(({ id, summary }) => ({ ...summary, id, date: summary.date.slice(0, 10), detailSaved: true, timingLabel: summary.timing ? timingLabel(summary.timing) : "Timing not recorded" })), nextOffset: rows.length > 50 ? offset + 50 : null }
