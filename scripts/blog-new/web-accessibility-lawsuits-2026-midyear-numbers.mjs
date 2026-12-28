@@ -13,6 +13,11 @@ const sourceLink = (href, key, text) =>
   ({ _type: 'block', listItem: 'bullet', style: 'normal', markDefs: [{ _key: key, _type: 'link', href }],
     children: [span(text, [key])] })
 
+// Updated 28 Dec 2026: the 2025 total was given as 4,928. UsableNet's tracker FAQ (read 28 Dec 2026) says
+// "Plaintiffs filed 5,114 web accessibility lawsuits in these courts: 3,210 in federal courts and 1,904 in
+// New York and California state courts." UsableNet's own midyear post calls the 6,176 projection "a nearly
+// 20% increase over 2025"; 6,176 against 5,114 is 20.8 percent. The 79 percent e-commerce share comes from
+// the gated midyear report and was not re-read.
 export default {
   slug: 'web-accessibility-lawsuits-2026-midyear-numbers',
   authorId: 'author-accessibility-build-team',
@@ -24,7 +29,7 @@ export default {
   seo: {
     metaTitle: '2026 Web Accessibility Lawsuits: The Midyear Numbers',
     metaDescription:
-      'UsableNet projects around 6,176 digital accessibility lawsuits in 2026, up nearly 20% on 2025’s 4,928, with 79% hitting e-commerce. What drives the filings and how to stay off the list.',
+      'UsableNet projects around 6,176 digital accessibility lawsuits in 2026, up about 20% on 2025’s 5,114, with 79% hitting e-commerce. What drives the filings and how to stay off the list.',
     keywords: [
       'web accessibility lawsuits 2026',
       'ADA website lawsuit statistics',
@@ -39,7 +44,13 @@ export default {
   body: [
     p(
       span(
-        'The midyear litigation data is in, and the line keeps pointing the same way. UsableNet’s 2026 midyear report puts the year on pace for roughly 6,176 federal and state lawsuits over inaccessible websites and mobile apps, which would be a record and a rise of close to 20 percent on 2025. For context, plaintiffs filed 4,928 web accessibility lawsuits in 2025, and roughly 79 percent of the businesses targeted sit in e-commerce.'
+        'The midyear litigation data is in, and the line keeps pointing the same way. UsableNet’s 2026 midyear report puts the year on pace for roughly 6,176 federal and state lawsuits over inaccessible websites and mobile apps, which would be a record and a rise of close to 20 percent on 2025. For context, UsableNet’s tracker counts 5,114 web accessibility lawsuits for 2025 (3,210 in federal courts and 1,904 in New York and California state courts), and roughly 79 percent of the businesses targeted sit in e-commerce.'
+      )
+    ),
+    p(
+      span('Updated 28 December 2026: ', ['strong']),
+      span(
+        'this post first gave the 2025 total as 4,928. UsableNet’s tracker now gives 5,114 for 2025, and the figure above has been changed to match. The 2026 projection is unchanged.'
       )
     ),
     p(
@@ -114,5 +125,6 @@ export default {
     sourceLink('https://blog.usablenet.com/inside-the-2026-midyear-numbers-where-digital-accessibility-litigation-is-going', 's2', 'UsableNet: Inside the 2026 Midyear Numbers: where digital accessibility litigation is going'),
     sourceLink('https://blog.usablenet.com/digital-accessibility-lawsuits-in-2026-five-trends-companies-should-know', 's3', 'UsableNet: Digital Accessibility Lawsuits in 2026: Five Trends Companies Should Know'),
     sourceLink('https://legiscan.com/MO/bill/SB907/2026', 's4', 'LegiScan: Missouri SB 907, Act Against Abusive Website Access Litigation'),
+    sourceLink('https://info.usablenet.com/ada-website-compliance-lawsuit-tracker', 's5', 'UsableNet: ADA website compliance lawsuit tracker (2025 total, read 28 December 2026)'),
   ],
 }

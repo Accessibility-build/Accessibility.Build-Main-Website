@@ -22,6 +22,28 @@ export interface CorrectionEntry {
 }
 
 export const correctionsLog: CorrectionEntry[] = [
+  /* ---------------- 28 December 2026: blog posts corrected on the live blog ---------------- */
+  {
+    date: "2026-12-28",
+    route: "/blog/midterms-2026-ada-website-enforcement-outlook",
+    page: "Blog: Democrats Won Congress and DOJ's Civil Rights Chief Resigned",
+    change:
+      "The list of pending federal bills left out H.R. 7328, the Protecting Small Businesses from Predatory Website Lawsuits Act, and did not say that the House Judiciary Committee ordered H.R. 6453 reported, as amended, by 16 votes to 8 on 26 March 2026. Both were added, and the list no longer reads as complete. Source: the bill status records and bill texts on govinfo, read on 28 December 2026.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/blog/web-accessibility-lawsuits-2026-midyear-numbers",
+    page: "Blog: On Track for 6,000 Lawsuits",
+    change:
+      "The post gave UsableNet's 2025 total as 4,928 web accessibility lawsuits. UsableNet's tracker now gives 5,114 (3,210 in federal courts and 1,904 in New York and California state courts), and the post and its description now use that figure. Source: UsableNet's lawsuit tracker, read on 28 December 2026.",
+  },
+  {
+    date: "2026-12-28",
+    route: "/blog/nfb-v-doj-title-ii-deadline-extension-lawsuit",
+    page: "Blog: NFB v. DOJ, Could a Court Restore the Original Deadlines?",
+    change:
+      "The post's account of the docket stopped at entry 18, the order of 13 November 2026. It now records the two entries dated 25 November 2026, says the public copy does not show who filed them, and says no ruling appears as of 28 December 2026. Source: CourtListener's copy of the docket, last updated on 1 December 2026.",
+  },
   /* ---------------- 28 December 2026: errors found while building new pages and checking old ones against the sources ---------------- */
   {
     date: "2026-12-28",

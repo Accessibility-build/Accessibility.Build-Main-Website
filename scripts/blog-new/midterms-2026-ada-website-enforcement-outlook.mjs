@@ -18,6 +18,9 @@ const sourceLink = (href, key, text) =>
 // DOJ Uber case page (MTD denied 5 Mar 2026), Federal Register 2026-07663 (Title II extension),
 // Seyfarth posts (9 Sept and 9 Nov 2026), UsableNet tracker (Oct 2026), Congress.gov bill records.
 // Final House and Senate margins were still uncalled on 11 Nov, so the post gives none.
+// Corrected 28 Dec 2026: the bill list left out H.R. 7328 and the committee vote on H.R. 6453. Both were
+// added from the govinfo bill status records (BILLSTATUS-119hr7328.xml, BILLSTATUS-119hr6453.xml), the
+// H.R. 7328 introduced text and the Congressional Record Daily Digest for 26 March 2026 (page D344).
 export default {
   slug: 'midterms-2026-ada-website-enforcement-outlook',
   authorId: 'author-accessibility-build-team',
@@ -108,14 +111,22 @@ export default {
     h2('What happens to the pending bills'),
     p(
       span(
-        'The 119th Congress ends at noon on 3 January 2027. Any bill not enacted by then lapses and would have to be reintroduced. That covers every pending federal web accessibility bill:'
+        'The 119th Congress ends at noon on 3 January 2027. Any bill not enacted by then lapses and would have to be reintroduced. That covers every pending federal web accessibility bill, including these:'
       )
     ),
     term('Online Accessibility Act (H.R. 9539):', ' introduced 30 June 2026 by Rep. Mark Alford (R-MO) with Rep. Lou Correa (D-CA). It would add a new ADA title for consumer-facing websites and apps, treat substantial compliance with WCAG 2.0 A and AA as compliance, and require notice, a 60-day wait and a DOJ complaint before anyone could sue.'),
+    term('Protecting Small Businesses from Predatory Website Lawsuits Act (H.R. 7328):', ' Rep. Sam Graves (R-MO), introduced 3 February 2026. It would bar a lawsuit over a consumer-facing website or app until the owner has had notice and 180 days to fix it, and the Justice Department has had up to 360 days to investigate a complaint.'),
     term('Websites and Software Applications Accessibility Act (H.R. 3417 and S. 3974):', ' the House bill from Rep. Pete Sessions (R-TX) and Rep. Steny Hoyer (D-MD), and a Senate version from Sen. Tammy Duckworth (D-IL). It would require DOJ and the EEOC to write binding web and app accessibility rules within two years and keeps a private right of action.'),
     term('ACCESS Act of 2026 (H.R. 8396):', ' Rep. Ken Calvert (R-CA), a notice-and-cure bill that would cover website and app barriers as well as physical ones.'),
-    term('ADA 30 Days to Comply Act (H.R. 6453):', ' Rep. Mike Lawler (R-NY), notice-and-cure for physical barriers in existing buildings only. Despite how it is sometimes described, it does not cover websites.'),
+    term('ADA 30 Days to Comply Act (H.R. 6453):', ' Rep. Mike Lawler (R-NY), notice-and-cure for physical barriers in existing buildings only. It is the only bill in this list to get a committee vote: on 26 March 2026 the House Judiciary Committee ordered it reported, as amended, by 16 votes to 8, and no later action is recorded. Despite how it is sometimes described, its text, as introduced and in the substitute posted for that meeting, does not mention websites.'),
     term('Accessible Voting Act of 2026 (H.R. 10700):', ' Rep. Mary Gay Scanlon (D-PA), introduced 1 October. It would require state election websites to meet at least WCAG 2.0 Level AA, or any successor guidelines, from 1 January 2027.'),
+    linkBullet('/blog/federal-accessibility-bills-expire-119th-congress', 'l10', 'For every bill and how far each one got, see ', 'our bill-by-bill list', '.'),
+    p(
+      span('Correction, 28 December 2026: ', ['strong']),
+      span(
+        'an earlier version of this list left out H.R. 7328 and did not mention the House Judiciary Committee vote on H.R. 6453. Both have been added, from the bill status records on govinfo.'
+      )
+    ),
     p(
       span(
         'What changes in January is which of these ideas are likely to come back. Notice-and-cure has a difficult history: the ADA Education and Reform Act passed the House in 2018 and died in the Senate amid strong opposition from disability rights groups. Bills that set a clear technical standard while keeping private enforcement, like the Duckworth and Hoyer bill, may find a warmer reception in a Democratic Congress. Bills that add hurdles before a disabled person can sue will likely find a cooler one. Either way, any bill still needs a signature from a President who has not prioritised new ADA rules.'
@@ -175,5 +186,9 @@ export default {
     sourceLink('https://www.congress.gov/bill/119th-congress/house-bill/9539', 's12', 'Congress.gov: H.R. 9539, Online Accessibility Act'),
     sourceLink('https://www.congress.gov/bill/119th-congress/house-bill/3417', 's13', 'Congress.gov: H.R. 3417, Websites and Software Applications Accessibility Act of 2025'),
     sourceLink('https://www.congress.gov/bill/119th-congress/house-bill/10700', 's14', 'Congress.gov: H.R. 10700, Accessible Voting Act of 2026'),
+    sourceLink('https://www.govinfo.gov/content/pkg/BILLS-119hr7328ih/html/BILLS-119hr7328ih.htm', 's16', 'govinfo: H.R. 7328, Protecting Small Businesses from Predatory Website Lawsuits Act (introduced text)'),
+    sourceLink('https://www.govinfo.gov/bulkdata/BILLSTATUS/119', 's17', 'govinfo: Bill Status bulk data for the 119th Congress (actions on H.R. 7328 and H.R. 6453, read 28 December 2026)'),
+    sourceLink('https://www.govinfo.gov/content/pkg/CREC-2026-03-26/html/CREC-2026-03-26-pt1-PgD344.htm', 's18', 'Congressional Record (govinfo): Daily Digest, House committee meetings, page D344 (26 March 2026)'),
+    sourceLink('https://judiciary.house.gov/committee-activity/markups/markup-hr-8065-hr-8037-hr-1468-hr-7730-and-more', 's19', 'House Judiciary Committee: markup of 26 March 2026, with the substitute text for H.R. 6453'),
   ],
 }

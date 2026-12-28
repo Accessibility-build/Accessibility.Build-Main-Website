@@ -38,7 +38,7 @@ export default {
   title: 'Federal Web Accessibility Bills Lapse on 3 January 2027: Where Each One Stands',
   excerpt:
     'The web and digital accessibility bills of the 119th Congress lapse on 3 January 2027. A bill-by-bill list, how far each got, and the deadlines that stay.',
-  publishedAt: '2026-12-29T06:00:00.000Z',
+  publishedAt: '2026-12-28T10:15:00.000Z',
   categoryTitles: ['Legal & Compliance', 'Industry News'],
   seo: {
     metaTitle: 'Federal Accessibility Bills Expire on 3 January 2027',
