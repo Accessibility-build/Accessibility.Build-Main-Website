@@ -7,10 +7,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import Link from "next/link"
 import { company, legalLastUpdated, registeredBusinessAddress, businessLocation } from "@/lib/company"
 import { COURSE_REFUND } from "@/lib/courses/config"
+import { BRAND_KIT_REFUND_DAYS } from "@/lib/brand-kit/product"
 
 export const metadata: Metadata = {
   title: "Cancellation & Refund Policy | Accessibility.build",
-  description: "Cancellation and refund terms for Accessibility.build credit purchases, online courses and professional accessibility services.",
+  description: "Cancellation and refund terms for Accessibility.build credit purchases, online courses, the Brand Color Kit and professional accessibility services.",
   keywords: [
     "cancellation policy",
     "refund policy",
@@ -72,6 +73,7 @@ export default function RefundPage() {
             <strong>Quick Summary:</strong> We offer a 30-day money-back guarantee on all credit purchases. 
             Unused credits can be refunded in full, and approved refunds reverse the related purchased credits. 
             Online courses have a {COURSE_REFUND.days}-day full refund if they have been lightly used (section 2.2).
+            The Brand Color Kit has a {BRAND_KIT_REFUND_DAYS}-day full refund if the files do not work as described (section 2.3).
             Free services and promotional credits are non-refundable.
           </AlertDescription>
         </Alert>
@@ -169,7 +171,15 @@ export default function RefundPage() {
               Outside these limits we do not refund courses, except for a duplicate charge, or a fault on our side that keeps you from using the course and that we cannot fix. If the law where you live gives you more, such as a longer right to withdraw, that still applies.
             </p>
 
-            <h3 className="text-xl font-semibold mb-3 mt-6">2.3 Non-Refundable Items</h3>
+            <h3 id="brand-color-kit" className="scroll-mt-24 text-xl font-semibold mb-3 mt-6">2.3 Brand Color Kit</h3>
+            <p className="mb-4">
+              You can have a <strong>full refund within {BRAND_KIT_REFUND_DAYS} days of purchase</strong> if the files do not work as described on the <Link href="/brand-color-kit" className="text-primary underline underline-offset-2 hover:decoration-2">Brand Color Kit page</Link>. When you write to us, please say which file it is and what goes wrong. Your access to the kit ends when the refund is made.
+            </p>
+            <p className="mb-4">
+              If the law where you live gives you more, such as a longer right to withdraw, that still applies.
+            </p>
+
+            <h3 className="text-xl font-semibold mb-3 mt-6">2.4 Non-Refundable Items</h3>
             <p>The following are not eligible for refunds:</p>
             <ul>
               <li><strong>Free Credits:</strong> The 100 free credits provided upon signup are promotional and non-refundable</li>
@@ -180,7 +190,7 @@ export default function RefundPage() {
               <li><strong>Violation of Terms:</strong> No refunds will be provided if your account is terminated due to violation of our Terms of Service</li>
             </ul>
 
-            <h3 className="text-xl font-semibold mb-3 mt-6">2.4 Professional Services Engagements</h3>
+            <h3 className="text-xl font-semibold mb-3 mt-6">2.5 Professional Services Engagements</h3>
             <p>
               Audits, remediation, training, design reviews, user testing, compliance documentation, and PDF remediation are not sold as credits. Each engagement is governed by its statement of work (SOW), which sets out the scope, delivery schedule, payment terms, and any deposit. Where the SOW and this page differ, the SOW applies.
             </p>

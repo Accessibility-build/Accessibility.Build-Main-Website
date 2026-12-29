@@ -8,6 +8,8 @@ import { BreadcrumbStructuredData } from "@/components/seo/structured-data"
 import { isDodoConfigured } from "@/lib/billing/dodo"
 import { isBillingEnabled } from "@/lib/billing/provider"
 import { MAX_COLORS } from "@/lib/brand-kit/input"
+import { BRAND_KIT_REFUND_DAYS } from "@/lib/brand-kit/product"
+import { company } from "@/lib/company"
 import { clampDescription } from "@/lib/metadata"
 import { formatUsd, lowestLicence, productJsonLd, products, sellableKeyFor } from "@/lib/products"
 
@@ -48,6 +50,7 @@ const faqs = [
   { question: "Can I change a color later?", answer: "Yes. Sign in with the email address you paid with, change the color and download a new copy. There is no extra charge." },
   { question: "Do I need Figma?", answer: "No. The PDF guide has every color code, so you can use the kit without Figma. To import the variable files you need a Figma plan with variable modes, which the free Starter plan does not have." },
   { question: "Can I use it for more than one brand?", answer: "One kit is for one brand, and everyone who works on that brand can use it. For another brand, please buy another kit." },
+  { question: "Can I get a refund?", answer: `Yes. If the files do not work as described on this page, you can have a full refund within ${BRAND_KIT_REFUND_DAYS} days of purchase. Email ${company.billingEmail} and tell us what went wrong.` },
   { question: "Does this make my website accessible?", answer: "It covers color, which is one part of accessibility. Headings, keyboard use, text alternatives and more also matter. The kit is not a certificate or legal advice." },
   { question: "How is contrast measured?", answer: "With the WCAG 2.2 formula. Text needs at least 4.5:1, or 3:1 when it is large. Icons, form field borders and focus outlines need at least 3:1. Ratios are never rounded up." },
 ]

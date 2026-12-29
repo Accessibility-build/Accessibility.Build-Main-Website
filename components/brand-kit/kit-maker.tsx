@@ -84,7 +84,7 @@ export function KitMaker({ item, price, checkoutOn }: { item: string; price: str
             )}
           </div>
           <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">
-            Tax may be added at checkout. See the <Link href="/refund" className="underline underline-offset-2">refund policy</Link> and <Link href="/terms" className="underline underline-offset-2">terms</Link>.
+            Tax may be added at checkout. See the <Link href="/refund#brand-color-kit" className="underline underline-offset-2">refund policy</Link> and <Link href="/terms" className="underline underline-offset-2">terms</Link>.
           </p>
         </div>
       </section>

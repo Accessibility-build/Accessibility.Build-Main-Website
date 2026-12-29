@@ -61,7 +61,7 @@ export default function TermsPage() {
             Prices, currency, included scope, payment milestones, and applicable taxes are shown before purchase or in the relevant proposal. Digital credits are not currency, cannot be transferred unless we approve it, and may be used only for eligible platform features. GST and other applicable tax particulars are shown on valid invoices where required.
           </p>
           <p>
-            Refund eligibility and processing, for credits, courses and services, are described in our <Link href="/refund">Cancellation and Refund Policy</Link>. Payment processors may apply their own terms and processing times.
+            Refund eligibility and processing, for credits, courses, the Brand Color Kit and services, are described in our <Link href="/refund">Cancellation and Refund Policy</Link>. Payment processors may apply their own terms and processing times.
           </p>
 
           <h3>Online courses</h3>
