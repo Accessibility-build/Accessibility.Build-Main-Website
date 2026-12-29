@@ -9,6 +9,8 @@ import { createGuestCheckoutToken, guestCheckoutCookieName, GUEST_CHECKOUT_COOKI
 import { createRateLimit } from "@/lib/rate-limit"
 import { getCourse } from "@/lib/courses/config"
 import { getRenewalOverview, renewalEligibility } from "@/lib/courses/exam"
+import { parseKitInput } from "@/lib/brand-kit/input"
+import { BRAND_KIT_SLUG } from "@/lib/brand-kit/product"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -25,6 +27,13 @@ export async function POST(req: NextRequest) {
   if (!item || item.kind === "credits") return NextResponse.json({ error: "Unknown product" }, { status: 400 })
   if (!isBillingEnabled() || !isDodoConfigured()) {
     return NextResponse.json({ error: "Card checkout is not available right now. Please buy by invoice through the contact page." }, { status: 503 })
+  }
+  // The colors are typed in before paying, so they travel with the order and are there when the buyer opens the kit.
+  let details: Record<string, unknown> | undefined
+  if (item.template?.slug === BRAND_KIT_SLUG && body.brandKit !== undefined) {
+    const kit = parseKitInput(body.brandKit)
+    if (!kit.ok) return NextResponse.json({ error: kit.error }, { status: 400 })
+    details = { brandKit: kit.input }
   }
   const viewer = await getCourseViewer()
   // The update exam belongs to a signed-in learner who holds a certificate old enough to be marked again.
@@ -53,6 +62,7 @@ export async function POST(req: NextRequest) {
       fullName: viewer?.firstName,
       key: item.key,
       guestTokenHash: guest?.hash,
+      details,
     })
     await logBillingFunnelEvent({ eventType: "checkout_session_created", eventSource: "api:/api/checkout", userId: viewer?.userId, orderId: result.orderId, paymentProvider: "dodo", catalogKey: item.key.slice(0, 64), status: "dodo_session" })
     const response = NextResponse.json(result, { headers: { "Cache-Control": "no-store" } })

@@ -31,6 +31,8 @@ export interface Product {
   inDevelopment?: boolean
   /** One line on who the product is for, shown on the courses hub. */
   audience?: string
+  /** Where the buyer goes after paying. Files that are the same for everyone are at /account/downloads, the default. */
+  successPath?: string
 }
 
 export const products = {
@@ -164,6 +166,26 @@ export const products = {
       },
     ],
   },
+  // Made for each buyer from their own colors (lib/brand-kit), so it has no stored files and no version to download.
+  brandColorKit: {
+    slug: "brand-color-kit",
+    route: "/brand-color-kit",
+    name: "Brand Color Kit",
+    tagline: "A guide made from your brand colors. It shows which pairs are safe for text, buttons and charts, and comes with Figma and slide files.",
+    format: "PDF guide, Figma variables and PowerPoint slides",
+    version: "1.0",
+    updated: "29 December 2026",
+    updatedIso: "2026-12-29",
+    successPath: "/account/brand-kit",
+    licences: [
+      {
+        id: "one-brand",
+        name: "One brand",
+        price: 29,
+        who: "One brand, for everyone who works on it.",
+      },
+    ],
+  },
 } satisfies Record<string, Product>
 
 export const productList: Product[] = [products.wcagWorkbook, products.titleIiKit]
@@ -203,7 +225,7 @@ export function productJsonLd(p: Product, description: string) {
     name: p.name,
     description,
     url: `${site}${p.route}`,
-    image: `${site}/api/og?title=${encodeURIComponent(p.name)}&section=${p.route.startsWith("/courses") ? "Courses" : "Templates"}`,
+    image: `${site}/api/og?title=${encodeURIComponent(p.name)}&section=${p.route.startsWith("/courses") ? "Courses" : p.route.startsWith("/templates") ? "Templates" : "Color"}`,
     brand: { "@type": "Brand", name: "Accessibility.build" },
     offers: p.licences.map((l) => ({
       "@type": "Offer",

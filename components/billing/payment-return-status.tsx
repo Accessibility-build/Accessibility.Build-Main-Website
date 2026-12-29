@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 
-type State = { phase: "waiting" | "paid" | "failed" | "refunded" | "slow" | "error" | "unavailable"; successPath?: string; name?: string; kind?: string; requiresSignIn?: boolean }
+type State = { phase: "waiting" | "paid" | "failed" | "refunded" | "slow" | "error" | "unavailable"; successPath?: string; retryPath?: string; name?: string; kind?: string; requiresSignIn?: boolean }
 
 export function PaymentReturnStatus({ orderId }: { orderId: string }) {
   const [s, setS] = useState<State>({ phase: "waiting" })
@@ -28,7 +28,7 @@ export function PaymentReturnStatus({ orderId }: { orderId: string }) {
           }, 2500)
           return
         }
-        if (d.status === "failed") return setS({ phase: "failed", successPath: d.successPath, name: d.name, kind: d.kind })
+        if (d.status === "failed") return setS({ phase: "failed", successPath: d.successPath, retryPath: d.retryPath, name: d.name, kind: d.kind })
         if (d.status === "refunded" || d.status === "partially_refunded") return setS({ phase: "refunded" })
       } catch {
         // keep polling
@@ -68,7 +68,7 @@ export function PaymentReturnStatus({ orderId }: { orderId: string }) {
         <>
           <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold text-slate-900 dark:text-white focus:outline-none">Payment not completed</h1>
           <p className="mt-4 text-slate-700 dark:text-slate-300">Your payment did not go through and you have not been charged for this order. You can try again or use a different payment method.</p>
-          <Link href={s.successPath && s.kind === "course" ? s.successPath.replace(/\/learn$/, "") : s.kind === "template" ? "/templates" : "/pricing"} className="mt-6 inline-flex min-h-[44px] items-center rounded-lg border-2 border-blue-700 px-5 py-2 font-semibold text-blue-700 dark:border-blue-400 dark:text-blue-300">Try again</Link>
+          <Link href={s.successPath && s.kind === "course" ? s.successPath.replace(/\/learn$/, "") : s.kind === "template" ? s.retryPath ?? "/templates" : "/pricing"} className="mt-6 inline-flex min-h-[44px] items-center rounded-lg border-2 border-blue-700 px-5 py-2 font-semibold text-blue-700 dark:border-blue-400 dark:text-blue-300">Try again</Link>
         </>
       ) : null}
       {s.phase === "slow" || s.phase === "error" ? (

@@ -4,18 +4,26 @@ import { useState } from "react"
 import { Loader2 } from "lucide-react"
 
 /** Starts a Dodo Payments hosted checkout for a course licence or template. */
-export function ProductCheckoutButton({ item, label, ariaLabel }: { item: string; label: string; ariaLabel: string }) {
+export function ProductCheckoutButton({ item, label, ariaLabel, details }: {
+  item: string
+  label: string
+  ariaLabel: string
+  /** Sent along with the item, for a product made from what the buyer typed. Null means it is not ready, and nothing is sent. */
+  details?: () => Record<string, unknown> | null
+}) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
   async function start() {
+    const extra = details?.()
+    if (extra === null) return
     setBusy(true)
     setError("")
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ item }),
+        body: JSON.stringify({ item, ...extra }),
       })
       const data = await res.json().catch(() => ({}))
       if (res.status === 409 && data.redirect) {

@@ -13,7 +13,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orde
   const status = await getOrderStatusForViewer(orderId, viewer?.userId, token)
   if (!status) return NextResponse.json({ error: "Not found" }, { status: 404 })
   return NextResponse.json(
-    { status: status.status, kind: status.item?.kind, successPath: status.item?.successPath, name: status.item?.name, requiresSignIn: status.requiresSignIn },
+    { status: status.status, kind: status.item?.kind, successPath: status.item?.successPath, retryPath: status.item?.cancelPath, name: status.item?.name, requiresSignIn: status.requiresSignIn },
     { headers: { "Cache-Control": "no-store" } }
   )
 }

@@ -30,6 +30,8 @@ export async function createDodoCheckout(params: {
   fullName?: string | null
   key: string
   guestTokenHash?: string
+  /** Kept with the order from the start, such as the colors for a Brand Color Kit. Never sent to Dodo. */
+  details?: Record<string, unknown>
 }): Promise<Extract<CheckoutSessionResponse, { mode: "payment_link" }>> {
   const item = getSellable(params.key)
   if (!item) throw new Error("Unknown product")
@@ -54,6 +56,7 @@ export async function createDodoCheckout(params: {
       amountTotalUsdCents: item.priceUsdCents,
       status: "pending",
       metadata: {
+        ...params.details,
         source: "dodo_checkout", kind: item.kind, dodoProductId: productId,
         ...(!params.userId ? { guestCheckout: true, guestCheckoutTokenHash: params.guestTokenHash } : {}),
       },

@@ -15,6 +15,7 @@ import postgres from "postgres"
 import { drizzle } from "drizzle-orm/postgres-js"
 import { eq, sql } from "drizzle-orm"
 import { NextRequest } from "next/server.js"
+import { unzipSync } from "fflate"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const local = Object.assign({}, ...[".env", ".env.local"].map((name) => {
@@ -69,7 +70,9 @@ const bundled = await build({
     export * from './lib/downloads/access';
     export { POST as checkout } from './app/api/checkout/route';
     export { GET as orderStatus } from './app/api/billing/orders/[orderId]/route';
-    export { POST as creditCheckout } from './app/api/billing/checkout-session/route';`, resolveDir: root, loader: "ts" },
+    export { POST as creditCheckout } from './app/api/billing/checkout-session/route';
+    export { listOwnedKits } from './lib/brand-kit/store';
+    export { POST as makeKit } from './app/api/brand-kit/[id]/route';`, resolveDir: root, loader: "ts" },
   bundle: true, write: false, platform: "node", format: "cjs", packages: "external", logLevel: "silent",
   tsconfig: path.join(root, "tsconfig.json"),
   plugins: [{ name: "network-boundaries", setup(b) {
@@ -261,6 +264,49 @@ try {
     await app.processDodoWebhook("update_refunded", webhook("refund.succeeded", sale, { amount: sale.amountTotal, is_partial: false, refund_id: "update_refund" }))
     assert.equal(await attempts(), 0)
     console.log("PASS update exam sold only when it can be taken, granted once and taken back by a refund")
+
+    // A Brand Color Kit carries the buyer's colors through payment, and only its owner can open it, change it and download it.
+    const kitKey = "template:brand-color-kit:one-brand"
+    const buyKit = (brandKit) => app.checkout(new NextRequest("https://accessibility.build/api/checkout", { method: "POST", headers: { "x-forwarded-for": "192.0.2.60" }, body: JSON.stringify({ item: kitKey, brandKit }) }))
+    const makeKit = (id, colors) => app.makeKit(new NextRequest(`https://accessibility.build/api/brand-kit/${id}`, { method: "POST", headers: { "x-forwarded-for": "192.0.2.61" }, body: JSON.stringify(colors) }), { params: Promise.resolve({ id }) })
+    state.user = null
+    const opened = state.sessions.length
+    const badKit = await buyKit({ brand: "Test & Co", colors: [{ name: "Red", hex: "red-ish" }] })
+    assert.equal(badKit.status, 400)
+    assert.match((await badKit.json()).error, /Color 1: enter a color code/)
+    assert.equal(state.sessions.length, opened, "colors that cannot be read open no checkout")
+    const kitSale = await orderRow((await (await buyKit({ brand: "Test & Co", colors: [{ name: "Pine", hex: "#0F5C4D" }] })).json()).orderId)
+    assert.equal(kitSale.amountTotal, 2900)
+    assert.deepEqual(kitSale.metadata.brandKit, { brand: "Test & Co", colors: [{ name: "Pine", hex: "#0f5c4d" }] })
+    assert.equal(JSON.stringify(state.sessions.at(-1)).includes("Test & Co"), false, "the payment company never gets the brand or its colors")
+    await app.processDodoWebhook("kit_paid", webhook("payment.succeeded", kitSale, { customer: { email: "designer@example.test" } }))
+    assert.equal(state.emails.at(-1).subject, "Your Brand Color Kit is ready")
+    assert.match(state.emails.at(-1).html, /href="https:\/\/accessibility\.build\/account\/brand-kit"/)
+    state.user = clerkUser("test_designer", "designer@example.test", true)
+    const designer = await app.getCourseViewer()
+    assert.equal((await (await status(kitSale.id)).json()).successPath, "/account/brand-kit")
+    const [kit] = await app.listOwnedKits(designer)
+    assert.deepEqual(kit.input, kitSale.metadata.brandKit)
+    const changed = { brand: "Test & Co", colors: [{ name: "Pine", hex: "#0f5c4d" }, { name: "It's \"gold\"", hex: "#f2a516" }] }
+    state.user = null
+    assert.equal((await makeKit(kit.id, changed)).status, 401)
+    state.user = clerkUser("test_other_buyer", "other@example.test", true)
+    assert.equal((await makeKit(kit.id, changed)).status, 404, "nobody else can open a kit, even with its address")
+    state.user = clerkUser("test_designer", "designer@example.test", true)
+    assert.equal((await makeKit(kit.id, { brand: "", colors: [] })).status, 400)
+    assert.deepEqual((await orderRow(kitSale.id)).metadata.brandKit, kitSale.metadata.brandKit, "a refused change saves nothing")
+    const made = await makeKit(kit.id, changed)
+    assert.equal(made.status, 200)
+    assert.match(made.headers.get("cache-control"), /private, no-store/)
+    assert.equal(made.headers.get("content-disposition"), 'attachment; filename="test-co-color-kit.zip"')
+    assert.deepEqual(Object.keys(unzipSync(new Uint8Array(await made.arrayBuffer()))).map((f) => f.split("/").slice(1).join("/")).sort(), ["Read me first.txt", "figma/Dark.json", "figma/Light.json", "slides/test-co-dark.pptx", "slides/test-co-light.pptx", "test-co-color-guide.pdf"])
+    const saved = await orderRow(kitSale.id)
+    assert.deepEqual(saved.metadata.brandKit, changed)
+    assert.equal(saved.metadata.buyerEmail, "designer@example.test", "saving colors keeps the rest of the order")
+    assert.deepEqual((await app.listOwnedKits(designer))[0].input, changed)
+    await app.processDodoWebhook("kit_refunded", webhook("refund.succeeded", saved, { amount: saved.amountTotal, is_partial: false, refund_id: "kit_refund" }))
+    assert.equal((await makeKit(kit.id, changed)).status, 404, "a refund closes the kit")
+    console.log("PASS Brand Color Kit: colors kept with the order, files made for the owner only, changes saved, closed by a refund")
 
     state.user = null
     state.failCheckout = true

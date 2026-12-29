@@ -6,7 +6,7 @@
 //   update exams:  renewal:<course slug>               -> attempts at the optional update exam (signed-in buyers only)
 import { getCatalogPack, isCheckoutCatalogKey } from "./catalog"
 import { COURSES, courseCatalogKey, getCourse, parseCourseCatalogKey, type CourseLicenceType } from "@/lib/courses/config"
-import { products } from "@/lib/products"
+import { products, type Product } from "@/lib/products"
 
 export type SellableKind = "credits" | "course" | "template" | "renewal"
 export type DodoTaxCategory = "digital_products" | "saas" | "e_book" | "edtech"
@@ -36,7 +36,7 @@ export function parseRenewalKey(key: string | null | undefined) {
 }
 
 const TEMPLATE_PREFIX = "template:"
-const TEMPLATES = { "wcag-audit-workbook": products.wcagWorkbook, "title-ii-compliance-kit": products.titleIiKit } as const
+const TEMPLATES = { "wcag-audit-workbook": products.wcagWorkbook, "title-ii-compliance-kit": products.titleIiKit, "brand-color-kit": products.brandColorKit } as const
 export type TemplateSlug = keyof typeof TEMPLATES
 
 export function templateKey(slug: string, licence: string) {
@@ -106,17 +106,17 @@ export function getSellable(key: string): Sellable | null {
   }
   const t = parseTemplateKey(key)
   if (t) {
-    const p = TEMPLATES[t.slug]
+    const p: Product = TEMPLATES[t.slug]
     const lic = p.licences.find((l) => l.id === t.licence)!
     return {
       key,
       kind: "template",
-      name: `${p.name}: ${lic.name} licence`,
+      name: p.licences.length > 1 ? `${p.name}: ${lic.name} licence` : p.name,
       description: lic.who,
       priceUsdCents: Math.round(lic.price * 100),
       credits: 0,
       taxCategory: "digital_products",
-      successPath: "/account/downloads",
+      successPath: p.successPath ?? "/account/downloads",
       cancelPath: `${p.route}#buy`,
       template: t,
     }

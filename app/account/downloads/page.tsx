@@ -7,6 +7,7 @@ import { getDownloadEntitlements, listProductFiles } from "@/lib/downloads/acces
 import { getTemplateProduct } from "@/lib/billing/sellables"
 import { getCourseAccess } from "@/lib/courses/access"
 import { COURSES } from "@/lib/courses/config"
+import { BRAND_KIT_SLUG } from "@/lib/brand-kit/product"
 
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { title: "Your purchases", robots: { index: false, follow: false } }
@@ -19,7 +20,8 @@ export default async function DownloadsPage() {
   const viewer = await getCourseViewer()
   if (!viewer) redirect(`/sign-in?redirect_url=${encodeURIComponent("/account/downloads")}`)
   const ents = await getDownloadEntitlements(viewer)
-  const slugs = [...new Set(ents.map((e) => e.productSlug))]
+  const kits = ents.filter((e) => e.productSlug === BRAND_KIT_SLUG).length
+  const slugs = [...new Set(ents.map((e) => e.productSlug))].filter((slug) => slug !== BRAND_KIT_SLUG)
   const products = await Promise.all(slugs.map(async (slug) => ({ slug, product: getTemplateProduct(slug), files: await listProductFiles(slug) })))
   const courses = (await Promise.all(Object.values(COURSES).map(async (c) => ({ c, access: await getCourseAccess(c.slug) })))).filter((x) => x.access.hasAccess)
 
@@ -39,6 +41,15 @@ export default async function DownloadsPage() {
                 </li>
               ))}
             </ul>
+          </section>
+        ) : null}
+
+        {kits ? (
+          <section aria-labelledby="kits-h" className="mt-10">
+            <h2 id="kits-h" className="text-xl font-semibold text-slate-900 dark:text-white">Brand Color Kit</h2>
+            <p className="mt-3">
+              <Link href="/account/brand-kit" className="font-medium text-blue-700 dark:text-blue-400 underline underline-offset-2">Open your {kits === 1 ? "kit" : `${kits} kits`}</Link>
+            </p>
           </section>
         ) : null}
 

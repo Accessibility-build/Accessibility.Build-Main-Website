@@ -16,7 +16,7 @@ export async function getDownloadEntitlements(viewer: CourseViewer) {
     ? or(eq(productEntitlements.userId, viewer.userId), inArray(productEntitlements.email, viewer.emails))
     : eq(productEntitlements.userId, viewer.userId)
   return db
-    .select({ productSlug: productEntitlements.productSlug, licence: productEntitlements.licence, createdAt: productEntitlements.createdAt })
+    .select({ id: productEntitlements.id, orderId: productEntitlements.billingOrderId, productSlug: productEntitlements.productSlug, licence: productEntitlements.licence, createdAt: productEntitlements.createdAt })
     .from(productEntitlements)
     .where(and(isNull(productEntitlements.revokedAt), match))
 }

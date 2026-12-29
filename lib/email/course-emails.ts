@@ -4,6 +4,8 @@ import { db } from "@/lib/db"
 import { billingOrders, users } from "@/lib/db/schema"
 import { getCourse, parseCourseCatalogKey } from "@/lib/courses/config"
 import { getTemplateProduct, parseTemplateKey } from "@/lib/billing/sellables"
+import { BRAND_KIT_SLUG } from "@/lib/brand-kit/product"
+import type { Product } from "@/lib/products"
 import { isEmailServiceEnabled } from "./resend"
 import { deliverEmail, isSyntheticEmail, keepAlive } from "./send"
 
@@ -142,12 +144,20 @@ async function templatePurchaseEmail(orderId: string): Promise<void> {
     const [order] = await db.select().from(billingOrders).where(eq(billingOrders.id, orderId)).limit(1)
     const parsed = parseTemplateKey(order?.catalogKey)
     if (!order || !parsed) return
-    const product = getTemplateProduct(parsed.slug)!
+    const product: Product = getTemplateProduct(parsed.slug)!
+    const kit = parsed.slug === BRAND_KIT_SLUG
     const licence = product.licences.find((l) => l.id === parsed.licence)
     const user = await purchaseRecipient(order)
     if (!user) return
     const amount = new Intl.NumberFormat("en-US", { style: "currency", currency: order.currency || "USD" }).format(order.amountTotal / 100)
-    const html = layout(
+    const html = kit ? layout(
+      `${product.name}: open your kit`,
+      `Your ${product.name} is ready.`,
+      `<h1>Your kit is ready</h1><p>${user.firstName ? `Hi ${esc(user.firstName)},` : "Hi,"}</p>
+<p>Thank you for buying the ${esc(product.name)}. Sign in with this email address to download it. You can change your colors there and download a new copy at any time.</p>
+<p><a class="b" href="${SITE}${product.successPath}">Open your kit</a></p>
+<p class="m">Amount paid: ${esc(amount)}. Order ID: ${esc(order.id)}.</p>`
+    ) : layout(
       `${product.name}: your download`,
       `Your ${product.name} is ready to download.`,
       `<h1>Your download is ready</h1><p>${user.firstName ? `Hi ${esc(user.firstName)},` : "Hi,"}</p>
@@ -155,7 +165,7 @@ async function templatePurchaseEmail(orderId: string): Promise<void> {
 <p><a class="b" href="${SITE}/account/downloads">Go to your downloads</a></p>
 <p class="m">Amount paid: ${esc(amount)}. Order ID: ${esc(order.id)}.</p>`
     )
-    await send(user.email, `Your ${product.name} is ready to download`, html, `template_purchase_${order.id}`)
+    await send(user.email, kit ? `Your ${product.name} is ready` : `Your ${product.name} is ready to download`, html, `template_purchase_${order.id}`)
   } catch (err) {
     console.error("[email:course] template email failed", err instanceof Error ? err.message : String(err))
   }
