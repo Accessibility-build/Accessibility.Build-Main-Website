@@ -30,6 +30,8 @@
         "test:tools": "tsx --tsconfig tsconfig.json scripts/tools/test-color-tools.mts && tsx --tsconfig tsconfig.json scripts/tools/test-statement-generator.mts && tsx --tsconfig tsconfig.json scripts/tools/test-credits-trial.mts && tsx --tsconfig tsconfig.json scripts/tools/test-ai-tools.mts && tsx --tsconfig tsconfig.json scripts/tools/test-url-tools.mts && tsx --tsconfig tsconfig.json scripts/tools/test-monitoring.mts && tsx --tsconfig tsconfig.json scripts/tools/test-eaa-burden.mts && tsx --tsconfig tsconfig.json scripts/tools/test-law-finder.mts && tsx --tsconfig tsconfig.json scripts/tools/test-social-post.mts",
         "test:courses-db": "tsx --tsconfig tsconfig.json scripts/courses/test-reminders-db.mts && tsx --tsconfig tsconfig.json scripts/courses/test-exam-db.mts",
         "test:monitoring-db": "tsx --tsconfig tsconfig.json scripts/tools/test-monitoring-db.mts",
+        "test:brand-kit": "tsx --tsconfig tsconfig.json scripts/brand-kit/test-kit.mts && tsx --tsconfig tsconfig.json scripts/brand-kit/test-guide.mts",
+        "test:brand-kit-page": "node scripts/brand-kit/test-pages.mjs",
         "test:email": "tsx --tsconfig tsconfig.json scripts/email/test-email.mts",
         "test:billing": "tsx --tsconfig tsconfig.json scripts/billing/test-dodo-verify.mts && tsx --tsconfig tsconfig.json scripts/billing/test-product-prices.mts",
         "test:admin": "tsx --tsconfig tsconfig.json scripts/admin/test-prospects.mts && tsx --tsconfig tsconfig.json scripts/billing/test-admin-billing.mts && tsx --tsconfig tsconfig.json scripts/admin/test-admin-users.mts",

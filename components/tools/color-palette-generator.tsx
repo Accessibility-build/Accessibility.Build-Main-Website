@@ -39,6 +39,7 @@ import {
   type ShadeData,
 } from "@/lib/color/harmony-palette"
 import { normalizeHexInput } from "@/lib/color/parse-input"
+import { formatUsd, lowestPrice, products } from "@/lib/products"
 
 // The palette maths lives in lib/color/harmony-palette.ts so it can be tested
 // (scripts/tools/test-color-tools.mts): the base color stays exactly as entered, shades are
@@ -1008,6 +1009,22 @@ ${palette.neutral.map((color, i) => `  --neutral-${i * 100}: ${color.hex};`).joi
                 </Link>
                 , our online course, covers color and contrast alongside typography, focus states and forms. It is still in development.
               </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Share these colors as a guide</CardTitle>
+              <CardDescription>
+                The Brand Color Kit shows your team which pairs are safe for text, buttons and charts. It is a PDF guide with Figma and slide files. {formatUsd(lowestPrice(products.brandColorKit))}, one payment.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild variant="outline" className="min-h-[44px]">
+                <Link href={`${products.brandColorKit.route}#colors=${[palette.primary, palette.secondary, palette.accent].map((shades) => (shades.find((s) => s.role === "base") ?? shades[0]).hex.replace("#", "")).join(",")}`}>
+                  Try it with these colors
+                </Link>
+              </Button>
             </CardContent>
           </Card>
 

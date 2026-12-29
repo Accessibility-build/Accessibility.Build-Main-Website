@@ -51,6 +51,7 @@ const core: SiteRoute[] = [
   { route: "/templates", label: "Accessibility Templates", group: "Templates", lastModified: "2026-11-11", priority: 0.8 },
   { route: "/templates/wcag-audit-workbook", label: "WCAG Audit Workbook (Excel and Google Sheets)", group: "Templates", lastModified: "2026-11-11", priority: 0.85 },
   { route: "/templates/title-ii-compliance-kit", label: "ADA Title II Web Accessibility Compliance Kit", group: "Templates", lastModified: "2026-11-11", priority: 0.85 },
+  { route: "/brand-color-kit", label: "Brand Color Kit (accessible color guide for one brand)", group: "Templates", lastModified: "2026-12-29", priority: 0.85 },
   { route: "/courses", label: "Accessibility Courses", group: "Courses", lastModified: "2026-12-29", priority: 0.8 },
   { route: "/courses/cpacc-crash-course", label: "CPACC Crash Course (online course and practice exams)", group: "Courses", lastModified: "2026-12-29", priority: 0.85 },
   { route: "/courses/was-crash-course", label: "WAS Crash Course (online course and practice exams)", group: "Courses", lastModified: "2026-12-29", priority: 0.85 },
