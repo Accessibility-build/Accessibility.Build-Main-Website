@@ -135,6 +135,11 @@ export default function PrivacyPage() {
             If you turn on monitoring for a page, we store its address, hashes of the page that let us tell whether it changed, and a log of what each check found. We visit the page once a day unless the site asks our bot to stay away, save full audits in your account, and email your account address about new problems or when monitoring stops. These are alerts you turned on, not marketing. You can pause or remove a page at any time from your dashboard.
           </p>
 
+          <h3>Brand Color Kit</h3>
+          <p>
+            The colors you try on the Brand Color Kit page stay in your browser until you press Buy. Then we store the brand name, the colors and their names with your order, so that you can download your files and change them later.
+          </p>
+
           <h3>Online courses</h3>
           <p>
             For a course we store the email address the licence belongs to, the lessons and activities you complete, your notes, bookmarks and written answers, your exam attempts with the answers you chose and the results, and any certificate. We use them to run the course, save your place and issue the certificate. A certificate has a public page that shows your name, the course, the dates and the credential ID to anyone who has its address; ask us if you want it taken down.

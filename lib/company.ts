@@ -51,7 +51,7 @@ export const company = {
 
 export const legalLastUpdated = "December 29, 2026"
 // The privacy policy moved ahead of the terms when the free scan started storing results.
-export const privacyLastUpdated = "December 28, 2026"
+export const privacyLastUpdated = "December 29, 2026"
 export const subprocessorsLastUpdated = "October 28, 2026"
 
 // Founder credentials. Single source of truth for the author profile, the
