@@ -10,6 +10,9 @@
 
 import { differenceCiede2000, differenceEuclidean, parse } from "culori/fn"
 
+// Registers the color modes. Without it this file only works when another one has loaded them first.
+import "culori/css"
+
 const deltaEOkFn = differenceEuclidean("oklab")
 const deltaE2000Fn = differenceCiede2000()
 
